@@ -1,0 +1,26 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Catalog for the parts tool; written only by scripts/seed with admin credentials.
+    match /parts/{partNumber} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Only the approved, masked card and its verdict are stored; the raw photo never is.
+    match /inspections/{inspectionId} {
+      function isOwner(data) {
+        return request.auth != null && data.ownerUid == request.auth.uid;
+      }
+      function hasAllowedFields() {
+        return request.resource.data.keys().hasOnly(
+          ['ownerUid', 'version', 'card', 'imageSha256', 'approvedAt', 'verdict', 'origin']);
+      }
+
+      allow read, delete: if isOwner(resource.data);
+      allow create: if isOwner(request.resource.data) && hasAllowedFields();
+      allow update: if isOwner(resource.data) && isOwner(request.resource.data) && hasAllowedFields();
+    }
+  }
+}
