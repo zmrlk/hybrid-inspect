@@ -66,7 +66,7 @@ npm run dev
 
 **In this checkout**, select **Review sample photo**. The screen prints JSON with `origin: "demo_fixture"`. The fixture ignores the image pixels. [Screen](src/App.svelte#L4) · [Smoke test](tests/e2e/smoke.spec.ts#L3)
 
-**For the integrated demo**, enable `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` in desktop Chrome and relaunch. Open the app and use the in-app download button to initialize Gemini Nano. Without the flag or local model, choose a manual card or explicitly consent to cloud photo review. The consent screen must say that the photo leaves the device. [Download and consent contract](src/lib/contracts.ts#L37) <!-- MOJE-123: add path:line -->
+**For the integrated demo**, enable `chrome://flags/#prompt-api-multimodal-input` in desktop Chrome (Chrome 158; older versions name it `#prompt-api-for-gemini-nano-multimodal-input`) and relaunch. Open the app and use the in-app download button to initialize Gemini Nano. Without the flag or local model, choose a manual card or explicitly consent to cloud photo review. The consent screen must say that the photo leaves the device. [Download and consent contract](src/lib/contracts.ts#L37) <!-- MOJE-123: add path:line -->
 
 Use these expected outcomes for the Halvorn Industrial Pumps demo. The pump cases in `cases.json` are pending in this checkout. <!-- MOJE-123: add path:line -->
 
