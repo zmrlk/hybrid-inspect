@@ -45,6 +45,8 @@ export interface AppContext {
   readonly technicianId: string | null;
   /** Approved cases on this device waiting to be sent; null while unknown or when draft storage is unavailable. */
   readonly pendingCaseCount: number | null;
+  /** ISO time of the last data the server confirmed for this device (see `Repository.lastConfirmedSync`); null before any. */
+  readonly lastConfirmedSync: string | null;
   readonly drafts: DraftStore;
 }
 
@@ -125,6 +127,8 @@ export function createAppContext(start: Sandbox, openStore: () => Promise<DraftS
   let roleId = $state<RoleId>(start.membership.roleIds[0]);
   let caseId = $state(caseFromAddress());
   let pending = $state<number | null>(null);
+  let synced = $state<string | null>(null);
+  let stopSync = start.repo.lastConfirmedSync((at) => { synced = at; });
 
   const roles = $derived(rolesOf(sandbox.membership));
   const role = $derived(roles.find((r) => r.id === roleId) ?? roles[0]);
@@ -165,10 +169,13 @@ export function createAppContext(start: Sandbox, openStore: () => Promise<DraftS
     },
     get technicianId() { return sandbox.membership.technicianId; },
     get pendingCaseCount() { return pending; },
+    get lastConfirmedSync() { return synced; },
     drafts,
     connect(next) {
       sandbox = next;
       roleId = next.membership.roleIds[0];
+      stopSync();
+      stopSync = next.repo.lastConfirmedSync((at) => { synced = at; });
     },
   };
 }

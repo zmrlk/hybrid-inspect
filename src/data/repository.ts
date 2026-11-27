@@ -5,8 +5,9 @@
 import {
   AuditEventSpec, CaseImageSpec, CompanySpec, DevicePackSpec, DeviceSpec, DocLibraryEntrySpec, FieldActionSpec, MembershipSpec,
   MessageSpec, NetworkSpec, PartShipmentSpec, PartStockSpec, RoleSpec, SharedCaseSpec, StopRuleSpec, TechnicianSpec,
-  VisitSpec, WarrantyClaimSpec, WorkOrderSpec, parse, type AuditEvent, type CaseImage, type Infer, type SharedCase,
-  type Spec,
+  VisitSpec, WarrantyClaimSpec, WorkOrderSpec, parse, type AuditEvent, type CaseImage, type Infer, type PartStock,
+  type SharedCase, type SiteContact, type Spec, type Visit, type VisitOutcome, type WarrantyClaim, type WorkOrder,
+  type WorkOrderStatus,
 } from '../domain';
 
 /**
@@ -74,6 +75,81 @@ export function checkApproval({ sharedCase, audit, image }: CaseApproval): CaseA
   return { sharedCase: c, audit: a, image: img };
 }
 
+export interface CloseVisitRequest {
+  visitId: string;
+  outcome: VisitOutcome;
+  /** Lines of the same part and location are summed; `van` lines come off the technician's own van stock. */
+  partsUsed: Visit['partsUsed'];
+  /** `site` is changed only when given. */
+  workOrderUpdate: { status: WorkOrderStatus; site?: SiteContact | null };
+  /** Written as a draft claim of this visit's work order; an existing claim with the same id is not overwritten. */
+  claimDraft?: WarrantyClaim | null;
+}
+
+/** The documents one visit close writes; `null` when the visit is already completed. */
+export interface CloseVisitPlan {
+  visit: Visit;
+  workOrder: WorkOrder;
+  stock: PartStock[];
+  claim: WarrantyClaim | null;
+}
+
+/** What {@link planCloseVisit} reads before it plans; documents are as stored now. */
+export interface CloseVisitState {
+  visit: Visit | null;
+  workOrder: WorkOrder | null;
+  /** Van stock lines of the visit's technician. */
+  vanStock: PartStock[];
+  claimExists: boolean;
+}
+
+/**
+ * Plans a visit close the same way for every adapter. The visit's own status is the idempotency key:
+ * a completed visit plans nothing, so a retried close never takes parts off the van twice.
+ * Throws when the visit is cancelled, the claim does not belong to the work order, a van part has no
+ * stock line or the van would go below zero.
+ */
+export function planCloseVisit(req: CloseVisitRequest, state: CloseVisitState, now: string): CloseVisitPlan | null {
+  const { visit, workOrder } = state;
+  if (!visit) throw new Error(`visit ${req.visitId} not found`);
+  if (visit.status === 'completed') return null;
+  if (visit.status === 'cancelled') throw new Error(`visit ${visit.id} is cancelled`);
+  if (!workOrder || workOrder.id !== visit.workOrderId) throw new Error(`work order ${visit.workOrderId} not found`);
+
+  const used = new Map<string, Visit['partsUsed'][number]>();
+  for (const line of req.partsUsed) {
+    const key = `${line.from}:${line.partNumber}`;
+    const prev = used.get(key);
+    used.set(key, { ...line, qty: (prev?.qty ?? 0) + line.qty });
+  }
+  const partsUsed = [...used.values()];
+
+  const stock = partsUsed.filter((l) => l.from === 'van').map((l) => {
+    const line = state.vanStock.find((s) => s.partNumber === l.partNumber && s.location === 'van' && s.ownerId === visit.technicianId);
+    if (!line) throw new Error(`no van stock of ${l.partNumber} for ${visit.technicianId}`);
+    if (line.qty < l.qty) throw new Error(`van stock of ${l.partNumber} is ${line.qty}, ${l.qty} used`);
+    return parse(PartStockSpec, { ...line, qty: line.qty - l.qty, updatedAt: now }, 'partStock');
+  });
+
+  const draft = req.claimDraft ? parse(WarrantyClaimSpec, req.claimDraft, 'claim') : null;
+  if (draft && (draft.status !== 'draft' || draft.workOrderId !== workOrder.id || draft.technicianId !== visit.technicianId)) {
+    throw new Error(`claim ${draft.id} must be a draft of work order ${workOrder.id} by ${visit.technicianId}`);
+  }
+
+  return {
+    visit: parse(VisitSpec, { ...visit, status: 'completed', completedAt: now, outcome: req.outcome, partsUsed }, 'visits'),
+    workOrder: parse(WorkOrderSpec, {
+      ...workOrder,
+      status: req.workOrderUpdate.status,
+      ...(req.workOrderUpdate.site !== undefined ? { site: req.workOrderUpdate.site } : {}),
+      visitIds: workOrder.visitIds.includes(visit.id) ? workOrder.visitIds : [...workOrder.visitIds, visit.id],
+      claimId: draft?.id ?? workOrder.claimId,
+    }, 'workOrders'),
+    stock,
+    claim: draft && !state.claimExists ? draft : null,
+  };
+}
+
 /**
  * Reads, writes and live subscriptions for one demo sandbox.
  *
@@ -102,6 +178,17 @@ export interface Repository {
   approveCase(approval: CaseApproval): Promise<boolean>;
   /** The masked image of one case, fetched only when its details are opened; lists never read it. */
   getCaseImage(caseId: string): Promise<CaseImage | null>;
+  /**
+   * Completes a visit, takes its van parts off the technician's van, updates the work order and writes the
+   * optional claim draft, all or nothing (see {@link planCloseVisit}). Resolves to `false`, writing nothing,
+   * when the visit is already completed.
+   */
+  closeVisit(req: CloseVisitRequest): Promise<boolean>;
+  /**
+   * Calls `onChange` now and whenever it changes with the ISO time of the last data the server confirmed for
+   * this device, or `null` before any. The memory adapter has no server and reports its last change.
+   */
+  lastConfirmedSync(onChange: (at: string | null) => void): Unsubscribe;
 }
 
 export function keyOf<C extends CollectionName>(collection: C, doc: DocOf<C>): string {
