@@ -47,7 +47,7 @@
 
 <style>
   .wrap:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
-  .wrap { overflow-x: auto; background: var(--rb-surface); border-radius: var(--rb-r-md); box-shadow: var(--rb-sh-card); }
+  .wrap { font: var(--rb-t-body); overflow-x: auto; background: var(--rb-surface); border-radius: var(--rb-r-md); box-shadow: var(--rb-sh-card); }
   table { width: 100%; min-width: 720px; border-collapse: collapse; }
   caption { text-align: left; padding: var(--rb-s-4) var(--rb-s-4) var(--rb-s-2); font: var(--rb-t-lead); }
   th { text-align: left; padding: var(--rb-s-2) var(--rb-s-3); font: var(--rb-t-caption); color: var(--rb-ink-muted); background: var(--rb-surface); border-bottom: 1px solid var(--rb-line-subtle); white-space: nowrap; }

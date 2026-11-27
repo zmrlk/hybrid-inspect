@@ -35,7 +35,7 @@
 </dialog>
 
 <style>
-  dialog { padding: 0; border: 0; background: transparent; max-width: none; max-height: none; margin: 0; inset: auto 0 0 0; width: 100%; color: var(--rb-ink); }
+  dialog { padding: 0; border: 0; background: transparent; max-width: none; max-height: none; margin: 0; inset: auto 0 0 0; width: 100%; color: var(--rb-ink); font: var(--rb-t-body); }
   dialog::backdrop { background: var(--rb-backdrop); }
   .sheet { display: grid; grid-template-rows: auto 1fr auto; max-height: 85vh; background: var(--rb-surface); border-radius: var(--rb-r-lg) var(--rb-r-lg) 0 0; box-shadow: var(--rb-sh-sheet); }
   dialog[open] .sheet { animation: rise var(--rb-dur) var(--rb-ease-out); }

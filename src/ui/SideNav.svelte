@@ -27,7 +27,7 @@
 </aside>
 
 <style>
-  .side { display: grid; grid-template-rows: auto 1fr auto; gap: var(--rb-s-5); width: 232px; min-height: 100%; padding: var(--rb-s-4) var(--rb-s-3); background: var(--rb-frame); color: var(--rb-on-frame-muted); }
+  .side { font: var(--rb-t-body); display: grid; grid-template-rows: auto 1fr auto; gap: var(--rb-s-5); width: 232px; min-height: 100%; padding: var(--rb-s-4) var(--rb-s-3); background: var(--rb-frame); color: var(--rb-on-frame-muted); }
   .brand { display: inline-flex; align-items: center; gap: var(--rb-s-2); padding: var(--rb-s-1) var(--rb-s-2); color: var(--rb-on-frame); text-decoration: none; font: var(--rb-t-lead); letter-spacing: -0.02em; }
   .mark { width: 24px; height: 12px; border-radius: 3px; background: currentColor; }
   nav { display: grid; gap: var(--rb-s-1); align-content: start; }
