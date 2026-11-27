@@ -5,6 +5,7 @@
   import HowItWorks from './features/about/HowItWorks.svelte';
   import { DEMO_VERDICTS } from './features/result/demoVerdicts';
   import { FirebaseGateway, type CloudGateway } from './lib/gateway/firebase';
+  import { warmUpLocalModel } from './lib/ai/local';
   import { runCloud } from './lib/cloud/resilience';
   import { reviewInCloudWithConsent } from './lib/cloud/review';
   import { resolveWarranty } from './lib/cloud/warranty';
@@ -65,7 +66,7 @@
 </header>
 
 <main>
-  <div hidden={about}><Intake {gateway} {fixture} /></div>
+  <div hidden={about}><Intake {gateway} {fixture} warmUp={fixture ? undefined : warmUpLocalModel} /></div>
   {#if about}<HowItWorks />{/if}
 </main>
 
