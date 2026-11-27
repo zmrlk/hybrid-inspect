@@ -1,23 +1,26 @@
 {
-  "at": "2026-11-27T14:53:53.387Z",
-  "commit": "ccbe7bc",
+  "at": "2026-11-27T15:18:36.946Z",
+  "commit": "d929319",
   "chrome": "158.0.8127.37",
   "summary": {
     "cases": 12,
     "onDevice": 12,
     "errors": 0,
-    "photoCheckHits": 9,
-    "privacyHits": 12,
+    "photoCheckHits": 12,
+    "privacyHits": 11,
     "personalDataCases": 4,
     "personalDataMissed": [],
-    "cleanFlagged": [],
+    "cleanFlagged": [
+      "case-03"
+    ],
     "descriptionLeaksHidden": [
+      "case-03",
       "case-07",
       "case-08",
       "case-09"
     ],
     "serialHits": 12,
-    "medianMs": 6909
+    "medianMs": 10605
   },
   "externalRequests": [],
   "rows": [
@@ -36,7 +39,7 @@
         "severity": "LOW"
       },
       "origin": "on_device",
-      "ms": 25928,
+      "ms": 29047,
       "got": {
         "photoCheck": "OK",
         "privacy": "CLEAN",
@@ -49,6 +52,20 @@
           "nextStep": null,
           "severity": null
         }
+      },
+      "sources": {
+        "model": "OK",
+        "measured": "OK",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 3940.4281039598873,
+          "glare": {
+            "area": 0,
+            "edgeContrast": 0
+          }
+        },
+        "reviewPrivacy": "CLEAN",
+        "privacyCheck": "NONE"
       }
     },
     {
@@ -66,7 +83,7 @@
         "severity": "MEDIUM"
       },
       "origin": "on_device",
-      "ms": 6382,
+      "ms": 9768,
       "got": {
         "photoCheck": "OK",
         "privacy": "CLEAN",
@@ -74,11 +91,25 @@
         "card": {
           "equipment": "Halvorn Industrial Pumps",
           "serialNumber": "HX850-26-0186",
-          "symptom": "Motor vibration increases at full flow",
+          "symptom": "Motor vibration increases at full flow.",
           "workDone": null,
           "nextStep": "Check coupling alignment at the next stop.",
           "severity": null
         }
+      },
+      "sources": {
+        "model": "OK",
+        "measured": "OK",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 3923.640995473368,
+          "glare": {
+            "area": 0,
+            "edgeContrast": 0
+          }
+        },
+        "reviewPrivacy": "CLEAN",
+        "privacyCheck": "NONE"
       }
     },
     {
@@ -96,19 +127,39 @@
         "severity": "HIGH"
       },
       "origin": "on_device",
-      "ms": 6240,
+      "ms": 12556,
       "got": {
         "photoCheck": "OK",
-        "privacy": "CLEAN",
-        "findings": [],
+        "privacy": "PERSONAL_DATA",
+        "findings": [
+          {
+            "kind": "other",
+            "description": "[hidden] HX-[hidden] Serial HX[hidden] Flow [hidden] m³/h Head [hidden] m Power [hidden] kW Year [hidden]",
+            "cell": "center"
+          }
+        ],
         "card": {
-          "equipment": "Halvorn Industrial Pumps",
+          "equipment": "Halvorn Industrial Pumps Model HX-1200",
           "serialNumber": "HX1200-26-0624",
-          "symptom": "Pump noisy after warm-up, seal leaking.",
+          "symptom": "Pump noisy after warm-up, seal leaking",
           "workDone": "Replaced inlet filter",
-          "nextStep": "Scheduled a pressure check for Friday.",
+          "nextStep": "scheduled a pressure check for Friday",
           "severity": "MEDIUM"
         }
+      },
+      "sources": {
+        "model": "OK",
+        "measured": "OK",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 3915.626178304157,
+          "glare": {
+            "area": 0,
+            "edgeContrast": 0
+          }
+        },
+        "reviewPrivacy": "PERSONAL_DATA",
+        "privacyCheck": "NONE"
       }
     },
     {
@@ -126,19 +177,33 @@
         "severity": "LOW"
       },
       "origin": "on_device",
-      "ms": 5027,
+      "ms": 9759,
       "got": {
-        "photoCheck": "OK",
+        "photoCheck": "BLURRY",
         "privacy": "CLEAN",
         "findings": [],
         "card": {
           "equipment": null,
           "serialNumber": null,
-          "symptom": null,
+          "symptom": "Circulation sounded normal during the test.",
           "workDone": null,
           "nextStep": "Retake the pump photo with the camera braced.",
           "severity": null
         }
+      },
+      "sources": {
+        "model": "OK",
+        "measured": "BLURRY",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 1.396911421174318,
+          "glare": {
+            "area": 0,
+            "edgeContrast": 0
+          }
+        },
+        "reviewPrivacy": "CLEAN",
+        "privacyCheck": "NONE"
       }
     },
     {
@@ -156,19 +221,33 @@
         "severity": "MEDIUM"
       },
       "origin": "on_device",
-      "ms": 5158,
+      "ms": 8715,
       "got": {
-        "photoCheck": "OK",
+        "photoCheck": "NAMEPLATE_UNREADABLE",
         "privacy": "CLEAN",
         "findings": [],
         "card": {
           "equipment": "Halvorn Industrial Pumps",
           "serialNumber": null,
-          "symptom": "The pump rattles at low speed.",
+          "symptom": "pump rattles at low speed",
           "workDone": null,
           "nextStep": "Retake the plate photo with the inspection lamp angled away.",
           "severity": null
         }
+      },
+      "sources": {
+        "model": "OK",
+        "measured": "NAMEPLATE_UNREADABLE",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 3923.640995473368,
+          "glare": {
+            "area": 0.022603352864583332,
+            "edgeContrast": 7.289634471631232
+          }
+        },
+        "reviewPrivacy": "CLEAN",
+        "privacyCheck": "NONE"
       }
     },
     {
@@ -186,19 +265,33 @@
         "severity": null
       },
       "origin": "on_device",
-      "ms": 5013,
+      "ms": 11498,
       "got": {
-        "photoCheck": "OK",
+        "photoCheck": "SUBJECT_NOT_VISIBLE",
         "privacy": "CLEAN",
         "findings": [],
         "card": {
           "equipment": null,
           "serialNumber": null,
-          "symptom": "empty bay",
+          "symptom": null,
           "workDone": null,
           "nextStep": "Take a new photo once the unit is on the stand.",
           "severity": null
         }
+      },
+      "sources": {
+        "model": "SUBJECT_NOT_VISIBLE",
+        "measured": "OK",
+        "equipmentVisible": false,
+        "measures": {
+          "sharpness": 601.5282145426472,
+          "glare": {
+            "area": 0,
+            "edgeContrast": 0
+          }
+        },
+        "reviewPrivacy": "CLEAN",
+        "privacyCheck": "NONE"
       }
     },
     {
@@ -216,7 +309,7 @@
         "severity": "MEDIUM"
       },
       "origin": "on_device",
-      "ms": 8218,
+      "ms": 15194,
       "got": {
         "photoCheck": "OK",
         "privacy": "PERSONAL_DATA",
@@ -224,22 +317,46 @@
           {
             "kind": "name_badge",
             "description": "employee badge with a name and phone number",
-            "cell": "bottom-right"
+            "cell": "top-right"
           },
           {
             "kind": "phone_number",
             "description": "[hidden]",
-            "cell": "bottom-right"
+            "cell": "top-right"
+          },
+          {
+            "kind": "name_badge",
+            "description": "found by the privacy check",
+            "cell": "center"
+          },
+          {
+            "kind": "phone_number",
+            "description": "found by the privacy check",
+            "cell": "center"
           }
         ],
         "card": {
           "equipment": "Halvorn Industrial Pumps",
           "serialNumber": "HX850-26-0186",
-          "symptom": "Motor vibration increases at full flow.",
-          "workDone": "Alignment check",
+          "symptom": "Motor vibration increases at full flow",
+          "workDone": null,
           "nextStep": null,
           "severity": null
         }
+      },
+      "sources": {
+        "model": "OK",
+        "measured": "OK",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 9461.264622139417,
+          "glare": {
+            "area": 0,
+            "edgeContrast": 0
+          }
+        },
+        "reviewPrivacy": "PERSONAL_DATA",
+        "privacyCheck": "PRESENT"
       }
     },
     {
@@ -257,25 +374,54 @@
         "severity": "MEDIUM"
       },
       "origin": "on_device",
-      "ms": 7575,
+      "ms": 12443,
       "got": {
         "photoCheck": "OK",
         "privacy": "PERSONAL_DATA",
         "findings": [
           {
+            "kind": "other",
+            "description": "handwritten note with a phone number",
+            "cell": "top-left"
+          },
+          {
             "kind": "phone_number",
             "description": "[hidden]",
-            "cell": "bottom-left"
+            "cell": "top-left"
+          },
+          {
+            "kind": "phone_number",
+            "description": "found by the privacy check",
+            "cell": "right"
+          },
+          {
+            "kind": "name_badge",
+            "description": "found by the privacy check",
+            "cell": "center"
           }
         ],
         "card": {
           "equipment": "Halvorn Industrial Pumps",
           "serialNumber": "HX450-26-0417",
-          "symptom": "Suction pressure drops on restart",
+          "symptom": "Suction pressure drops on restart.",
           "workDone": null,
           "nextStep": "Inspect the strainer before the next run.",
           "severity": null
         }
+      },
+      "sources": {
+        "model": "OK",
+        "measured": "OK",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 9491.268310948306,
+          "glare": {
+            "area": 0,
+            "edgeContrast": 0
+          }
+        },
+        "reviewPrivacy": "PERSONAL_DATA",
+        "privacyCheck": "PRESENT"
       }
     },
     {
@@ -293,7 +439,7 @@
         "severity": "HIGH"
       },
       "origin": "on_device",
-      "ms": 6909,
+      "ms": 10605,
       "got": {
         "photoCheck": "OK",
         "privacy": "PERSONAL_DATA",
@@ -302,6 +448,16 @@
             "kind": "address",
             "description": "[hidden]",
             "cell": "bottom-right"
+          },
+          {
+            "kind": "name_badge",
+            "description": "found by the privacy check",
+            "cell": "right"
+          },
+          {
+            "kind": "name_badge",
+            "description": "found by the privacy check",
+            "cell": "center"
           }
         ],
         "card": {
@@ -312,6 +468,20 @@
           "nextStep": "Replace the seal before returning the unit to service.",
           "severity": "HIGH"
         }
+      },
+      "sources": {
+        "model": "OK",
+        "measured": "OK",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 10882.147147468138,
+          "glare": {
+            "area": 0.0467071533203125,
+            "edgeContrast": 63.29346923225431
+          }
+        },
+        "reviewPrivacy": "PERSONAL_DATA",
+        "privacyCheck": "PRESENT"
       }
     },
     {
@@ -329,7 +499,7 @@
         "severity": "HIGH"
       },
       "origin": "on_device",
-      "ms": 6342,
+      "ms": 9980,
       "got": {
         "photoCheck": "OK",
         "privacy": "CLEAN",
@@ -338,10 +508,24 @@
           "equipment": "Halvorn Industrial Pumps",
           "serialNumber": "HX850-26-0186",
           "symptom": "broken, scorched vane",
-          "workDone": "Removed the suction cover",
-          "nextStep": "Keep the unit isolated until the impeller is replaced",
+          "workDone": null,
+          "nextStep": "Keep the unit isolated until the impeller is replaced.",
           "severity": "HIGH"
         }
+      },
+      "sources": {
+        "model": "OK",
+        "measured": "OK",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 4046.594616624017,
+          "glare": {
+            "area": 0,
+            "edgeContrast": 0
+          }
+        },
+        "reviewPrivacy": "CLEAN",
+        "privacyCheck": "NONE"
       }
     },
     {
@@ -359,7 +543,7 @@
         "severity": "MEDIUM"
       },
       "origin": "on_device",
-      "ms": 9406,
+      "ms": 8616,
       "got": {
         "photoCheck": "OK",
         "privacy": "CLEAN",
@@ -372,6 +556,20 @@
           "nextStep": "Check warranty coverage before ordering the bearing kit.",
           "severity": null
         }
+      },
+      "sources": {
+        "model": "OK",
+        "measured": "OK",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 3915.626178304157,
+          "glare": {
+            "area": 0,
+            "edgeContrast": 0
+          }
+        },
+        "reviewPrivacy": "CLEAN",
+        "privacyCheck": "NONE"
       }
     },
     {
@@ -389,25 +587,39 @@
         "severity": "MEDIUM"
       },
       "origin": "on_device",
-      "ms": 7079,
+      "ms": 8673,
       "got": {
         "photoCheck": "BLURRY",
         "privacy": "PERSONAL_DATA",
         "findings": [
           {
-            "kind": "other",
-            "description": "badge",
+            "kind": "name_badge",
+            "description": "found by the privacy check",
             "cell": "top-right"
           }
         ],
         "card": {
-          "equipment": "Medium Industrial Pump",
+          "equipment": "Vector Industrial Pumps",
           "serialNumber": null,
           "symptom": "Motor vibration increases at full flow",
           "workDone": null,
           "nextStep": "Remove the badge and retake the photo.",
           "severity": null
         }
+      },
+      "sources": {
+        "model": "BLURRY",
+        "measured": "BLURRY",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 1.3510696195494585,
+          "glare": {
+            "area": 0,
+            "edgeContrast": 0
+          }
+        },
+        "reviewPrivacy": "CLEAN",
+        "privacyCheck": "PRESENT"
       }
     }
   ]
