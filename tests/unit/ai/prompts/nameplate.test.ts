@@ -79,14 +79,14 @@ describe('readNameplate', () => {
     expect(fetchCalls.filter((u) => !u.startsWith('data:'))).toEqual([]);
   });
 
-  it('drops the serial from a blurred photo and asks for a retake', async () => {
+  it('drops every guessed field from a blurred photo and asks for a retake', async () => {
     pixels = flat;
-    stubModel(readable);
+    stubModel({ ...readable, manufacturer: 'Invented Pumps', model: 'Model 40-400' });
     const run = await readNameplate(image);
     expect(run.measured).toBe('BLURRY');
-    expect(run.data.serialNumber).toBeNull();
-    expect(retakeReasons(run.data, run.measured)).toEqual(['blurry', 'no_serial']);
-    expect(matchNameplate(registry, run.data)).toMatchObject({ status: 'needs_input', reason: 'missing_serial' });
+    expect(run.data).toMatchObject({ manufacturer: null, model: null, serialNumber: null, errorCode: null });
+    expect(retakeReasons(run.data, run.measured)).toEqual(['blurry', 'no_model', 'no_serial']);
+    expect(matchNameplate(registry, run.data)).toMatchObject({ status: 'needs_input', reason: 'unknown_model' });
   });
 
   it('fails closed without Gemini Nano: no model call, no request', async () => {

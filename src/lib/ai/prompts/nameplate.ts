@@ -76,7 +76,8 @@ export function parseNameplate(raw: string): NameplateRead {
 
 /**
  * ONLY_ON_DEVICE nameplate read through the `onDevice` guard; the photo never leaves the browser.
- * A serial read from a photo the pixel measures call blurred or glared is a guess and is dropped.
+ * On a photo the pixel measures call blurred or glared, Gemini Nano invents plausible manufacturers
+ * and models, so every text field is dropped and the photo must be retaken.
  * Throws `OnDeviceUnavailableError` without Gemini Nano, before any request is made.
  */
 export async function readNameplate(image: Blob): Promise<AiRun<NameplateRead> & { measured: PhotoCheck }> {
@@ -87,7 +88,7 @@ export async function readNameplate(image: Blob): Promise<AiRun<NameplateRead> &
   const { text } = await generateOnDevice(model, [part, { type: 'text', text: NAMEPLATE_PROMPT }]);
   const data = parseNameplate(text);
   const measured = measuredPhotoCheck(measures);
-  if (measured !== 'OK') data.serialNumber = null;
+  if (measured !== 'OK') for (const key of TEXT_FIELDS) data[key] = null;
   return { data, origin: 'on_device', ms: Math.round(performance.now() - started), measured };
 }
 
