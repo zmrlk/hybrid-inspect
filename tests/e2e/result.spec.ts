@@ -10,7 +10,7 @@ async function approve(page: Page, query = '') {
   await page.locator('input[type=file]').first().setInputFiles({ name: 'pump.png', mimeType: 'image/png', buffer: PNG });
   await page.getByRole('button', { name: 'Review on this device' }).click();
   await page.getByRole('button', { name: 'Approve card' }).click();
-  await page.getByRole('button', { name: 'Check warranty in the cloud' }).click();
+  await page.getByRole('button', { name: 'Send and check warranty' }).click();
 }
 
 test('approved card resolves to a cited verdict with parts', async ({ page }) => {
@@ -27,7 +27,7 @@ test('editing the card hides the warranty check until approved again', async ({ 
   await page.getByRole('button', { name: 'Review on this device' }).click();
   await page.getByRole('button', { name: 'Approve card' }).click();
   await page.getByLabel('Equipment').fill('Changed');
-  await expect(page.getByRole('button', { name: 'Check warranty in the cloud' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Send and check warranty' })).toHaveCount(0);
 });
 
 test('worst-case verdict keeps every value visible', async ({ page }) => {
@@ -41,5 +41,5 @@ test('worst-case verdict keeps every value visible', async ({ page }) => {
 test('network error keeps the approved card and explains the failure', async ({ page }) => {
   await approve(page, '?verdict=error');
   await expect(page.getByRole('alert')).toContainText('Network request failed');
-  await expect(page.getByRole('button', { name: 'Check warranty in the cloud' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Send and check warranty' })).toBeEnabled();
 });

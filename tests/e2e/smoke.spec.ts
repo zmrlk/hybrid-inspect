@@ -15,7 +15,7 @@ async function review(page: Page, note: string) {
 test('clean photo: card can be approved and an edit voids the approval', async ({ page }) => {
   await review(page, 'Compressor loses pressure');
   await expect(page.getByText('No personal data found')).toBeVisible();
-  await expect(page.getByText('Reviewed: Demo fixture')).toBeVisible();
+  await expect(page.locator('[data-origin="demo_fixture"]')).toContainText('Demo fixture');
   await page.getByRole('button', { name: 'Approve card' }).click();
   await expect(page.getByRole('button', { name: 'Card approved' })).toBeDisabled();
   await page.getByLabel('Equipment').fill('HX-201 air compressor');

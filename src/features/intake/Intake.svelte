@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type {
-    AiOrigin, AiRun, FindingKind, GridCell, InspectionGateway, LocalModelStatus, LocalReview, PhotoCheck, ServiceCard, WarrantyVerdict,
+    AiRun, ApprovedPayload, FindingKind, GridCell, InspectionGateway, LocalModelStatus, LocalReview, PhotoCheck, ServiceCard, WarrantyVerdict,
   } from '../../lib/contracts';
   import { GRID_CELLS } from '../../lib/contracts';
   import Camera from './Camera.svelte';
@@ -10,12 +10,17 @@
   import CloudConsent from '../setup/CloudConsent.svelte';
   import ManualCard from '../setup/ManualCard.svelte';
   import ModelReadiness from '../setup/ModelReadiness.svelte';
-  import { buildPayload } from '../result/payload';
   import Verdict from '../result/Verdict.svelte';
+  import OutboundReview from '../outbound/OutboundReview.svelte';
+  import AiSourceBar from '../../lib/components/AiSourceBar.svelte';
+  import MaskCanvas from '../../lib/redaction/MaskCanvas.svelte';
+  import { assertStillApproved, buildApprovedPayload, maskForCloud, PayloadRejectedError } from '../../lib/privacy/payload';
+  import { FIXTURE_TAGS } from '../../lib/gateway/fixture';
 
   let { gateway, fixture }: { gateway: InspectionGateway; fixture: boolean } = $props();
 
-  type Phase = 'capture' | 'camera' | 'consent' | 'reviewing' | 'review' | 'manual' | 'error' | 'resolving' | 'result';
+  type Phase = 'capture' | 'camera' | 'consent' | 'reviewing' | 'review' | 'mask' | 'manual' | 'error' | 'resolving' | 'result';
+  type Step = { step: string; run: Pick<AiRun<unknown>, 'origin' | 'ms'>; bytesSent: number };
 
   const WARRANTY_PDF = '/demo/warranty-hx.pdf';
 
@@ -31,12 +36,15 @@
     face: 'Face', name_badge: 'Name badge', id_document: 'ID document', phone_number: 'Phone number',
     email: 'Email address', address: 'Address', other: 'Personal data',
   };
-  const ORIGIN: Record<AiOrigin, string> = {
-    on_device: 'On this device', in_cloud: 'In the cloud', manual: 'Entered manually', demo_fixture: 'Demo fixture',
-  };
+  const encoder = new TextEncoder();
 
   let phase = $state<Phase>('capture');
   let photo = $state<Blob | null>(null);
+  let original = $state<Blob | null>(null);
+  let masked = $state<Blob | null>(null);
+  let payload = $state<ApprovedPayload | null>(null);
+  let approveError = $state('');
+  let steps = $state<Step[]>([]);
   let note = $state('');
   let demo = $state<DemoCase | null>(null);
   let cases = $state<DemoCase[]>([]);
@@ -64,9 +72,16 @@
   let blockedReason = $derived(
     !review ? null
       : review.photoCheck !== 'OK' ? 'Retake the photo before approving the card.'
-      : review.privacy === 'PERSONAL_DATA' ? 'Mask the personal data in the photo before approving the card.'
+      : review.privacy === 'PERSONAL_DATA' ? 'Mask the personal data in the photo, then approve the card.'
       : null,
   );
+
+  let payloadBytes = $derived(payload ? payload.image.size + encoder.encode(JSON.stringify(payload.card)).length : 0);
+
+  // An edit voids the approval, so the frozen payload must go with it.
+  $effect(() => {
+    if (!approved) payload = null;
+  });
 
   onMount(async () => {
     loadDemoCases().then((c) => (cases = c));
@@ -89,19 +104,43 @@
 
   function manual() {
     run = null;
+    steps = [...steps, { step: 'Service card', run: { origin: 'manual', ms: 0 }, bytesSent: 0 }];
     card = { ...EMPTY_CARD, symptom: note.trim() || null };
     approved = false;
     phase = 'manual';
   }
 
-  // Runs only on an approved card: the cloud receives exactly what the user approved.
+  // The photo always goes through maskForCloud (also with no boxes), which strips metadata.
+  async function approveCard() {
+    approveError = '';
+    if (!original || !card) return;
+    try {
+      masked ??= await maskForCloud(original, []);
+      payload = await buildApprovedPayload($state.snapshot(card), masked);
+    } catch (e) {
+      approveError = e instanceof PayloadRejectedError ? e.message : `Approval failed: ${String(e)}`;
+      throw e;
+    }
+  }
+
+  async function applyMask(_preview: Blob, boxes: Parameters<typeof maskForCloud>[1]) {
+    if (!original) return;
+    masked = await maskForCloud(original, boxes);
+    photo = masked;
+    await start(inCloud, 'Re-check after masking');
+  }
+
+  // Runs only on an approved payload: the cloud receives exactly what the user approved.
   async function resolve() {
-    if (!photo || !card || !approved) return;
+    if (!payload || !card || !masked || !approved) return;
     cardPhase = phase === 'manual' ? 'manual' : 'review';
     resolveError = '';
     phase = 'resolving';
     try {
-      verdict = await gateway.resolveWarranty(await buildPayload(card, photo));
+      await assertStillApproved(payload, $state.snapshot(card), masked);
+      const bytes = payloadBytes;
+      verdict = await gateway.resolveWarranty(payload);
+      steps = [...steps, { step: 'Warranty check', run: verdict, bytesSent: bytes }];
       phase = 'result';
     } catch (e) {
       resolveError = `The warranty check did not finish: ${e instanceof Error ? e.message : String(e)}`;
@@ -111,6 +150,8 @@
 
   function setPhoto(blob: Blob, preset: DemoCase | null = null) {
     photo = blob;
+    original = blob;
+    masked = null;
     demo = preset;
     if (preset) note = preset.note;
     phase = 'capture';
@@ -134,14 +175,20 @@
     if (res.ok) setPhoto(await res.blob(), c);
   }
 
-  async function start(cloud = inCloud) {
+  function gatewayNote(): string {
+    if (demo) return noteForGateway({ ...demo, note }, fixture, !!masked);
+    return fixture && masked ? note.replaceAll(FIXTURE_TAGS.badge, '') : note;
+  }
+
+  async function start(cloud = inCloud, step = 'Photo review') {
     if (!photo) return;
     inCloud = cloud;
     phase = 'reviewing';
     error = '';
-    const text = demo ? noteForGateway({ ...demo, note }, fixture) : note;
+    const text = gatewayNote();
     try {
       run = cloud ? await gateway.reviewInCloudWithConsent(photo, text) : await gateway.reviewLocally(photo, text);
+      steps = [...steps, { step, run, bytesSent: cloud ? photo.size + encoder.encode(text).length : 0 }];
       card = { ...run.data.card };
       approved = false;
       phase = 'review';
@@ -153,6 +200,11 @@
 
   function retake() {
     photo = null;
+    original = null;
+    masked = null;
+    payload = null;
+    approveError = '';
+    steps = [];
     demo = null;
     run = null;
     card = null;
@@ -169,15 +221,26 @@
   }
 </script>
 
+{#snippet sources()}
+  {#if steps.length}
+    <div class="sources" aria-label="AI sources">
+      {#each steps as s, i (i)}<AiSourceBar step={s.step} run={s.run} bytesSent={s.bytesSent} />{/each}
+    </div>
+  {/if}
+{/snippet}
+
 {#snippet warranty()}
   {#if resolveError}
     <div class="notice danger" role="alert"><p>{resolveError}</p></div>
   {/if}
-  {#if approved}
-    <div class="block">
-      <button class="btn primary" onclick={resolve} disabled={!photo}>Check warranty in the cloud</button>
-      <p class="hint">{photo ? 'Sends only the approved card and photo.' : 'Add a photo of the nameplate first.'}</p>
-    </div>
+  {#if approveError}
+    <div class="notice danger" role="alert"><p>{approveError}</p></div>
+  {/if}
+  {#if approved && payload}
+    <OutboundReview {payload} bytes={payloadBytes} />
+    <button class="btn primary" onclick={resolve}>Send and check warranty</button>
+  {:else if approved}
+    <p class="hint">Add a photo of the nameplate to check the warranty.</p>
   {/if}
 {/snippet}
 
@@ -185,6 +248,10 @@
   <section class="photo-pane" aria-label="Photo">
     {#if phase === 'camera'}
       <Camera oncapture={(b) => setPhoto(b)} oncancel={() => (phase = 'capture')} />
+    {:else if phase === 'mask' && original}
+      <div class="mask">
+        <MaskCanvas image={original} suggestedCells={[...flagged]} onapply={applyMask} oncancel={() => (phase = 'review')} />
+      </div>
     {:else if photoUrl}
       <figure class="photo">
         <img src={photoUrl} alt={demo ? `Demo photo ${demo.id}` : 'Photo to inspect'} />
@@ -246,10 +313,17 @@
         {/if}
         <button class="btn link manual-link" onclick={manual}>Fill in the card manually</button>
       </div>
+    {:else if phase === 'mask' && review}
+      <h2 class="status">Photo to redact</h2>
+      <p>Cover every marked area. The masked copy is checked again on this device before anything can be sent.</p>
+      <ul class="findings">
+        {#each review.findings as f, i (i)}<li><strong>{FINDING[f.kind]}</strong> {f.description}</li>{/each}
+      </ul>
     {:else if phase === 'consent'}
       <CloudConsent onconsent={() => start(true)} oncancel={() => (phase = 'capture')} />
     {:else if phase === 'manual' && card}
-      <ManualCard bind:card bind:approved />
+      {@render sources()}
+      <ManualCard bind:card bind:approved onapprove={approveCard} />
       {@render warranty()}
       <button class="btn link restart" onclick={restart}>Start a new inspection</button>
     {:else if phase === 'resolving'}
@@ -260,6 +334,7 @@
         {#each Array(3) as _, i (i)}<span class="sk sk-label"></span><span class="sk sk-field"></span>{/each}
       </div>
     {:else if phase === 'result' && verdict}
+      {@render sources()}
       <Verdict run={verdict} pdfUrl={WARRANTY_PDF} onrestart={restart} />
     {:else if phase === 'reviewing'}
       <p class="status">{inCloud ? 'Checking the photo in the cloud…' : 'Checking the photo on this device…'}</p>
@@ -277,7 +352,7 @@
         <button class="btn link" onclick={restart}>Start over</button>
       </div>
     {:else if review && card && run}
-      <p class="origin label">Reviewed: {ORIGIN[run.origin]} · <span class="num">{run.ms} ms</span></p>
+      {@render sources()}
       <div class="checks">
         <div class="check">
           <span class="tag {PHOTO_CHECK[review.photoCheck].tone}">{PHOTO_CHECK[review.photoCheck].title}</span>
@@ -298,8 +373,10 @@
       </div>
       {#if review.photoCheck !== 'OK'}
         <button class="btn primary" onclick={retake}>Retake photo</button>
+      {:else if review.privacy === 'PERSONAL_DATA'}
+        <button class="btn primary" onclick={() => (phase = 'mask')}>Mask personal data</button>
       {/if}
-      <CardForm bind:card bind:approved {blockedReason} />
+      <CardForm bind:card bind:approved {blockedReason} onapprove={approveCard} />
       {@render warranty()}
       <button class="btn link restart" onclick={restart}>Start a new inspection</button>
     {/if}
@@ -348,7 +425,12 @@
   .block { display: grid; gap: 8px; }
   .hint { font: var(--t-small); color: var(--k-textMuted); }
   .status { font: var(--t-section); }
-  .origin { margin-bottom: -12px; }
+  .sources { display: grid; gap: 4px; padding-bottom: 16px; border-bottom: 1px solid var(--k-lineSubtle); }
+  .mask {
+    --mask-button: var(--k-surface); --mask-text: var(--k-textSecondary); --mask-border: var(--k-lineControl);
+    --mask-radius: var(--r-sm); --mask-focus: var(--k-focus); --mask-gap: 8px;
+    display: grid; gap: 12px; font: var(--t-body);
+  }
   .num { font-variant-numeric: tabular-nums; }
   .restart, .manual-link { justify-self: start; padding-inline: 0; }
 

@@ -6,7 +6,15 @@
     approved = $bindable(),
     blockedReason,
     emptyText = 'Not found',
-  }: { card: ServiceCard; approved: boolean; blockedReason: string | null; emptyText?: string } = $props();
+    onapprove,
+  }: {
+    card: ServiceCard;
+    approved: boolean;
+    blockedReason: string | null;
+    emptyText?: string;
+    /** Rejects to refuse the approval; the caller shows why. */
+    onapprove?: () => Promise<void>;
+  } = $props();
 
   type TextKey = Exclude<keyof ServiceCard, 'severity'>;
   const FIELDS: { key: TextKey; label: string; multiline?: boolean; mono?: boolean }[] = [
@@ -26,9 +34,19 @@
     approved = false;
   }
 
-  function approve() {
-    approved = true;
-    invalidated = false;
+  let busy = $state(false);
+
+  async function approve() {
+    busy = true;
+    try {
+      await onapprove?.();
+      approved = true;
+      invalidated = false;
+    } catch {
+      approved = false;
+    } finally {
+      busy = false;
+    }
   }
 </script>
 
@@ -73,7 +91,7 @@
     {:else if approved}
       <p class="hint" role="status">Only this card and the masked photo can leave the device.</p>
     {/if}
-    <button class="btn primary" type="submit" disabled={approved || !!blockedReason}>
+    <button class="btn primary" type="submit" disabled={approved || busy || !!blockedReason}>
       {approved ? 'Card approved' : 'Approve card'}
     </button>
   </div>

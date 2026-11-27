@@ -26,7 +26,7 @@ test('without the local model the cloud review waits for consent', async ({ page
 test('manual card works without any model', async ({ page }) => {
   await addPhoto(page, 'unavailable');
   await page.getByRole('button', { name: 'Fill in the card manually' }).click();
-  await expect(page.getByText('Entered manually')).toBeVisible();
+  await expect(page.locator('[data-origin="manual"]')).toContainText('Manual');
   await expect(page.getByLabel('Symptom')).toHaveValue('Seal leaking after warm-up');
   await page.getByLabel('Equipment').fill('Pump HX-450');
   await page.getByRole('button', { name: 'Approve card' }).click();

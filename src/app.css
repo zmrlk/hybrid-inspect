@@ -29,6 +29,8 @@
   --k-successText: #245b32;
   --k-dangerBg: #fbe9e4;
   --k-dangerText: #a5452f;
+  --k-infoBg: #e3ebf8;
+  --k-infoText: #2f4f8a;
   --k-artBg: #ececea;
   --k-overlay: #a5452f;
   --k-tabActive: #dededb;
@@ -83,6 +85,8 @@
     --k-successText: #a9dcb4;
     --k-dangerBg: #40221b;
     --k-dangerText: #f2a28e;
+    --k-infoBg: #1e2a40;
+    --k-infoText: #a9c1ee;
     --k-artBg: #2c2c2a;
     --k-overlay: #f2a28e;
     --k-tabActive: #3a3a37;

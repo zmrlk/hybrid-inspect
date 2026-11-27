@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { AiOrigin, AiRun, WarrantyStatus, WarrantyVerdict } from '../../lib/contracts';
+  import type { AiRun, WarrantyStatus, WarrantyVerdict } from '../../lib/contracts';
 
   let { run, pdfUrl, onrestart }: { run: AiRun<WarrantyVerdict>; pdfUrl: string; onrestart: () => void } = $props();
 
@@ -9,9 +9,6 @@
     NEEDS_REVIEW: { tone: 'attention', title: 'Needs a manager’s review' },
     INSUFFICIENT_EVIDENCE: { tone: 'attention', title: 'Not enough evidence yet' },
   };
-  const ORIGIN: Record<AiOrigin, string> = {
-    on_device: 'On this device', in_cloud: 'In the cloud', manual: 'Entered manually', demo_fixture: 'Demo fixture',
-  };
   const eur = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' });
 
   let v = $derived(run.data);
@@ -19,8 +16,6 @@
 </script>
 
 <article class="verdict" aria-labelledby="verdict-title">
-  <p class="label">Resolved: {ORIGIN[run.origin]} · <span class="num">{run.ms} ms</span></p>
-
   <header class="head tone-{status.tone}">
     <h2 id="verdict-title">{status.title}</h2>
     <p>{v.reason}</p>
