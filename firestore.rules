@@ -71,8 +71,16 @@ service cloud.firestore {
           && getAfter(path).data.actor.uid == request.auth.uid;
       }
 
-      function rolePerms(r) { return get(docPath('roles', r)).data.permissions; }
-      function roleSide(r) { return get(docPath('roles', r)).data.side; }
+      // Role documents are read after the write, so the owner's seed batch can grant from roles it creates.
+      function rolePerms(r) { return getAfter(docPath('roles', r)).data.permissions; }
+      function roleSide(r) { return getAfter(docPath('roles', r)).data.side; }
+
+      // Mirrors NETWORK_ONLY in src/domain/access/roles.ts.
+      function networkOnly() {
+        return ['case.read_network', 'claim.decide', 'claim.request_info', 'workorder.create', 'workorder.assign',
+                'visit.plan', 'parts.manage', 'shipment.create', 'library.verify', 'fieldaction.draft',
+                'fieldaction.approve', 'partner.manage', 'membership.manage', 'audit.read', 'metrics.read'];
+      }
 
       allow create: if signedIn()
         && shape(['id', 'ownerUid', 'createdAt', 'expiresAt', 'seedVersion'])
@@ -90,26 +98,49 @@ service cloud.firestore {
                         'grantedBy', 'grantedAt', 'joinCode'])
             && data().uid == uid && data().sides.size() > 0 && data().roleIds.size() > 0;
         }
-        // A join code grants exactly its roles: at most two, permissions and sides from those role documents.
+        // Permissions and sides come only from the role documents of `roleIds` (at most two), and a
+        // membership without the network side never holds a network-only permission.
+        function expandedFromRoles() {
+          let roles = data().roleIds;
+          return roles.size() <= 2
+            && data().permissions.hasOnly(rolePerms(roles[0]).concat(roles.size() == 2 ? rolePerms(roles[1]) : []))
+            && data().sides.hasOnly([roleSide(roles[0]), roles.size() == 2 ? roleSide(roles[1]) : roleSide(roles[0])])
+            && ('network' in data().sides || !data().permissions.hasAny(networkOnly()));
+        }
+        // A technician membership points at a technician record of the same network and company;
+        // a network-only membership has neither.
+        function boundToNetwork() {
+          let t = data().technicianId;
+          return existsAfter(docPath('networks', data().networkId))
+            && ('technician' in data().sides ? t != null : true)
+            && (t == null
+                ? data().companyId == null
+                : getAfter(docPath('technicians', t)).data.networkId == data().networkId
+                  && getAfter(docPath('technicians', t)).data.companyId == data().companyId);
+        }
+        // A join code grants exactly its roles and technician; it expires after ten minutes.
         function grantedByCode() {
           let code = data().joinCode;
           let codePath = docPath('joinCodes', code);
-          let roles = data().roleIds;
           return code is string && exists(codePath)
             && get(codePath).data.expiresAt > request.time
-            && get(codePath).data.roleIds == roles
-            && get(codePath).data.technicianId == data().technicianId
-            && roles.size() <= 2
-            && data().permissions.hasOnly(rolePerms(roles[0]).concat(roles.size() == 2 ? rolePerms(roles[1]) : []))
-            && data().sides.hasOnly([roleSide(roles[0]), roles.size() == 2 ? roleSide(roles[1]) : roleSide(roles[0])]);
+            && get(codePath).data.roleIds == data().roleIds
+            && get(codePath).data.technicianId == data().technicianId;
         }
+        function ownerUid() { return get(demoPath()).data.ownerUid; }
 
         allow get: if signedIn() && uid == request.auth.uid;
         allow read: if can('membership.manage') || can('partner.manage');
         allow create: if signedIn() && uid == request.auth.uid && liveW() && membershipShape()
+          && expandedFromRoles() && boundToNetwork()
           && (getAfter(demoPath()).data.ownerUid == request.auth.uid || grantedByCode());
-        allow update: if canW('membership.manage') && membershipShape();
-        allow delete: if canW('membership.manage');
+        // Granting and revoking check the caller's membership before the write, never after it,
+        // so nobody can grant themselves `membership.manage`. Only the owner changes the owner's membership.
+        allow update: if can('membership.manage') && membershipShape() && expandedFromRoles() && boundToNetwork()
+          && data().grantedBy == request.auth.uid
+          && data().joinCode == resource.data.joinCode
+          && (uid == request.auth.uid || uid != ownerUid());
+        allow delete: if can('membership.manage') && uid != ownerUid();
       }
 
       match /joinCodes/{code} {
@@ -128,7 +159,11 @@ service cloud.firestore {
 
       match /roles/{roleId} {
         allow read: if isMember();
-        allow write: if canW('membership.manage');
+        allow create, update: if canW('membership.manage')
+          && shape(['id', 'side', 'label', 'permissions']) && data().id == roleId
+          && data().side in ['technician', 'network']
+          && (data().side == 'network' || !data().permissions.hasAny(networkOnly()));
+        allow delete: if false;
       }
 
       // Reference data of the network: every member reads it, only the matching permission writes it.
@@ -139,10 +174,13 @@ service cloud.firestore {
             || (c == 'partStock' && canW('parts.manage'))
             || (c in ['devicePacks', 'stopRules'] && canW('library.verify'));
         }
-        allow read: if col in ['networks', 'companies', 'technicians', 'devices', 'devicePacks', 'stopRules', 'partStock']
-          && isMember();
+        allow read: if (col in ['networks', 'companies', 'technicians', 'devices', 'devicePacks', 'stopRules'] && isMember())
+          || (col == 'partStock' && can('parts.read'));
         allow create, update: if col in ['networks', 'companies', 'technicians', 'devices', 'devicePacks', 'stopRules', 'partStock']
           && writerOf(col) && idIs(id);
+        // The owner technician keeps their own company's card; its networks and owner stay with the network.
+        allow update: if col == 'companies' && canW('company.manage') && id == meW().companyId && idIs(id)
+          && changed().hasOnly(['name']);
         allow delete: if col in ['networks', 'companies', 'technicians', 'devices', 'devicePacks', 'stopRules', 'partStock']
           && writerOf(col);
       }
