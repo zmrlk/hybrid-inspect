@@ -22,7 +22,7 @@ test('photo and note survive a return and reload; capture sends no requests', as
   await page.getByLabel('Choose device photo').setInputFiles(photo);
   await expect(page.getByRole('link', { name: 'Review photo' })).toBeVisible();
   await field.fill(note);
-  await expect(page.getByText('Saved on this device')).toBeVisible();
+  await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Today' }).click();
   await page.getByRole('link', { name: 'Capture', exact: true }).click();
   await expect(field).toHaveValue(note);
@@ -34,7 +34,7 @@ test('photo and note survive a return and reload; capture sends no requests', as
 
   await context.setOffline(true);
   await field.fill(note + ' Checked offline.');
-  await expect(page.getByText('Saved on this device')).toBeVisible();
+  await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
   await context.setOffline(false);
   await page.reload();
   await expect(field).toHaveValue(note + ' Checked offline.');
@@ -58,7 +58,7 @@ for (const width of [390, 1440]) {
     await input.setInputFiles(photo);
     await expect(page.getByAltText('Captured device')).toBeVisible();
     await page.getByRole('textbox', { name: 'Field note' }).fill(note);
-    await expect(page.getByText('Saved on this device')).toBeVisible();
+    await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
     await input.setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('invalid image') });
     await expect(page.getByText(/This file could not be opened/)).toBeVisible();
     const review = page.getByRole('link', { name: 'Review photo' });
@@ -91,7 +91,7 @@ test('two camera actions save the frame and release the stream', async ({ page }
   await page.goto('/#/tech/capture');
   await page.getByRole('button', { name: 'Open camera' }).click();
   await page.getByRole('button', { name: 'Take photo' }).click();
-  await expect(page.getByText('Saved on this device')).toBeVisible();
+  await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => (window as Window & { captureTrack?: MediaStreamTrack }).captureTrack?.readyState)).toBe('ended');
   await page.reload();
   await expect(page.getByAltText('Captured device')).toBeVisible();
@@ -113,7 +113,7 @@ test('dictation requires on-device availability and leaves the note editable aft
   await page.getByRole('button', { name: 'Dictate on device' }).click();
   await expect(page.getByText('Microphone unavailable. Type your field note.')).toBeVisible();
   await page.getByRole('textbox', { name: 'Field note' }).fill(note);
-  await expect(page.getByText('Saved on this device')).toBeVisible();
+  await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
 });
 
 test('independent edits in two tabs keep both the photo and the note', async ({ page, context }) => {
@@ -122,9 +122,9 @@ test('independent edits in two tabs keep both the photo and the note', async ({ 
   await second.goto(page.url());
   await expect(second.getByText('New draft')).toBeVisible();
   await page.getByLabel('Choose device photo').setInputFiles(photo);
-  await expect(page.getByText('Saved on this device')).toBeVisible();
+  await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
   await second.getByRole('textbox', { name: 'Field note' }).fill(note);
-  await expect(second.getByText('Saved on this device')).toBeVisible();
+  await expect(second.getByText('Saved on this device', { exact: true })).toBeVisible();
   await second.reload();
   await expect(second.getByRole('textbox', { name: 'Field note' })).toHaveValue(note);
   await expect(second.getByAltText('Captured device')).toBeVisible();
@@ -148,7 +148,7 @@ test('an interrupted draft write keeps the note available for retry', async ({ p
   await expect(page.getByText('Draft could not be saved on this device.')).toBeVisible();
   await expect(field).toHaveValue(note);
   await page.getByRole('button', { name: 'Retry' }).click();
-  await expect(page.getByText('Saved on this device')).toBeVisible();
+  await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
   await page.reload();
   await expect(field).toHaveValue(note);
 });
@@ -167,4 +167,34 @@ test('a missing speech pack keeps dictation off and accepts typed notes', async 
   await expect(page.getByText('Local dictation is unavailable. Type your field note.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Dictate on device' })).toHaveCount(0);
   await expect(page.getByLabel('Field note')).toBeEditable();
+});
+
+test('confirmed local dictation appends to the typed note and survives reload', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.enumerateDevices = async () => [{ kind: 'audioinput' } as MediaDeviceInfo];
+    class LocalRecognizer {
+      processLocally = false;
+      onresult!: (event: unknown) => void;
+      onend!: () => void;
+      static available = async (options: { processLocally: boolean }) => options.processLocally ? 'available' : 'unavailable';
+      start() {
+        if (!this.processLocally) throw new Error('Only local recognition is allowed');
+      }
+      stop() {
+        this.onresult({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: 'Fan rattles.' } }] });
+        this.onend();
+      }
+    }
+    Object.assign(window, { SpeechRecognition: LocalRecognizer });
+  });
+  await page.goto('/#/tech/capture');
+  const field = page.getByLabel('Field note');
+  await field.fill('AW-9.');
+  await page.getByRole('button', { name: 'Check local dictation' }).click();
+  await page.getByRole('button', { name: 'Dictate on device' }).click();
+  await page.getByRole('button', { name: 'Finish dictation' }).click();
+  await expect(field).toHaveValue('AW-9. Fan rattles.');
+  await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(field).toHaveValue('AW-9. Fan rattles.');
 });

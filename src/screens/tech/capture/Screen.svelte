@@ -54,13 +54,13 @@
         <Button variant="primary" icon="chev" size="touch" href="#/tech/check" disabled={status !== 'saved'}>Review photo</Button>
       {/if}
     </div>
-    <p><Icon name="lock" size={16} /> Your photo and field note are saved on this device.</p>
+    <p><Icon name="lock" size={16} /> Only approved material is shared with the service network.</p>
   </header>
   {#if offline}<Banner kind="offline" title="Offline. You can still capture and edit." />{/if}
   <div class="layout">
     <Photo photo={draft?.rawPhoto ?? null} disabled={!draft}
       onphoto={(rawPhoto) => { if (draft) void save({ rawPhoto }); }} />
-    <section class="details" aria-label="Draft details">
+    <section class="details" aria-label="Draft details" spellcheck="false">
       <Field label="Field note" multiline value={draft?.note ?? ''} disabled={!draft}
         placeholder="What do you see or hear at the device?"
         oninput={(e) => noteChanged((e.currentTarget as HTMLTextAreaElement).value)} />
