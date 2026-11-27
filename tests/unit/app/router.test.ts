@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { buildRoutes, pathFromHash, routes } from '../../../src/app/router';
+import { DEMO_ROLES } from '../../../src/app/session.svelte';
+
+const stub = (path: string) => ({ route: { path, side: 'tech' as const, title: 't', slice: 'X', component: (() => {}) as never } });
+
+describe('router', () => {
+  it('finds every screen folder with a route.ts', () => {
+    expect(routes.size).toBeGreaterThanOrEqual(26);
+    for (const path of ['/', '/how', '/tech/legacy-intake', '/tech/today', '/tech/device', '/network/queue', '/network/admin']) {
+      expect(routes.has(path), path).toBe(true);
+    }
+  });
+
+  it('rejects duplicate and relative paths', () => {
+    expect(() => buildRoutes({ a: stub('/x'), b: stub('/x') })).toThrow(/duplicate route path \/x/);
+    expect(() => buildRoutes({ a: stub('x') })).toThrow(/must start with/);
+  });
+
+  it('keeps the screen folder and the path in sync', () => {
+    const modules = import.meta.glob<{ route: { path: string } }>('/src/screens/**/route.ts', { eager: true });
+    for (const [file, mod] of Object.entries(modules)) {
+      const folder = file.replace('/src/screens', '').replace(/\/route\.ts$/, '');
+      expect(mod.route.path, file).toBe(folder === '/start' ? '/' : folder);
+    }
+  });
+
+  it('every permission a screen needs is granted to at least one demo role', () => {
+    for (const route of routes.values()) {
+      if (route.permission) expect(DEMO_ROLES.some((r) => r.permissions.includes(route.permission!)), route.path).toBe(true);
+    }
+  });
+
+  it('treats only #/ hashes as routes', () => {
+    expect(pathFromHash('')).toBe('/');
+    expect(pathFromHash('#/tech/today/')).toBe('/tech/today');
+    expect(pathFromHash('#how-it-works')).toBeNull();
+  });
+});
