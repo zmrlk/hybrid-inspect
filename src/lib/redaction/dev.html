@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>Mask editor test</title></head>
+  <body>
+    <main></main>
+    <img alt="Masked export" hidden>
+    <script type="module">
+      import { mount } from 'svelte';
+      import MaskCanvas from './MaskCanvas.svelte';
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 180;
+      canvas.height = 120;
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#cccccc';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      const jpeg = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg'));
+      // An empty little-endian TIFF directory makes this a valid EXIF-bearing source.
+      const app1 = Uint8Array.of(
+        0xff, 0xe1, 0, 22, 69, 120, 105, 102, 0, 0,
+        73, 73, 42, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      );
+      const image = new Blob([jpeg.slice(0, 2), app1, jpeg.slice(2)], { type: 'image/jpeg' });
+      const output = document.querySelector('img');
+      mount(MaskCanvas, {
+        target: document.querySelector('main'),
+        props: {
+          image,
+          suggestedCells: ['bottom-right'],
+          onapply(blob) {
+            if (output.src) URL.revokeObjectURL(output.src);
+            output.src = URL.createObjectURL(blob);
+            output.hidden = false;
+          },
+          oncancel() { output.hidden = true; },
+        },
+      });
+    </script>
+  </body>
+</html>
