@@ -1,0 +1,39 @@
+<!--
+  @component
+  Short status label. Two forms:
+  - `origin` set: AI source badge. The text comes only from `sourceLabel(origin)`, i.e. from the
+    SDK's `inferenceSource` (or manual / demo fixture); a screen cannot write its own source text.
+    `detail` adds measured facts such as time or bytes.
+  - otherwise: state badge with a `tone` and text. Colour always comes with words.
+-->
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import type { AiOrigin } from '../lib/contracts';
+  import { sourceLabel } from '../lib/components/aiSource';
+  import Icon from './Icon.svelte';
+
+  type Props =
+    | { origin: AiOrigin; detail?: string; tone?: never; children?: never }
+    | { origin?: never; detail?: never; tone?: 'neutral' | 'success' | 'attention' | 'danger'; children: Snippet };
+
+  let props: Props = $props();
+</script>
+
+{#if props.origin}
+  <span class="badge ai">
+    <Icon name={props.origin === 'in_cloud' ? 'cloud' : props.origin === 'on_device' ? 'chip' : 'doc'} size={16} />
+    {sourceLabel(props.origin)}{#if props.detail}<span class="detail">{` · ${props.detail}`}</span>{/if}
+  </span>
+{:else}
+  <span class="badge {props.tone ?? 'neutral'}">{@render props.children()}</span>
+{/if}
+
+<style>
+  .badge { display: inline-flex; align-items: center; gap: var(--rb-s-1); min-height: 24px; padding: 0 var(--rb-s-2); border-radius: var(--rb-r-sm); font: var(--rb-t-caption); white-space: nowrap; }
+  .neutral { background: var(--rb-surface-strong); color: var(--rb-ink); }
+  .success { background: var(--rb-ok-bg); color: var(--rb-ok); }
+  .attention { background: var(--rb-warn-bg); color: var(--rb-warn); }
+  .danger { background: var(--rb-stop-bg); color: var(--rb-stop); }
+  .ai { border-radius: var(--rb-r-pill); padding-left: var(--rb-s-1); background: var(--rb-ai-bg); color: var(--rb-ai); }
+  .detail { font-variant-numeric: tabular-nums; }
+</style>
