@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAppContext, localSandbox, type Sandbox } from '../../../src/app/context.svelte';
 import { pathFromHash } from '../../../src/app/router';
 import { createMemoryRepository } from '../../../src/data/memory/memoryRepository';
@@ -55,16 +55,22 @@ describe('app context: session', () => {
   });
 
   it('follows the confirmed sync time of the current repository only', async () => {
-    const app = createAppContext(localSandbox(), drafts);
-    expect(app.lastConfirmedSync).toBeNull();
-    const next = technicianOnly();
-    app.connect(next);
-    await next.repo.put('networks', { id: 'net_sync', name: 'Sync', manufacturer: 'Halvorn', claimDeadlineHours: 24, serviceIntervalMonths: null, packIds: [] });
-    expect(app.lastConfirmedSync).not.toBeNull();
-    const seen = app.lastConfirmedSync;
-    await tick();
-    await app.repo.remove('networks', 'net_sync');
-    expect(app.lastConfirmedSync).not.toBe(seen);
+    // Only Date is faked, so the draft store's timers and the repository's microtasks run as usual.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const app = createAppContext(localSandbox(), drafts);
+      expect(app.lastConfirmedSync).toBeNull();
+      const next = technicianOnly();
+      app.connect(next);
+      vi.setSystemTime(new Date('2026-11-28T09:00:00.000Z'));
+      await next.repo.put('networks', { id: 'net_sync', name: 'Sync', manufacturer: 'Halvorn', claimDeadlineHours: 24, serviceIntervalMonths: null, packIds: [] });
+      expect(app.lastConfirmedSync).toBe('2026-11-28T09:00:00.000Z');
+      vi.setSystemTime(new Date('2026-11-28T09:00:05.000Z'));
+      await app.repo.remove('networks', 'net_sync');
+      expect(app.lastConfirmedSync).toBe('2026-11-28T09:00:05.000Z');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
