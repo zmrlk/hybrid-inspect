@@ -3,10 +3,10 @@ import {
   deleteDoc, setDoc, type DocumentData, type DocumentReference, type DocumentSnapshot, type Firestore,
   type Query,
 } from 'firebase/firestore';
-import { AuditEventSpec, CaseImageSpec, parse, type AuditEvent, type CaseImage, type SharedCase } from '../../domain';
+import { CaseImageSpec, parse, type CaseImage } from '../../domain';
 import {
-  COLLECTIONS, keyOf,
-  type CollectionName, type DocOf, type Repository, type Unsubscribe, type Where,
+  COLLECTIONS, checkApproval, keyOf,
+  type CaseApproval, type CollectionName, type DocOf, type Repository, type Unsubscribe, type Where,
 } from '../repository';
 
 /** Why every live subscription of the repository was released. */
@@ -23,23 +23,9 @@ export interface ConnectionStatus {
   released: ReleaseReason | null;
 }
 
-export interface CaseApproval {
-  sharedCase: SharedCase;
-  /** Audit entry `{caseId}__approved` with action `payload.approved`, required by the rules in the same batch. */
-  audit: AuditEvent;
-  /** Masked JPEG; null when the technician approved without storing the image. */
-  image: CaseImage | null;
-}
+export type { CaseApproval };
 
 export interface FirestoreRepository extends Repository {
-  /**
-   * Writes an approved case, its audit entry and its masked image in one batch.
-   * Calling it again for a case that already exists (including one still waiting to sync) writes nothing
-   * and resolves to `false`, so a retry never duplicates the case.
-   */
-  approveCase(approval: CaseApproval): Promise<boolean>;
-  /** The masked image of one case, fetched only when its details are opened; lists never read it. */
-  getCaseImage(caseId: string): Promise<CaseImage | null>;
   /** Calls `onStatus` now and after every change. */
   watchStatus(onStatus: (status: ConnectionStatus) => void): Unsubscribe;
   /** Releases every subscription (session ended or user signed out). Further subscriptions are refused. */
@@ -196,17 +182,9 @@ export function createFirestoreRepository(db: Firestore, demoId: string, uid: st
       return track(onSnapshot(docRef(c, key), (s) => guarded(onChange, () => fromSnap(c, s)), onError));
     },
 
-    async approveCase({ sharedCase, audit, image }) {
-      const c = validate('cases', sharedCase);
-      const a = parse(AuditEventSpec, audit, 'audit');
-      const img = image && parse(CaseImageSpec, image, 'image');
-      const auditId = `${c.id}__approved`;
-      if (a.id !== auditId || a.action !== 'payload.approved' || a.target.kind !== 'case' || a.target.id !== c.id) {
-        throw new Error(`audit entry must be ${auditId} for payload.approved of case ${c.id}`);
-      }
-      if (c.payload.imageStored !== (img !== null) || (img && img.sha256 !== c.payload.imageSha256)) {
-        throw new Error('image does not match the approved payload');
-      }
+    async approveCase(approval) {
+      const { sharedCase: c, audit: a, image: img } = checkApproval(approval);
+      const auditId = a.id;
       const caseRef = docRef('cases', c.id);
       // A technician may not read a case that does not exist yet (the rule reads its technicianId), so a
       // refused read means "not there"; a pending local write is served from the cache and stops a retry.
