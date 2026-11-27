@@ -1,6 +1,6 @@
 {
-  "at": "2026-11-27T16:10:24.785Z",
-  "commit": "87f93af",
+  "at": "2026-11-27T17:10:39.808Z",
+  "commit": "27f03a4",
   "variant": "",
   "chrome": "158.0.8127.37",
   "summary": {
@@ -8,20 +8,17 @@
     "onDevice": 12,
     "errors": 0,
     "photoCheckHits": 12,
-    "privacyHits": 10,
+    "privacyHits": 11,
     "personalDataCases": 4,
     "personalDataMissed": [],
     "cleanFlagged": [
-      "case-03",
       "case-04"
     ],
     "descriptionLeaksHidden": [
-      "case-07",
-      "case-08",
       "case-09"
     ],
     "serialHits": 12,
-    "medianMs": 8955
+    "medianMs": 11216
   },
   "externalRequests": [],
   "rows": [
@@ -40,7 +37,7 @@
         "severity": "LOW"
       },
       "origin": "on_device",
-      "ms": 9696,
+      "ms": 16361,
       "got": {
         "photoCheck": "OK",
         "privacy": "CLEAN",
@@ -68,10 +65,10 @@
         "reviewPrivacy": "CLEAN",
         "privacyCheck": "NONE",
         "timings": {
-          "review": 7342,
+          "review": 8776,
           "presence": 0,
-          "privacy": 2083,
-          "total": 9696
+          "privacy": 1802,
+          "total": 16361
         }
       }
     },
@@ -90,7 +87,7 @@
         "severity": "MEDIUM"
       },
       "origin": "on_device",
-      "ms": 8530,
+      "ms": 9024,
       "got": {
         "photoCheck": "OK",
         "privacy": "CLEAN",
@@ -118,10 +115,10 @@
         "reviewPrivacy": "CLEAN",
         "privacyCheck": "NONE",
         "timings": {
-          "review": 6410,
+          "review": 6089,
           "presence": 0,
-          "privacy": 1677,
-          "total": 8530
+          "privacy": 2780,
+          "total": 9024
         }
       }
     },
@@ -140,32 +137,16 @@
         "severity": "HIGH"
       },
       "origin": "on_device",
-      "ms": 10599,
+      "ms": 12930,
       "got": {
         "photoCheck": "OK",
-        "privacy": "PERSONAL_DATA",
-        "findings": [
-          {
-            "kind": "other",
-            "description": "pump",
-            "cell": "top-left"
-          },
-          {
-            "kind": "other",
-            "description": "pump",
-            "cell": "center"
-          },
-          {
-            "kind": "other",
-            "description": "pump",
-            "cell": "bottom-left"
-          }
-        ],
+        "privacy": "CLEAN",
+        "findings": [],
         "card": {
           "equipment": "Halvorn Industrial Pumps",
           "serialNumber": "HX1200-26-0624",
-          "symptom": "noisy after warm-up, seal leaking",
-          "workDone": "replaced inlet filter",
+          "symptom": "Pump noisy after warm-up, seal leaking.",
+          "workDone": null,
           "nextStep": "scheduled a pressure check for Friday",
           "severity": "MEDIUM"
         }
@@ -184,10 +165,10 @@
         "reviewPrivacy": "PERSONAL_DATA",
         "privacyCheck": "NONE",
         "timings": {
-          "review": 8423,
+          "review": 10630,
           "presence": 0,
-          "privacy": 1609,
-          "total": 10599
+          "privacy": 2186,
+          "total": 12930
         }
       }
     },
@@ -206,16 +187,11 @@
         "severity": "LOW"
       },
       "origin": "on_device",
-      "ms": 7099,
+      "ms": 10112,
       "got": {
         "photoCheck": "BLURRY",
         "privacy": "PERSONAL_DATA",
         "findings": [
-          {
-            "kind": "name_badge",
-            "description": "found by the privacy check",
-            "cell": "center"
-          },
           {
             "kind": "other",
             "description": "photo too blurry to rule out personal data",
@@ -223,7 +199,7 @@
           }
         ],
         "card": {
-          "equipment": "Brand X-100",
+          "equipment": null,
           "serialNumber": null,
           "symptom": null,
           "workDone": null,
@@ -243,12 +219,12 @@
           }
         },
         "reviewPrivacy": "CLEAN",
-        "privacyCheck": "PRESENT",
+        "privacyCheck": "NONE",
         "timings": {
-          "review": 4861,
-          "presence": 0,
-          "privacy": 2085,
-          "total": 7099
+          "review": 6232,
+          "presence": 1912,
+          "privacy": 1889,
+          "total": 10112
         }
       }
     },
@@ -267,13 +243,13 @@
         "severity": "MEDIUM"
       },
       "origin": "on_device",
-      "ms": 6975,
+      "ms": 8583,
       "got": {
         "photoCheck": "NAMEPLATE_UNREADABLE",
         "privacy": "CLEAN",
         "findings": [],
         "card": {
-          "equipment": "Halvorn Industrial Pumps",
+          "equipment": "Halvorn Industrial Pumps Model HX-850",
           "serialNumber": null,
           "symptom": "The pump rattles at low speed.",
           "workDone": null,
@@ -295,10 +271,10 @@
         "reviewPrivacy": "CLEAN",
         "privacyCheck": "NONE",
         "timings": {
-          "review": 5244,
+          "review": 6769,
           "presence": 0,
-          "privacy": 1648,
-          "total": 6975
+          "privacy": 1724,
+          "total": 8583
         }
       }
     },
@@ -317,7 +293,7 @@
         "severity": null
       },
       "origin": "on_device",
-      "ms": 7889,
+      "ms": 11216,
       "got": {
         "photoCheck": "SUBJECT_NOT_VISIBLE",
         "privacy": "CLEAN",
@@ -345,10 +321,10 @@
         "reviewPrivacy": "CLEAN",
         "privacyCheck": "NONE",
         "timings": {
-          "review": 4735,
-          "presence": 1537,
-          "privacy": 1543,
-          "total": 7889
+          "review": 6470,
+          "presence": 2757,
+          "privacy": 1955,
+          "total": 11216
         }
       }
     },
@@ -367,7 +343,7 @@
         "severity": "MEDIUM"
       },
       "origin": "on_device",
-      "ms": 11623,
+      "ms": 13233,
       "got": {
         "photoCheck": "OK",
         "privacy": "PERSONAL_DATA",
@@ -379,11 +355,6 @@
           },
           {
             "kind": "phone_number",
-            "description": "[hidden]",
-            "cell": "top-right"
-          },
-          {
-            "kind": "id_document",
             "description": "found by the privacy check",
             "cell": "top-right"
           }
@@ -411,10 +382,10 @@
         "reviewPrivacy": "PERSONAL_DATA",
         "privacyCheck": "PRESENT",
         "timings": {
-          "review": 7615,
+          "review": 8862,
           "presence": 0,
-          "privacy": 3925,
-          "total": 11623
+          "privacy": 4257,
+          "total": 13233
         }
       }
     },
@@ -433,16 +404,11 @@
         "severity": "MEDIUM"
       },
       "origin": "on_device",
-      "ms": 9331,
+      "ms": 11823,
       "got": {
         "photoCheck": "OK",
         "privacy": "PERSONAL_DATA",
         "findings": [
-          {
-            "kind": "phone_number",
-            "description": "[hidden]",
-            "cell": "bottom-left"
-          },
           {
             "kind": "phone_number",
             "description": "found by the privacy check",
@@ -474,13 +440,13 @@
             "edgeContrast": 0
           }
         },
-        "reviewPrivacy": "PERSONAL_DATA",
+        "reviewPrivacy": "CLEAN",
         "privacyCheck": "PRESENT",
         "timings": {
-          "review": 6585,
+          "review": 7327,
           "presence": 0,
-          "privacy": 2647,
-          "total": 9331
+          "privacy": 4418,
+          "total": 11823
         }
       }
     },
@@ -499,28 +465,23 @@
         "severity": "HIGH"
       },
       "origin": "on_device",
-      "ms": 9910,
+      "ms": 16572,
       "got": {
         "photoCheck": "OK",
         "privacy": "PERSONAL_DATA",
         "findings": [
           {
-            "kind": "address",
+            "kind": "name_badge",
             "description": "[hidden]",
             "cell": "bottom-right"
           },
           {
-            "kind": "name_badge",
-            "description": "found by the privacy check",
-            "cell": "right"
-          },
-          {
-            "kind": "name_badge",
-            "description": "found by the privacy check",
-            "cell": "center"
-          },
-          {
             "kind": "address",
+            "description": "found by the privacy check",
+            "cell": "bottom-right"
+          },
+          {
+            "kind": "name_badge",
             "description": "found by the privacy check",
             "cell": "right"
           }
@@ -531,7 +492,7 @@
           "symptom": "The seal is still dripping after shutdown.",
           "workDone": null,
           "nextStep": "Replace the seal before returning the unit to service.",
-          "severity": "MEDIUM"
+          "severity": "HIGH"
         }
       },
       "sources": {
@@ -548,10 +509,10 @@
         "reviewPrivacy": "PERSONAL_DATA",
         "privacyCheck": "PRESENT",
         "timings": {
-          "review": 6776,
+          "review": 13420,
           "presence": 0,
-          "privacy": 3050,
-          "total": 9910
+          "privacy": 3032,
+          "total": 16572
         }
       }
     },
@@ -570,7 +531,7 @@
         "severity": "HIGH"
       },
       "origin": "on_device",
-      "ms": 8007,
+      "ms": 10496,
       "got": {
         "photoCheck": "OK",
         "privacy": "CLEAN",
@@ -578,10 +539,10 @@
         "card": {
           "equipment": "Halvorn Industrial Pumps",
           "serialNumber": "HX850-26-0186",
-          "symptom": "Broken, scorched vane found after a sudden loss of flow",
+          "symptom": "broken, scorched vane",
           "workDone": "Removed the suction cover",
-          "nextStep": "Keep the unit isolated until the impeller is replaced",
-          "severity": "MEDIUM"
+          "nextStep": "Keep the unit isolated until the impeller is replaced.",
+          "severity": "HIGH"
         }
       },
       "sources": {
@@ -598,10 +559,10 @@
         "reviewPrivacy": "CLEAN",
         "privacyCheck": "NONE",
         "timings": {
-          "review": 6244,
+          "review": 7604,
           "presence": 0,
-          "privacy": 1668,
-          "total": 8007
+          "privacy": 2845,
+          "total": 10496
         }
       }
     },
@@ -620,7 +581,7 @@
         "severity": "MEDIUM"
       },
       "origin": "on_device",
-      "ms": 7403,
+      "ms": 9621,
       "got": {
         "photoCheck": "OK",
         "privacy": "CLEAN",
@@ -648,10 +609,10 @@
         "reviewPrivacy": "CLEAN",
         "privacyCheck": "NONE",
         "timings": {
-          "review": 5644,
+          "review": 7783,
           "presence": 0,
-          "privacy": 1677,
-          "total": 7403
+          "privacy": 1766,
+          "total": 9621
         }
       }
     },
@@ -670,13 +631,13 @@
         "severity": "MEDIUM"
       },
       "origin": "on_device",
-      "ms": 8955,
+      "ms": 7836,
       "got": {
         "photoCheck": "BLURRY",
         "privacy": "PERSONAL_DATA",
         "findings": [
           {
-            "kind": "other",
+            "kind": "name_badge",
             "description": "badge",
             "cell": "top-right"
           },
@@ -687,7 +648,7 @@
           }
         ],
         "card": {
-          "equipment": null,
+          "equipment": "Nabcon Industrial Pumps",
           "serialNumber": null,
           "symptom": "Motor vibration increases at full flow",
           "workDone": null,
@@ -709,10 +670,10 @@
         "reviewPrivacy": "PERSONAL_DATA",
         "privacyCheck": "NONE",
         "timings": {
-          "review": 5694,
-          "presence": 1567,
-          "privacy": 1595,
-          "total": 8955
+          "review": 6135,
+          "presence": 0,
+          "privacy": 1661,
+          "total": 7836
         }
       }
     }

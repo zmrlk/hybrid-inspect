@@ -93,6 +93,13 @@ Masked re-check (`docs/evidence/masked-recheck.json`, 4 cases × 2 masks × 3 pa
 - Re-check median: 7.3 s, target ≤ 6 s not met. Going lower means dropping the combined review from the re-check and relying on the narrow privacy question alone; kept as is until that is measured.
 - Accuracy: photo check 12/12 and no personal-data photo rated CLEAN in all six final runs; 2–4 false alarms on clean photos per run.
 
+## Rule for `other` findings (MOJE-215, `27f03a4`)
+
+Gemini Nano often lists nameplate text as an `other` finding; the earlier fail-closed rule turned any finding into personal data, so case-03, the main cloud case of the video, was blocked in most runs. Since `27f03a4` an `other` finding of the combined review blocks only when the narrow privacy question also finds personal data. Concrete kinds (face, badge, ID document, phone, email, address), any hit of the privacy question and blur still block.
+
+- Replay of the new rule on the 14 saved runs with the privacy question (168 reviews): no personal-data photo would have been rated CLEAN; false alarms 27 → 15, of which 14 are the blurred case-04.
+- Two runs on Gemini Nano with the rule: no personal-data photo rated CLEAN in either; the only false alarm is case-04 (blurred, blocked on purpose). In the first run case-01 hit the 120 s timeout while the Mac was under heavy load (load average about 25), which the app reports as an error, not a result; timings of that run are not comparable. Second run: photo check 12/12, privacy 11/12, median 10.9 s.
+
 ## Limitations
 
 - Thresholds are calibrated on 12 synthetic images; photos from a real camera may need new thresholds.
