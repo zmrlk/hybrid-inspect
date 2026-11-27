@@ -1,0 +1,134 @@
+import { parse } from '../../domain';
+import {
+  COLLECTIONS, keyOf, matches,
+  type CollectionName, type DemoSeed, type DocOf, type Repository, type Unsubscribe, type Where,
+} from '../repository';
+
+type Store = Map<CollectionName, Map<string, unknown>>;
+
+type Wire =
+  | { t: 'put'; c: CollectionName; doc: unknown }
+  | { t: 'remove'; c: CollectionName; key: string }
+  | { t: 'hello' }
+  | { t: 'state'; docs: [CollectionName, unknown[]][] };
+
+interface Listener { c: CollectionName; hit: (doc: unknown) => boolean; emit: () => void }
+
+export interface MemoryRepository extends Repository {
+  /** Stops listening to other tabs; local reads and writes keep working. */
+  close(): void;
+}
+
+const isCollection = (c: unknown): c is CollectionName => typeof c === 'string' && Object.hasOwn(COLLECTIONS, c);
+
+/**
+ * In-memory sandbox shared by every tab of the same `demoId` through a `BroadcastChannel`.
+ * A tab that opens later asks the others for their state and adopts the first answer;
+ * without another tab it starts from `seed`.
+ * ponytail: last write wins per document and the late-tab handshake is not ordered against writes
+ * made in the same instant; the Firestore adapter replaces this for anything beyond a demo.
+ */
+export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): MemoryRepository {
+  const store: Store = new Map(Object.keys(COLLECTIONS).map((c) => [c as CollectionName, new Map()]));
+  const listeners = new Set<Listener>();
+  const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(`redactbay-demo:${demoId}`);
+  let adoptedPeerState = false;
+
+  const validate = <C extends CollectionName>(c: C, doc: unknown): DocOf<C> =>
+    parse(COLLECTIONS[c].spec, doc, `${c}`) as DocOf<C>;
+
+  const notify = (c: CollectionName, before: unknown, after: unknown) => {
+    for (const l of [...listeners]) {
+      if (l.c === c && ((before !== undefined && l.hit(before)) || (after !== undefined && l.hit(after)))) l.emit();
+    }
+  };
+
+  const applyPut = <C extends CollectionName>(c: C, doc: DocOf<C>) => {
+    const docs = store.get(c)!;
+    const key = keyOf(c, doc);
+    const before = docs.get(key);
+    docs.set(key, doc);
+    notify(c, before, doc);
+  };
+
+  const applyRemove = (c: CollectionName, key: string) => {
+    const docs = store.get(c)!;
+    const before = docs.get(key);
+    if (before === undefined) return;
+    docs.delete(key);
+    notify(c, before, undefined);
+  };
+
+  for (const [c, docs] of Object.entries(seed) as [CollectionName, unknown[]][]) {
+    for (const doc of docs) store.get(c)!.set(keyOf(c, validate(c, doc)), validate(c, doc));
+  }
+
+  if (channel) {
+    channel.onmessage = (e: MessageEvent<Wire>) => {
+      const m = e.data;
+      try {
+        if (m.t === 'put' && isCollection(m.c)) applyPut(m.c, validate(m.c, m.doc));
+        else if (m.t === 'remove' && isCollection(m.c) && typeof m.key === 'string') applyRemove(m.c, m.key);
+        else if (m.t === 'hello') channel.postMessage({ t: 'state', docs: [...store].map(([c, d]) => [c, [...d.values()]]) } satisfies Wire);
+        else if (m.t === 'state' && !adoptedPeerState) {
+          adoptedPeerState = true;
+          const next: Store = new Map([...store.keys()].map((c) => [c, new Map()]));
+          for (const [c, docs] of m.docs) {
+            if (isCollection(c)) for (const doc of docs) next.get(c)!.set(keyOf(c, validate(c, doc)), validate(c, doc));
+          }
+          for (const c of store.keys()) store.set(c, next.get(c)!);
+          for (const l of [...listeners]) l.emit();
+        }
+      } catch {
+        // A malformed message from another tab is dropped; the local store stays valid.
+      }
+    };
+    channel.postMessage({ t: 'hello' } satisfies Wire);
+  }
+
+  const query = <C extends CollectionName>(c: C, where: Where<C>): DocOf<C>[] =>
+    [...store.get(c)!.values()].filter((d) => matches(d as DocOf<C>, where)).map((d) => structuredClone(d) as DocOf<C>);
+
+  const listen = (c: CollectionName, hit: (doc: unknown) => boolean, emitNow: () => void): Unsubscribe => {
+    let active = true;
+    const l: Listener = { c, hit, emit: () => active && emitNow() };
+    listeners.add(l);
+    queueMicrotask(l.emit);
+    return () => {
+      active = false;
+      listeners.delete(l);
+    };
+  };
+
+  return {
+    demoId,
+    async get(c, key) {
+      const doc = store.get(c)!.get(key);
+      return doc === undefined ? null : structuredClone(doc) as DocOf<typeof c>;
+    },
+    async list(c, where = {}) {
+      return query(c, where);
+    },
+    async put(c, doc) {
+      const clean = validate(c, doc);
+      applyPut(c, clean);
+      channel?.postMessage({ t: 'put', c, doc: clean } satisfies Wire);
+    },
+    async remove(c, key) {
+      applyRemove(c, key);
+      channel?.postMessage({ t: 'remove', c, key } satisfies Wire);
+    },
+    subscribe(c, where, onChange) {
+      return listen(c, (d) => matches(d as DocOf<typeof c>, where), () => onChange(query(c, where)));
+    },
+    subscribeDoc(c, key, onChange) {
+      return listen(c, (d) => keyOf(c, d as DocOf<typeof c>) === key, () => {
+        const doc = store.get(c)!.get(key);
+        onChange(doc === undefined ? null : structuredClone(doc) as DocOf<typeof c>);
+      });
+    },
+    close() {
+      channel?.close();
+    },
+  };
+}
