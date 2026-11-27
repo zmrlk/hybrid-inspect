@@ -1,5 +1,5 @@
 import { prepareLocalModel } from '../../lib/ai/local';
-import { cleanNote, localSpeechStatus } from './clean';
+import { cleanNote, dictateLocally, installLocalSpeech, localSpeechStatus } from './clean';
 
 const cases = [
   {
@@ -47,3 +47,26 @@ document.getElementById('run')!.addEventListener('click', async () => {
     result.dataset.state = 'error';
   }
 });
+
+async function dictate(ms: number, interrupt: boolean) {
+  result.dataset.state = 'running';
+  try {
+    let speech = await localSpeechStatus();
+    const installed = speech === 'available' ? null : await installLocalSpeech();
+    speech = await localSpeechStatus();
+    const before = performance.getEntriesByType('resource').length;
+    const d = dictateLocally();
+    setTimeout(() => (interrupt ? d.abort() : d.stop()), ms);
+    const transcript = await d.text;
+    const requests = performance.getEntriesByType('resource').slice(before).map((e) => e.name);
+    const cleaned = interrupt ? null : await cleanNote(transcript);
+    result.textContent = JSON.stringify({ speech, installed, interrupt, transcript, requests, cleaned }, null, 2);
+    result.dataset.state = 'ok';
+  } catch (e) {
+    result.textContent = String(e);
+    result.dataset.state = 'error';
+  }
+}
+
+document.getElementById('dictate')!.addEventListener('click', () => dictate(6000, false));
+document.getElementById('interrupt')!.addEventListener('click', () => dictate(2000, true));
