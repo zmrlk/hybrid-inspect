@@ -1,0 +1,54 @@
+import type { ActiveCaseDraft } from '../../../domain';
+import type { PackMatchReason } from '../../../domain/packs/match';
+import type { LocalReview, PhotoCheck, ServiceCard } from '../../../lib/contracts';
+import { reviewLocally } from '../../../lib/ai/local';
+import { readNameplate, retakeReasons, type RetakeReason } from '../../../lib/ai/prompts/nameplate';
+import { worstPhotoCheck } from '../../../lib/ai/photoQuality';
+
+export const qualityLabel: Record<PhotoCheck, string> = {
+  OK: 'Photo is in focus',
+  BLURRY: 'Photo is blurry',
+  SUBJECT_NOT_VISIBLE: 'Equipment is outside the frame',
+  NAMEPLATE_UNREADABLE: 'Nameplate is unreadable',
+};
+
+export const packHint: Record<PackMatchReason, string> = {
+  unknown_model: 'Check the model against the nameplate.',
+  missing_serial: 'Add the serial number to identify the pack.',
+  serial_mismatch: 'This serial number does not fit the model.',
+  ambiguous: 'More than one service pack fits this device.',
+};
+
+const reasonLabel: Record<RetakeReason, string> = {
+  no_nameplate: 'Nameplate not visible', unreadable: 'Nameplate unreadable', blurry: 'Photo blurry',
+  no_model: 'Model missing', no_serial: 'Serial number missing', phone_in_frame: 'Phone in the frame',
+};
+
+/** Keeps technician corrections when reviewing the same material again. */
+function mergeCard(previous: ServiceCard, previousRead: LocalReview | null, suggested: ServiceCard): ServiceCard {
+  const result = { ...suggested };
+  for (const key of ['equipment', 'serialNumber', 'symptom', 'workDone', 'nextStep', 'severity'] as const) {
+    if (previous[key] !== (previousRead?.card[key] ?? null)) Object.assign(result, { [key]: previous[key] });
+  }
+  return result;
+}
+
+/** A failed second read must not discard the quality or privacy findings of the first. */
+export async function checkOriginal(draft: ActiveCaseDraft, image: Blob) {
+  const { data, origin, ms } = await reviewLocally(image, draft.note);
+  let nameplateNote: string;
+  let review = data;
+  try {
+    const plate = await readNameplate(image);
+    const read = plate.data;
+    const reasons = retakeReasons(read, plate.measured);
+    const photoCheck = worstPhotoCheck(data.photoCheck, plate.measured);
+    review = { ...data, photoCheck, card: { ...data.card, equipment: read.model, serialNumber: read.serialNumber } };
+    nameplateNote = [
+      read.manufacturer, read.errorCode && `Fault ${read.errorCode}`, ...reasons.map(reason => reasonLabel[reason]),
+    ].filter(Boolean).join(' · ') || 'Read from the nameplate';
+  } catch {
+    nameplateNote = 'Nameplate read failed. Verify the model and serial number by hand.';
+  }
+  return { review, origin, ms, nameplateNote, card: mergeCard(draft.card, draft.review, review.card) };
+}
