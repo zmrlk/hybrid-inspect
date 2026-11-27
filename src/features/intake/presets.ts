@@ -25,9 +25,9 @@ export async function loadDemoCases(url = '/demo/cases.json'): Promise<DemoCase[
  * The fixture gateway ignores pixels and picks its answer from tags in the note, so a demo
  * photo gets the tag that matches its expected outcome; the real gateway gets the plain note.
  */
-export function noteForGateway(demo: DemoCase, fixture: boolean): string {
+export function noteForGateway(demo: DemoCase, fixture: boolean, masked = false): string {
   if (!fixture) return demo.note;
-  if (demo.expected.privacy === 'PERSONAL_DATA') return `${demo.note} ${FIXTURE_TAGS.badge}`;
+  if (demo.expected.privacy === 'PERSONAL_DATA' && !masked) return `${demo.note} ${FIXTURE_TAGS.badge}`;
   if (demo.expected.photoCheck !== 'OK') return `${demo.note} ${FIXTURE_TAGS.blurry}`;
   return demo.note;
 }
