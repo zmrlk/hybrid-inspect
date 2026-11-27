@@ -2,7 +2,9 @@
   import type { ServiceCard } from '../../lib/contracts';
 
   /** `version` is null until the card is approved; the image is always the export from maskForCloud. */
-  let { image, card, version, bytes }: { image: Blob; card: ServiceCard; version: string | null; bytes: number } = $props();
+  let { image, card, version, bytes, privacyCheck }: {
+    image: Blob; card: ServiceCard; version: string | null; bytes: number; privacyCheck: string;
+  } = $props();
 
   const LABELS: Record<keyof ServiceCard, string> = {
     equipment: 'Equipment', serialNumber: 'Serial number', symptom: 'Symptom',
@@ -28,6 +30,8 @@
         <dt>{label}</dt>
         <dd>{card[key as keyof ServiceCard] ?? '—'}</dd>
       {/each}
+      <dt>Personal data check</dt>
+      <dd>{privacyCheck}</dd>
     </dl>
   </div>
   <p class="stays"><strong>Stays on this device:</strong> the original photo, your raw note and the local review.</p>

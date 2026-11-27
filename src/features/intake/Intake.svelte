@@ -40,6 +40,9 @@
   };
   const encoder = new TextEncoder();
   let recheck = $state<Recheck | null>(null);
+  let maskApplied = $state(false);
+  // Explicit statement by the technician, only offered after a mask, when the re-check still flags the photo.
+  let technicianConfirmed = $state(false);
 
   let phase = $state<Phase>('capture');
   let photo = $state<Blob | null>(null);
@@ -75,8 +78,20 @@
   let blockedReason = $derived(
     !review ? null
       : review.photoCheck !== 'OK' ? 'Retake the photo before approving the card.'
-      : review.privacy === 'PERSONAL_DATA' ? 'Mask the personal data in the photo, then approve the card.'
+      : review.privacy === 'PERSONAL_DATA' && !technicianConfirmed
+        ? maskApplied
+          ? 'The re-check still reports personal data. Mask more of the photo, or confirm that none is visible.'
+          : 'Mask the personal data in the photo, then approve the card.'
       : null,
+  );
+
+  let privacyCheckLabel = $derived(
+    (payload?.privacyCheck ?? (technicianConfirmed ? 'technician_confirmed' : 'model_clean')) === 'technician_confirmed'
+      ? 'confirmed by technician'
+      : !recheck?.ok ? 'not checked yet'
+      : recheck.run.origin === 'on_device' ? 'on-device model'
+      : recheck.run.origin === 'in_cloud' ? 'cloud model'
+      : 'demo fixture',
   );
 
   let payloadBytes = $derived(masked && card ? masked.size + encoder.encode(JSON.stringify(card)).length : 0);
@@ -137,11 +152,11 @@
     if (!original || !card) return;
     try {
       masked ??= await maskForCloud(original, []);
-      const built = await buildApprovedPayload($state.snapshot(card), masked);
+      const built = await buildApprovedPayload($state.snapshot(card), masked, new Date(), technicianConfirmed ? 'technician_confirmed' : 'model_clean');
       const fresh = recheck?.ok && recheck.image === built.image && recheck.cardText === cardAsText(built.card)
         ? recheck
         : await recheckExport(built.image, built.card, 'Re-check before sending');
-      const decision = canEscalate(fresh, built);
+      const decision = canEscalate(fresh, built, { technicianConfirmed });
       if (!decision.allowed) throw new Error(decision.reasons.map((r) => r.message).join(' '));
       payload = built;
     } catch (e) {
@@ -153,6 +168,8 @@
   async function applyMask(_preview: Blob, boxes: Parameters<typeof maskForCloud>[1]) {
     if (!original || !card) return;
     masked = await maskForCloud(original, boxes);
+    maskApplied = true;
+    technicianConfirmed = false;
     photo = masked;
     phase = 'reviewing';
     const result = await recheckExport(masked, $state.snapshot(card), 'Re-check after masking');
@@ -232,6 +249,8 @@
     photo = null;
     original = null;
     masked = null;
+    maskApplied = false;
+    technicianConfirmed = false;
     payload = null;
     recheck = null;
     approveError = '';
@@ -267,8 +286,8 @@
   {#if approveError}
     <div class="notice danger" role="alert"><p>{approveError}</p></div>
   {/if}
-  {#if masked && card && !blockedReason && (phase === 'manual' || review?.privacy === 'CLEAN')}
-    <OutboundReview image={masked} {card} version={payload?.version ?? null} bytes={payloadBytes} />
+  {#if masked && card && !blockedReason && (phase === 'manual' || review?.privacy === 'CLEAN' || technicianConfirmed)}
+    <OutboundReview image={masked} {card} version={payload?.version ?? null} bytes={payloadBytes} privacyCheck={privacyCheckLabel} />
   {/if}
   {#if approved && payload}
     <button class="btn primary" onclick={resolve}>Send and check warranty</button>
@@ -406,8 +425,15 @@
       </div>
       {#if review.photoCheck !== 'OK'}
         <button class="btn primary" onclick={retake}>Retake photo</button>
-      {:else if review.privacy === 'PERSONAL_DATA'}
+      {:else if review.privacy === 'PERSONAL_DATA' && !maskApplied}
         <button class="btn primary" onclick={() => (phase = 'mask')}>Mask personal data</button>
+      {:else if review.privacy === 'PERSONAL_DATA' && !technicianConfirmed}
+        <div class="row-actions">
+          <button class="btn" onclick={() => (phase = 'mask')}>Mask more</button>
+          <button class="btn" onclick={() => (technicianConfirmed = true)}>I checked the masked photo — no personal data is visible</button>
+        </div>
+      {:else if review.privacy === 'PERSONAL_DATA'}
+        <p class="hint">You confirmed that the masked photo shows no personal data.</p>
       {/if}
       <CardForm bind:card bind:approved {blockedReason} onapprove={approveCard} />
       {@render warranty()}

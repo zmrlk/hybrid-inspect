@@ -24,14 +24,12 @@ async function setup(review: LocalReview = clean, origin: AiOrigin = 'on_device'
 const codes = (d: { reasons: { code: string }[] }) => d.reasons.map((r) => r.code);
 
 describe('recheckMaskedExport', () => {
-  it('reviews the masked export and the card text, not the original photo or the note', async () => {
+  it('reviews only the masked export, without the note or the card text', async () => {
     const image = await maskForCloud(photo, []);
     const review = reviewer(clean);
-    await recheckMaskedExport(image, { ...clean.card, workDone: null }, review);
-    const [sentImage, text] = review.mock.calls[0] as unknown as [Blob, string];
-    expect(sentImage).toBe(image);
-    expect(text).toContain(`serialNumber: ${clean.card.serialNumber}`);
-    expect(text).not.toContain('workDone');
+    const recheck = await recheckMaskedExport(image, clean.card, review);
+    expect(review).toHaveBeenCalledWith(image, '');
+    expect(recheck.cardText).toContain(`serialNumber: ${clean.card.serialNumber}`);
   });
 
   it('refuses the original photo without calling the model', async () => {
@@ -44,6 +42,43 @@ describe('recheckMaskedExport', () => {
     const image = await maskForCloud(photo, []);
     const failing = vi.fn(async () => { throw new InvalidModelOutputError('bad JSON', '{'); });
     expect(await recheckMaskedExport(image, clean.card, failing)).toMatchObject({ ok: false });
+  });
+});
+
+async function confirmedSetup(boxes: { x: number; y: number; width: number; height: number }[]) {
+  const image = await maskForCloud(photo, boxes);
+  const recheck = await recheckMaskedExport(image, clean.card, reviewer(FIXTURE_REVIEWS.badge));
+  const payload = await buildApprovedPayload(clean.card, image, new Date(), 'technician_confirmed');
+  return { recheck, payload };
+}
+
+describe('technician confirmation', () => {
+  const box = { x: 10, y: 10, width: 20, height: 20 };
+
+  it('opens a doubtful re-check when the export has a mask and the technician clicked confirm', async () => {
+    const { recheck, payload } = await confirmedSetup([box]);
+    expect(canEscalate(recheck, payload, { technicianConfirmed: true })).toEqual({ allowed: true, reasons: [] });
+  });
+
+  it('rejects the confirmation without the click', async () => {
+    const { recheck, payload } = await confirmedSetup([box]);
+    expect(codes(canEscalate(recheck, payload))).toEqual(['not_confirmed']);
+  });
+
+  it('rejects the confirmation for an export without any mask', async () => {
+    const { recheck, payload } = await confirmedSetup([]);
+    expect(codes(canEscalate(recheck, payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
+  });
+
+  it('does not count empty boxes as masks', async () => {
+    const { recheck, payload } = await confirmedSetup([{ x: 5, y: 5, width: 0, height: 10 }]);
+    expect(codes(canEscalate(recheck, payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
+  });
+
+  it('ignores a confirmation click on a model_clean payload with a doubtful re-check', async () => {
+    const { recheck, payload } = await setup(FIXTURE_REVIEWS.badge);
+    expect(payload.privacyCheck).toBe('model_clean');
+    expect(codes(canEscalate(recheck, payload, { technicianConfirmed: true }))).toEqual(['personal_data']);
   });
 });
 
@@ -66,11 +101,21 @@ describe('canEscalate', () => {
     const d = canEscalate(recheck, payload);
     expect(d.allowed).toBe(false);
     expect(codes(d)).toEqual(['personal_data']);
-    expect(d.reasons[0].message).toMatch(/Personal data/);
+    expect(d.reasons[0].message).toMatch(/personal data/);
   });
 
-  it('stays closed for CLEAN with findings, an inconsistent answer', async () => {
+  it('stays closed for CLEAN with a personal finding, an inconsistent answer', async () => {
     const { recheck, payload } = await setup({ ...clean, findings: FIXTURE_REVIEWS.badge.findings });
+    expect(codes(canEscalate(recheck, payload))).toEqual(['personal_data']);
+  });
+
+  it('stays closed for CLEAN with only `other` findings unless the technician confirms', async () => {
+    const { recheck, payload } = await setup({ ...clean, findings: [{ kind: 'other', description: 'Nameplate showing Model HX-850', cell: 'center' }] });
+    expect(codes(canEscalate(recheck, payload))).toEqual(['personal_data']);
+  });
+
+  it('stays closed for PERSONAL_DATA even when every finding is `other`', async () => {
+    const { recheck, payload } = await setup({ ...clean, privacy: 'PERSONAL_DATA', findings: [{ kind: 'other', description: 'x', cell: null }] });
     expect(codes(canEscalate(recheck, payload))).toEqual(['personal_data']);
   });
 
