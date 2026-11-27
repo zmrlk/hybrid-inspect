@@ -35,8 +35,9 @@ const OWNER_ROLES: RoleId[] = ['net_admin', 'tech_owner'];
 
 function membership(uid: string, roleIds: RoleId[], technicianId: string | null, joinCode: string | null = null) {
   const sides = [...new Set(DEFAULT_ROLES.filter((r) => roleIds.includes(r.id)).map((r) => r.side))];
+  const companyId = [...hp.Technician, ...ip.Technician].find((t) => t.id === technicianId)?.companyId ?? null;
   return {
-    ...net.Membership[0], uid, sides, roleIds, permissions: permissionsFor(roleIds), technicianId,
+    ...net.Membership[0], uid, sides, roleIds, permissions: permissionsFor(roleIds), technicianId, companyId,
     grantedBy: null, joinCode,
   };
 }
