@@ -1,0 +1,77 @@
+import type { AiOrigin, AiRun, ApprovedPayload, LocalReview, ServiceCard } from '../contracts';
+import { reviewLocally } from '../ai/local';
+import { isMaskedExport, PAYLOAD_CARD_FIELDS } from './payload';
+
+/** Outcome of re-running the local review on the masked export; failures are values, not exceptions. */
+export type Recheck =
+  | { ok: true; image: Blob; run: AiRun<LocalReview> }
+  | { ok: false; image: Blob; error: unknown };
+
+export type GateReasonCode =
+  | 'not_masked' | 'recheck_failed' | 'not_a_model_check' | 'personal_data' | 'no_subject'
+  | 'incomplete_card' | 'not_approved' | 'stale_recheck';
+
+export interface GateReason { code: GateReasonCode; message: string }
+export interface GateDecision { allowed: boolean; reasons: GateReason[] }
+
+const MESSAGES: Record<GateReasonCode, string> = {
+  not_masked: 'Apply the mask first; only the exported image can be checked and sent.',
+  recheck_failed: 'The on-device re-check of the exported image failed. Run it again.',
+  not_a_model_check: 'The exported image has not been checked by a model.',
+  personal_data: 'Personal data is still visible in the exported image or the note. Mask it and check again.',
+  no_subject: 'No pump or nameplate is visible, so there is nothing to send for warranty review.',
+  incomplete_card: 'Add the equipment and the symptom to the card before sending.',
+  not_approved: 'Approve the card before sending.',
+  stale_recheck: 'The exported image changed after the re-check. Check it again.',
+};
+
+// Fixture runs are allowed because the fixture gateway never reaches the cloud either.
+const MODEL_ORIGINS: ReadonlySet<AiOrigin> = new Set(['on_device', 'in_cloud', 'demo_fixture']);
+
+/** The card as the text the model checks; the technician note is not re-checked because it never leaves the device. */
+export function cardAsText(card: ServiceCard): string {
+  return PAYLOAD_CARD_FIELDS.filter((f) => card[f] !== null).map((f) => `${f}: ${card[f]}`).join('\n');
+}
+
+/**
+ * Re-runs the review on what would leave the device: the masked export (not the original
+ * photo) and the card text. Never throws: a missing model, timeout or invalid JSON comes back
+ * as `ok: false`, which keeps the gate closed.
+ */
+export async function recheckMaskedExport(
+  maskedImage: Blob,
+  card: ServiceCard,
+  review: (image: Blob, note: string) => Promise<AiRun<LocalReview>> = reviewLocally,
+): Promise<Recheck> {
+  if (!isMaskedExport(maskedImage)) return { ok: false, image: maskedImage, error: new Error('not a masked export') };
+  try {
+    return { ok: true, image: maskedImage, run: await review(maskedImage, cardAsText(card)) };
+  } catch (error) {
+    return { ok: false, image: maskedImage, error };
+  }
+}
+
+/**
+ * Fail-closed rule for opening the cloud: allowed only with a successful model re-check of
+ * the very image in the approved payload that found no personal data, shows the equipment,
+ * and a card that names equipment and symptom. A missing serial number does not block,
+ * because the warranty model answers that with INSUFFICIENT_EVIDENCE.
+ */
+export function canEscalate(recheck: Recheck | null | undefined, payload: ApprovedPayload | null | undefined): GateDecision {
+  const codes: GateReasonCode[] = [];
+  if (!recheck) codes.push('recheck_failed');
+  else if (!isMaskedExport(recheck.image)) codes.push('not_masked');
+  else if (!recheck.ok) codes.push('recheck_failed');
+  else {
+    const { origin, data } = recheck.run;
+    if (!MODEL_ORIGINS.has(origin)) codes.push('not_a_model_check');
+    if (data.privacy !== 'CLEAN' || data.findings.length > 0) codes.push('personal_data');
+    if (data.photoCheck === 'SUBJECT_NOT_VISIBLE') codes.push('no_subject');
+  }
+  if (!payload) codes.push('not_approved');
+  else {
+    if (!payload.card.equipment?.trim() || !payload.card.symptom?.trim()) codes.push('incomplete_card');
+    if (recheck && payload.image !== recheck.image) codes.push('stale_recheck');
+  }
+  return { allowed: codes.length === 0, reasons: codes.map((code) => ({ code, message: MESSAGES[code] })) };
+}
