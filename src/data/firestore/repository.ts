@@ -256,8 +256,13 @@ export function createFirestoreRepository(db: Firestore, demoId: string, uid: st
     },
 
     async getCaseImage(caseId) {
-      const s = await getDoc(doc(db, `${base}/cases/${caseId}/image/main`));
-      return s.exists() ? parse(CaseImageSpec, fromFirestore(s.data()), 'image') : null;
+      const image = doc(db, `${base}/cases/${caseId}/image/main`);
+      const s = await getDoc(image).catch(async (error) => {
+        // Only a caller allowed to establish that the parent is missing can observe a missing image.
+        if (codeOf(error) === 'permission-denied' && !(await getDoc(docRef('cases', caseId))).exists()) return null;
+        throw error;
+      });
+      return s?.exists() ? parse(CaseImageSpec, fromFirestore(s.data()), 'image') : null;
     },
 
     watchStatus(onStatus) {

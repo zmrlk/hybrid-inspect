@@ -182,6 +182,12 @@ export function createAppContext(start: Sandbox, openStore: () => Promise<DraftS
 
 let app: ReturnType<typeof createAppContext> | null = null;
 
+export function initializeAppContext(sandbox: Sandbox) {
+  if (app) app.connect(sandbox);
+  else app = createAppContext(sandbox);
+  return app;
+}
+
 export function useApp() {
   app ??= createAppContext(localSandbox());
   return app;

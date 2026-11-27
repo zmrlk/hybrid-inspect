@@ -11,17 +11,22 @@ import {
 } from '../../src/data/firestore/repository';
 import { CASE_ID, message, repositoryScenario } from '../unit/data/repositoryScenario';
 
+import { createAppContext } from '../../src/app/context.svelte';
+import { firestoreSandbox } from '../../src/app/firestoreSandbox';
+import { newDemoId } from '../../src/data/demo-session/join';
+import { expandAccess } from '../../src/domain/access/roles';
+
 const PROJECT_ID = 'carnet-c6be0';
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080').split(':');
 const UID = 'uid-repo-owner';
 const apps: FirebaseApp[] = [];
 const repos: FirestoreRepository[] = [];
 
-function client(): Firestore {
+function client(uid = UID): Firestore {
   const app = initializeApp({ projectId: PROJECT_ID, apiKey: 'emulator' }, `repo-client-${apps.length}`);
   apps.push(app);
   const db = getFirestore(app);
-  connectFirestoreEmulator(db, host, Number(port), { mockUserToken: { sub: UID, user_id: UID } });
+  connectFirestoreEmulator(db, host, Number(port), { mockUserToken: { sub: uid, user_id: uid } });
   return db;
 }
 
@@ -42,11 +47,9 @@ const caseImage: CaseImage = {
   sha256: sharedCase.payload.imageSha256,
 };
 
-let n = 0;
-
 /** A sandbox owned by `UID` with the reference data of the heat pump case, created in one batch as the app does. */
 async function sandbox(db: Firestore): Promise<string> {
-  const demoId = `repo_${Date.now()}_${n++}`;
+  const demoId = newDemoId();
   const b = writeBatch(db);
   const at = (path: string) => doc(db, `demos/${demoId}/${path}`);
   b.set(doc(db, `demos/${demoId}`), { ...net.Demo[0], id: demoId, ownerUid: UID, expiresAt: Timestamp.fromMillis(Date.now() + 3_600_000) });
@@ -154,4 +157,59 @@ describe('Firestore repository', () => {
     await new Promise((r) => setTimeout(r, 300));
     expect(onChange).toHaveBeenCalledTimes(1);
   });
+});
+
+it('delivers one approved export and the exact network reply to independent app contexts', async () => {
+  const owner = client();
+  const demoId = await sandbox(owner);
+  async function openMember(role: 'tech_owner' | 'net_support') {
+    const uid = 'uid-' + role;
+    const technicianId = role === 'tech_owner' ? 'tech_01' : null;
+    const access = expandAccess([role]);
+    const code = newDemoId();
+    await setDoc(doc(owner, 'demos', demoId, 'joinCodes', code), {
+      roleIds: [role], technicianId, createdBy: UID, expiresAt: Timestamp.fromMillis(Date.now() + 300_000),
+    });
+    const db = client(uid);
+    await setDoc(doc(db, 'demos', demoId, 'memberships', uid), {
+      ...net.Membership[0], ...access, uid, technicianId, companyId: technicianId ? 'co_tech_01' : null,
+      grantedBy: null, joinCode: code,
+    });
+    const sandbox = await firestoreSandbox({ db, uid }, demoId);
+    repos.push(sandbox.repo);
+    return createAppContext(sandbox);
+  }
+  vi.stubGlobal('location', new URL('http://localhost/?case=' + CASE_ID));
+  try {
+    const tech = await openMember('tech_owner');
+    vi.stubGlobal('location', new URL('http://localhost/?case=other_case'));
+    vi.stubGlobal('history', { replaceState: vi.fn() });
+    const support = await openMember('net_support');
+    expect(tech.session.uid).not.toBe(support.session.uid);
+    expect(tech.session.roles.map(r => r.id)).toEqual(['tech_owner']);
+    expect(support.session.roles.map(r => r.id)).toEqual(['net_support']);
+    const audit: AuditEvent = {
+      ...approvalAudit,
+      actor: { uid: tech.session.uid, roleIds: tech.session.membership.roleIds, technicianId: tech.technicianId },
+    };
+    const report = { sharedCase, audit, image: caseImage };
+    await expect(tech.repo.get('cases', 'case_missing')).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(tech.repo.getCaseImage('case_missing')).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(await tech.repo.approveCase(report)).toBe(true);
+    expect(await tech.repo.approveCase(report)).toBe(false);
+    const cases = await support.repo.list('cases');
+    expect(cases).toEqual([sharedCase]);
+    support.openCase(cases[0].id);
+    expect(support.activeCaseId).toBe(tech.activeCaseId);
+    expect(await support.repo.getCaseImage(tech.activeCaseId)).toEqual(caseImage);
+    const receive = vi.fn();
+    const stop = tech.repo.subscribe('messages', { caseId: tech.activeCaseId }, receive);
+    try {
+      await vi.waitFor(() => expect(receive).toHaveBeenCalledWith([]));
+      const reply = { ...message('reply_01', support.activeCaseId), text: 'Clean the heat exchanger first; the manual covers it.',
+        from: { role: 'net_support' as const, id: support.session.uid } };
+      await support.repo.put('messages', reply);
+      await vi.waitFor(() => expect(receive).toHaveBeenLastCalledWith([reply]));
+    } finally { stop(); }
+  } finally { vi.unstubAllGlobals(); }
 });
