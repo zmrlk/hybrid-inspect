@@ -28,7 +28,10 @@
   let invalidated = $state(false);
 
   // Any edit voids the approval: the cloud may only receive exactly what the user approved.
+  let revision = 0;
+
   function edit(patch: Partial<ServiceCard>) {
+    revision++;
     card = { ...card, ...patch };
     if (approved) invalidated = true;
     approved = false;
@@ -36,10 +39,13 @@
 
   let busy = $state(false);
 
+  // An edit made while the approval is still running must not be approved with it.
   async function approve() {
+    const approving = revision;
     busy = true;
     try {
       await onapprove?.();
+      if (approving !== revision) return;
       approved = true;
       invalidated = false;
     } catch {
