@@ -22,6 +22,9 @@ try {
     const reading = await page.evaluate(async (fixture) => {
       const { readPartCode } = await import('/src/lib/ai/prompts/part-code.ts');
       const { localModelStatus } = await import('/src/lib/ai/onDevice.ts');
+      const catalogue = await (await fetch('/demo/espresso/pack.json')).json();
+      const numbers = catalogue.FieldAction.filter(action => action.packId === 'pack_brevaro_duo' && action.status === 'approved')
+        .flatMap(action => action.parts.map(part => part.partNumber));
       const availability = await localModelStatus();
       if (availability !== 'available') throw new Error('Gemini Nano availability: ' + availability);
       const canvas = document.createElement('canvas');
@@ -52,7 +55,7 @@ try {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
       const photo = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-      const run = await readPartCode(photo);
+      const run = await readPartCode(photo, numbers);
       return { availability, inputBytes: photo.size, ...run };
     }, fixture);
     const { errorCode, partNumber } = reading.data;

@@ -61,7 +61,7 @@ function readField(input: unknown, field: CodeField, measured: PhotoCheck): Code
 }
 
 /** Returns local suggestions only. The shared guard rejects any other SDK inference source. */
-export async function readPartCode(image: Blob): Promise<AiRun<PartCodeReview> & { measured: PhotoCheck }> {
+export async function readPartCode(image: Blob, approvedPartNumbers: readonly string[] = []): Promise<AiRun<PartCodeReview> & { measured: PhotoCheck }> {
   const started = performance.now();
   const model = onDeviceModel(schema);
   const small = await downscale(image);
@@ -75,9 +75,16 @@ export async function readPartCode(image: Blob): Promise<AiRun<PartCodeReview> &
     throw new InvalidModelOutputError('Expected JSON for the part and display reading', undefined);
   }
   if (!isObject(reply)) throw new InvalidModelOutputError('Expected a part and display reading', undefined);
-  const data = {
+  const partReading = readField(reply.partNumber, 'partNumber', measured);
+  // An exact catalogue match still needs visual confirmation by the technician.
+  const ambiguous = partReading.status === 'readable' && (
+    !approvedPartNumbers.includes(partReading.suggestion) || approvedPartNumbers.some(
+      number => number !== partReading.suggestion && number.startsWith(partReading.suggestion),
+    )
+  );
+  const data: PartCodeReview = {
     errorCode: readField(reply.errorCode, 'errorCode', measured),
-    partNumber: readField(reply.partNumber, 'partNumber', measured),
+    partNumber: ambiguous ? { status: 'uncertain', suggestion: null } : partReading,
   };
   return { data, measured, origin: 'on_device', ms: Math.round(performance.now() - started) };
 }
