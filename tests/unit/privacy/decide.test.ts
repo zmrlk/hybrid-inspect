@@ -87,6 +87,36 @@ describe('technician confirmation', () => {
   });
 });
 
+describe('cloud re-check on the consent path', () => {
+  it('accepts a clean cloud re-check when the original was reviewed in the cloud', async () => {
+    const { recheck, payload } = await setup(clean, 'in_cloud');
+    expect(canEscalate(recheck, payload, { originalReview: clean, originalOrigin: 'in_cloud' })).toEqual({ allowed: true, reasons: [] });
+  });
+
+  it('rejects a cloud re-check when the original was reviewed on the device', async () => {
+    const { recheck, payload } = await setup(clean, 'in_cloud');
+    expect(codes(canEscalate(recheck, payload, { originalReview: clean, originalOrigin: 'on_device' }))).toEqual(['cloud_recheck_without_consent']);
+  });
+
+  it('keeps the same privacy rule for a cloud re-check', async () => {
+    const { recheck, payload } = await setup(FIXTURE_REVIEWS.badge, 'in_cloud');
+    expect(codes(canEscalate(recheck, payload, { originalReview: clean, originalOrigin: 'in_cloud' }))).toEqual(['personal_data']);
+  });
+
+  it('turns a refused cloud re-check (no consent) into a closed result', async () => {
+    const image = await maskForCloud(photo, [{ x: 1, y: 1, width: 2, height: 2 }]);
+    const recheck = await recheckMaskedExport(image, clean.card, { cloud: true });
+    expect(recheck).toMatchObject({ ok: false });
+  });
+
+  it('still lets the fixture gateway replace the model', async () => {
+    const image = await maskForCloud(photo, []);
+    const review = reviewer(clean, 'demo_fixture');
+    await recheckMaskedExport(image, clean.card, { review });
+    expect(review).toHaveBeenCalledWith(image, '');
+  });
+});
+
 describe('photo quality of the original', () => {
   const box = { x: 10, y: 10, width: 20, height: 20 };
 
