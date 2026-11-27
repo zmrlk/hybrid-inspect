@@ -46,8 +46,11 @@ const log = (...a) => console.error(new Date().toISOString().slice(11, 19), ...a
 const pause = (page, ms = 1500) => page.waitForTimeout(ms);
 const shots = [];
 
+// DEV=1 serves with the Vite dev server: App Check accepts the debug token only in dev builds on
+// localhost, so cloud shots from this machine need it.
 function startPreview(port) {
-  const server = spawn('npx', ['vite', 'preview', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const args = process.env.DEV === '1' ? ['vite', '--port', String(port), '--strictPort'] : ['vite', 'preview', '--port', String(port), '--strictPort'];
+  const server = spawn('npx', args, { stdio: ['ignore', 'pipe', 'pipe'] });
   const ready = new Promise((resolve, reject) => {
     server.stdout.on('data', (d) => d.toString().includes(`:${port}`) && resolve());
     server.on('exit', (code) => reject(new Error(`vite preview on port ${port} exited with ${code}`)));
