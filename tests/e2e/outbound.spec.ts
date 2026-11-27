@@ -1,8 +1,22 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+// A real-sized photo drawn in the page, so the test does not depend on the demo image set.
+async function addBadgePhoto(page: Page) {
+  const dataUrl = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 800, height: 600 });
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#8a9aa6';
+    ctx.fillRect(0, 0, 800, 600);
+    return canvas.toDataURL('image/png');
+  });
+  const buffer = Buffer.from(dataUrl.split(',')[1], 'base64');
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'pump.png', mimeType: 'image/png', buffer });
+  await page.getByLabel('Technician note').fill('Badge next to the nameplate #badge');
+}
 
 test('personal data: mask, re-check on device, then see exactly what will be sent', async ({ page }) => {
   await page.goto('/?demo=fixture');
-  await page.getByRole('button', { name: 'Use demo photo case-07' }).click();
+  await addBadgePhoto(page);
   await page.getByRole('button', { name: 'Review on this device' }).click();
   await expect(page.getByText('Personal data in the photo', { exact: true })).toBeVisible();
   await expect(page.locator('[data-origin="demo_fixture"]')).toContainText('0 bytes sent');
