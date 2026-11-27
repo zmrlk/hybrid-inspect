@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { InspectionGateway, LocalModelStatus } from './lib/contracts';
-  import { FixtureGateway } from './lib/gateway/fixture';
+  import { FIXTURE_TAGS, FixtureGateway } from './lib/gateway/fixture';
   import Intake from './features/intake/Intake.svelte';
   import { DEMO_VERDICTS } from './features/result/demoVerdicts';
   import { FirebaseGateway, type CloudGateway } from './lib/gateway/firebase';
@@ -32,6 +32,10 @@
     const forcedVerdict = params.get('verdict');
     const overrides: Partial<InspectionGateway> = {};
     if (forcedModel) overrides.localModelStatus = async () => forcedModel;
+    // `&recheck=personal`: the re-check of the masked export (empty note) still reports personal data.
+    if (params.get('recheck') === 'personal') {
+      overrides.reviewLocally = (image, note) => base.reviewLocally(image, note === '' ? FIXTURE_TAGS.badge : note);
+    }
     if (forcedVerdict === 'error') overrides.resolveWarranty = async () => { throw new Error('Network request failed'); };
     else if (forcedVerdict && forcedVerdict in DEMO_VERDICTS) {
       const data = DEMO_VERDICTS[forcedVerdict as keyof typeof DEMO_VERDICTS];
