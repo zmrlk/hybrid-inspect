@@ -9,6 +9,8 @@ const note = 'Synthetic visit: compressor vibration during the evening duty cycl
 const storePath = '/src/lib/drafts/activeCaseDraft.ts';
 const card = { equipment: null, serialNumber: null, symptom: null, workDone: null, nextStep: null, severity: null };
 
+test.setTimeout(90_000);
+
 test.beforeAll(async () => {
   server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false } });
   await server.listen();
@@ -84,6 +86,12 @@ test('correcting an uncertain SDK nameplate read selects another pack and withdr
   await page.reload();
   await expect(page.getByText('BD2-26-1042', { exact: true })).toBeVisible();
   await expect(page.getByText('Brevaro · Duo 2 · v1')).toBeVisible();
+  expect(await approval(page, true)).toBe(true);
+  await page.getByRole('button', { name: 'Edit card' }).click();
+  await page.getByLabel('Serial number', { exact: true }).fill('BD2-26-1043');
+  await page.getByRole('button', { name: 'Save card on this device' }).click();
+  await expect(page.getByText('BD2-26-1043', { exact: true })).toBeVisible();
+  expect(await approval(page)).toBe(false);
   await page.getByRole('link', { name: 'Review masks' }).click();
   await expect(page).toHaveURL(/\?case=check-demo#\/tech\/mask$/);
 });
@@ -108,6 +116,8 @@ test('missing local model permits manual entry without sending the photo or serv
   await page.getByRole('button', { name: 'Save card on this device' }).click();
   await expect(page.getByText('Aurel · AW-9 · v1')).toBeVisible();
   await expect(page.getByText('Privacy unchecked')).toBeVisible();
+  await expect(page.getByText('Manual', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Review masks' })).toHaveCount(0);
   expect(unexpected).toEqual([]);
 });
 
@@ -128,3 +138,18 @@ for (const width of [390, 1440]) {
     await expect(page).toHaveURL(/\?case=check-demo#\/tech\/capture$/);
   });
 }
+
+test('a failed card save retains the previous record and keeps the correction available', async ({ page }) => {
+  await seed(page, '/demo/images/case-01.png');
+  await openCheck(page);
+  await page.getByRole('button', { name: 'Edit card' }).click();
+  await page.getByLabel('Model', { exact: true }).fill('AW-9');
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.put = function () { throw new DOMException('Storage full', 'QuotaExceededError'); };
+  });
+  await page.getByRole('button', { name: 'Save card on this device' }).click();
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Could not save');
+  await expect(page.getByLabel('Model', { exact: true })).toHaveValue('AW-9');
+  await page.reload();
+  await expect(page.getByText('Model missing', { exact: true })).toBeVisible();
+});

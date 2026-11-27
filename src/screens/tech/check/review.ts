@@ -35,7 +35,7 @@ function mergeCard(previous: ServiceCard, previousRead: LocalReview | null, sugg
 
 /** A failed second read must not discard the quality or privacy findings of the first. */
 export async function checkOriginal(draft: ActiveCaseDraft, image: Blob) {
-  const { data, origin, ms } = await reviewLocally(image, draft.note);
+  const { data, origin } = await reviewLocally(image, draft.note);
   let nameplateNote: string;
   let review = data;
   try {
@@ -43,12 +43,16 @@ export async function checkOriginal(draft: ActiveCaseDraft, image: Blob) {
     const read = plate.data;
     const reasons = retakeReasons(read, plate.measured);
     const photoCheck = worstPhotoCheck(data.photoCheck, plate.measured);
-    review = { ...data, photoCheck, card: { ...data.card, equipment: read.model, serialNumber: read.serialNumber } };
+    review = {
+      ...data, photoCheck,
+      privacy: read.phoneInFrame ? 'PERSONAL_DATA' : data.privacy,
+      card: { ...data.card, equipment: read.model, serialNumber: read.serialNumber },
+    };
     nameplateNote = [
       read.manufacturer, read.errorCode && `Fault ${read.errorCode}`, ...reasons.map(reason => reasonLabel[reason]),
     ].filter(Boolean).join(' · ') || 'Read from the nameplate';
   } catch {
     nameplateNote = 'Nameplate read failed. Verify the model and serial number by hand.';
   }
-  return { review, origin, ms, nameplateNote, card: mergeCard(draft.card, draft.review, review.card) };
+  return { review, origin, nameplateNote, card: mergeCard(draft.card, draft.review, review.card) };
 }
