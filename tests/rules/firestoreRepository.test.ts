@@ -134,6 +134,7 @@ describe('Firestore repository', () => {
 
     await setDoc(doc(db, `demos/${demoId}/memberships/${UID}`), {
       ...net.Membership[0], uid: UID, roleIds: ['net_admin'], sides: ['network'], permissions: permissionsFor(['net_admin']),
+      grantedBy: UID,
     });
     await vi.waitFor(() => expect(states.at(-1)?.released).toBe('role_changed'));
     await technician.put('messages', message('msg_after_role')).catch(() => undefined);
