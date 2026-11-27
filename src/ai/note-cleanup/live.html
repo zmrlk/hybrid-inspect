@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Note cleanup: live probe</title>
+  </head>
+  <body>
+    <h1>Note cleanup: live probe</h1>
+    <p>Runs <code>cleanNote</code> on a regular and a boundary fictional note, each twice, ONLY_ON_DEVICE. Counts every network request made during the run. Dev server only.</p>
+    <button id="run">Run</button>
+    <p id="progress"></p>
+    <pre id="result"></pre>
+    <script type="module" src="./live.ts"></script>
+  </body>
+</html>
