@@ -172,10 +172,11 @@ async function localShots(page) {
   await setOffline(page, false);
 }
 
-async function cloudShots(page) {
+async function cloudCase(page, name, id, holdOn) {
   await page.goto(APP);
-  await screencast(page, '05-case03-cloud-verdict', async () => {
-    await clickLike(page, page.getByRole('button', { name: 'Use demo photo case-03' }));
+  await pause(page, 800);
+  await screencast(page, name, async () => {
+    await clickLike(page, page.getByRole('button', { name: `Use demo photo ${id}` }));
     await pause(page, 1500);
     await clickLike(page, page.getByRole('button', { name: 'Review on this device' }));
     const approve = page.getByRole('button', { name: 'Approve card' });
@@ -187,11 +188,18 @@ async function cloudShots(page) {
     await pause(page, 2000);
     await clickLike(page, send);
     await page.getByRole('button', { name: 'Save report as PDF' }).waitFor({ timeout: STEP_TIMEOUT_MS });
-    for (const text of ['Why this recommendation?', 'HX-SEAL-1200']) {
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'smooth' }));
+    await pause(page, 3000);
+    for (const text of holdOn) {
       await page.getByText(text).first().scrollIntoViewIfNeeded().catch(() => {});
       await pause(page, 3500);
     }
   });
+}
+
+async function cloudShots(page) {
+  await cloudCase(page, '05-case03-cloud-verdict', 'case-03', ['Why this recommendation?', 'HX-SEAL-1200', 'Work done']);
+  await cloudCase(page, '08-case10-not-covered', 'case-10', ['Why this recommendation?']);
 }
 
 async function noModelShots() {
