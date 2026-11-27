@@ -302,7 +302,7 @@ service cloud.firestore {
             && payloadOk(data().payload);
         }
 
-        allow read: if canReadCase(resource.data);
+        allow read: if can('case.read_network') || (can('case.read_own') && ownTech(resource.data.technicianId));
         allow create: if fields() && canW('case.capture') && ownTechW(data().technicianId)
           && audited('case', id, 'approved', 'payload.approved');
         allow update: if fields() && canW('case.capture') && ownTechW(resource.data.technicianId)
