@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type {
-    AiRun, ApprovedPayload, FindingKind, GridCell, InspectionGateway, LocalModelStatus, LocalReview, PhotoCheck, ServiceCard, WarrantyVerdict,
+    AiOrigin, AiRun, ApprovedPayload, FindingKind, GridCell, InspectionGateway, LocalModelStatus, LocalReview, PhotoCheck, ServiceCard, WarrantyVerdict,
   } from '../../lib/contracts';
   import { GRID_CELLS } from '../../lib/contracts';
   import Camera from './Camera.svelte';
@@ -55,6 +55,7 @@
   // The review of the original photo; the gate needs it even after the masked re-check replaces `run`.
   let originalReview = $state<LocalReview | null>(null);
   let reviewedImage: Blob | null = null;
+  let originalOrigin: AiOrigin | undefined;
   // Explicit statement by the technician, only offered after a mask, when the re-check still flags the photo.
   let technicianConfirmed = $state(false);
 
@@ -193,9 +194,9 @@
 
   // Re-runs the review on the export and the card text, exactly what could leave the device.
   async function recheckExport(image: Blob, current: ServiceCard, step: string): Promise<Recheck> {
-    // The real re-check runs on-device with `masked: true`, which the gateway contract cannot pass;
-    // the fixture still has to go through the injected gateway.
-    const result = await recheckMaskedExport(image, current, fixture ? (i, n) => gateway.reviewLocally(i, n) : undefined);
+    // The real re-check runs on-device with `masked: true` (or in the cloud after consent), which the
+    // gateway contract cannot express; the fixture still has to go through the injected gateway.
+    const result = await recheckMaskedExport(image, current, fixture ? { review: (i, n) => gateway.reviewLocally(i, n) } : { cloud: inCloud });
     if (result.ok) steps = [...steps, { step, run: result.run }];
     recheck = result;
     return result;
@@ -216,6 +217,7 @@
       const decision = canEscalate(fresh, built, {
         technicianConfirmed,
         originalReview: reviewedImage === original ? originalReview : null,
+        originalOrigin: reviewedImage === original ? originalOrigin : undefined,
       });
       if (!decision.allowed) throw new Error(decision.reasons.map((r) => r.message).join(' '));
       payload = built;
@@ -299,6 +301,7 @@
       run = cloud ? await gateway.reviewInCloudWithConsent(photo, text) : await gateway.reviewLocally(photo, text);
       steps = [...steps, { step, run }];
       originalReview = run.data;
+      originalOrigin = run.origin;
       reviewedImage = photo;
       card = { ...(resuming?.card ?? run.data.card) };
       approved = false;
@@ -315,6 +318,8 @@
     maskApplied = false;
     technicianConfirmed = false;
     originalReview = null;
+    originalOrigin = undefined;
+    reviewedImage = null;
     payload = null;
     recheck = null;
     approveError = '';

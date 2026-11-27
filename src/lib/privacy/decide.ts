@@ -1,5 +1,6 @@
 import type { AiOrigin, AiRun, ApprovedPayload, LocalReview, ServiceCard } from '../contracts';
 import { reviewLocally } from '../ai/local';
+import { recheckInCloudWithConsent } from '../cloud/review';
 import { isMaskedExport, maskCount, PAYLOAD_CARD_FIELDS } from './payload';
 
 /** Outcome of re-running the local review on the masked export; failures are values, not exceptions. */
@@ -10,7 +11,7 @@ export type Recheck =
 export type GateReasonCode =
   | 'not_masked' | 'recheck_failed' | 'not_a_model_check' | 'personal_data' | 'no_subject'
   | 'incomplete_card' | 'not_approved' | 'stale_recheck' | 'confirmation_without_mask' | 'not_confirmed'
-  | 'no_original_review' | 'retake_photo';
+  | 'no_original_review' | 'retake_photo' | 'cloud_recheck_without_consent';
 
 export interface GateReason { code: GateReasonCode; message: string }
 export interface GateDecision { allowed: boolean; reasons: GateReason[] }
@@ -27,6 +28,7 @@ const MESSAGES: Record<GateReasonCode, string> = {
   confirmation_without_mask: 'Draw at least one mask before confirming that personal data is covered.',
   not_confirmed: 'Confirm that the masks cover all personal data before sending.',
   no_original_review: 'Review the original photo first.',
+  cloud_recheck_without_consent: 'A cloud re-check is accepted only when the photo was reviewed in the cloud with your consent.',
   retake_photo: 'Retake the photo. It is not sharp enough to check that the masks cover all personal data.',
 };
 
@@ -45,15 +47,25 @@ export function cardAsText(card: ServiceCard): string {
  * personal data. The card is covered by the first review of the note and by `findContactData`.
  * Never throws: a missing model, timeout or invalid JSON comes back as `ok: false`.
  */
+export type Reviewer = (image: Blob, note: string) => Promise<AiRun<LocalReview>>;
+
+/**
+ * `cloud: true` (consent path, no local model) re-checks in the cloud under the consent given
+ * for the original photo; `review` replaces the model, e.g. with the fixture gateway.
+ */
+export interface RecheckOptions { cloud?: boolean; review?: Reviewer }
+
 export async function recheckMaskedExport(
   maskedImage: Blob,
   card: ServiceCard,
-  review: (image: Blob, note: string) => Promise<AiRun<LocalReview>> = (i, n) => reviewLocally(i, n, { masked: true }),
+  options: RecheckOptions | Reviewer = {},
 ): Promise<Recheck> {
+  const { cloud = false, review } = typeof options === 'function' ? { review: options } : options;
+  const run: Reviewer = review ?? (cloud ? (i) => recheckInCloudWithConsent(i) : (i, n) => reviewLocally(i, n, { masked: true }));
   const cardText = cardAsText(card);
   if (!isMaskedExport(maskedImage)) return { ok: false, image: maskedImage, cardText, error: new Error('not a masked export') };
   try {
-    return { ok: true, image: maskedImage, cardText, run: await review(maskedImage, '') };
+    return { ok: true, image: maskedImage, cardText, run: await run(maskedImage, '') };
   } catch (error) {
     return { ok: false, image: maskedImage, cardText, error };
   }
@@ -73,7 +85,12 @@ export async function recheckMaskedExport(
 export function canEscalate(
   recheck: Recheck | null | undefined,
   payload: ApprovedPayload | null | undefined,
-  { technicianConfirmed = false, originalReview = null }: { technicianConfirmed?: boolean; originalReview?: LocalReview | null } = {},
+  { technicianConfirmed = false, originalReview = null, originalOrigin }: {
+    technicianConfirmed?: boolean;
+    originalReview?: LocalReview | null;
+    /** `origin` of the original photo's review; a cloud re-check needs a cloud review under consent. */
+    originalOrigin?: AiOrigin;
+  } = {},
 ): GateDecision {
   const codes: GateReasonCode[] = [];
   if (!originalReview) codes.push('no_original_review');
@@ -84,6 +101,7 @@ export function canEscalate(
   else {
     const { origin, data } = recheck.run;
     if (!MODEL_ORIGINS.has(origin)) codes.push('not_a_model_check');
+    if (origin === 'in_cloud' && originalOrigin !== 'in_cloud') codes.push('cloud_recheck_without_consent');
     const modelClean = data.privacy === 'CLEAN' && data.findings.length === 0;
     if (payload?.privacyCheck === 'technician_confirmed') {
       if (maskCount(recheck.image) === 0) codes.push('confirmation_without_mask');

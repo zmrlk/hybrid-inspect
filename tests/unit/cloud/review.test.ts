@@ -8,7 +8,12 @@ vi.mock('../../../src/lib/ai/local', async (actual) => ({
   downscale: async (image: Blob) => image,
 }));
 
-const { ConsentRequiredError, grantCloudReviewConsent, reviewInCloudWithConsent } = await import('../../../src/lib/cloud/review');
+vi.mock('../../../src/lib/redaction/mask', () => ({
+  applyMasks: vi.fn(async (image: Blob) => new Blob([await image.arrayBuffer()], { type: 'image/jpeg' })),
+}));
+
+const { ConsentRequiredError, grantCloudReviewConsent, recheckInCloudWithConsent, reviewInCloudWithConsent } = await import('../../../src/lib/cloud/review');
+const { maskForCloud } = await import('../../../src/lib/privacy/payload');
 
 const photo = () => new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' });
 
@@ -50,5 +55,33 @@ describe('reviewInCloudWithConsent', () => {
     const image = photo();
     grantCloudReviewConsent(image);
     await expect(reviewInCloudWithConsent(image, '', fakeModel({ photoCheck: 'GREAT' }) as never)).rejects.toBeInstanceOf(InvalidModelOutputError);
+  });
+});
+
+describe('recheckInCloudWithConsent', () => {
+  const box = { x: 1, y: 1, width: 2, height: 2 };
+
+  it('re-checks the export of a consented photo with the masked prompt', async () => {
+    const original = photo();
+    grantCloudReviewConsent(original);
+    const exported = await maskForCloud(original, [box]);
+    const model = fakeModel(FIXTURE_REVIEWS.clean);
+    const run = await recheckInCloudWithConsent(exported, model as never);
+    expect(run.origin).toBe('in_cloud');
+    const { contents } = model.generateContent.mock.calls[0][0] as unknown as { contents: { parts: { text?: string }[] }[] };
+    expect(contents[0].parts[1].text).toContain('Solid black rectangles are areas the technician masked on purpose');
+  });
+
+  it('refuses the export of a photo nobody consented to send, before any network call', async () => {
+    const exported = await maskForCloud(photo(), [box]);
+    const model = fakeModel(FIXTURE_REVIEWS.clean);
+    await expect(recheckInCloudWithConsent(exported, model as never)).rejects.toBeInstanceOf(ConsentRequiredError);
+    expect(model.generateContent).not.toHaveBeenCalled();
+  });
+
+  it('refuses a consented photo that is not a masked export', async () => {
+    const original = photo();
+    grantCloudReviewConsent(original);
+    await expect(recheckInCloudWithConsent(original, fakeModel(FIXTURE_REVIEWS.clean) as never)).rejects.toBeInstanceOf(ConsentRequiredError);
   });
 });
