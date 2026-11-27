@@ -5,7 +5,8 @@
     card = $bindable(),
     approved = $bindable(),
     blockedReason,
-  }: { card: ServiceCard; approved: boolean; blockedReason: string | null } = $props();
+    emptyText = 'Not found',
+  }: { card: ServiceCard; approved: boolean; blockedReason: string | null; emptyText?: string } = $props();
 
   type TextKey = Exclude<keyof ServiceCard, 'severity'>;
   const FIELDS: { key: TextKey; label: string; multiline?: boolean; mono?: boolean }[] = [
@@ -45,9 +46,9 @@
     <label class="row">
       <span class="label">{f.label}</span>
       {#if f.multiline}
-        <textarea class="field" rows="2" value={card[f.key] ?? ''} placeholder="Not found" oninput={(e) => edit({ [f.key]: e.currentTarget.value || null })}></textarea>
+        <textarea class="field" rows="2" value={card[f.key] ?? ''} placeholder={emptyText} oninput={(e) => edit({ [f.key]: e.currentTarget.value || null })}></textarea>
       {:else}
-        <input class="field" class:mono={f.mono} value={card[f.key] ?? ''} placeholder="Not found" oninput={(e) => edit({ [f.key]: e.currentTarget.value || null })} />
+        <input class="field" class:mono={f.mono} value={card[f.key] ?? ''} placeholder={emptyText} oninput={(e) => edit({ [f.key]: e.currentTarget.value || null })} />
       {/if}
     </label>
   {/each}
