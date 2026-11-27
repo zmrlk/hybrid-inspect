@@ -6,6 +6,7 @@ import {
 import { parseLocalReview } from '../contracts.validate';
 import { OnDeviceUnavailableError, blobToPart, generateOnDevice, localModelStatus, onDeviceModel } from './onDevice';
 import { localReviewPrompt } from './prompts/local';
+import { redactDescription } from '../privacy/description';
 
 export const IMAGE_MAX_SIDE = 1024;
 export const LOCAL_REVIEW_TIMEOUT_MS = 120_000;
@@ -93,7 +94,7 @@ export async function reviewLocally(image: Blob, note: string, timeoutMs = LOCAL
   });
   try {
     const { text: raw, ms } = await Promise.race([toUnavailable(() => generateOnDevice(model, parts)), timeout]);
-    return { data: normalizeCard(parseLocalReview(raw)), origin: 'on_device', ms };
+    return { data: normalize(parseLocalReview(raw)), origin: 'on_device', ms };
   } finally {
     clearTimeout(timer);
   }
@@ -102,12 +103,15 @@ export async function reviewLocally(image: Blob, note: string, timeoutMs = LOCAL
 const EMPTY = new Set(['', 'null', 'n/a', 'unknown', 'none']);
 
 // Gemini Nano sometimes writes the string "null" instead of JSON null under the schema constraint.
-function normalizeCard(review: LocalReview): LocalReview {
+function normalize(review: LocalReview): LocalReview {
   const card = { ...review.card };
   for (const key of ['equipment', 'serialNumber', 'symptom', 'workDone', 'nextStep'] as const) {
     if (card[key] !== null && EMPTY.has(card[key]!.trim().toLowerCase())) card[key] = null;
   }
-  return { ...review, card };
+  // Fail closed: any finding means personal data, whatever the model put in `privacy`.
+  const privacy = review.findings.length > 0 ? 'PERSONAL_DATA' : review.privacy;
+  const findings = review.findings.map((f) => ({ ...f, description: redactDescription(f.description) }));
+  return { ...review, privacy, findings, card };
 }
 
 async function toUnavailable<T>(run: () => Promise<T>): Promise<T> {
