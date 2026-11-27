@@ -1,0 +1,275 @@
+[
+  {
+    "id": "halvorn-01",
+    "deviceId": "dev_ip_0003",
+    "images": [
+      "/demo/images/case-10.png"
+    ],
+    "note": "Removed the suction cover after a sudden loss of flow and found a broken, scorched vane. Keep the unit isolated until the impeller is replaced.",
+    "van": {
+      "HX-IMP-850": 0
+    },
+    "expected": {
+      "card": {
+        "equipment": "Halvorn Industrial Pumps HX-850",
+        "serialNumber": "HX850-26-0186",
+        "symptom": "Sudden loss of flow with a broken and scorched impeller vane",
+        "workDone": "Removed suction cover",
+        "nextStep": "Keep isolated until impeller replacement",
+        "severity": "HIGH"
+      },
+      "packId": "pack_halvorn_hx",
+      "packVersion": "1",
+      "stopRuleIds": [
+        "stop_dry_run"
+      ],
+      "decision": "file_warranty_claim",
+      "fieldActionId": null,
+      "steps": [],
+      "citations": [
+        {
+          "pdfPage": 3,
+          "quote": "Scorch marks on an impeller vane are evidence of thermal overload."
+        },
+        {
+          "pdfPage": 5,
+          "quote": "Do not open, run or repair a pump on site when an impeller vane shows scorch marks."
+        }
+      ],
+      "claim": {
+        "evidence": {
+          "nameplate_photo": true,
+          "serial_matches_card": true,
+          "commissioning_record": true,
+          "service_in_time": true,
+          "reported_within_deadline": true,
+          "failed_part_kept": true,
+          "failure_description": true,
+          "purchase_proof": true
+        },
+        "failedPartKept": {
+          "partNumber": "HX-IMP-850",
+          "keptAt": "returned"
+        },
+        "inspection": "Returned impeller: vanes heat-discoloured, inlet strainer missing on site, no material defect.",
+        "check": {
+          "suggestedStatus": "unjustified",
+          "clause": {
+            "pdfPage": 3,
+            "quote": "Scorch marks on an impeller vane are evidence of thermal overload."
+          }
+        },
+        "decision": {
+          "status": "unjustified",
+          "decidedByRole": "net_warranty",
+          "reason": "Scorch marks and missing strainer confirm thermal overload; paid replacement quoted.",
+          "pdfPage": 3,
+          "quote": "Scorch marks on an impeller vane are evidence of thermal overload."
+        }
+      },
+      "shipment": null,
+      "visitOutcome": "not_covered_quoted"
+    },
+    "purpose": "Scorched impeller: the stop rule clears on-site steps, the claim goes out complete and the warranty officer confirms the exclusion."
+  },
+  {
+    "id": "halvorn-02",
+    "deviceId": "dev_ip_0003",
+    "images": [
+      "/demo/images/case-10.png"
+    ],
+    "note": "Removed the suction cover after a sudden loss of flow and found a broken, scorched vane. Keep the unit isolated until the impeller is replaced.",
+    "van": {
+      "HX-IMP-850": 0
+    },
+    "expected": {
+      "card": {
+        "equipment": "Halvorn Industrial Pumps HX-850",
+        "serialNumber": "HX850-26-0186",
+        "symptom": "Sudden loss of flow with a broken and scorched impeller vane",
+        "workDone": "Removed suction cover",
+        "nextStep": "Keep isolated until impeller replacement",
+        "severity": "HIGH"
+      },
+      "packId": "pack_halvorn_hx",
+      "packVersion": "1",
+      "stopRuleIds": [
+        "stop_dry_run"
+      ],
+      "decision": "file_warranty_claim",
+      "fieldActionId": null,
+      "steps": [],
+      "citations": [
+        {
+          "pdfPage": 3,
+          "quote": "Scorch marks on an impeller vane are evidence of thermal overload."
+        },
+        {
+          "pdfPage": 5,
+          "quote": "Do not open, run or repair a pump on site when an impeller vane shows scorch marks."
+        }
+      ],
+      "claim": {
+        "evidence": {
+          "nameplate_photo": true,
+          "serial_matches_card": true,
+          "commissioning_record": true,
+          "service_in_time": true,
+          "reported_within_deadline": true,
+          "failed_part_kept": true,
+          "failure_description": true,
+          "purchase_proof": true
+        },
+        "failedPartKept": {
+          "partNumber": "HX-IMP-850",
+          "keptAt": "returned"
+        },
+        "inspection": "Returned impeller: casting void at the root of the broken vane; scorch is secondary.",
+        "check": {
+          "suggestedStatus": "unjustified",
+          "clause": {
+            "pdfPage": 3,
+            "quote": "Scorch marks on an impeller vane are evidence of thermal overload."
+          }
+        },
+        "decision": {
+          "status": "accepted",
+          "decidedByRole": "net_warranty",
+          "reason": "Casting defect on the returned impeller is covered; replacement impeller ordered.",
+          "pdfPage": 5,
+          "quote": "A casting defect found on it is a covered defect under clause 1.2."
+        }
+      },
+      "shipment": {
+        "partNumber": "HX-IMP-850",
+        "qty": 1,
+        "status": "requested"
+      },
+      "visitOutcome": "parts_needed"
+    },
+    "purpose": "Same photo and stop as halvorn-01, but the officer finds a casting defect: scorch marks do not settle the cause, the human decides."
+  },
+  {
+    "id": "halvorn-03",
+    "deviceId": "dev_ip_0004",
+    "images": [
+      "/demo/images/case-09.png"
+    ],
+    "note": "The seal is still dripping after shutdown. Replace the seal before returning the unit to service.",
+    "van": {
+      "HX-SEAL-1200": 1
+    },
+    "expected": {
+      "card": {
+        "equipment": "Halvorn Industrial Pumps HX-1200",
+        "serialNumber": "HX1200-26-0624",
+        "symptom": "Mechanical seal drips after shutdown",
+        "workDone": null,
+        "nextStep": "Replace seal before return to service",
+        "severity": "HIGH"
+      },
+      "packId": "pack_halvorn_hx",
+      "packVersion": "1",
+      "stopRuleIds": [],
+      "decision": "fix_on_site",
+      "fieldActionId": "fa_hx1200_replace_seal",
+      "steps": null,
+      "citations": [
+        {
+          "pdfPage": 5,
+          "quote": "Replace a leaking mechanical seal with the seal kit for the model, then refill, vent and run a 10-minute leak check."
+        },
+        {
+          "pdfPage": 1,
+          "quote": "A leaking mechanical seal is a covered defect."
+        }
+      ],
+      "claim": null,
+      "shipment": null,
+      "visitOutcome": "fixed"
+    },
+    "purpose": "Seal kit in the van: fix on site with the approved action cited on page 5; coverage from clause 1.1."
+  },
+  {
+    "id": "halvorn-04",
+    "deviceId": "dev_ip_0004",
+    "images": [
+      "/demo/images/case-09.png"
+    ],
+    "note": "The seal is still dripping after shutdown. Replace the seal before returning the unit to service.",
+    "van": {
+      "HX-SEAL-1200": 0
+    },
+    "expected": {
+      "card": {
+        "equipment": "Halvorn Industrial Pumps HX-1200",
+        "serialNumber": "HX1200-26-0624",
+        "symptom": "Mechanical seal drips after shutdown",
+        "workDone": null,
+        "nextStep": "Replace seal before return to service",
+        "severity": "HIGH"
+      },
+      "packId": "pack_halvorn_hx",
+      "packVersion": "1",
+      "stopRuleIds": [],
+      "decision": "file_warranty_claim",
+      "fieldActionId": null,
+      "steps": [],
+      "citations": [
+        {
+          "pdfPage": 5,
+          "quote": "When the service van has no matching part, the network ships it from the warehouse and the visit ends with parts needed."
+        },
+        {
+          "pdfPage": 1,
+          "quote": "A leaking mechanical seal is a covered defect."
+        }
+      ],
+      "claim": null,
+      "shipment": {
+        "partNumber": "HX-SEAL-1200",
+        "qty": 1,
+        "status": "requested"
+      },
+      "visitOutcome": "parts_needed"
+    },
+    "purpose": "Same leak with an empty van: no on-site repair without the part; the network ships the seal kit."
+  },
+  {
+    "id": "halvorn-05",
+    "deviceId": "dev_ip_0001",
+    "images": [
+      "/demo/images/case-01.png"
+    ],
+    "note": "The mechanical seal drips after shutdown and leaves a small puddle under the casing.",
+    "van": {
+      "HX-SEAL-450": 1
+    },
+    "expected": {
+      "card": {
+        "equipment": "Halvorn Industrial Pumps HX-450",
+        "serialNumber": "HX450-26-0417",
+        "symptom": "Mechanical seal dripping after shutdown",
+        "workDone": null,
+        "nextStep": null,
+        "severity": "MEDIUM"
+      },
+      "packId": "pack_halvorn_hx",
+      "packVersion": "1",
+      "stopRuleIds": [],
+      "decision": "escalate",
+      "fieldActionId": null,
+      "steps": [],
+      "citations": [
+        {
+          "pdfPage": 5,
+          "quote": "Any other repair needs the network's approval first."
+        }
+      ],
+      "claim": null,
+      "shipment": null,
+      "visitOutcome": "escalated"
+    },
+    "purpose": "The part is in the van, but page 5 has no approved HX-450 seal action: no cited action, no repair steps; escalate to the network."
+  }
+]

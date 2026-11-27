@@ -1,0 +1,69 @@
+=== Page 1 ===
+Halvorn Industrial Pumps — Limited Warranty, HX Series (fictional)
+1. Scope of coverage
+1.1 Mechanical seals, bearings and the motor are covered for 24 months from the production year on the serial plate. A leaking mechanical seal is a covered defect.
+1.2 Impellers are covered for 12 months from the production year on the serial plate. The exclusions on page 3 apply throughout this term.
+1.3 This warranty applies to the HX-450, HX-850 and HX-1200. Use the serial-year table on page 2 to determine eligibility for a 2026 claim.
+1.4 A claim must identify a defect in a covered component. A routine inspection with no defect, or a symptom with no identified faulty component, is insufficient evidence.
+Page 1 of 5
+
+=== Page 2 ===
+Halvorn Industrial Pumps — Limited Warranty, HX Series (fictional)
+2. Coverage by serial number
+2.1 Read the two digits between the hyphens as the production year. For 2026 claims, units from 2025 and 2026 are covered, units from 2024 are covered for mechanical seals only, and units from 2023 and earlier are out of warranty.
+Year segment Production year Status for a 2026 claim
+26 2026 Covered components in clauses 1.1 and 1.2
+25 2025 Covered components in clauses 1.1 and 1.2
+24 2024 Mechanical seals only
+23 or lower 2023 or earlier Out of warranty
+2.2 A legible serial number is required for any claim. If the serial number cannot be read, the claim needs a new photo of the nameplate.
+2.3 For example, HX450-26-0417 identifies a 2026 HX-450. HX1200-22-0031 identifies a 2022 HX-1200, which is out of warranty for every component.
+Page 2 of 5
+
+=== Page 3 ===
+Halvorn Industrial Pumps — Limited Warranty, HX Series (fictional)
+3. Exclusions
+3.1 Dry running. Damage caused by running the pump without liquid in the casing is excluded.
+3.2 Cavitation. Damage caused by vapour bubbles collapsing inside the pump is excluded.
+3.3 Thermal overload damage to the impeller is excluded. Scorch marks on an impeller vane are evidence of thermal overload.
+3.4 Installation without the inlet strainer excludes damage caused by operating the pump in that condition.
+3.5 Damage caused by unauthorised disassembly is excluded.
+Page 3 of 5
+
+=== Page 4 ===
+Halvorn Industrial Pumps — Limited Warranty, HX Series (fictional)
+4. Claim procedure and spare parts
+4.1 Submit a clear photo of the nameplate and a photo showing the defect.
+4.2 Attach the service card with the model, serial number, symptoms and work performed.
+4.3 Give the part number from the row that fits the model on the plate. A catalogue listing alone does not establish warranty coverage.
+Part number Name Fits models
+HX-SEAL-450 Mechanical seal kit HX-450
+HX-SEAL-850 Mechanical seal kit HX-850
+HX-SEAL-1200 Mechanical seal kit HX-1200
+HX-BRG-450 Bearing kit HX-450
+HX-BRG-850 Bearing kit HX-850
+HX-BRG-1200 Bearing kit HX-1200
+HX-IMP-450 Impeller HX-450
+HX-IMP-850 Impeller HX-850
+HX-IMP-1200 Impeller HX-1200
+HX-STR-450 Inlet strainer HX-450
+HX-STR-850 Inlet strainer HX-850
+HX-STR-1200 Inlet strainer HX-1200
+HX-CPL-450 Shaft coupling HX-450
+HX-CPL-850 Shaft coupling HX-850
+HX-CPL-1200 Shaft coupling HX-1200
+HX-FAN-4585 Motor fan HX-450, HX-850
+Page 4 of 5
+
+=== Page 5 ===
+Halvorn Industrial Pumps — Limited Warranty, HX Series (fictional)
+5. Approved field actions
+5.1 A service partner may perform on site only the actions in this table, on the model named in the row, with the listed part. Any other repair needs the network's approval first.
+Action Title Model Part
+fa_hx850_replace_seal Replace mechanical seal HX-850 HX-SEAL-850 Mechanical seal kit
+fa_hx1200_replace_seal Replace mechanical seal HX-1200 HX-SEAL-1200 Mechanical seal kit
+5.2 Isolate and drain the pump before any action. Replace a leaking mechanical seal with the seal kit for the model, then refill, vent and run a 10-minute leak check.
+5.3 Do not open, run or repair a pump on site when an impeller vane shows scorch marks. Isolate it, keep the impeller and file a claim with photos.
+5.4 Scorch marks alone do not settle the cause of failure. The warranty officer decides after inspecting the returned impeller. A casting defect found on it is a covered defect under clause 1.2.
+5.5 When the service van has no matching part, the network ships it from the warehouse and the visit ends with parts needed.
+Page 5 of 5
