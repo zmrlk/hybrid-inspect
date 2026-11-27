@@ -4,9 +4,14 @@ test.use({ serviceWorkers: 'block' });
 
 test('reopening the directory offline keeps namesakes and their devices separate', async ({ page, context }) => {
   await page.goto('/#/tech/today');
+  const font = new URL('/fonts/allo/AlloVariable.woff2', page.url()).href;
   const requests: string[] = [];
   await context.route(/^https?:/, (route) => {
-    requests.push(route.request().url());
+    const request = route.request();
+    if (request.method() === 'GET' && request.resourceType() === 'font' && request.url() === font) {
+      return route.continue();
+    }
+    requests.push(request.url());
     return route.abort();
   });
   await page.getByRole('link', { name: 'Customers' }).click();
