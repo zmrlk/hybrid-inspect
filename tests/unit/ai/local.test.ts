@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LOCAL_REVIEW_SCHEMA, LocalReviewTimeoutError, PRESENCE_SCHEMA, localStatus, reviewLocally, reviewLocallyDetailed } from '../../../src/lib/ai/local';
+import { LOCAL_REVIEW_SCHEMA, LocalReviewTimeoutError, PRESENCE_SCHEMA, PRIVACY_SCHEMA, localStatus, reviewLocally, reviewLocallyDetailed } from '../../../src/lib/ai/local';
 import { OnDeviceUnavailableError } from '../../../src/lib/ai/onDevice';
 import { InvalidModelOutputError } from '../../../src/lib/contracts.validate';
 import { FIXTURE_REVIEWS } from '../../../src/lib/gateway/fixture';
@@ -11,7 +11,7 @@ interface FakeModel {
   promptOptions: unknown[];
 }
 
-function stubLanguageModel(reply: () => Promise<string>, availability = 'available', equipment = 'EQUIPMENT_VISIBLE'): FakeModel {
+function stubLanguageModel(reply: () => Promise<string>, availability = 'available', equipment = 'EQUIPMENT_VISIBLE', privacy = { personalData: 'NONE', items: [] as unknown[] }): FakeModel {
   const fake: FakeModel = { prompts: [], promptOptions: [] };
   setLanguageModel({
     availability: async () => availability,
@@ -19,7 +19,9 @@ function stubLanguageModel(reply: () => Promise<string>, availability = 'availab
       prompt: (messages: unknown[], options: { responseConstraint?: unknown }) => {
         fake.prompts.push(messages);
         fake.promptOptions.push(options);
-        return options?.responseConstraint === PRESENCE_SCHEMA ? Promise.resolve(JSON.stringify({ equipment })) : reply();
+        if (options?.responseConstraint === PRESENCE_SCHEMA) return Promise.resolve(JSON.stringify({ equipment }));
+        if (options?.responseConstraint === PRIVACY_SCHEMA) return Promise.resolve(JSON.stringify(privacy));
+        return reply();
       },
       destroy: () => {},
     }),
@@ -98,7 +100,7 @@ describe('reviewLocally', () => {
 
   it('times out instead of waiting forever', async () => {
     stubLanguageModel(() => new Promise(() => {}));
-    await expect(reviewLocally(image, '', 50)).rejects.toBeInstanceOf(LocalReviewTimeoutError);
+    await expect(reviewLocally(image, '', { timeoutMs: 50 })).rejects.toBeInstanceOf(LocalReviewTimeoutError);
   });
 
   it('propagates an aborted prompt as an error, not a review', async () => {
@@ -143,6 +145,27 @@ describe('reviewLocally', () => {
     const { data } = await reviewLocally(image, '');
     expect(data.photoCheck).toBe('SUBJECT_NOT_VISIBLE');
     expect(data.card.serialNumber).toBe(FIXTURE_REVIEWS.clean.card.serialNumber);
+  });
+
+  it('blocks on personal data found only by the narrow privacy question', async () => {
+    stubLanguageModel(async () => JSON.stringify(FIXTURE_REVIEWS.clean), 'available', 'EQUIPMENT_VISIBLE', {
+      personalData: 'PRESENT',
+      items: [{ kind: 'phone_number', cell: 'bottom-left' }],
+    });
+    const { data } = await reviewLocally(image, '');
+    expect(data.privacy).toBe('PERSONAL_DATA');
+    expect(data.findings).toEqual([{ kind: 'phone_number', description: 'found by the privacy check', cell: 'bottom-left' }]);
+  });
+
+  it('treats PRESENT without items as personal data', async () => {
+    stubLanguageModel(async () => JSON.stringify(FIXTURE_REVIEWS.clean), 'available', 'EQUIPMENT_VISIBLE', { personalData: 'PRESENT', items: [] });
+    expect((await reviewLocally(image, '')).data.privacy).toBe('PERSONAL_DATA');
+  });
+
+  it('tells the model about masks when reviewing a masked export', async () => {
+    const fake = stubLanguageModel(async () => JSON.stringify(FIXTURE_REVIEWS.clean));
+    await reviewLocally(image, '', { masked: true });
+    expect(JSON.stringify(fake.prompts)).toContain('masked on purpose');
   });
 
   it('cuts a long note before prompting', async () => {

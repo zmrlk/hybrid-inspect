@@ -10,7 +10,7 @@ import { chromium } from '@playwright/test';
 
 const PROFILE = process.env.NANO_PROFILE ?? join(homedir(), '.local/share/icc/browser-profiles/hybrid-inspect');
 const CHROME = process.env.CHROME_BIN ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const APP_PORT = 4174;
+const APP_PORT = Number(process.env.APP_PORT ?? 4174);
 const CDP_PORT = 9333;
 const DOWNLOAD_TIMEOUT_MS = 45 * 60_000;
 const PROBE_TIMEOUT_MS = 5 * 60_000;
@@ -41,7 +41,17 @@ async function waitForState(page, timeout) {
 }
 
 enableFlags();
-const server = spawn('npx', ['vite', 'preview', '--port', String(APP_PORT), '--strictPort'], { stdio: 'ignore' });
+// A busy port must fail the run: otherwise the page could load another worktree's preview.
+function startPreview(port) {
+  const server = spawn('npx', ['vite', 'preview', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const ready = new Promise((resolve, reject) => {
+    server.stdout.on('data', (d) => d.toString().includes(`:${port}`) && resolve());
+    server.on('exit', (code) => reject(new Error(`vite preview on port ${port} exited with ${code}`)));
+  });
+  return { server, ready };
+}
+
+const { server, ready } = startPreview(APP_PORT);
 const chrome = spawn(CHROME, [
   `--user-data-dir=${PROFILE}`,
   `--remote-debugging-port=${CDP_PORT}`,
@@ -53,6 +63,7 @@ const chrome = spawn(CHROME, [
 let pageState;
 const result = { at: new Date().toISOString(), profile: PROFILE, flags: FLAGS };
 try {
+  await ready;
   await new Promise((r) => setTimeout(r, 4000));
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${CDP_PORT}`);
   result.chrome = browser.version();

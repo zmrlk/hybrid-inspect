@@ -1,11 +1,11 @@
 import { AIError, AIErrorCode } from 'firebase/ai';
 import {
   FINDING_KINDS, GRID_CELLS, PHOTO_CHECKS, PRIVACY_STATES, SEVERITIES,
-  type AiRun, type LocalModelStatus, type LocalReview, type PhotoCheck,
+  type AiRun, type FindingKind, type GridCell, type LocalModelStatus, type LocalReview, type PhotoCheck, type PrivacyFinding,
 } from '../contracts';
 import { InvalidModelOutputError, parseLocalReview } from '../contracts.validate';
 import { OnDeviceUnavailableError, blobToPart, generateOnDevice, localModelStatus, onDeviceModel } from './onDevice';
-import { PRESENCE_PROMPT, localReviewPrompt } from './prompts/local';
+import { PRESENCE_PROMPT, localReviewPrompt, privacyPrompt } from './prompts/local';
 import { measurePhoto, measuredPhotoCheck, worstPhotoCheck, type PhotoMeasures } from './photoQuality';
 import { redactDescription } from '../privacy/description';
 
@@ -87,39 +87,88 @@ export const PRESENCE_SCHEMA = {
   required: ['equipment'],
 } as const;
 
-/** Where each part of the final `photoCheck` came from, for the evaluation report. */
-export interface PhotoCheckSources { model: PhotoCheck; measured: PhotoCheck; equipmentVisible: boolean; measures: PhotoMeasures }
+export const PRIVACY_SCHEMA = {
+  type: 'object',
+  properties: {
+    personalData: { enum: ['NONE', 'PRESENT'] },
+    items: {
+      type: 'array',
+      maxItems: 6,
+      items: {
+        type: 'object',
+        properties: { kind: { enum: [...FINDING_KINDS] }, cell: { enum: [...GRID_CELLS] } },
+        required: ['kind', 'cell'],
+      },
+    },
+  },
+  required: ['personalData', 'items'],
+} as const;
+
+export interface ReviewOptions {
+  /** The image is a masked export: black rectangles are deliberate and are not reported. */
+  masked?: boolean;
+  timeoutMs?: number;
+}
+
+/** Where each part of the final result came from, for the evaluation report. */
+export interface PhotoCheckSources {
+  model: PhotoCheck;
+  measured: PhotoCheck;
+  equipmentVisible: boolean;
+  measures: PhotoMeasures;
+  reviewPrivacy: LocalReview['privacy'];
+  privacyCheck: 'NONE' | 'PRESENT';
+}
 
 /** `reviewLocally` plus the sources of the photo check. */
 export async function reviewLocallyDetailed(
   image: Blob,
   note: string,
-  timeoutMs = LOCAL_REVIEW_TIMEOUT_MS,
+  { masked = false, timeoutMs = LOCAL_REVIEW_TIMEOUT_MS }: ReviewOptions = {},
 ): Promise<{ run: AiRun<LocalReview>; sources: PhotoCheckSources }> {
   const reviewModel = onDeviceModel(LOCAL_REVIEW_SCHEMA);
   const presenceModel = onDeviceModel(PRESENCE_SCHEMA);
+  const privacyModel = onDeviceModel(PRIVACY_SCHEMA);
   const small = await downscale(image);
   const imagePart = await blobToPart(small);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new LocalReviewTimeoutError(timeoutMs)), timeoutMs);
   });
+  const ask = (model: typeof reviewModel, text: string) => toUnavailable(() => generateOnDevice(model, [imagePart, { type: 'text', text }]));
   const work = async () => {
     const measures = await measurePhoto(small);
-    const review = await toUnavailable(() => generateOnDevice(reviewModel, [imagePart, { type: 'text', text: localReviewPrompt(note) }]));
-    const presence = await toUnavailable(() => generateOnDevice(presenceModel, [imagePart, { type: 'text', text: PRESENCE_PROMPT }]));
-    return { measures, review, presence };
+    const review = await ask(reviewModel, localReviewPrompt(note, masked));
+    const presence = await ask(presenceModel, PRESENCE_PROMPT);
+    const privacy = await ask(privacyModel, privacyPrompt(masked));
+    return { measures, review, presence, privacy };
   };
   try {
-    const { measures, review, presence } = await Promise.race([work(), timeout]);
+    const { measures, review, presence, privacy } = await Promise.race([work(), timeout]);
     const data = normalize(parseLocalReview(review.text));
     const equipmentVisible = parsePresence(presence.text);
+    const privacyItems = parsePrivacy(privacy.text);
     const measured = measuredPhotoCheck(measures);
-    const sources = { model: data.photoCheck, measured, equipmentVisible, measures };
     const photoCheck = worstPhotoCheck(data.photoCheck, measured, equipmentVisible ? 'OK' : 'SUBJECT_NOT_VISIBLE');
     // A serial read from a blurred or glared nameplate is a guess, so it is dropped.
     const card = measured === 'OK' ? data.card : { ...data.card, serialNumber: null };
-    return { run: { data: { ...data, photoCheck, card }, origin: 'on_device', ms: review.ms + presence.ms }, sources };
+    // Either check finding personal data blocks the cloud; the narrow one adds findings the review missed.
+    const extra: PrivacyFinding[] = privacyItems
+      .filter((item) => !data.findings.some((f) => f.kind === item.kind && f.cell === item.cell))
+      .map((item) => ({ kind: item.kind, description: 'found by the privacy check', cell: item.cell }));
+    const findings = [...data.findings, ...extra];
+    const sources: PhotoCheckSources = {
+      model: data.photoCheck, measured, equipmentVisible, measures,
+      reviewPrivacy: data.privacy, privacyCheck: privacyItems.length ? 'PRESENT' : 'NONE',
+    };
+    return {
+      run: {
+        data: { photoCheck, privacy: findings.length ? 'PERSONAL_DATA' : data.privacy, findings, card },
+        origin: 'on_device',
+        ms: review.ms + presence.ms + privacy.ms,
+      },
+      sources,
+    };
   } finally {
     clearTimeout(timer);
   }
@@ -127,12 +176,31 @@ export async function reviewLocallyDetailed(
 
 /**
  * ONLY_ON_DEVICE review. `photoCheck` is the worst of the model's rating, the measured sharpness
- * and glare, and a separate equipment-presence question. Errors: `OnDeviceUnavailableError`
- * (no local model), `LocalReviewTimeoutError`, `InvalidModelOutputError` (keeps the raw model text).
+ * and glare, and a separate equipment-presence question; `privacy` is PERSONAL_DATA when either
+ * the review or a separate privacy question finds personal data. With `masked`, black rectangles
+ * are treated as deliberate masks. Errors: `OnDeviceUnavailableError` (no local model),
+ * `LocalReviewTimeoutError`, `InvalidModelOutputError` (keeps the raw model text).
  * Never returns a partial review.
  */
-export async function reviewLocally(image: Blob, note: string, timeoutMs = LOCAL_REVIEW_TIMEOUT_MS): Promise<AiRun<LocalReview>> {
-  return (await reviewLocallyDetailed(image, note, timeoutMs)).run;
+export async function reviewLocally(image: Blob, note: string, options: ReviewOptions = {}): Promise<AiRun<LocalReview>> {
+  return (await reviewLocallyDetailed(image, note, options)).run;
+}
+
+// A PRESENT answer without items still counts: the item list is only a hint for the mask.
+function parsePrivacy(raw: string): { kind: FindingKind; cell: GridCell }[] {
+  let value: { personalData?: unknown; items?: unknown };
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    throw new InvalidModelOutputError('$.personalData: expected JSON', raw);
+  }
+  if (value.personalData !== 'NONE' && value.personalData !== 'PRESENT') throw new InvalidModelOutputError('$.personalData: expected NONE | PRESENT', raw);
+  const items = Array.isArray(value.items)
+    ? value.items.filter((i): i is { kind: FindingKind; cell: GridCell } =>
+        FINDING_KINDS.includes(i?.kind) && GRID_CELLS.includes(i?.cell))
+    : [];
+  if (value.personalData === 'NONE') return [];
+  return items.length ? items : [{ kind: 'other', cell: 'center' }];
 }
 
 function parsePresence(raw: string): boolean {
