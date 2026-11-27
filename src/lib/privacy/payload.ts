@@ -1,4 +1,4 @@
-import { SEVERITIES, type ApprovedPayload, type MaskBox, type ServiceCard } from '../contracts';
+import { SEVERITIES, type ApprovedPayload, type MaskBox, type PrivacyCheck, type ServiceCard } from '../contracts';
 import { applyMasks } from '../redaction/mask';
 
 /** The only card fields that may leave the device; anything else blocks approval. */
@@ -17,14 +17,24 @@ export class PayloadRejectedError extends Error {
   }
 }
 
-// Holds only blobs produced by maskForCloud, so a raw photo cannot be approved by mistake.
-const masked = new WeakSet<Blob>();
+// Holds only blobs produced by maskForCloud, with their mask count, so a raw photo cannot be approved by mistake.
+const masked = new WeakMap<Blob, number>();
 
 /** Masks the photo for the cloud. Only the returned blob is accepted by {@link buildApprovedPayload}. */
 export async function maskForCloud(image: Blob, boxes: MaskBox[]): Promise<Blob> {
   const jpeg = await applyMasks(image, boxes);
-  masked.add(jpeg);
+  masked.set(jpeg, boxes.filter((b) => b.width !== 0 && b.height !== 0).length);
   return jpeg;
+}
+
+/** True only for blobs returned by {@link maskForCloud}. */
+export function isMaskedExport(image: Blob): boolean {
+  return masked.has(image);
+}
+
+/** Number of non-empty masks painted into an export from {@link maskForCloud}; 0 for any other blob. */
+export function maskCount(image: Blob): number {
+  return masked.get(image) ?? 0;
 }
 
 // ponytail: pattern heuristics for common phone, e-mail and street formats; the local model's
@@ -84,8 +94,13 @@ async function versionOf(imageSha256: string, card: ServiceCard): Promise<string
  * (see {@link assertStillApproved}).
  * @throws PayloadRejectedError
  */
-export async function buildApprovedPayload(card: unknown, maskedImage: Blob, now: Date = new Date()): Promise<ApprovedPayload> {
-  if (!masked.has(maskedImage)) {
+export async function buildApprovedPayload(
+  card: unknown,
+  maskedImage: Blob,
+  now: Date = new Date(),
+  privacyCheck: PrivacyCheck = 'model_clean',
+): Promise<ApprovedPayload> {
+  if (!isMaskedExport(maskedImage)) {
     throw new PayloadRejectedError('unmasked_image', 'Only the masked export can be sent to the cloud.');
   }
   const clean = toCard(card);
@@ -100,6 +115,7 @@ export async function buildApprovedPayload(card: unknown, maskedImage: Blob, now
     image: maskedImage,
     imageSha256,
     approvedAt: now.toISOString(),
+    privacyCheck,
   });
 }
 

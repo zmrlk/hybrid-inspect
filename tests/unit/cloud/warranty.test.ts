@@ -18,6 +18,7 @@ const payload: ApprovedPayload = {
   image: new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' }),
   imageSha256: 'a'.repeat(64),
   approvedAt: '2026-11-27T12:00:00.000Z',
+  privacyCheck: 'model_clean',
 };
 
 const verdict = (v: Partial<WarrantyVerdict>): WarrantyVerdict => ({
