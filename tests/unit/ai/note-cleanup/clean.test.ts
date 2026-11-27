@@ -106,6 +106,16 @@ describe('ruleSpans', () => {
   });
 });
 
+describe('rules without the model (boundary note from the live probe)', () => {
+  it('hides a customer who shares the brand name, a relative and a split phone number', async () => {
+    const note = 'Grace Halvorn says her Halvorn H-200 shows E09 after the power cut and the fan rattles. Her son Piotr picks up on 0790 111 222.';
+    const result = await cleanNote(note, { model: () => { throw new Error('no LanguageModel'); } });
+    expect(result.symptom).toContain('E09');
+    expect(result.symptom).toContain('Halvorn H-200');
+    expect(result.symptom).not.toMatch(/Grace|Piotr|0790|111 222/);
+  });
+});
+
 describe('markPrivate', () => {
   it('applies a fragment the technician marked to the marked note and the symptom', async () => {
     const note = 'Leak at Oskar place, gasket worn.';

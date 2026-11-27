@@ -191,7 +191,8 @@ const RULES: { kind: PrivateKind; re: RegExp; group?: number }[] = [
   { kind: 'phone_number', re: /\+?\d[\d\s().-]{5,}\d/g },
   { kind: 'address', re: /\b\d{1,5}\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\s+(?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Drive|Way|Court|Ct|Place|Pl)\b\.?/g },
   { kind: 'name', re: new RegExp(`\\b(?:Mr|Mrs|Ms|Miss|Dr)\\.?\\s+${NAME}`, 'g') },
-  { kind: 'name', re: new RegExp(`\\b(?:[Nn]ame is|[Cc]ustomer|[Oo]wner|[Tt]enant|[Aa]sk for|[Cc]all|[Cc]ontact)\\s+(${NAME})`, 'g'), group: 1 },
+  { kind: 'name', re: new RegExp(`\\b(?:[Nn]ame is|[Cc]ustomer|[Oo]wner|[Tt]enant|[Aa]sk for|[Cc]all|[Cc]ontact|[Ss]on|[Dd]aughter|[Ww]ife|[Hh]usband|[Nn]eighbou?r)\\s+(${NAME})`, 'g'), group: 1 },
+  { kind: 'name', re: new RegExp(`(${NAME})\\s+(?:says|said|reports|reported|asked|called|mentioned)\\b`, 'g'), group: 1 },
 ];
 
 /** Spans found by code rules alone; deliberately over-hides (a 7+ digit serial is masked as a phone). */
