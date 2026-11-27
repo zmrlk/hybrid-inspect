@@ -53,6 +53,19 @@ describe('app context: session', () => {
     expect(app.repo).toBe(next.repo);
     expect(app.session.role.id).toBe('technician');
   });
+
+  it('follows the confirmed sync time of the current repository only', async () => {
+    const app = createAppContext(localSandbox(), drafts);
+    expect(app.lastConfirmedSync).toBeNull();
+    const next = technicianOnly();
+    app.connect(next);
+    await next.repo.put('networks', { id: 'net_sync', name: 'Sync', manufacturer: 'Halvorn', claimDeadlineHours: 24, serviceIntervalMonths: null, packIds: [] });
+    expect(app.lastConfirmedSync).not.toBeNull();
+    const seen = app.lastConfirmedSync;
+    await tick();
+    await app.repo.remove('networks', 'net_sync');
+    expect(app.lastConfirmedSync).not.toBe(seen);
+  });
 });
 
 describe('app context: local sandbox', () => {

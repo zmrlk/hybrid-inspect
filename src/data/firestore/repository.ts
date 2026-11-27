@@ -5,7 +5,7 @@ import {
 } from 'firebase/firestore';
 import { CaseImageSpec, parse, type CaseImage } from '../../domain';
 import {
-  COLLECTIONS, checkApproval, keyOf,
+  COLLECTIONS, checkApproval, keyOf, planCloseVisit,
   type CaseApproval, type CollectionName, type DocOf, type Repository, type Unsubscribe, type Where,
 } from '../repository';
 
@@ -48,6 +48,12 @@ function toFirestore(v: unknown): unknown {
   return v;
 }
 
+/**
+ * A van stock line changed by a visit close carries the visit's id in Firestore only, so the rules can check
+ * the change against that visit; it is not part of the domain contract and is dropped on read.
+ */
+const CLOSED_BY = 'lastVisitId';
+
 const codeOf = (e: unknown) => (e as { code?: string })?.code ?? 'unknown';
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -65,6 +71,12 @@ export function createFirestoreRepository(db: Firestore, demoId: string, uid: st
   const releases = new Set<() => void>();
   const statusListeners = new Set<(s: ConnectionStatus) => void>();
   let status: ConnectionStatus = { online: true, pendingWrites: 0, error: null, released: null };
+  let synced: string | null = null;
+  const syncListeners = new Set<(at: string | null) => void>();
+  const confirmed = () => {
+    synced = new Date().toISOString();
+    for (const l of [...syncListeners]) l(synced);
+  };
 
   const setStatus = (patch: Partial<ConnectionStatus>) => {
     const next = { ...status, ...patch };
@@ -74,8 +86,12 @@ export function createFirestoreRepository(db: Firestore, demoId: string, uid: st
   };
 
   const validate = <C extends CollectionName>(c: C, d: unknown): DocOf<C> => parse(COLLECTIONS[c].spec, d, c) as DocOf<C>;
-  const fromSnap = <C extends CollectionName>(c: C, s: DocumentSnapshot) =>
-    s.exists() ? validate(c, fromFirestore(s.data())) : null;
+  const decode = <C extends CollectionName>(c: C, data: DocumentData): DocOf<C> => {
+    const d = fromFirestore(data) as Record<string, unknown>;
+    if (c === 'partStock') delete d[CLOSED_BY];
+    return validate(c, d);
+  };
+  const fromSnap = <C extends CollectionName>(c: C, s: DocumentSnapshot) => (s.exists() ? decode(c, s.data()) : null);
 
   const caseIdOf = (c: CollectionName, w: Record<string, unknown> | undefined): string => {
     const caseId = w?.caseId;
@@ -99,8 +115,10 @@ export function createFirestoreRepository(db: Firestore, demoId: string, uid: st
     setStatus({ pendingWrites: status.pendingWrites + 1 });
     try {
       await op();
+      confirmed();
     } catch (e) {
       if (codeOf(e) !== 'permission-denied' || !(await alreadyApplied().catch(() => false))) throw e;
+      confirmed();
     } finally {
       setStatus({ pendingWrites: status.pendingWrites - 1 });
     }
@@ -140,6 +158,7 @@ export function createFirestoreRepository(db: Firestore, demoId: string, uid: st
   const stopMembership = onSnapshot(doc(db, `${base}/memberships/${uid}`), { includeMetadataChanges: true }, (s) => {
     setStatus({ online: !s.metadata.fromCache, ...(s.metadata.fromCache ? {} : { error: null }) });
     if (s.metadata.fromCache) return;
+    if (!s.metadata.hasPendingWrites && status.pendingWrites === 0) confirmed();
     const m = s.data();
     const access = m ? { roleIds: m.roleIds, permissions: m.permissions, technicianId: m.technicianId } : null;
     if (firstMembership === undefined) firstMembership = access;
@@ -157,7 +176,7 @@ export function createFirestoreRepository(db: Firestore, demoId: string, uid: st
 
     async list(c, w = {}) {
       const snap = await getDocs(toQuery(c, w));
-      return snap.docs.map((d) => validate(c, fromFirestore(d.data())));
+      return snap.docs.map((d) => decode(c, d.data()));
     },
 
     async put(c, d) {
@@ -174,7 +193,7 @@ export function createFirestoreRepository(db: Firestore, demoId: string, uid: st
 
     subscribe(c, w, onChange) {
       const q = toQuery(c, w);
-      return track(onSnapshot(q, (s) => guarded(onChange, () => s.docs.map((d) => validate(c, fromFirestore(d.data())))), onError));
+      return track(onSnapshot(q, (s) => guarded(onChange, () => s.docs.map((d) => decode(c, d.data()))), onError));
     },
 
     subscribeDoc(c, key, onChange) {
@@ -199,6 +218,41 @@ export function createFirestoreRepository(db: Firestore, demoId: string, uid: st
       if (img) batch.set(doc(db, `${base}/cases/${c.id}/image/main`), toFirestore(img) as DocumentData);
       await write(() => batch.commit(), async () => (await getDoc(caseRef)).exists());
       return true;
+    },
+
+    async closeVisit(req) {
+      const visit = fromSnap('visits', await getDoc(docRef('visits', req.visitId)));
+      const workOrder = visit && fromSnap('workOrders', await getDoc(docRef('workOrders', visit.workOrderId)));
+      const vanStock = visit
+        ? (await getDocs(toQuery('partStock', { location: 'van', ownerId: visit.technicianId }))).docs.map((d) => decode('partStock', d.data()))
+        : [];
+      // A technician may not read a claim that does not exist yet, so a refused read means "not there".
+      const claimExists = req.claimDraft
+        ? await getDoc(docRef('claims', req.claimDraft.id)).then((s) => s.exists(), (e) => {
+          if (codeOf(e) === 'permission-denied') return false;
+          throw e;
+        })
+        : false;
+      const plan = planCloseVisit(req, { visit, workOrder, vanStock, claimExists }, new Date().toISOString());
+      if (!plan) return false;
+      // A batch, not a transaction: it is atomic and queues offline. A stale van quantity fails the rules,
+      // which check the decrease against the stored line.
+      const batch = writeBatch(db);
+      for (const line of plan.stock) {
+        batch.set(docRef('partStock', line.id), { ...(toFirestore(line) as DocumentData), [CLOSED_BY]: plan.visit.id });
+      }
+      if (plan.claim) batch.set(docRef('claims', plan.claim.id), toFirestore(plan.claim) as DocumentData);
+      batch.set(docRef('workOrders', plan.workOrder.id), toFirestore(plan.workOrder) as DocumentData);
+      batch.set(docRef('visits', plan.visit.id), toFirestore(plan.visit) as DocumentData);
+      const visitRef = docRef('visits', plan.visit.id);
+      await write(() => batch.commit(), async () => fromSnap('visits', await getDoc(visitRef))?.status === 'completed');
+      return true;
+    },
+
+    lastConfirmedSync(onChange) {
+      syncListeners.add(onChange);
+      onChange(synced);
+      return () => void syncListeners.delete(onChange);
     },
 
     async getCaseImage(caseId) {
