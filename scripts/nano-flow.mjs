@@ -53,7 +53,7 @@ function startPreview(port) {
 }
 
 async function visible(page, locator) {
-  return locator.isVisible().catch(() => false);
+  return locator.first().isVisible().catch(() => false);
 }
 
 async function runCase(page, id, shot) {
@@ -94,6 +94,7 @@ async function runCase(page, id, shot) {
   }
 
   const beforeApproval = log.length;
+  const approvedAt = Date.now();
   await approve.click();
   const send = page.getByRole('button', { name: 'Send and check warranty' });
   const alert = page.getByRole('alert');
@@ -118,6 +119,8 @@ async function runCase(page, id, shot) {
     expected: c.expected,
     steps,
     requests: log,
+    cloudAiBeforeApproval: log.slice(0, beforeApproval).filter((r) => /firebasevertexai|generativelanguage|aiplatform/.test(r.request)).map((r) => r.request),
+    approvedAt,
     photoCanaryLeaks: log.filter((r) => r.photoCanary).map((r) => r.request),
     noteCanaryBeforeApproval: log.slice(0, beforeApproval).filter((r) => r.noteCanary).map((r) => r.request),
     noteCanaryAfterApproval: log.slice(beforeApproval).filter((r) => r.noteCanary).map((r) => r.request),
@@ -151,5 +154,5 @@ try {
 writeFileSync(OUT, JSON.stringify(report, null, 2) + '\n');
 for (const c of report.cases) {
   console.log(c.id, c.error ?? '', JSON.stringify(c.steps?.map((s) => [s.name, s.personalData ?? s.stillPersonal ?? s.approved ?? s.verdict, s.error ?? ''])),
-    'photoLeaks', c.photoCanaryLeaks, 'noteBefore', c.noteCanaryBeforeApproval, 'noteAfter', c.noteCanaryAfterApproval);
+    'cloudAiBeforeApproval', c.cloudAiBeforeApproval, 'photoLeaks', c.photoCanaryLeaks, 'noteBefore', c.noteCanaryBeforeApproval, 'noteAfter', c.noteCanaryAfterApproval);
 }
