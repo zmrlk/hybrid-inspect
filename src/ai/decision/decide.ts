@@ -370,6 +370,9 @@ function build(proposal: Proposal, payload: ApprovedPayloadRecord, input: Decisi
     input.stopRulePacks ?? STOP_RULE_PACKS,
   );
   const stopped = stop.hits.length > 0;
+  // Under a stop rule every text the technician reads leads to the stop, never to the replaced repair.
+  const finalSummary = `${offline ? `${OFFLINE_NOTICE}. ` : ''}${stopped ? stop.nextStep! : summary}`;
+  const shownCitations = stopped && action ? citations.filter((c) => c !== action.source) : citations;
 
   const partNumbers = new Set([...proposal.checkedParts, ...(action?.parts.map((p) => p.partNumber) ?? [])]);
   const availability = [...partNumbers].map((pn) => stockOf(input, pn));
@@ -377,13 +380,13 @@ function build(proposal: Proposal, payload: ApprovedPayloadRecord, input: Decisi
     kind: stop.kind ?? kind,
     fieldActionId: stopped ? null : action?.id ?? null,
     stopRuleIds: stop.stopRuleIds,
-    summary: `${offline ? `${OFFLINE_NOTICE}. ` : ''}${stopped ? stop.nextStep! : summary}`,
+    summary: finalSummary,
     safetyFirst: stopped || !action || !qualified ? [] : [...action.safety],
     requiredQualifications: action ? [...action.requiredQualifications] : [],
     qualified,
     steps: stop.steps,
     docAnswer: {
-      question: payload.card.symptom ?? 'Next step at the device', answer: summary, citations, outsideLibrary: false,
+      question: payload.card.symptom ?? 'Next step at the device', answer: finalSummary, citations: shownCitations, outsideLibrary: false,
       searchEntryPoint: null, webSearchQueries: [], urlsRead: [],
       origin: proposal.origin, ms: proposal.ms, bytesSent: proposal.bytesSent,
     },
