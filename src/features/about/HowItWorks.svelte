@@ -1,7 +1,8 @@
 <script lang="ts">
   /** Set once the submission video is public; the link stays hidden until then. */
   const VIDEO_URL: string | null = null;
-  const FLAG = 'chrome://flags/#prompt-api-for-gemini-nano-multimodal-input';
+  // Flag names as of Chrome 158, which renamed the earlier Gemini Nano flags.
+  const FLAGS = ['chrome://flags/#prompt-api', 'chrome://flags/#prompt-api-multimodal-input'];
 
   const STAGES = [
     {
@@ -77,7 +78,7 @@
   <section aria-labelledby="judges-title" class="judges">
     <h3 id="judges-title">For judges</h3>
     <ol>
-      <li>In desktop Chrome, open <code>{FLAG}</code>, set it to Enabled and relaunch Chrome.</li>
+      <li>In desktop Chrome, set <code>{FLAGS[0]}</code> and <code>{FLAGS[1]}</code> to Enabled, then relaunch Chrome.</li>
       <li>Open the app and select <strong>Download on-device model</strong>. Chrome downloads Gemini Nano once.</li>
       <li>Pick demo photo case-07 (badge in frame) or case-03 (leaking seal) and select <strong>Review on this device</strong>.</li>
     </ol>
