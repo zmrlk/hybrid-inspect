@@ -59,6 +59,10 @@ test('arrival and the local photo, review and export restore the correct checkli
   const id = 'visit_0010';
   await page.goto(caseUrl(id));
   await checklist(page).click();
+  const serialCheck = page.getByRole('checkbox', { name: 'Match the serial number on the device.' });
+  await serialCheck.focus();
+  await page.keyboard.press('Space');
+  await expect(serialCheck).toBeChecked();
   await page.getByRole('button', { name: 'Confirm arrival' }).click();
   await expect(page.getByRole('heading', { name: 'Capture the device' })).toBeVisible();
   await expect.poll(() => peer.evaluate(async id => (await window.visitRepo.get('visits', id))?.status, id)).toBe('on_site');
@@ -159,5 +163,17 @@ for (const width of [1440, 390]) {
     await page.goto(caseUrl('case_es_0002'));
     await expect(page.getByText('Visit unavailable')).toBeVisible();
     await expect(checklist(page)).toHaveCount(0);
+
+    await page.addInitScript(() => {
+      const open = IDBFactory.prototype.open;
+      IDBFactory.prototype.open = function (name, ...args) {
+        if (name === 'redactbay-drafts') throw new DOMException('Storage unavailable', 'SecurityError');
+        return open.call(this, name, ...args);
+      };
+    });
+    await page.goto(caseUrl('visit_0017'));
+    await expect(page.getByRole('alert')).toContainText('Case details could not be loaded');
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeInViewport({ ratio: 1 });
+    await evidence(page, 'error-' + width);
   });
 }

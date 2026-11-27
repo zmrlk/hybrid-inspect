@@ -130,7 +130,11 @@
     {#if action}
       <Sheet bind:open={checklist} title={stages[action.index] + ' checklist'}>
         <p>{current.device.model} · {current.device.serialNumber}</p>
-        <ol class="instructions">{#each action.items as item}<li>{item}</li>{/each}</ol>
+        <ul class="instructions">
+          {#each action.items as item (item)}
+            <li><label><input type="checkbox" /><span>{item}</span></label></li>
+          {/each}
+        </ul>
         {#snippet footer()}
           <Button variant="primary" size="touch" block disabled={busy || !app.session.can('case.capture')} onclick={advance}>
             {busy ? 'Opening…' : action.label}
@@ -161,7 +165,12 @@
   .history li div { display: grid; gap: var(--rb-s-1); }
   strong { font: var(--rb-t-body-strong); }
   time, dd { font-variant-numeric: tabular-nums; }
-  .instructions { display: grid; gap: var(--rb-s-3); padding-inline-start: var(--rb-s-5); }
+  .instructions { margin: 0; padding: 0; list-style: none; }
+  .instructions label { display: flex; align-items: center; min-height: var(--rb-hit); gap: var(--rb-s-3); padding: var(--rb-s-2); border-radius: var(--rb-r-sm); cursor: pointer; transition: background-color var(--rb-dur-fast) var(--rb-ease); }
+  .instructions input { flex: none; width: var(--rb-s-5); height: var(--rb-s-5); margin: 0; accent-color: var(--rb-action); }
+  .instructions label:active { background: var(--rb-surface-strong); }
+  .instructions input:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .instructions label { transition: none; } }
   .controls { display: flex; flex-wrap: wrap; gap: var(--rb-s-2); }
   @media (max-width: 760px) {
     .layout { grid-template-columns: minmax(0, 1fr); gap: var(--rb-s-5); }
