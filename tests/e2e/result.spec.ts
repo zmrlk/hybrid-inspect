@@ -26,7 +26,20 @@ test('editing the card hides the warranty check until approved again', async ({ 
   await page.locator('input[type=file]').first().setInputFiles({ name: 'pump.png', mimeType: 'image/png', buffer: PNG });
   await page.getByRole('button', { name: 'Review on this device' }).click();
   await page.getByRole('button', { name: 'Approve card' }).click();
+  await expect(page.getByText('Approved', { exact: true })).toBeVisible();
   await page.getByLabel('Equipment').fill('Changed');
+  await expect(page.getByRole('button', { name: 'Send and check warranty' })).toHaveCount(0);
+  await expect(page.getByText('Changed after approval. Approve again before sending.')).toBeVisible();
+});
+
+test('an edit made while the approval is running is not approved', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'pump.png', mimeType: 'image/png', buffer: PNG });
+  await page.getByRole('button', { name: 'Review on this device' }).click();
+  await page.getByRole('button', { name: 'Approve card' }).click();
+  await page.getByLabel('Equipment').fill('Changed during approval');
+  await expect(page.getByRole('button', { name: 'Approve card' })).toBeEnabled();
+  await expect(page.getByText('Draft', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send and check warranty' })).toHaveCount(0);
 });
 
