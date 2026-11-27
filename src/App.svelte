@@ -1,11 +1,17 @@
 <script lang="ts">
-  import type { InspectionGateway } from './lib/contracts';
+  import type { InspectionGateway, LocalModelStatus } from './lib/contracts';
   import { FixtureGateway } from './lib/gateway/fixture';
   import Intake from './features/intake/Intake.svelte';
 
   // The real Firebase gateway replaces this once it lands; the UI only depends on the interface.
-  const gateway: InspectionGateway = new FixtureGateway();
-  const fixture = gateway instanceof FixtureGateway;
+  const fixtureGateway = new FixtureGateway();
+  const fixture = true;
+
+  // Demo only: `?model=downloadable|downloading|unavailable` shows the other readiness paths with the fixture.
+  const forced = new URLSearchParams(location.search).get('model') as LocalModelStatus | null;
+  const gateway: InspectionGateway = forced
+    ? Object.assign(Object.create(fixtureGateway), { localModelStatus: async () => forced })
+    : fixtureGateway;
 </script>
 
 <header>
