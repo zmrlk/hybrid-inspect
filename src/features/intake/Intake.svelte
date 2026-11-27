@@ -396,7 +396,7 @@
         {#each review.findings as f, i (i)}<li><strong>{FINDING[f.kind]}</strong> {f.description}</li>{/each}
       </ul>
     {:else if phase === 'consent'}
-      <CloudConsent onconsent={() => { if (photo) grantCloudReviewConsent(photo); start(true); }} oncancel={() => (phase = 'capture')} />
+      <CloudConsent status={model} onconsent={() => { if (photo) grantCloudReviewConsent(photo); start(true); }} oncancel={() => (phase = 'capture')} />
     {:else if phase === 'manual' && card}
       {@render sources()}
       <ManualCard bind:card bind:approved onapprove={approveCard} />
