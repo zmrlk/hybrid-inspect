@@ -27,8 +27,8 @@ async function finalImage(masked: Blob) {
   bitmap.close();
   let side = Math.min(CASE_IMAGE_MAX_SIDE, longest);
   let image = masked;
-  while (side < longest || image.size > CASE_IMAGE_MAX_BYTES) {
-    if (image.size > CASE_IMAGE_MAX_BYTES && side >= longest) side = Math.floor(side * 0.75);
+  if (side === longest && image.size > CASE_IMAGE_MAX_BYTES) side = Math.max(1, Math.floor(side * 0.75));
+  while (side < longest) {
     // Resize only the already masked pixels. The final encoding is checked and previewed as-is.
     image = await maskForCloud(await downscale(masked, side), []);
     if (image.size <= CASE_IMAGE_MAX_BYTES) break;
@@ -41,12 +41,13 @@ async function finalImage(masked: Blob) {
 }
 
 export async function preparePreview(
-  draft: ActiveCaseDraft, review?: (image: Blob, note: string) => Promise<AiRun<LocalReview>>,
+  draft: ActiveCaseDraft, deviceModel: string, review?: (image: Blob, note: string) => Promise<AiRun<LocalReview>>,
 ) {
   if (!draft.rawPhoto || !draft.maskedExport || draft.review?.photoCheck !== 'OK') {
     throw new Error('Check the original photo and its masks before approval.');
   }
-  if (findContactData({ ...draft.card, symptom: draft.note }).some(f => f.field === 'symptom')) {
+  const noteFindings = findContactData({ ...draft.card, symptom: draft.note }).filter(f => f.field === 'symptom');
+  if (noteFindings.length || draft.review.findings.some(f => f.cell === null)) {
     throw new Error('Remove contact details from the capture note. Use the site section for contact information.');
   }
   if (!draft.workOrderId || !draft.visitId || !draft.deviceId) {
@@ -65,7 +66,7 @@ export async function preparePreview(
   for (const { kind } of draft.review.findings) findingsByKind[kind] = (findingsByKind[kind] ?? 0) + 1;
   return {
     caseId: draft.id, visitId: draft.visitId, workOrderId: draft.workOrderId, deviceId: draft.deviceId,
-    approved, origin: recheck.run.origin, width, height, masks: maskCount(masked), findingsByKind,
+    deviceModel, approved, origin: recheck.run.origin, width, height, masks: maskCount(masked), findingsByKind,
     keptBytes: draft.rawPhoto.size + new TextEncoder().encode(draft.note).length,
     site: draft.site && parse(SiteContactSpec, draft.site), revision: await draftRevision(draft),
   };
@@ -76,22 +77,21 @@ export type Preview = Awaited<ReturnType<typeof preparePreview>>;
 export async function previewVersion(preview: Preview, site: SiteContact | null, technicianId: string) {
   return (await textHash([
     preview.caseId, preview.visitId, preview.workOrderId, preview.deviceId, technicianId,
-    preview.approved.card, preview.approved.imageSha256, preview.approved.privacyCheck,
+    preview.deviceModel, preview.approved.card, preview.approved.imageSha256, preview.approved.privacyCheck,
     preview.masks, preview.width, preview.height, site, preview.findingsByKind, preview.keptBytes,
   ])).slice(0, 32);
 }
 
 /** Builds the shared allowlist from the displayed snapshot. The raw draft never reaches the repository. */
-export async function caseForApproval(preview: Preview, site: SiteContact | null, technicianId: string) {
+export async function caseForApproval(preview: Preview, site: SiteContact | null, technicianId: string, approvedAt: string) {
   const { approved, caseId: id, deviceId, visitId, workOrderId } = preview;
   const { card, imageSha256, privacyCheck } = approved;
   const version = await previewVersion(preview, site, technicianId);
-  const at = new Date().toISOString();
   const sharedCase = toSharedCase({
-    id, deviceId, visitId, workOrderId, technicianId, createdAt: at, decision: null, claimId: null,
+    id, deviceId, visitId, workOrderId, technicianId, createdAt: new Date().toISOString(), decision: null, claimId: null,
     payload: {
-      card, version, imageSha256, privacyCheck, approvedAt: at, site, imageStored: true,
-      maskCount: preview.masks, device: { model: card.equipment, serialNumber: card.serialNumber },
+      card, version, imageSha256, privacyCheck, approvedAt, site, imageStored: true,
+      maskCount: preview.masks, device: { model: preview.deviceModel, serialNumber: card.serialNumber },
     },
     privacyStats: {
       bytesKeptOnDevice: preview.keptBytes, bytesSent: approved.image.size,
