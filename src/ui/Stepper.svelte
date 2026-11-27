@@ -13,6 +13,8 @@
     tone?: 'light' | 'dark';
     stop?: boolean;
     label?: string;
+    /** Accepted for compatibility with the first API; step names are always shown now. */
+    labels?: boolean;
   };
 
   let { steps, tone = 'light', stop = false, label = 'Case progress' }: Props = $props();
