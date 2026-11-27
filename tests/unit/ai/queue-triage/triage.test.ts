@@ -64,6 +64,13 @@ describe('triageCase', () => {
     expect(t.error).toContain('nano crashed');
   });
 
+  it('treats a hung preferred call as a failure and retries in the cloud', async () => {
+    const hung = { generateContent: () => new Promise(() => {}) } as never;
+    const t = await triageCase(fixCase, models({ preferred: hung, cloud: answer(ok, 'in_cloud') }), 20);
+    expect(t).toMatchObject({ state: 'triaged', origin: 'in_cloud' });
+    expect(t.error).toContain('20 ms');
+  });
+
   it('rejects invalid JSON from the preferred model and falls back', async () => {
     const t = await triageCase(fixCase, models({ preferred: answer('{"urgency":"maybe"}', 'on_device'), cloud: answer(ok, 'in_cloud') }));
     expect(t.origin).toBe('in_cloud');

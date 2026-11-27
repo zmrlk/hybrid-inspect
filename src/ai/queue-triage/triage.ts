@@ -11,6 +11,8 @@ export const DEFAULT_TRIAGE_CLOUD_MODEL = 'gemini-3.5-flash-lite';
 /** Longest summary that fits one queue row at 390 px without wrapping into a second line. */
 export const QUEUE_SUMMARY_MAX = 90;
 export const TRIAGE_REASON_MAX = 120;
+/** A hung call counts as a failure, so one stuck model cannot hold the queue. */
+export const TRIAGE_TIMEOUT_MS = 60_000;
 
 export const URGENCIES = ['urgent', 'normal'] as const;
 export type Urgency = (typeof URGENCIES)[number];
@@ -149,10 +151,22 @@ export const firebaseTriageModels = (modelName = DEFAULT_TRIAGE_CLOUD_MODEL): Tr
 
 interface Answer { urgency: Urgency; reason: string; summary: string; origin: 'on_device' | 'in_cloud'; ms: number; bytesSent: number }
 
-async function ask(model: TextModel, prompt: string, allowed: ReadonlyArray<'on_device' | 'in_cloud'>): Promise<Answer> {
+async function withTimeout<T>(task: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`No answer within ${ms} ms.`)), ms); });
+  try {
+    return await Promise.race([task, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function ask(
+  model: TextModel, prompt: string, allowed: ReadonlyArray<'on_device' | 'in_cloud'>, timeoutMs: number,
+): Promise<Answer> {
   const request = { contents: [{ role: 'user' as const, parts: [{ type: 'text' as const, text: prompt }] }] };
   const start = performance.now();
-  const { response } = await model.generateContent(request);
+  const { response } = await withTimeout(model.generateContent(request), timeoutMs);
   const ms = Math.round(performance.now() - start);
   const origin = response.inferenceSource;
   if (origin !== 'on_device' && origin !== 'in_cloud') throw new Error(`Unknown inference source: ${String(origin)}.`);
@@ -168,7 +182,9 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
  * Triage with PREFER_ON_DEVICE and an ONLY_IN_CLOUD retry. Never throws: failures come back as
  * `state: 'failed'` so the queue can still list the case. Reads only approved case data.
  */
-export async function triageCase(c: SharedCase, models: TriageModels = firebaseTriageModels()): Promise<QueueTriage> {
+export async function triageCase(
+  c: SharedCase, models: TriageModels = firebaseTriageModels(), timeoutMs = TRIAGE_TIMEOUT_MS,
+): Promise<QueueTriage> {
   const stops = stopRuleIds(c);
   const localModel = await models.localStatus();
   const base: QueueTriage = {
@@ -182,11 +198,11 @@ export async function triageCase(c: SharedCase, models: TriageModels = firebaseT
   const errors: string[] = [];
   let answer: Answer | null = null;
   try {
-    answer = await ask(await models.preferred(), prompt, ['on_device', 'in_cloud']);
+    answer = await ask(await models.preferred(), prompt, ['on_device', 'in_cloud'], timeoutMs);
   } catch (e) {
     errors.push(`preferred: ${message(e)}`);
     try {
-      answer = await ask(await models.cloud(), prompt, ['in_cloud']);
+      answer = await ask(await models.cloud(), prompt, ['in_cloud'], timeoutMs);
     } catch (e2) {
       errors.push(`cloud: ${message(e2)}`);
     }

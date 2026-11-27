@@ -1,5 +1,4 @@
 import type { SharedCase } from '../../domain';
-import { prepareLocalModel } from '../../lib/ai/local';
 import { firebaseTriageModels, triageCase } from './triage';
 import fixExample from '../../../contracts/examples/case-2-espresso-fix-on-site.json';
 import stopExample from '../../../contracts/examples/case-3-industrial-pump-stop.json';
@@ -16,7 +15,6 @@ document.getElementById('run')!.addEventListener('click', async () => {
   result.dataset.state = 'running';
   const rows = [];
   try {
-    await prepareLocalModel(() => {}).catch(() => {});
     const preferred = firebaseTriageModels();
     const cloudOnly = { ...preferred, preferred: preferred.cloud };
     for (const [path, models] of [['prefer_on_device', preferred], ['only_in_cloud', cloudOnly]] as const) {
