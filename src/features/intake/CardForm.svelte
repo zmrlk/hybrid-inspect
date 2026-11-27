@@ -6,7 +6,15 @@
     approved = $bindable(),
     blockedReason,
     emptyText = 'Not found',
-  }: { card: ServiceCard; approved: boolean; blockedReason: string | null; emptyText?: string } = $props();
+    onapprove,
+  }: {
+    card: ServiceCard;
+    approved: boolean;
+    blockedReason: string | null;
+    emptyText?: string;
+    /** Rejects to refuse the approval; the caller shows why. */
+    onapprove?: () => Promise<void>;
+  } = $props();
 
   type TextKey = Exclude<keyof ServiceCard, 'severity'>;
   const FIELDS: { key: TextKey; label: string; multiline?: boolean; mono?: boolean }[] = [
@@ -20,15 +28,31 @@
   let invalidated = $state(false);
 
   // Any edit voids the approval: the cloud may only receive exactly what the user approved.
+  let revision = 0;
+
   function edit(patch: Partial<ServiceCard>) {
+    revision++;
     card = { ...card, ...patch };
     if (approved) invalidated = true;
     approved = false;
   }
 
-  function approve() {
-    approved = true;
-    invalidated = false;
+  let busy = $state(false);
+
+  // An edit made while the approval is still running must not be approved with it.
+  async function approve() {
+    const approving = revision;
+    busy = true;
+    try {
+      await onapprove?.();
+      if (approving !== revision) return;
+      approved = true;
+      invalidated = false;
+    } catch {
+      approved = false;
+    } finally {
+      busy = false;
+    }
   }
 </script>
 
@@ -73,9 +97,9 @@
     {:else if approved}
       <p class="hint" role="status">Only this card and the masked photo can leave the device.</p>
     {/if}
-    <button class="btn primary" type="submit" disabled={approved || !!blockedReason}>
-      {approved ? 'Card approved' : 'Approve card'}
-    </button>
+    {#if !approved}
+      <button class="btn primary" type="submit" disabled={busy || !!blockedReason}>Approve card</button>
+    {/if}
   </div>
 </form>
 
