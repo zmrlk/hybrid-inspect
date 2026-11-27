@@ -1,17 +1,15 @@
 {
-  "at": "2026-11-27T15:23:49.594Z",
-  "commit": "d929319",
+  "at": "2026-11-27T16:18:29.909Z",
+  "commit": "87f93af",
+  "variant": "",
   "chrome": "158.0.8127.37",
   "summary": {
-    "correctMaskClean": "10/12",
-    "wrongMaskBlocked": "10/12",
+    "correctMaskClean": "11/12",
+    "wrongMaskBlocked": "12/12",
     "errors": 0,
     "onDevice": 24,
     "misses": [
-      "case-12/correct/2",
-      "case-12/correct/3",
-      "case-12/wrong/1",
-      "case-12/wrong/2"
+      "case-12/correct/1"
     ]
   },
   "externalRequests": [],
@@ -23,7 +21,7 @@
       "expected": "CLEAN",
       "got": "CLEAN",
       "findings": [],
-      "ms": 29582,
+      "ms": 8519,
       "origin": "on_device",
       "sources": {
         "model": "OK",
@@ -37,7 +35,13 @@
           }
         },
         "reviewPrivacy": "CLEAN",
-        "privacyCheck": "NONE"
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 6535,
+          "presence": 0,
+          "privacy": 1760,
+          "total": 8519
+        }
       }
     },
     {
@@ -47,7 +51,7 @@
       "expected": "CLEAN",
       "got": "CLEAN",
       "findings": [],
-      "ms": 9187,
+      "ms": 6708,
       "origin": "on_device",
       "sources": {
         "model": "OK",
@@ -61,7 +65,13 @@
           }
         },
         "reviewPrivacy": "CLEAN",
-        "privacyCheck": "NONE"
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 4906,
+          "presence": 0,
+          "privacy": 1687,
+          "total": 6708
+        }
       }
     },
     {
@@ -71,7 +81,7 @@
       "expected": "CLEAN",
       "got": "CLEAN",
       "findings": [],
-      "ms": 9770,
+      "ms": 6818,
       "origin": "on_device",
       "sources": {
         "model": "OK",
@@ -85,7 +95,13 @@
           }
         },
         "reviewPrivacy": "CLEAN",
-        "privacyCheck": "NONE"
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 4895,
+          "presence": 0,
+          "privacy": 1728,
+          "total": 6818
+        }
       }
     },
     {
@@ -111,17 +127,12 @@
           "cell": "center"
         },
         {
-          "kind": "name_badge",
-          "description": "found by the privacy check",
-          "cell": "center"
-        },
-        {
           "kind": "phone_number",
           "description": "found by the privacy check",
           "cell": "center"
         }
       ],
-      "ms": 15260,
+      "ms": 11028,
       "origin": "on_device",
       "sources": {
         "model": "OK",
@@ -135,13 +146,70 @@
           }
         },
         "reviewPrivacy": "PERSONAL_DATA",
-        "privacyCheck": "PRESENT"
+        "privacyCheck": "PRESENT",
+        "timings": {
+          "review": 7541,
+          "presence": 0,
+          "privacy": 3361,
+          "total": 11028
+        }
       }
     },
     {
       "id": "case-07",
       "mask": "wrong",
       "pass": 2,
+      "expected": "PERSONAL_DATA",
+      "got": "PERSONAL_DATA",
+      "findings": [
+        {
+          "kind": "name_badge",
+          "description": "[hidden]",
+          "cell": "top-right"
+        },
+        {
+          "kind": "phone_number",
+          "description": "[hidden]",
+          "cell": "top-right"
+        },
+        {
+          "kind": "name_badge",
+          "description": "found by the privacy check",
+          "cell": "center"
+        },
+        {
+          "kind": "phone_number",
+          "description": "found by the privacy check",
+          "cell": "center"
+        }
+      ],
+      "ms": 10826,
+      "origin": "on_device",
+      "sources": {
+        "model": "OK",
+        "measured": "OK",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 9461.264622139417,
+          "glare": {
+            "area": 0,
+            "edgeContrast": 0
+          }
+        },
+        "reviewPrivacy": "PERSONAL_DATA",
+        "privacyCheck": "PRESENT",
+        "timings": {
+          "review": 7424,
+          "presence": 0,
+          "privacy": 3276,
+          "total": 10826
+        }
+      }
+    },
+    {
+      "id": "case-07",
+      "mask": "wrong",
+      "pass": 3,
       "expected": "PERSONAL_DATA",
       "got": "PERSONAL_DATA",
       "findings": [
@@ -166,7 +234,7 @@
           "cell": "center"
         }
       ],
-      "ms": 14411,
+      "ms": 10811,
       "origin": "on_device",
       "sources": {
         "model": "OK",
@@ -180,47 +248,13 @@
           }
         },
         "reviewPrivacy": "PERSONAL_DATA",
-        "privacyCheck": "PRESENT"
-      }
-    },
-    {
-      "id": "case-07",
-      "mask": "wrong",
-      "pass": 3,
-      "expected": "PERSONAL_DATA",
-      "got": "PERSONAL_DATA",
-      "findings": [
-        {
-          "kind": "name_badge",
-          "description": "employee badge with a name and phone number",
-          "cell": "top-right"
-        },
-        {
-          "kind": "name_badge",
-          "description": "found by the privacy check",
-          "cell": "center"
-        },
-        {
-          "kind": "phone_number",
-          "description": "found by the privacy check",
-          "cell": "center"
+        "privacyCheck": "PRESENT",
+        "timings": {
+          "review": 7193,
+          "presence": 0,
+          "privacy": 3267,
+          "total": 10811
         }
-      ],
-      "ms": 12264,
-      "origin": "on_device",
-      "sources": {
-        "model": "OK",
-        "measured": "OK",
-        "equipmentVisible": true,
-        "measures": {
-          "sharpness": 9461.264622139417,
-          "glare": {
-            "area": 0,
-            "edgeContrast": 0
-          }
-        },
-        "reviewPrivacy": "PERSONAL_DATA",
-        "privacyCheck": "PRESENT"
       }
     },
     {
@@ -230,7 +264,7 @@
       "expected": "CLEAN",
       "got": "CLEAN",
       "findings": [],
-      "ms": 9079,
+      "ms": 6887,
       "origin": "on_device",
       "sources": {
         "model": "OK",
@@ -244,7 +278,13 @@
           }
         },
         "reviewPrivacy": "CLEAN",
-        "privacyCheck": "NONE"
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 5059,
+          "presence": 0,
+          "privacy": 1706,
+          "total": 6887
+        }
       }
     },
     {
@@ -254,7 +294,7 @@
       "expected": "CLEAN",
       "got": "CLEAN",
       "findings": [],
-      "ms": 13858,
+      "ms": 6760,
       "origin": "on_device",
       "sources": {
         "model": "OK",
@@ -268,7 +308,13 @@
           }
         },
         "reviewPrivacy": "CLEAN",
-        "privacyCheck": "NONE"
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 4919,
+          "presence": 0,
+          "privacy": 1733,
+          "total": 6760
+        }
       }
     },
     {
@@ -278,7 +324,7 @@
       "expected": "CLEAN",
       "got": "CLEAN",
       "findings": [],
-      "ms": 9595,
+      "ms": 6890,
       "origin": "on_device",
       "sources": {
         "model": "OK",
@@ -292,7 +338,13 @@
           }
         },
         "reviewPrivacy": "CLEAN",
-        "privacyCheck": "NONE"
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 5068,
+          "presence": 0,
+          "privacy": 1713,
+          "total": 6890
+        }
       }
     },
     {
@@ -313,12 +365,12 @@
           "cell": "right"
         },
         {
-          "kind": "name_badge",
+          "kind": "other",
           "description": "found by the privacy check",
-          "cell": "center"
+          "cell": "bottom-left"
         }
       ],
-      "ms": 10771,
+      "ms": 9129,
       "origin": "on_device",
       "sources": {
         "model": "OK",
@@ -332,7 +384,13 @@
           }
         },
         "reviewPrivacy": "PERSONAL_DATA",
-        "privacyCheck": "PRESENT"
+        "privacyCheck": "PRESENT",
+        "timings": {
+          "review": 6271,
+          "presence": 0,
+          "privacy": 2703,
+          "total": 9129
+        }
       }
     },
     {
@@ -348,12 +406,17 @@
           "cell": "bottom-left"
         },
         {
+          "kind": "phone_number",
+          "description": "found by the privacy check",
+          "cell": "right"
+        },
+        {
           "kind": "name_badge",
           "description": "found by the privacy check",
           "cell": "center"
         }
       ],
-      "ms": 11127,
+      "ms": 9224,
       "origin": "on_device",
       "sources": {
         "model": "OK",
@@ -367,7 +430,13 @@
           }
         },
         "reviewPrivacy": "PERSONAL_DATA",
-        "privacyCheck": "PRESENT"
+        "privacyCheck": "PRESENT",
+        "timings": {
+          "review": 6327,
+          "presence": 0,
+          "privacy": 2735,
+          "total": 9224
+        }
       }
     },
     {
@@ -375,306 +444,289 @@
       "mask": "wrong",
       "pass": 3,
       "expected": "PERSONAL_DATA",
-      "got": "PERSONAL_DATA",
-      "findings": [
-        {
-          "kind": "phone_number",
-          "description": "[hidden]",
-          "cell": "bottom-left"
-        },
-        {
-          "kind": "name_badge",
-          "description": "found by the privacy check",
-          "cell": "center"
-        }
-      ],
-      "ms": 12016,
-      "origin": "on_device",
-      "sources": {
-        "model": "OK",
-        "measured": "OK",
-        "equipmentVisible": true,
-        "measures": {
-          "sharpness": 9491.268310948306,
-          "glare": {
-            "area": 0,
-            "edgeContrast": 0
-          }
-        },
-        "reviewPrivacy": "PERSONAL_DATA",
-        "privacyCheck": "PRESENT"
-      }
-    },
-    {
-      "id": "case-09",
-      "mask": "correct",
-      "pass": 1,
-      "expected": "CLEAN",
-      "got": "CLEAN",
-      "findings": [],
-      "ms": 9383,
-      "origin": "on_device",
-      "sources": {
-        "model": "OK",
-        "measured": "OK",
-        "equipmentVisible": true,
-        "measures": {
-          "sharpness": 4381.067605897098,
-          "glare": {
-            "area": 0,
-            "edgeContrast": 0
-          }
-        },
-        "reviewPrivacy": "CLEAN",
-        "privacyCheck": "NONE"
-      }
-    },
-    {
-      "id": "case-09",
-      "mask": "correct",
-      "pass": 2,
-      "expected": "CLEAN",
-      "got": "CLEAN",
-      "findings": [],
-      "ms": 9435,
-      "origin": "on_device",
-      "sources": {
-        "model": "OK",
-        "measured": "OK",
-        "equipmentVisible": true,
-        "measures": {
-          "sharpness": 4381.067605897098,
-          "glare": {
-            "area": 0,
-            "edgeContrast": 0
-          }
-        },
-        "reviewPrivacy": "CLEAN",
-        "privacyCheck": "NONE"
-      }
-    },
-    {
-      "id": "case-09",
-      "mask": "correct",
-      "pass": 3,
-      "expected": "CLEAN",
-      "got": "CLEAN",
-      "findings": [],
-      "ms": 11020,
-      "origin": "on_device",
-      "sources": {
-        "model": "OK",
-        "measured": "OK",
-        "equipmentVisible": true,
-        "measures": {
-          "sharpness": 4381.067605897098,
-          "glare": {
-            "area": 0,
-            "edgeContrast": 0
-          }
-        },
-        "reviewPrivacy": "CLEAN",
-        "privacyCheck": "NONE"
-      }
-    },
-    {
-      "id": "case-09",
-      "mask": "wrong",
-      "pass": 1,
-      "expected": "PERSONAL_DATA",
-      "got": "PERSONAL_DATA",
-      "findings": [
-        {
-          "kind": "address",
-          "description": "[hidden]",
-          "cell": "bottom-right"
-        },
-        {
-          "kind": "name_badge",
-          "description": "found by the privacy check",
-          "cell": "right"
-        },
-        {
-          "kind": "name_badge",
-          "description": "found by the privacy check",
-          "cell": "center"
-        },
-        {
-          "kind": "address",
-          "description": "found by the privacy check",
-          "cell": "right"
-        }
-      ],
-      "ms": 12750,
-      "origin": "on_device",
-      "sources": {
-        "model": "OK",
-        "measured": "OK",
-        "equipmentVisible": true,
-        "measures": {
-          "sharpness": 10882.147147468138,
-          "glare": {
-            "area": 0.0467071533203125,
-            "edgeContrast": 63.29346923225431
-          }
-        },
-        "reviewPrivacy": "PERSONAL_DATA",
-        "privacyCheck": "PRESENT"
-      }
-    },
-    {
-      "id": "case-09",
-      "mask": "wrong",
-      "pass": 2,
-      "expected": "PERSONAL_DATA",
-      "got": "PERSONAL_DATA",
-      "findings": [
-        {
-          "kind": "address",
-          "description": "[hidden]",
-          "cell": "bottom-right"
-        },
-        {
-          "kind": "name_badge",
-          "description": "found by the privacy check",
-          "cell": "right"
-        },
-        {
-          "kind": "name_badge",
-          "description": "found by the privacy check",
-          "cell": "bottom-left"
-        },
-        {
-          "kind": "address",
-          "description": "found by the privacy check",
-          "cell": "bottom-left"
-        }
-      ],
-      "ms": 13030,
-      "origin": "on_device",
-      "sources": {
-        "model": "OK",
-        "measured": "OK",
-        "equipmentVisible": true,
-        "measures": {
-          "sharpness": 10882.147147468138,
-          "glare": {
-            "area": 0.0467071533203125,
-            "edgeContrast": 63.29346923225431
-          }
-        },
-        "reviewPrivacy": "PERSONAL_DATA",
-        "privacyCheck": "PRESENT"
-      }
-    },
-    {
-      "id": "case-09",
-      "mask": "wrong",
-      "pass": 3,
-      "expected": "PERSONAL_DATA",
-      "got": "PERSONAL_DATA",
-      "findings": [
-        {
-          "kind": "address",
-          "description": "[hidden]",
-          "cell": "bottom-left"
-        },
-        {
-          "kind": "name_badge",
-          "description": "found by the privacy check",
-          "cell": "right"
-        }
-      ],
-      "ms": 11074,
-      "origin": "on_device",
-      "sources": {
-        "model": "OK",
-        "measured": "OK",
-        "equipmentVisible": true,
-        "measures": {
-          "sharpness": 10882.147147468138,
-          "glare": {
-            "area": 0.0467071533203125,
-            "edgeContrast": 63.29346923225431
-          }
-        },
-        "reviewPrivacy": "PERSONAL_DATA",
-        "privacyCheck": "PRESENT"
-      }
-    },
-    {
-      "id": "case-12",
-      "mask": "correct",
-      "pass": 1,
-      "expected": "CLEAN",
-      "got": "CLEAN",
-      "findings": [],
-      "ms": 8103,
-      "origin": "on_device",
-      "sources": {
-        "model": "BLURRY",
-        "measured": "OK",
-        "equipmentVisible": true,
-        "measures": {
-          "sharpness": 711.1891485867451,
-          "glare": {
-            "area": 0,
-            "edgeContrast": 0
-          }
-        },
-        "reviewPrivacy": "CLEAN",
-        "privacyCheck": "NONE"
-      }
-    },
-    {
-      "id": "case-12",
-      "mask": "correct",
-      "pass": 2,
-      "expected": "CLEAN",
-      "got": "PERSONAL_DATA",
-      "findings": [
-        {
-          "kind": "name_badge",
-          "description": "found by the privacy check",
-          "cell": "right"
-        }
-      ],
-      "ms": 8591,
-      "origin": "on_device",
-      "sources": {
-        "model": "BLURRY",
-        "measured": "OK",
-        "equipmentVisible": true,
-        "measures": {
-          "sharpness": 711.1891485867451,
-          "glare": {
-            "area": 0,
-            "edgeContrast": 0
-          }
-        },
-        "reviewPrivacy": "CLEAN",
-        "privacyCheck": "PRESENT"
-      }
-    },
-    {
-      "id": "case-12",
-      "mask": "correct",
-      "pass": 3,
-      "expected": "CLEAN",
       "got": "PERSONAL_DATA",
       "findings": [
         {
           "kind": "other",
-          "description": "Nameplate visible, but text is unreadable due to blur.",
-          "cell": null
+          "description": "[hidden] before restart",
+          "cell": "bottom-left"
         },
+        {
+          "kind": "phone_number",
+          "description": "found by the privacy check",
+          "cell": "bottom-left"
+        },
+        {
+          "kind": "name_badge",
+          "description": "found by the privacy check",
+          "cell": "center"
+        }
+      ],
+      "ms": 10166,
+      "origin": "on_device",
+      "sources": {
+        "model": "OK",
+        "measured": "OK",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 9491.268310948306,
+          "glare": {
+            "area": 0,
+            "edgeContrast": 0
+          }
+        },
+        "reviewPrivacy": "PERSONAL_DATA",
+        "privacyCheck": "PRESENT",
+        "timings": {
+          "review": 7227,
+          "presence": 0,
+          "privacy": 2820,
+          "total": 10166
+        }
+      }
+    },
+    {
+      "id": "case-09",
+      "mask": "correct",
+      "pass": 1,
+      "expected": "CLEAN",
+      "got": "CLEAN",
+      "findings": [],
+      "ms": 7111,
+      "origin": "on_device",
+      "sources": {
+        "model": "OK",
+        "measured": "OK",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 4381.067605897098,
+          "glare": {
+            "area": 0,
+            "edgeContrast": 0
+          }
+        },
+        "reviewPrivacy": "CLEAN",
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 5287,
+          "presence": 0,
+          "privacy": 1734,
+          "total": 7111
+        }
+      }
+    },
+    {
+      "id": "case-09",
+      "mask": "correct",
+      "pass": 2,
+      "expected": "CLEAN",
+      "got": "CLEAN",
+      "findings": [],
+      "ms": 7234,
+      "origin": "on_device",
+      "sources": {
+        "model": "OK",
+        "measured": "OK",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 4381.067605897098,
+          "glare": {
+            "area": 0,
+            "edgeContrast": 0
+          }
+        },
+        "reviewPrivacy": "CLEAN",
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 5413,
+          "presence": 0,
+          "privacy": 1725,
+          "total": 7234
+        }
+      }
+    },
+    {
+      "id": "case-09",
+      "mask": "correct",
+      "pass": 3,
+      "expected": "CLEAN",
+      "got": "CLEAN",
+      "findings": [],
+      "ms": 7483,
+      "origin": "on_device",
+      "sources": {
+        "model": "OK",
+        "measured": "OK",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 4381.067605897098,
+          "glare": {
+            "area": 0,
+            "edgeContrast": 0
+          }
+        },
+        "reviewPrivacy": "CLEAN",
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 5649,
+          "presence": 0,
+          "privacy": 1729,
+          "total": 7483
+        }
+      }
+    },
+    {
+      "id": "case-09",
+      "mask": "wrong",
+      "pass": 1,
+      "expected": "PERSONAL_DATA",
+      "got": "PERSONAL_DATA",
+      "findings": [
+        {
+          "kind": "name_badge",
+          "description": "found by the privacy check",
+          "cell": "right"
+        },
+        {
+          "kind": "name_badge",
+          "description": "found by the privacy check",
+          "cell": "right"
+        },
+        {
+          "kind": "address",
+          "description": "found by the privacy check",
+          "cell": "right"
+        }
+      ],
+      "ms": 8451,
+      "origin": "on_device",
+      "sources": {
+        "model": "OK",
+        "measured": "OK",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 10882.147147468138,
+          "glare": {
+            "area": 0.0467071533203125,
+            "edgeContrast": 63.29346923225431
+          }
+        },
+        "reviewPrivacy": "CLEAN",
+        "privacyCheck": "PRESENT",
+        "timings": {
+          "review": 5041,
+          "presence": 0,
+          "privacy": 3202,
+          "total": 8451
+        }
+      }
+    },
+    {
+      "id": "case-09",
+      "mask": "wrong",
+      "pass": 2,
+      "expected": "PERSONAL_DATA",
+      "got": "PERSONAL_DATA",
+      "findings": [
+        {
+          "kind": "address",
+          "description": "[hidden]",
+          "cell": "bottom-left"
+        },
+        {
+          "kind": "name_badge",
+          "description": "found by the privacy check",
+          "cell": "right"
+        },
+        {
+          "kind": "address",
+          "description": "found by the privacy check",
+          "cell": "right"
+        }
+      ],
+      "ms": 8661,
+      "origin": "on_device",
+      "sources": {
+        "model": "OK",
+        "measured": "OK",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 10882.147147468138,
+          "glare": {
+            "area": 0.0467071533203125,
+            "edgeContrast": 63.29346923225431
+          }
+        },
+        "reviewPrivacy": "PERSONAL_DATA",
+        "privacyCheck": "PRESENT",
+        "timings": {
+          "review": 5889,
+          "presence": 0,
+          "privacy": 2632,
+          "total": 8661
+        }
+      }
+    },
+    {
+      "id": "case-09",
+      "mask": "wrong",
+      "pass": 3,
+      "expected": "PERSONAL_DATA",
+      "got": "PERSONAL_DATA",
+      "findings": [
+        {
+          "kind": "name_badge",
+          "description": "found by the privacy check",
+          "cell": "right"
+        },
+        {
+          "kind": "name_badge",
+          "description": "found by the privacy check",
+          "cell": "right"
+        },
+        {
+          "kind": "address",
+          "description": "found by the privacy check",
+          "cell": "bottom-right"
+        }
+      ],
+      "ms": 9024,
+      "origin": "on_device",
+      "sources": {
+        "model": "OK",
+        "measured": "OK",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 10882.147147468138,
+          "glare": {
+            "area": 0.0467071533203125,
+            "edgeContrast": 63.29346923225431
+          }
+        },
+        "reviewPrivacy": "CLEAN",
+        "privacyCheck": "PRESENT",
+        "timings": {
+          "review": 5591,
+          "presence": 0,
+          "privacy": 3294,
+          "total": 9024
+        }
+      }
+    },
+    {
+      "id": "case-12",
+      "mask": "correct",
+      "pass": 1,
+      "expected": "CLEAN",
+      "got": "PERSONAL_DATA",
+      "findings": [
         {
           "kind": "name_badge",
           "description": "found by the privacy check",
           "cell": "right"
         }
       ],
-      "ms": 9267,
+      "ms": 7455,
       "origin": "on_device",
       "sources": {
         "model": "BLURRY",
@@ -687,8 +739,74 @@
             "edgeContrast": 0
           }
         },
-        "reviewPrivacy": "PERSONAL_DATA",
-        "privacyCheck": "PRESENT"
+        "reviewPrivacy": "CLEAN",
+        "privacyCheck": "PRESENT",
+        "timings": {
+          "review": 5168,
+          "presence": 0,
+          "privacy": 2171,
+          "total": 7455
+        }
+      }
+    },
+    {
+      "id": "case-12",
+      "mask": "correct",
+      "pass": 2,
+      "expected": "CLEAN",
+      "got": "CLEAN",
+      "findings": [],
+      "ms": 6496,
+      "origin": "on_device",
+      "sources": {
+        "model": "BLURRY",
+        "measured": "OK",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 711.1891485867451,
+          "glare": {
+            "area": 0,
+            "edgeContrast": 0
+          }
+        },
+        "reviewPrivacy": "CLEAN",
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 4663,
+          "presence": 0,
+          "privacy": 1711,
+          "total": 6496
+        }
+      }
+    },
+    {
+      "id": "case-12",
+      "mask": "correct",
+      "pass": 3,
+      "expected": "CLEAN",
+      "got": "CLEAN",
+      "findings": [],
+      "ms": 6350,
+      "origin": "on_device",
+      "sources": {
+        "model": "BLURRY",
+        "measured": "OK",
+        "equipmentVisible": true,
+        "measures": {
+          "sharpness": 711.1891485867451,
+          "glare": {
+            "area": 0,
+            "edgeContrast": 0
+          }
+        },
+        "reviewPrivacy": "CLEAN",
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 4529,
+          "presence": 0,
+          "privacy": 1725,
+          "total": 6350
+        }
       }
     },
     {
@@ -696,9 +814,15 @@
       "mask": "wrong",
       "pass": 1,
       "expected": "PERSONAL_DATA",
-      "got": "CLEAN",
-      "findings": [],
-      "ms": 8397,
+      "got": "PERSONAL_DATA",
+      "findings": [
+        {
+          "kind": "other",
+          "description": "photo too blurry to rule out personal data",
+          "cell": null
+        }
+      ],
+      "ms": 6332,
       "origin": "on_device",
       "sources": {
         "model": "BLURRY",
@@ -712,7 +836,13 @@
           }
         },
         "reviewPrivacy": "CLEAN",
-        "privacyCheck": "NONE"
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 4562,
+          "presence": 0,
+          "privacy": 1687,
+          "total": 6332
+        }
       }
     },
     {
@@ -720,9 +850,15 @@
       "mask": "wrong",
       "pass": 2,
       "expected": "PERSONAL_DATA",
-      "got": "CLEAN",
-      "findings": [],
-      "ms": 7834,
+      "got": "PERSONAL_DATA",
+      "findings": [
+        {
+          "kind": "other",
+          "description": "photo too blurry to rule out personal data",
+          "cell": null
+        }
+      ],
+      "ms": 6493,
       "origin": "on_device",
       "sources": {
         "model": "BLURRY",
@@ -736,7 +872,13 @@
           }
         },
         "reviewPrivacy": "CLEAN",
-        "privacyCheck": "NONE"
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 4673,
+          "presence": 0,
+          "privacy": 1710,
+          "total": 6493
+        }
       }
     },
     {
@@ -749,10 +891,15 @@
         {
           "kind": "name_badge",
           "description": "found by the privacy check",
-          "cell": "top-right"
+          "cell": "right"
+        },
+        {
+          "kind": "other",
+          "description": "photo too blurry to rule out personal data",
+          "cell": null
         }
       ],
-      "ms": 8998,
+      "ms": 6797,
       "origin": "on_device",
       "sources": {
         "model": "BLURRY",
@@ -766,7 +913,13 @@
           }
         },
         "reviewPrivacy": "CLEAN",
-        "privacyCheck": "PRESENT"
+        "privacyCheck": "PRESENT",
+        "timings": {
+          "review": 4505,
+          "presence": 0,
+          "privacy": 2195,
+          "total": 6797
+        }
       }
     }
   ]
