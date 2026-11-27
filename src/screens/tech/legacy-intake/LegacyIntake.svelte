@@ -1,14 +1,14 @@
 <script lang="ts">
-  import type { InspectionGateway, LocalModelStatus } from './lib/contracts';
-  import { FIXTURE_TAGS, FixtureGateway } from './lib/gateway/fixture';
-  import Intake from './features/intake/Intake.svelte';
-  import HowItWorks from './features/about/HowItWorks.svelte';
-  import { DEMO_VERDICTS } from './features/result/demoVerdicts';
-  import { FirebaseGateway, type CloudGateway } from './lib/gateway/firebase';
-  import { runCloud } from './lib/cloud/resilience';
-  import { reviewInCloudWithConsent } from './lib/cloud/review';
-  import { resolveWarranty } from './lib/cloud/warranty';
-  import { ensureSignedIn } from './lib/firebase/auth';
+  import type { InspectionGateway, LocalModelStatus } from '../../../lib/contracts';
+  import { FIXTURE_TAGS, FixtureGateway } from '../../../lib/gateway/fixture';
+  import Intake from '../../../features/intake/Intake.svelte';
+  import HowItWorks from '../../../features/about/HowItWorks.svelte';
+  import { DEMO_VERDICTS } from '../../../features/result/demoVerdicts';
+  import { FirebaseGateway, type CloudGateway } from '../../../lib/gateway/firebase';
+  import { runCloud } from '../../../lib/cloud/resilience';
+  import { reviewInCloudWithConsent } from '../../../lib/cloud/review';
+  import { resolveWarranty } from '../../../lib/cloud/warranty';
+  import { ensureSignedIn } from '../../../lib/firebase/auth';
 
   const params = new URLSearchParams(location.search);
   // `?demo=fixture` is the only way to the fixture; every result then carries the "Demo fixture" source.
@@ -64,18 +64,18 @@
   </div>
 </header>
 
-<main>
+<div class="body">
   <div hidden={about}><Intake {gateway} {fixture} /></div>
   {#if about}<HowItWorks />{/if}
-</main>
+</div>
 
 <style>
   header { border-bottom: 1px solid var(--k-lineSubtle); background: var(--k-surface); }
-  .inner, main { max-width: 1280px; margin: 0 auto; padding: 0 clamp(16px, 3.25vw, 48px); }
+  .inner, .body { max-width: 1280px; margin: 0 auto; padding: 0 clamp(16px, 3.25vw, 48px); }
   .inner { display: flex; align-items: baseline; gap: 12px; min-height: 64px; padding-top: 16px; padding-bottom: 16px; }
   h1 { font: var(--t-title); letter-spacing: -0.025em; }
   .nav { margin-left: auto; display: inline-flex; align-items: center; min-height: var(--hit); color: var(--k-text); font: var(--t-ui); text-underline-offset: 4px; }
   .nav:active { color: var(--k-textMuted); }
   @media (max-width: 600px) { .inner .label { display: none; } }
-  main { padding-top: 32px; padding-bottom: 64px; }
+  .body { padding-top: 32px; padding-bottom: 64px; }
 </style>

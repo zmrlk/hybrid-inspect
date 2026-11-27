@@ -1,0 +1,32 @@
+<script lang="ts">
+  import { DEFAULT_ROLES } from '../domain';
+  import { activeRole, session } from './session.svelte';
+</script>
+
+<details class="roles">
+  <summary>Role: {activeRole().label}</summary>
+  <fieldset>
+    <legend>Demo role</legend>
+    {#each DEFAULT_ROLES as role (role.id)}
+      <label>
+        <input type="radio" name="demo-role" value={role.id} bind:group={session.roleId} />
+        {role.label} <span class="side">{role.side}</span>
+      </label>
+    {/each}
+  </fieldset>
+</details>
+
+<style>
+  .roles { position: relative; font: var(--t-ui); }
+  summary { display: flex; align-items: center; min-height: var(--hit); cursor: pointer; }
+  summary:active { color: var(--k-textMuted); }
+  summary:focus-visible, input:focus-visible { outline: 2px solid var(--k-focus); outline-offset: 2px; }
+  fieldset {
+    position: absolute; right: 0; z-index: 300; min-width: 240px; margin: 0; padding: 8px 16px;
+    border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-surface); box-shadow: var(--s-control);
+  }
+  legend { padding: 0; font: var(--t-small); color: var(--k-textMuted); }
+  label { display: flex; align-items: center; gap: 8px; min-height: var(--hit); }
+  .side { margin-left: auto; font: var(--t-small); color: var(--k-textMuted); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none; } }
+</style>
