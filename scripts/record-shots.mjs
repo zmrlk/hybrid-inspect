@@ -207,7 +207,7 @@ async function noModelShots() {
     await clickLike(page, page.getByRole('button', { name: 'Use demo photo case-01' }));
     await pause(page, 3000);
     await clickLike(page, page.getByRole('button', { name: 'Review in the cloud' }));
-    await page.getByText('photo and note leave this device').first().waitFor({ timeout: 10_000 });
+    await page.getByText('Review this photo in the cloud?').first().waitFor({ timeout: 10_000 });
     await pause(page, 4000);
     if (CLOUD) {
       await clickLike(page, page.getByRole('button', { name: 'Send photo to the cloud' }));
