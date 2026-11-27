@@ -54,6 +54,9 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/__/')) return;
   if (request.mode === 'navigate') {
     event.respondWith(fromNetwork(request, '/'));
+  } else if (url.pathname.startsWith('/demo/') && url.pathname.endsWith('.json')) {
+    // Demo data can change between deploys without a new VERSION; the cached copy is only the offline fallback.
+    event.respondWith(fromNetwork(request));
   } else if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/demo/')) {
     event.respondWith(fromCache(request));
   }
