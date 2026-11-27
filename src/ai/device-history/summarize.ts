@@ -86,7 +86,7 @@ export function deviceChronology(source: DeviceHistorySource, viewer: HistoryVie
   events.sort((a, b) =>
     a.at.localeCompare(b.at) || (a.workOrderId ?? '').localeCompare(b.workOrderId ?? '')
     || visitOrder(a) - visitOrder(b) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
-  return events.map((e, i) => ({ ref: `E${i + 1}`, ...e }));
+  return events.map((e, i) => ({ ref: `#${i + 1}`, ...e }));
 }
 
 /** JSON Schema of the model answer; `refs` can only name events that were sent. */
@@ -120,6 +120,14 @@ export function summaryPrompt(events: readonly HistoryEvent[]): string {
   ].join('\n');
 }
 
+// `refs` already links a line to its events; Gemini Nano also echoes them into the text,
+// as "#2:", "(#3)" or "(refs: #1, #2)".
+function withoutRefs(text: string): string {
+  let out = text.replace(/\brefs?\s*:/gi, '').replace(/"?#\d+"?/g, '');
+  for (let i = 0; i < 2; i++) out = out.replace(/[(\[][\s,]*[)\]]/g, '');
+  return out.replace(/\(\s*$/, '').replace(/^[\s:,-]+/, '').replace(/\s+([.,;:])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+}
+
 /**
  * Checks the model answer against the events and attaches dates and links from them.
  * Lines are ordered by their earliest event, so the order never depends on the model.
@@ -144,7 +152,9 @@ export function parseSummary(raw: string, events: readonly HistoryEvent[]): Devi
       if (i === undefined) throw new InvalidModelOutputError(`unknown event ref ${String(r)}`, raw);
       return i;
     }).sort((a, b) => a - b);
-    return { text: text.trim(), at };
+    const clean = withoutRefs(text);
+    if (clean === '') throw new InvalidModelOutputError('summary line has no text', raw);
+    return { text: clean, at };
   });
   const cited = new Set(out.flatMap((l) => l.at));
   const missed = events.filter((e, i) => e.kind === 'visit' && !cited.has(i));
@@ -168,9 +178,14 @@ export async function createHistoryModel(events: readonly HistoryEvent[], modelN
   });
 }
 
+// Gemini Nano tends to drop a later visit on the first answer; one more try usually covers it.
+export const SUMMARY_ATTEMPTS = 2;
+
 /**
  * Summary of `events` (from {@link deviceChronology}); null when there is nothing to summarize,
- * without calling any model. `origin` is the SDK `inferenceSource` of the answer.
+ * without calling any model. `origin` is the SDK `inferenceSource` of the accepted answer;
+ * `ms` and `bytesSent` cover every attempt.
+ * @throws InvalidModelOutputError when no attempt passes {@link parseSummary}.
  */
 export async function summarizeDeviceHistory(
   events: readonly HistoryEvent[],
@@ -178,16 +193,24 @@ export async function summarizeDeviceHistory(
 ): Promise<AiRun<DeviceHistorySummary> | null> {
   if (events.length === 0) return null;
   const request = { contents: [{ role: 'user' as const, parts: [{ type: 'text' as const, text: summaryPrompt(events) }] }] };
-  const start = performance.now();
-  const { response } = await (model ?? (await createHistoryModel(events))).generateContent(request);
-  const ms = Math.round(performance.now() - start);
-  const origin = response.inferenceSource;
-  if (origin !== 'on_device' && origin !== 'in_cloud') {
-    throw new InvalidModelOutputError(`unknown inference source ${String(origin)}`, origin);
-  }
-  const data = parseSummary(response.text(), events);
   // Same measure as cloud/review.ts: UTF-8 size of the serialized request body.
-  return origin === 'in_cloud'
-    ? { data, origin, ms, bytesSent: new TextEncoder().encode(JSON.stringify(request)).length }
-    : { data, origin, ms };
+  const requestBytes = new TextEncoder().encode(JSON.stringify(request)).length;
+  const generator = model ?? (await createHistoryModel(events));
+  const start = performance.now();
+  let bytesSent = 0;
+  for (let attempt = 1; ; attempt++) {
+    const { response } = await generator.generateContent(request);
+    const origin = response.inferenceSource;
+    if (origin !== 'on_device' && origin !== 'in_cloud') {
+      throw new InvalidModelOutputError(`unknown inference source ${String(origin)}`, origin);
+    }
+    if (origin === 'in_cloud') bytesSent += requestBytes;
+    try {
+      const data = parseSummary(response.text(), events);
+      const ms = Math.round(performance.now() - start);
+      return bytesSent > 0 ? { data, origin, ms, bytesSent } : { data, origin, ms };
+    } catch (e) {
+      if (!(e instanceof InvalidModelOutputError) || attempt >= SUMMARY_ATTEMPTS) throw e;
+    }
+  }
 }

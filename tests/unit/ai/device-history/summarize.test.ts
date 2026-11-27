@@ -46,11 +46,11 @@ describe('deviceChronology', () => {
   it('orders two arrivals for one work order, each visit before its own decision', () => {
     const events = deviceChronology(twoArrivals, network);
     expect(events.map((e) => [e.ref, e.kind, e.visitId])).toEqual([
-      ['E1', 'commissioning', null],
-      ['E2', 'visit', 'visit_hp_0001a'],
-      ['E3', 'decision', 'visit_hp_0001a'],
-      ['E4', 'visit', 'visit_hp_0001b'],
-      ['E5', 'decision', 'visit_hp_0001b'],
+      ['#1', 'commissioning', null],
+      ['#2', 'visit', 'visit_hp_0001a'],
+      ['#3', 'decision', 'visit_hp_0001a'],
+      ['#4', 'visit', 'visit_hp_0001b'],
+      ['#5', 'decision', 'visit_hp_0001b'],
     ]);
     expect(events[1].text).toContain('Visit 1');
     expect(events[3].text).toContain('Visit 2');
@@ -107,8 +107,8 @@ describe('parseSummary', () => {
 
   it('orders lines by their earliest event and attaches dates and links', () => {
     const raw = JSON.stringify({ lines: [
-      { text: 'Second visit replaced the fan motor.', refs: ['E5', 'E4'] },
-      { text: 'First visit found the fan motor needs a part.', refs: ['E3', 'E2'] },
+      { text: 'Second visit replaced the fan motor.', refs: ['#5', '#4'] },
+      { text: 'First visit found the fan motor needs a part.', refs: ['#3', '#2'] },
     ] });
     const { lines } = parseSummary(raw, events);
     expect(lines.map((l) => l.text)).toEqual(['First visit found the fan motor needs a part.', 'Second visit replaced the fan motor.']);
@@ -119,24 +119,35 @@ describe('parseSummary', () => {
   });
 
   it.each([
+    ['#2: Visit 1 needed a part (#3).', 'Visit 1 needed a part.'],
+    ['Commissioned AW-9 (refs:', 'Commissioned AW-9'],
+    ['Fan replaced. (refs: ["#3", "#4"])', 'Fan replaced.'],
+    ['Error E5 cleared (#4)', 'Error E5 cleared'],
+  ])('removes event ids echoed into %j', (text, expected) => {
+    const raw = JSON.stringify({ lines: [{ text, refs: ['#2', '#4'] }] });
+    expect(parseSummary(raw, events).lines[0].text).toBe(expected);
+  });
+
+  it.each([
     ['not JSON', 'nope'],
     ['no lines', JSON.stringify({ lines: [] })],
-    ['an unknown ref', JSON.stringify({ lines: [{ text: 'x', refs: ['E2', 'E4', 'E9'] }] })],
-    ['an empty line', JSON.stringify({ lines: [{ text: ' ', refs: ['E2', 'E4'] }] })],
-    ['a visit left out', JSON.stringify({ lines: [{ text: 'Only the first visit.', refs: ['E2', 'E3'] }] })],
+    ['an unknown ref', JSON.stringify({ lines: [{ text: 'x', refs: ['#2', '#4', '#9'] }] })],
+    ['an empty line', JSON.stringify({ lines: [{ text: ' ', refs: ['#2', '#4'] }] })],
+    ['a line with only an event id', JSON.stringify({ lines: [{ text: '(refs: #2)', refs: ['#2', '#4'] }] })],
+    ['a visit left out', JSON.stringify({ lines: [{ text: 'Only the first visit.', refs: ['#2', '#3'] }] })],
   ])('rejects %s', (_, raw) => {
     expect(() => parseSummary(raw, events)).toThrow(InvalidModelOutputError);
   });
 
   it('limits refs in the schema to the events sent', () => {
     const schema = summarySchema(events) as { properties: { lines: { items: { properties: { refs: { items: { enum: string[] } } } } } } };
-    expect(schema.properties.lines.items.properties.refs.items.enum).toEqual(['E1', 'E2', 'E3', 'E4', 'E5']);
+    expect(schema.properties.lines.items.properties.refs.items.enum).toEqual(['#1', '#2', '#3', '#4', '#5']);
   });
 });
 
 describe('summarizeDeviceHistory', () => {
   const events = deviceChronology(twoArrivals, network);
-  const answer = { lines: [{ text: 'Two visits fixed the fan.', refs: ['E2', 'E4'] }] };
+  const answer = { lines: [{ text: 'Two visits fixed the fan.', refs: ['#2', '#4'] }] };
 
   it('calls no model when there are no events', async () => {
     const model = fakeModel(answer, 'on_device');
@@ -154,6 +165,23 @@ describe('summarizeDeviceHistory', () => {
     const run = await summarizeDeviceHistory(events, fakeModel(answer, 'in_cloud'));
     expect(run?.origin).toBe('in_cloud');
     expect(run?.bytesSent).toBeGreaterThan(0);
+  });
+
+  it('asks once more when the first answer leaves out a visit', async () => {
+    const model = fakeModel(answer, 'in_cloud');
+    const partial = { lines: [{ text: 'Only the first visit.', refs: ['#2'] }] };
+    model.generateContent.mockResolvedValueOnce({ response: { inferenceSource: 'in_cloud', text: () => JSON.stringify(partial) } });
+    const run = await summarizeDeviceHistory(events, model);
+    expect(model.generateContent).toHaveBeenCalledTimes(2);
+    expect(run?.data.lines).toHaveLength(1);
+    const once = (await summarizeDeviceHistory(events, fakeModel(answer, 'in_cloud')))!.bytesSent!;
+    expect(run?.bytesSent).toBe(2 * once);
+  });
+
+  it('gives up after the second rejected answer', async () => {
+    const model = fakeModel({ lines: [{ text: 'Only the first visit.', refs: ['#2'] }] }, 'on_device');
+    await expect(summarizeDeviceHistory(events, model)).rejects.toThrow(InvalidModelOutputError);
+    expect(model.generateContent).toHaveBeenCalledTimes(2);
   });
 
   it('rejects an answer without a known inference source', async () => {
