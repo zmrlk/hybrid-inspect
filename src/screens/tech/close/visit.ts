@@ -33,7 +33,7 @@ export async function loadVisit(repo: Repository, caseId: string, technicianId: 
 export type VisitData = NonNullable<Awaited<ReturnType<typeof loadVisit>>>;
 export type FailedPart = 'unrecorded' | 'discarded' | 'van' | 'site' | 'returned';
 
-export function draftClaim(data: VisitData, disposition: FailedPart, partNumber: string, role: RoleId, at: string): WarrantyClaim {
+export function draftClaim(data: VisitData, disposition: FailedPart, partNumber: string, role: RoleId): WarrantyClaim {
   const { shared, visit, order, device, claim, pack } = data;
   const fromRecord: Partial<Record<EvidenceKind, boolean>> = {
     serial_matches_card: device.serialNumber === device.serialOnWarrantyCard,
@@ -52,7 +52,7 @@ export function draftClaim(data: VisitData, disposition: FailedPart, partNumber:
     deviceId: device.id, technicianId: visit.technicianId, caseIds: [...new Set([...(claim?.caseIds ?? []), shared.id])],
     status: claim?.status ?? 'draft', failureAt: claim?.failureAt ?? order.failureAt, reportedAt: claim?.reportedAt ?? order.reportedAt,
     evidence, failedPartKept, check: claim?.check ?? null, decision: claim?.decision ?? null, infoRequests: claim?.infoRequests ?? [],
-    history: claim?.history ?? [{ status: 'draft', at, by: { role, id: visit.technicianId } }],
+    history: claim?.history ?? [{ status: 'draft', at: new Date().toISOString(), by: { role, id: visit.technicianId } }],
   };
 }
 

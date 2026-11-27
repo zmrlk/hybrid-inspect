@@ -3,21 +3,11 @@ import type { Repository } from '../../../data/repository';
 import { assertTransition, type Visit, type VisitOutcome, type WarrantyClaim } from '../../../domain';
 import { loadVisit, missingEvidence, type VisitData } from './visit';
 
-interface CloseRequest {
-  visitId: string;
-  outcome: VisitOutcome;
-  partsUsed: Visit['partsUsed'];
-  workOrderUpdate: { status: 'resolved' | 'second_visit_needed' };
-  claimDraft?: WarrantyClaim;
-}
-
 /** Visit completion and stock consumption must succeed together, including after a lost response. */
 export async function completeVisit(repo: Repository, data: VisitData, outcome: VisitOutcome,
   partsUsed: Visit['partsUsed'], draft: WarrantyClaim | null) {
-  const adapter = repo as Repository & { closeVisit?: (input: CloseRequest) => Promise<unknown> };
-  if (!adapter.closeVisit) throw new Error('Visit saving is unavailable. Your van stock has not changed.');
   const followUp = ['parts_needed', 'escalated', 'no_access'].includes(outcome);
-  await adapter.closeVisit({ visitId: data.visit.id, outcome, partsUsed,
+  return repo.closeVisit({ visitId: data.visit.id, outcome, partsUsed,
     workOrderUpdate: { status: followUp ? 'second_visit_needed' : 'resolved' }, ...(draft ? { claimDraft: draft } : {}) });
 }
 

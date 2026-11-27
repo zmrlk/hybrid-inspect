@@ -86,15 +86,10 @@ async function readRecords(peer: Page) {
   });
 }
 
-test('one gasket is charged once, the report stays local and incomplete submission needs consent', async ({ page }) => {
-  const peer = await prepare(page);
+test('the A8 report joins a device-only contact to the selected outcome and used part', async ({ page }) => {
+  await prepare(page);
   await page.getByRole('radio', { name: 'Fixed on this visit' }).check();
   await page.getByRole('button', { name: 'Use one more ' + partName }).click();
-  await expect(page.getByText('BRV-GSK-58 × 3 · shipped')).toBeVisible();
-  await page.getByRole('checkbox', { name: 'Prepare a claim draft' }).check();
-  await page.getByRole('radio', { name: 'Discarded' }).check();
-  await expect(page.getByText('Failed part discarded.')).toBeVisible();
-
   const outbound: string[] = [];
   page.on('request', (r) => outbound.push(r.url(), r.postData() ?? ''));
   await page.getByRole('button', { name: 'Preview' }).click();
@@ -103,6 +98,16 @@ test('one gasket is charged once, the report stays local and incomplete submissi
   await expect(sheet.getByText('1 × Group gasket 8.5 mm · BRV-GSK-58', { exact: true })).toBeVisible();
   await sheet.getByRole('button', { name: 'Close' }).click();
   expect(outbound.join(' ')).not.toContain(privateContact);
+});
+
+test('one gasket is charged once and incomplete submission needs consent', async ({ page }) => {
+  const peer = await prepare(page);
+  await page.getByRole('radio', { name: 'Fixed on this visit' }).check();
+  await page.getByRole('button', { name: 'Use one more ' + partName }).click();
+  await expect(page.getByText('BRV-GSK-58 × 3 · shipped')).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Prepare a claim draft' }).check();
+  await page.getByRole('radio', { name: 'Discarded' }).check();
+  await expect(page.getByText('Failed part discarded.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Complete visit' }).evaluate((b: HTMLButtonElement) => { b.click(); b.click(); });
   await expect(page.getByRole('heading', { name: 'Visit completed' })).toBeVisible();
@@ -114,6 +119,11 @@ test('one gasket is charged once, the report stays local and incomplete submissi
   const claim = records.claims!.find((c) => c.workOrderId === order.id)!;
   expect(claim.status).toBe('draft');
   expect(claim.check?.missing).toContain('failed_part_kept');
+
+  const replayed = await peer.evaluate(({ visitId, used, claimDraft }) => window.closeTestRepo.closeVisit({
+    visitId, outcome: 'fixed', partsUsed: used, workOrderUpdate: { status: 'resolved' }, claimDraft,
+  }), { visitId: visit.id, used: saved.partsUsed, claimDraft: claim });
+  expect(replayed).toBe(false);
 
   await page.getByRole('link', { name: 'Back to case' }).click();
   await page.evaluate(() => { location.hash = '/tech/close'; });
