@@ -54,7 +54,12 @@
       if (active) {
         snapshot = { repo, technician: technicianId, day: date.toDateString(), visits: rows, readAt: new Date() };
       }
-    }, () => { if (active) failed = true; });
+    }, () => {
+      if (active) {
+        snapshot = null;
+        failed = true;
+      }
+    });
     return () => { active = false; };
   });
 
