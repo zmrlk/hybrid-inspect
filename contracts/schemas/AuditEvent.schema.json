@@ -27,7 +27,9 @@
         "membership.granted",
         "membership.revoked",
         "shipment.created",
-        "workorder.assigned"
+        "workorder.assigned",
+        "device.read",
+        "device.write"
       ]
     },
     "actor": {
@@ -80,6 +82,7 @@
             "case",
             "claim",
             "doc",
+            "device",
             "fieldAction",
             "membership",
             "shipment",

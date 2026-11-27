@@ -5,11 +5,25 @@
   },
   "hosting": [
     {
-      "target": "hybrid-inspect-2026",
+      "target": "redactbay",
       "public": "dist",
       "predeploy": [
         "npm run build"
       ],
+      "ignore": [
+        "firebase.json",
+        "**/.*"
+      ],
+      "rewrites": [
+        {
+          "source": "**",
+          "destination": "/index.html"
+        }
+      ]
+    },
+    {
+      "target": "hybrid-inspect-2026",
+      "public": "dist",
       "ignore": [
         "firebase.json",
         "**/.*"

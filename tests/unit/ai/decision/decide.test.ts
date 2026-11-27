@@ -1,0 +1,308 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import type { FunctionCall, GenerativeModel } from 'firebase/ai';
+import case1 from '../../../../contracts/examples/case-1-heat-pump-fix-on-site.json';
+import case3 from '../../../../contracts/examples/case-3-industrial-pump-stop.json';
+import {
+  DecisionRejectedError, OFFLINE_NOTICE, decideOnSite, dispatchStockCall,
+  type DecisionDeps, type DecisionInput,
+} from '../../../../src/ai/decision/decide';
+import type {
+  ApprovedPayloadRecord, DevicePack, DocLibraryEntry, FieldAction, PartStock, SharedCase, StopRule, Technician,
+} from '../../../../src/domain';
+import { splitPages } from '../../../../src/lib/cloud/warranty';
+import type { StopRulePack } from '../../../../src/rules/stop';
+
+const NOW = '2026-11-28T10:00:00Z';
+const pages = splitPages(readFileSync('public/demo/warranty-hx.txt', 'utf8'));
+
+// ---- Fixtures: the heat pump case (fix on site) and the Halvorn pump case (warranty PDF with page text).
+
+const hpAction = case1.FieldAction[0] as FieldAction;
+const hpBase = (): DecisionInput => ({
+  payload: (case1.SharedCase[0] as SharedCase).payload,
+  image: null,
+  pack: case1.DevicePack[0] as DevicePack,
+  actions: [hpAction],
+  library: case1.DocLibraryEntry as DocLibraryEntry[],
+  documents: [{ entry: case1.DocLibraryEntry[0] as DocLibraryEntry, pdf: null, pages: null }],
+  technician: case1.Technician[0] as Technician,
+  stock: [],
+  now: NOW,
+  stopRulePacks: [],
+});
+
+const hxDoc = case3.DocLibraryEntry[0] as DocLibraryEntry;
+const hxSealAction: FieldAction = {
+  ...hpAction, id: 'fa_hx_seal', packId: 'pack_halvorn_hx', title: 'Replace mechanical seal kit',
+  steps: ['Isolate and drain the pump', 'Replace the seal kit'], safety: ['Lock out the motor supply'],
+  requiredQualifications: ['electrical'], minAuthorization: 'service', parts: [{ partNumber: 'HX-SEAL-850', qty: 1 }],
+  source: { docId: hxDoc.id, url: hxDoc.url, source: 'library', pdfPage: 1, quote: 'A leaking mechanical seal is a covered defect.' },
+  filterBy: { manufacturer: 'Halvorn Industrial Pumps', family: 'industrial_pump' },
+};
+const stock: PartStock[] = [
+  { id: 's1', networkId: 'net_aurel', location: 'warehouse', ownerId: 'wh_main', partNumber: 'HX-SEAL-850', name: 'Mechanical seal kit', qty: 5, priceEur: 108, fits: ['HX-850'], updatedAt: NOW },
+  { id: 's2', networkId: 'net_aurel', location: 'van', ownerId: 'van_tech_03', partNumber: 'HX-SEAL-850', name: 'Mechanical seal kit', qty: 1, priceEur: 108, fits: ['HX-850'], updatedAt: NOW },
+  { id: 's3', networkId: 'net_other', location: 'warehouse', ownerId: 'wh_x', partNumber: 'HX-SEAL-850', name: 'Mechanical seal kit', qty: 50, priceEur: 108, fits: ['HX-850'], updatedAt: NOW },
+];
+const hxPayload = (card: Partial<ApprovedPayloadRecord['card']> = {}): ApprovedPayloadRecord => {
+  const p = (case3.SharedCase[0] as SharedCase).payload;
+  return { ...p, card: { ...p.card, symptom: 'Seal weeping at the shaft', severity: 'MEDIUM', ...card } };
+};
+const hxBase = (card: Partial<ApprovedPayloadRecord['card']> = {}): DecisionInput => ({
+  payload: hxPayload(card),
+  image: new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' }),
+  pack: case3.DevicePack[0] as DevicePack,
+  actions: [hxSealAction],
+  library: [hxDoc],
+  documents: [{ entry: hxDoc, pdf: new Blob(['%PDF-1.4'], { type: 'application/pdf' }), pages }],
+  technician: case3.Technician[0] as Technician,
+  stock,
+  now: NOW,
+  stopRulePacks: [],
+});
+
+const unsafeRule: StopRule = {
+  id: 'stop_live_parts', packId: 'pack_halvorn_hx', title: 'Exposed live parts', message: 'Do not touch the pump. Isolate it and call the network.',
+  decision: 'stop', when: { symptomKeywords: ['exposed wiring'], errorCodes: [], severityAtLeast: null },
+  source: { pdfPage: 3, quote: 'Scorch marks on an impeller vane are evidence of thermal overload.' },
+};
+const stopPacks: StopRulePack[] = [{ packId: 'pack_halvorn_hx', packVersion: '1', rules: [unsafeRule] }];
+
+// ---- Fake models: the SDK response surface the module reads.
+
+interface Turn { text?: unknown; calls?: FunctionCall[]; source?: 'in_cloud' | 'on_device' }
+function fakeModel(turns: Turn[], requests: unknown[] = []): GenerativeModel {
+  const model = {
+    async generateContent(request: unknown) {
+      requests.push(structuredClone(request));
+      const t = turns.shift();
+      if (!t) throw new Error('unexpected model call');
+      const calls = t.calls ?? [];
+      return {
+        response: {
+          inferenceSource: t.source ?? 'in_cloud',
+          text: () => (typeof t.text === 'string' ? t.text : JSON.stringify(t.text)),
+          functionCalls: () => (calls.length ? calls : undefined),
+          candidates: calls.length ? [{ content: { role: 'model', parts: calls.map((functionCall) => ({ type: 'functionCall', functionCall })) } }] : [],
+        },
+      };
+    },
+  };
+  return model as unknown as GenerativeModel;
+}
+const offlineError = () => Object.assign(new TypeError('Failed to fetch'));
+const deps = (cloud: Turn[] | 'offline' | 'unreachable', local: Turn[] = [], log: unknown[] = []): DecisionDeps => ({
+  online: () => cloud !== 'offline',
+  cloudModel: async () => (cloud === 'unreachable'
+    ? { generateContent: async () => { throw offlineError(); } }
+    : fakeModel(cloud === 'offline' ? [] : cloud, log)),
+  localModel: () => fakeModel(local.map((t) => ({ source: 'on_device', ...t }))),
+});
+
+const cloudAnswer = (over: Record<string, unknown> = {}) => ({
+  kind: 'file_warranty_claim', fieldActionId: null, summary: 'Leaking seal is covered: file a claim.',
+  citations: [{ docId: hxDoc.id, pdfPage: 1, quote: 'A leaking mechanical seal is a covered defect.' }],
+  warranty: { status: 'COVERED', reason: 'Seal leak within 24 months.', docId: hxDoc.id, pdfPage: 1, quote: 'A leaking mechanical seal is a covered defect.' },
+  missingEvidence: [],
+  ...over,
+});
+
+describe('decideOnSite online', () => {
+  it('fix_on_site: steps and safety come from the approved action, citation is the verified one', async () => {
+    const { decision, offline, notice } = await decideOnSite(hpBase(), deps([{ text: {
+      kind: 'fix_on_site', fieldActionId: hpAction.id, summary: 'Clean the heat exchanger.', citations: [],
+      warranty: { status: 'NEEDS_REVIEW', reason: 'No clause read.', docId: null, pdfPage: null, quote: null }, missingEvidence: [],
+    } }]));
+    expect(offline).toBe(false);
+    expect(notice).toBeNull();
+    expect(decision.kind).toBe('fix_on_site');
+    expect(decision.steps).toEqual(hpAction.steps);
+    expect(decision.safetyFirst).toEqual(hpAction.safety);
+    expect(decision.docAnswer.citations).toEqual([hpAction.source]);
+    expect(decision.origin).toBe('in_cloud');
+    expect(decision.bytesSent).toBeGreaterThan(0);
+  });
+
+  it('file_warranty_claim: checks stock through function calling and counts only this network and van', async () => {
+    const log: unknown[] = [];
+    const { decision } = await decideOnSite(hxBase(), deps([
+      { calls: [{ id: 'c1', name: 'checkPartStock', args: { partNumber: 'HX-SEAL-850' } }] },
+      { text: cloudAnswer() },
+    ], [], log));
+    expect(decision.kind).toBe('file_warranty_claim');
+    expect(decision.steps).toEqual([]);
+    expect(decision.warranty).toMatchObject({ status: 'COVERED', pdfPage: 1 });
+    expect(decision.partsAvailability).toEqual([{ partNumber: 'HX-SEAL-850', name: 'Mechanical seal kit', inVan: 1, inWarehouse: 5 }]);
+    expect(decision.warranty.parts).toEqual([{ partNumber: 'HX-SEAL-850', name: 'Mechanical seal kit', inStock: 6, priceEur: 108 }]);
+    expect(JSON.stringify(log[0])).toContain('"allowedFunctionNames":["checkPartStock"]');
+    const second = JSON.stringify(log[1]);
+    expect(second).not.toContain('toolConfig');
+    expect(second).toContain('"functionResponse"');
+    expect(second).toContain('"inWarehouse":5');
+  });
+
+  it('sends the approved payload, the masked image and the PDF, and never the raw note', async () => {
+    const log: unknown[] = [];
+    const input = hxBase();
+    await decideOnSite(input, deps([{ text: cloudAnswer() }], [], log));
+    const sent = JSON.stringify(log);
+    expect(sent).toContain('application/pdf');
+    expect(sent).toContain('image/jpeg');
+    expect(sent).toContain('HX850-26-0186');
+    await expect(decideOnSite({ ...input, payload: { ...input.payload, rawNote: 'call Ann' } as ApprovedPayloadRecord }, deps([])))
+      .rejects.toThrow(/unexpected field rawNote/);
+  });
+
+  it('collect_evidence keeps the missing evidence the terms ask for', async () => {
+    const { decision } = await decideOnSite(hxBase(), deps([{ text: cloudAnswer({
+      kind: 'collect_evidence', summary: 'Retake the nameplate photo.',
+      citations: [{ docId: hxDoc.id, pdfPage: 2, quote: 'A legible serial number is required for any claim.' }],
+      warranty: { status: 'INSUFFICIENT_EVIDENCE', reason: 'Serial unreadable.', docId: hxDoc.id, pdfPage: 2, quote: 'A legible serial number is required for any claim.' },
+      missingEvidence: ['nameplate_photo'],
+    }) }]));
+    expect(decision.kind).toBe('collect_evidence');
+    expect(decision.missingEvidence).toEqual(['nameplate_photo']);
+    expect(decision.warranty.status).toBe('INSUFFICIENT_EVIDENCE');
+  });
+
+  it('escalate carries no steps', async () => {
+    const { decision } = await decideOnSite(hxBase(), deps([{ text: cloudAnswer({
+      kind: 'escalate', summary: 'No clause decides this; ask network support.', citations: [],
+      warranty: { status: 'NEEDS_REVIEW', reason: 'Conflicting clauses.', docId: null, pdfPage: null, quote: null },
+    }) }]));
+    expect(decision).toMatchObject({ kind: 'escalate', steps: [], fieldActionId: null });
+  });
+
+  it('stop: a manufacturer rule replaces a proposed repair and clears its steps', async () => {
+    const { decision } = await decideOnSite(
+      { ...hxBase({ symptom: 'Exposed wiring at the terminal box' }), stopRulePacks: stopPacks },
+      deps([{ text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: hxSealAction.id }) }]),
+    );
+    expect(decision).toMatchObject({ kind: 'stop', stopRuleIds: ['stop_live_parts'], steps: [], safetyFirst: [], fieldActionId: null });
+    expect(decision.summary).toBe(unsafeRule.message);
+    expect(decision.docAnswer.answer).toBe(unsafeRule.message);
+    expect(decision.docAnswer.citations.map((c) => c.quote)).not.toContain(hxSealAction.source.quote);
+  });
+});
+
+describe('decideOnSite offline', () => {
+  const local = (over: Record<string, unknown>) => [{ text: { kind: 'escalate', fieldActionId: null, summary: 'Ask the network.', ...over } }];
+
+  it.each([
+    ['fix_on_site', { kind: 'fix_on_site', fieldActionId: 'fa_hx_seal' }],
+    ['file_warranty_claim', { kind: 'file_warranty_claim' }],
+    ['escalate', { kind: 'escalate' }],
+    ['collect_evidence', { kind: 'collect_evidence' }],
+  ])('%s: picked on the device from the saved catalogue and marked offline', async (kind, over) => {
+    const { decision, offline, notice } = await decideOnSite(hxBase(), deps('unreachable', local(over)));
+    expect(offline).toBe(true);
+    expect(notice).toBe(OFFLINE_NOTICE);
+    expect(decision.kind).toBe(kind);
+    expect(decision.summary.startsWith(OFFLINE_NOTICE)).toBe(true);
+    expect(decision).toMatchObject({ origin: 'on_device', bytesSent: 0 });
+    expect(decision.warranty).toMatchObject({ status: 'NEEDS_REVIEW', quote: null });
+    if (kind === 'fix_on_site') {
+      expect(decision.steps).toEqual(hxSealAction.steps);
+      expect(decision.docAnswer.citations).toEqual([hxSealAction.source]);
+    }
+  });
+
+  it('stop: stop rules run offline too', async () => {
+    const { decision } = await decideOnSite(
+      { ...hxBase({ symptom: 'Exposed wiring at the terminal box' }), stopRulePacks: stopPacks },
+      deps('offline', local({ kind: 'fix_on_site', fieldActionId: 'fa_hx_seal' })),
+    );
+    expect(decision).toMatchObject({ kind: 'stop', steps: [], origin: 'on_device' });
+    expect(decision.docAnswer.answer).toBe(decision.summary);
+    expect(decision.docAnswer.citations).toEqual([]);
+  });
+
+  it('runs the guarded local path when the SDK answered on the device instead of the cloud', async () => {
+    const { offline, decision } = await decideOnSite(hxBase(), deps([{ text: cloudAnswer(), source: 'on_device' }], local({ kind: 'escalate' })));
+    expect(offline).toBe(true);
+    expect(decision.docAnswer.citations).toEqual([]);
+  });
+
+  it('a cloud error that is not lost connectivity is not hidden behind the local model', async () => {
+    const failing: DecisionDeps = { ...deps([]), cloudModel: async () => ({ generateContent: async () => { throw Object.assign(new Error('denied'), { customErrorData: { status: 403 } }); } }) };
+    await expect(decideOnSite(hxBase(), failing)).rejects.toThrow('denied');
+  });
+});
+
+describe('decideOnSite gate', () => {
+  it('a quote that is in no page of the PDF blocks the decision', async () => {
+    await expect(decideOnSite(hxBase(), deps([{ text: cloudAnswer({
+      citations: [{ docId: hxDoc.id, pdfPage: 1, quote: 'Seals are covered for life.' }],
+    }) }]))).rejects.toThrow(DecisionRejectedError);
+  });
+
+  it('a quote on another page gets the page where it really is', async () => {
+    const { decision } = await decideOnSite(hxBase(), deps([{ text: cloudAnswer({
+      citations: [{ docId: hxDoc.id, pdfPage: 3, quote: 'A legible serial number is required for any claim.' }],
+    }) }]));
+    expect(decision.docAnswer.citations[0].pdfPage).toBe(2);
+  });
+
+  it('without page text only an already verified quote is shown', async () => {
+    const { decision } = await decideOnSite(hpBase(), deps([{ text: {
+      kind: 'fix_on_site', fieldActionId: hpAction.id, summary: 'Clean it.',
+      citations: [{ docId: 'doc_aw9_manual', pdfPage: 3, quote: 'Unchecked sentence.' }, { docId: 'doc_aw9_manual', pdfPage: 99, quote: hpAction.source.quote }],
+      warranty: { status: 'COVERED', reason: 'Maintenance.', docId: 'doc_aw9_manual', pdfPage: 3, quote: 'Unchecked sentence.' }, missingEvidence: [],
+    } }]));
+    expect(decision.docAnswer.citations).toEqual([hpAction.source]);
+    expect(decision.warranty).toMatchObject({ status: 'NEEDS_REVIEW', quote: null });
+  });
+
+  it('a citation of a document outside the pack blocks the decision', async () => {
+    await expect(decideOnSite(hxBase(), deps([{ text: cloudAnswer({
+      citations: [{ docId: 'doc_aw9_manual', pdfPage: 14, quote: hpAction.source.quote }],
+    }) }]))).rejects.toThrow(/not a verified document of this pack/);
+  });
+
+  it('a device that is not in the pack blocks the decision before any model call', async () => {
+    const input = hxBase();
+    await expect(decideOnSite({ ...input, payload: { ...input.payload, device: { model: 'AW-9', serialNumber: 'AW9-25-1182' } } }, deps([])))
+      .rejects.toThrow(/not in pack pack_halvorn_hx/);
+  });
+
+  it('an action of a foreign pack blocks the steps', async () => {
+    const input = { ...hxBase(), actions: [hxSealAction, hpAction] };
+    await expect(decideOnSite(input, deps([{ text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: hpAction.id }) }])))
+      .rejects.toThrow(/belongs to pack pack_aurel_aw/);
+  });
+
+  it('a withdrawn action blocks the steps, online and offline', async () => {
+    const withdrawn = { ...hxSealAction, status: 'withdrawn' as const, withdrawnReason: 'Bulletin 09' };
+    const input = { ...hxBase(), actions: [withdrawn] };
+    await expect(decideOnSite(input, deps([{ text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: withdrawn.id }) }])))
+      .rejects.toThrow(/is withdrawn/);
+    await expect(decideOnSite(input, deps('offline', [{ text: { kind: 'fix_on_site', fieldActionId: withdrawn.id, summary: 'Replace.' } }])))
+      .rejects.toThrow(/is withdrawn/);
+  });
+
+  it('an invented action id and an invented kind are refused', async () => {
+    await expect(decideOnSite(hxBase(), deps([{ text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: 'fa_made_up' }) }])))
+      .rejects.toThrow(/unknown field action/);
+    await expect(decideOnSite(hxBase(), deps([{ text: cloudAnswer({ kind: 'replace_pump' }) }])))
+      .rejects.toThrow(/unknown decision kind/);
+    await expect(decideOnSite(hxBase(), deps([{ text: 'not json' }]))).rejects.toThrow(/not a JSON object/);
+  });
+
+  it('fix_on_site for a technician without the qualification becomes escalate without steps', async () => {
+    const input = { ...hxBase(), technician: { ...(case3.Technician[0] as Technician), certifications: [] } };
+    const { decision } = await decideOnSite(input, deps([{ text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: hxSealAction.id }) }]));
+    expect(decision).toMatchObject({ kind: 'escalate', qualified: false, steps: [], safetyFirst: [] });
+    expect(decision.summary).toContain('qualification electrical');
+  });
+});
+
+describe('dispatchStockCall', () => {
+  it('answers only the declared tool and known parts', () => {
+    const input = hxBase();
+    expect(dispatchStockCall({ name: 'checkPartStock', args: { partNumber: 'HX-SEAL-850' } }, input))
+      .toMatchObject({ inVan: 1, inWarehouse: 5, priceEur: 108 });
+    expect(dispatchStockCall({ name: 'checkPartStock', args: { partNumber: 'HX-NOPE' } }, input)).toHaveProperty('error');
+    expect(dispatchStockCall({ name: 'deleteStock', args: {} }, input)).toHaveProperty('error');
+  });
+});

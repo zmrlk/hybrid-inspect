@@ -5,7 +5,7 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/rules/**/*.test.ts'],
     testTimeout: 15000,
-    // Both files share one emulator and the first one wipes it on start.
+    // firestore.rules.test.ts wipes the emulator on start; files sharing it must not overlap.
     fileParallelism: false,
   },
 });

@@ -12,7 +12,7 @@
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "test:rules": "firebase emulators:exec --only firestore --project carnet-c6be0 \"vitest run --config tests/rules/vitest.config.ts\"",
-    "deploy": "firebase deploy --only hosting:hybrid-inspect-2026 --project carnet-c6be0",
+    "deploy": "firebase deploy --only hosting --project carnet-c6be0",
     "contracts:schemas": "UPDATE_SCHEMAS=1 vitest run tests/unit/domain/schemas.test.ts"
   },
   "dependencies": {
