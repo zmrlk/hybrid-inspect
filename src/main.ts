@@ -6,7 +6,7 @@ import App from './app/App.svelte';
 import { initializeAppContext } from './app/context.svelte';
 
 async function start(target: HTMLElement) {
-  const demoId = new URL(location.href).searchParams.get('demo');
+  const demoId = new URL(location.href).searchParams.get('sandbox');
   if (demoId !== null) {
     const { signInDemoClient } = await import('./data/demo-session/join');
     const { firestoreSandbox } = await import('./app/firestoreSandbox');
