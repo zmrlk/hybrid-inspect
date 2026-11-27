@@ -1,0 +1,14 @@
+{
+  "parameters": {
+    "cloud_model": {
+      "defaultValue": { "value": "gemini-3.5-flash-lite" },
+      "description": "Cloud model for the warranty verdict and parts tools.",
+      "valueType": "STRING"
+    },
+    "escalation_enabled": {
+      "defaultValue": { "value": "true" },
+      "description": "Kill switch for sending approved cases to the cloud.",
+      "valueType": "BOOLEAN"
+    }
+  }
+}

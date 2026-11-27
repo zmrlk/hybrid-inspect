@@ -1,6 +1,7 @@
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, Schema, type GenerativeModel, type Part } from 'firebase/ai';
 import { WARRANTY_STATUSES, type AiRun, type ApprovedPayload, type WarrantyVerdict } from '../contracts';
 import { InvalidModelOutputError, parseWarrantyVerdict } from '../contracts.validate';
+import { CloudError } from './resilience';
 import { createPartsChat, defaultCatalog, findParts, type CatalogSource } from './tools';
 
 export const DEFAULT_WARRANTY_MODEL = 'gemini-3.5-flash-lite';
@@ -116,16 +117,18 @@ export async function resolveWarrantyInCloud(
 }
 
 /**
- * Entry point for the gateway: loads the demo PDF, resolves the claim in the cloud and, for a
- * covered claim, fills `parts` through the parts tools. `partsSource` says which catalogue answered.
+ * Entry point for the gateway, meant to run inside `runCloud` from `./resilience`. Takes the model
+ * name and kill switch from Remote Config, resolves the claim in the cloud and, for a covered
+ * claim, fills `parts` through the parts tools. `partsSource` says which catalogue answered.
+ * @throws CloudError of kind `disabled` when Remote Config switches cloud escalation off.
  */
-export async function resolveWarranty(
-  payload: ApprovedPayload,
-  modelName = DEFAULT_WARRANTY_MODEL,
-): Promise<AiRun<WarrantyVerdict> & { partsSource?: CatalogSource }> {
-  const [doc, model] = await Promise.all([loadWarrantyDocument(), createWarrantyModel(modelName)]);
+export async function resolveWarranty(payload: ApprovedPayload): Promise<AiRun<WarrantyVerdict> & { partsSource?: CatalogSource }> {
+  const { getCloudConfig } = await import('../firebase/remote-config');
+  const { cloudModel, escalationEnabled } = await getCloudConfig();
+  if (!escalationEnabled) throw new CloudError('disabled');
+  const [doc, model] = await Promise.all([loadWarrantyDocument(), createWarrantyModel(cloudModel)]);
   const run = await resolveWarrantyInCloud(payload, doc, model);
   if (run.data.status !== 'COVERED') return run;
-  const { parts, source } = await findParts(payload.card, run.data, await createPartsChat(modelName), await defaultCatalog());
+  const { parts, source } = await findParts(payload.card, run.data, await createPartsChat(cloudModel), await defaultCatalog());
   return { ...run, data: { ...run.data, parts }, partsSource: source };
 }
