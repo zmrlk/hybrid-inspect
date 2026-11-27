@@ -48,8 +48,13 @@
 
 <div class="capture">
   <header>
-    <h1>Capture</h1>
-    <p><Icon name="lock" size={16} /> Photos and notes stay on this device until approval.</p>
+    <div class="heading">
+      <h1>Capture</h1>
+      {#if draft?.rawPhoto}
+        <Button variant="primary" icon="chev" size="touch" href="#/tech/check" disabled={status !== 'saved'}>Review photo</Button>
+      {/if}
+    </div>
+    <p><Icon name="lock" size={16} /> Your photo and field note are saved on this device.</p>
   </header>
   {#if offline}<Banner kind="offline" title="Offline. You can still capture and edit." />{/if}
   <div class="layout">
@@ -70,9 +75,6 @@
           {status === 'saved' ? 'Saved on this device' : status === 'saving' ? 'Saving…' : status === 'opening' ? 'Opening draft…' : 'New draft'}
         </p>
       {/if}
-      {#if draft?.rawPhoto}
-        <Button variant="primary" icon="chev" size="touch" href="#/tech/check" disabled={status !== 'saved'}>Review photo</Button>
-      {/if}
     </section>
   </div>
 </div>
@@ -80,6 +82,7 @@
 <style>
   .capture { display: grid; gap: var(--rb-s-5); font: var(--rb-t-body); color: var(--rb-ink); }
   header { display: grid; gap: var(--rb-s-2); }
+  .heading { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); flex-wrap: wrap; }
   h1 { font: var(--rb-t-display); }
   header p, .state { display: flex; align-items: center; gap: var(--rb-s-2); color: var(--rb-ink-muted); }
   .layout { display: grid; gap: var(--rb-s-6); grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
