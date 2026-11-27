@@ -6,7 +6,7 @@ const PNG = Buffer.from(
 );
 
 async function approve(page: Page, query = '') {
-  await page.goto(`/${query}`);
+  await page.goto(`/?demo=fixture${query.replace('?', '&')}`);
   await page.locator('input[type=file]').first().setInputFiles({ name: 'pump.png', mimeType: 'image/png', buffer: PNG });
   await page.getByRole('button', { name: 'Review on this device' }).click();
   await page.getByRole('button', { name: 'Approve card' }).click();
@@ -22,7 +22,7 @@ test('approved card resolves to a cited verdict with parts', async ({ page }) =>
 });
 
 test('editing the card hides the warranty check until approved again', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?demo=fixture');
   await page.locator('input[type=file]').first().setInputFiles({ name: 'pump.png', mimeType: 'image/png', buffer: PNG });
   await page.getByRole('button', { name: 'Review on this device' }).click();
   await page.getByRole('button', { name: 'Approve card' }).click();

@@ -15,12 +15,14 @@
   import AiSourceBar from '../../lib/components/AiSourceBar.svelte';
   import MaskCanvas from '../../lib/redaction/MaskCanvas.svelte';
   import { assertStillApproved, buildApprovedPayload, maskForCloud, PayloadRejectedError } from '../../lib/privacy/payload';
-  import { FIXTURE_TAGS } from '../../lib/gateway/fixture';
+  import { canEscalate, cardAsText, recheckMaskedExport, type Recheck } from '../../lib/privacy/decide';
+  import { grantCloudReviewConsent } from '../../lib/cloud/review';
 
   let { gateway, fixture }: { gateway: InspectionGateway; fixture: boolean } = $props();
 
   type Phase = 'capture' | 'camera' | 'consent' | 'reviewing' | 'review' | 'mask' | 'manual' | 'error' | 'resolving' | 'result';
-  type Step = { step: string; run: Pick<AiRun<unknown>, 'origin' | 'ms'>; bytesSent: number };
+  // `bytesSent` is reported by the gateway for cloud calls; the UI never estimates it.
+  type Step = { step: string; run: Pick<AiRun<unknown>, 'origin' | 'ms'> & { bytesSent?: number } };
 
   const WARRANTY_PDF = '/demo/warranty-hx.pdf';
 
@@ -37,6 +39,7 @@
     email: 'Email address', address: 'Address', other: 'Personal data',
   };
   const encoder = new TextEncoder();
+  let recheck = $state<Recheck | null>(null);
 
   let phase = $state<Phase>('capture');
   let photo = $state<Blob | null>(null);
@@ -113,30 +116,53 @@
 
   function manual() {
     run = null;
-    steps = [...steps, { step: 'Service card', run: { origin: 'manual', ms: 0 }, bytesSent: 0 }];
+    steps = [...steps, { step: 'Service card', run: { origin: 'manual', ms: 0 } }];
     card = { ...EMPTY_CARD, symptom: note.trim() || null };
     approved = false;
     phase = 'manual';
   }
 
+  // Re-runs the review on the export and the card text, exactly what could leave the device.
+  async function recheckExport(image: Blob, current: ServiceCard, step: string): Promise<Recheck> {
+    const result = await recheckMaskedExport(image, current, (i, n) => gateway.reviewLocally(i, n));
+    if (result.ok) steps = [...steps, { step, run: result.run }];
+    recheck = result;
+    return result;
+  }
+
   // The photo always goes through maskForCloud (also with no boxes), which strips metadata.
+  // Approval holds only if the fail-closed gate allows the cloud step for this exact payload.
   async function approveCard() {
     approveError = '';
     if (!original || !card) return;
     try {
       masked ??= await maskForCloud(original, []);
-      payload = await buildApprovedPayload($state.snapshot(card), masked);
+      const built = await buildApprovedPayload($state.snapshot(card), masked);
+      const fresh = recheck?.ok && recheck.image === built.image && recheck.cardText === cardAsText(built.card)
+        ? recheck
+        : await recheckExport(built.image, built.card, 'Re-check before sending');
+      const decision = canEscalate(fresh, built);
+      if (!decision.allowed) throw new Error(decision.reasons.map((r) => r.message).join(' '));
+      payload = built;
     } catch (e) {
-      approveError = e instanceof PayloadRejectedError ? e.message : `Approval failed: ${String(e)}`;
+      approveError = e instanceof PayloadRejectedError || e instanceof Error ? e.message : `Approval failed: ${String(e)}`;
       throw e;
     }
   }
 
   async function applyMask(_preview: Blob, boxes: Parameters<typeof maskForCloud>[1]) {
-    if (!original) return;
+    if (!original || !card) return;
     masked = await maskForCloud(original, boxes);
     photo = masked;
-    await start(inCloud, 'Re-check after masking');
+    phase = 'reviewing';
+    const result = await recheckExport(masked, $state.snapshot(card), 'Re-check after masking');
+    if (result.ok) {
+      run = result.run;
+      phase = 'review';
+    } else {
+      error = `The re-check of the masked photo failed: ${result.error instanceof Error ? result.error.message : String(result.error)}`;
+      phase = 'error';
+    }
   }
 
   // Runs only on an approved payload: the cloud receives exactly what the user approved.
@@ -147,9 +173,8 @@
     phase = 'resolving';
     try {
       await assertStillApproved(payload, $state.snapshot(card), masked);
-      const bytes = payloadBytes;
       verdict = await gateway.resolveWarranty(payload);
-      steps = [...steps, { step: 'Warranty check', run: verdict, bytesSent: bytes }];
+      steps = [...steps, { step: 'Warranty check', run: verdict }];
       phase = 'result';
     } catch (e) {
       resolveError = `The warranty check did not finish: ${e instanceof Error ? e.message : String(e)}`;
@@ -184,20 +209,16 @@
     if (res.ok) setPhoto(await res.blob(), c);
   }
 
-  function gatewayNote(): string {
-    if (demo) return noteForGateway({ ...demo, note }, fixture, !!masked);
-    return fixture && masked ? note.replaceAll(FIXTURE_TAGS.badge, '') : note;
-  }
 
   async function start(cloud = inCloud, step = 'Photo review') {
     if (!photo) return;
     inCloud = cloud;
     phase = 'reviewing';
     error = '';
-    const text = gatewayNote();
+    const text = demo ? noteForGateway({ ...demo, note }, fixture) : note;
     try {
       run = cloud ? await gateway.reviewInCloudWithConsent(photo, text) : await gateway.reviewLocally(photo, text);
-      steps = [...steps, { step, run, bytesSent: cloud ? photo.size + encoder.encode(text).length : 0 }];
+      steps = [...steps, { step, run }];
       card = { ...run.data.card };
       approved = false;
       phase = 'review';
@@ -212,6 +233,7 @@
     original = null;
     masked = null;
     payload = null;
+    recheck = null;
     approveError = '';
     steps = [];
     demo = null;
@@ -233,7 +255,7 @@
 {#snippet sources()}
   {#if steps.length}
     <div class="sources" aria-label="AI sources">
-      {#each steps as s, i (i)}<AiSourceBar step={s.step} run={s.run} bytesSent={s.bytesSent} />{/each}
+      {#each steps as s, i (i)}<AiSourceBar step={s.step} run={s.run} />{/each}
     </div>
   {/if}
 {/snippet}
@@ -331,7 +353,7 @@
         {#each review.findings as f, i (i)}<li><strong>{FINDING[f.kind]}</strong> {f.description}</li>{/each}
       </ul>
     {:else if phase === 'consent'}
-      <CloudConsent onconsent={() => start(true)} oncancel={() => (phase = 'capture')} />
+      <CloudConsent onconsent={() => { if (photo) grantCloudReviewConsent(photo); start(true); }} oncancel={() => (phase = 'capture')} />
     {:else if phase === 'manual' && card}
       {@render sources()}
       <ManualCard bind:card bind:approved onapprove={approveCard} />

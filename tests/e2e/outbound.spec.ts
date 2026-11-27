@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('personal data: mask, re-check on device, then see exactly what will be sent', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?demo=fixture');
   await page.getByRole('button', { name: 'Use demo photo case-07' }).click();
   await page.getByRole('button', { name: 'Review on this device' }).click();
   await expect(page.getByText('Personal data in the photo', { exact: true })).toBeVisible();
@@ -28,5 +28,5 @@ test('personal data: mask, re-check on device, then see exactly what will be sen
   await expect(page.getByText('Warranty check')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Service card' })).toBeVisible();
   await expect(page.getByText('Work done')).toBeVisible();
-  await expect(page.locator('[data-origin="demo_fixture"]').last()).toContainText('KB sent');
+  await expect(page.locator('[data-origin="demo_fixture"]').last()).toContainText('0 bytes sent');
 });

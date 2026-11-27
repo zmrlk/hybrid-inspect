@@ -12,6 +12,15 @@ export function sourceLabel(origin: AiOrigin): string {
   return LABELS[origin];
 }
 
+/**
+ * Bytes as reported by the gateway. Only cloud calls send data, so a missing count means zero
+ * elsewhere; for a cloud call without a count nothing is shown rather than a guess.
+ */
+export function bytesLabel(origin: AiOrigin, bytesSent: number | undefined): string | null {
+  if (bytesSent === undefined) return origin === 'in_cloud' ? null : formatBytes(0);
+  return formatBytes(bytesSent);
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes === 0) return '0 bytes sent';
   if (bytes < 1024) return `${bytes} bytes sent`;

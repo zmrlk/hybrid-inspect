@@ -6,7 +6,7 @@ const PNG = Buffer.from(
 );
 
 async function review(page: Page, note: string) {
-  await page.goto('/');
+  await page.goto('/?demo=fixture');
   await page.locator('input[type=file]').first().setInputFiles({ name: 'pump.png', mimeType: 'image/png', buffer: PNG });
   await page.getByLabel('Technician note').fill(note);
   await page.getByRole('button', { name: 'Review on this device' }).click();
