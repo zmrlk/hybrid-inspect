@@ -91,6 +91,7 @@ test('correcting an uncertain SDK nameplate read selects another pack and withdr
   await page.getByLabel('Serial number', { exact: true }).fill('BD2-26-1043');
   await page.getByRole('button', { name: 'Save card on this device' }).click();
   await expect(page.getByText('BD2-26-1043', { exact: true })).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('Previous approval withdrawn.');
   expect(await approval(page)).toBe(false);
   await page.getByRole('link', { name: 'Review masks' }).click();
   await expect(page).toHaveURL(/\?case=check-demo#\/tech\/mask$/);

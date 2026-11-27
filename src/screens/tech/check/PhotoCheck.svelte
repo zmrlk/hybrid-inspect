@@ -74,8 +74,9 @@
       throw new Error('The draft changed. Reopen Check before saving.');
     }
     const next = { ...previous, ...change, maskedExport: null, updatedAt: new Date().toISOString() };
-    await store.save(next);
+    const result = await store.save(next);
     if (mounted) draft = next;
+    return result;
   }
 
   async function runCheck() {
@@ -111,9 +112,11 @@
     editorError = '';
     try {
       if (JSON.stringify(previous.card) !== JSON.stringify(card)) {
-        await persist(previous, { review: previous.review, card });
+        const { approvalRevoked } = await persist(previous, { review: previous.review, card });
         editedByHand = true;
-        saved = 'Card saved on this device. A new approval is required.';
+        saved = approvalRevoked
+          ? 'Card saved on this device. Previous approval withdrawn.'
+          : 'Card saved on this device.';
       }
       editing = false;
     } catch {
