@@ -1,4 +1,4 @@
-import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type GenerativeModel, type GroundingMetadata } from 'firebase/ai';
+import { AIError, getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type GenerativeModel, type GroundingMetadata } from 'firebase/ai';
 import type { AiRun } from '../../lib/contracts';
 import { InvalidModelOutputError } from '../../lib/contracts.validate';
 import { docsForModel, type DocTarget } from '../../domain/docs/library';
@@ -14,13 +14,22 @@ export interface Proposer { role: RoleId; id: string }
  * Result of a documentation lookup. `proposals` are `web_search` entries in `proposed` status and
  * never back a field action until verified. `searchSuggestionsHtml` is the `searchEntryPoint`
  * snippet Google requires to be shown next to grounded results; proposals are empty without it.
+ * `searchNotice` is set when the search could not run, so the screen says so instead of
+ * presenting an empty result as "nothing found".
  */
 export interface FoundDocs {
   outsideLibrary: boolean;
   library: DocLibraryEntry[];
   proposals: DocLibraryEntry[];
   searchSuggestionsHtml: string | null;
+  searchNotice: string | null;
 }
+
+export const SEARCH_UNAVAILABLE = 'Search not available on this project';
+
+// Grounding with Google Search has its own quota; a project without it answers 429 while the
+// same model without the tool still works.
+const isQuotaError = (e: unknown) => e instanceof AIError && e.customErrorData?.status === 429;
 
 const NONE = 'NONE';
 
@@ -101,7 +110,8 @@ export async function createFindDocsModel(modelName = DEFAULT_FIND_DOCS_MODEL): 
 /**
  * Looks up manufacturer documentation for a model the network library does not cover. Only the
  * manufacturer and model name leave the device; no photo, note or case data is sent. When the
- * library already has verified documents for the model, no search runs.
+ * library already has verified documents for the model, no search runs. No model answered on
+ * either early return, so their origin is `manual`.
  * @throws InvalidModelOutputError when the answer did not come from the cloud model.
  */
 export async function findOfficialDocs(
@@ -113,11 +123,21 @@ export async function findOfficialDocs(
 ): Promise<AiRun<FoundDocs>> {
   const known = docsForModel(library, target);
   if (known.length > 0) {
-    return { data: { outsideLibrary: false, library: known, proposals: [], searchSuggestionsHtml: null }, origin: 'manual', ms: 0 };
+    return { data: { outsideLibrary: false, library: known, proposals: [], searchSuggestionsHtml: null, searchNotice: null }, origin: 'manual', ms: 0 };
   }
   const request = prompt(target);
+  const bytesSent = new TextEncoder().encode(request).length;
   const started = performance.now();
-  const { response } = await model.generateContent(request);
+  let response;
+  try {
+    ({ response } = await model.generateContent(request));
+  } catch (e) {
+    if (!isQuotaError(e)) throw e;
+    return {
+      data: { outsideLibrary: true, library: [], proposals: [], searchSuggestionsHtml: null, searchNotice: SEARCH_UNAVAILABLE },
+      origin: 'manual', ms: Math.round(performance.now() - started), bytesSent,
+    };
+  }
   const ms = Math.round(performance.now() - started);
   if (response.inferenceSource !== 'in_cloud') {
     throw new InvalidModelOutputError(`expected in_cloud inference, got ${response.inferenceSource}`, response.inferenceSource);
@@ -128,7 +148,8 @@ export async function findOfficialDocs(
     data: {
       outsideLibrary: true, library: [], proposals,
       searchSuggestionsHtml: proposals.length > 0 ? meta!.searchEntryPoint!.renderedContent! : null,
+      searchNotice: null,
     },
-    origin: 'in_cloud', ms, bytesSent: new TextEncoder().encode(request).length,
+    origin: 'in_cloud', ms, bytesSent,
   };
 }

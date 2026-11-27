@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { GroundingMetadata } from 'firebase/ai';
-import { findOfficialDocs, parseProposals, type Proposer } from '../../../../src/ai/find-docs/find';
+import { AIError, AIErrorCode, type GroundingMetadata } from 'firebase/ai';
+import { findOfficialDocs, parseProposals, SEARCH_UNAVAILABLE, type Proposer } from '../../../../src/ai/find-docs/find';
 import { sourceRejection, verifyDoc, type DocTarget } from '../../../../src/domain/docs/library';
 import type { DocLibraryEntry } from '../../../../src/domain/records';
 import { InvalidModelOutputError } from '../../../../src/lib/contracts.validate';
@@ -86,7 +86,7 @@ describe('findOfficialDocs', () => {
 
   it('returns an empty result for a fictional brand', async () => {
     const run = await findOfficialDocs({ ...target, manufacturer: 'Halvorn' }, [], fakeModel('NONE', meta([])) as never, proposer, () => AT);
-    expect(run.data).toEqual({ outsideLibrary: true, library: [], proposals: [], searchSuggestionsHtml: null });
+    expect(run.data).toEqual({ outsideLibrary: true, library: [], proposals: [], searchSuggestionsHtml: null, searchNotice: null });
   });
 
   it('skips the search when the library already covers the model', async () => {
@@ -99,6 +99,18 @@ describe('findOfficialDocs', () => {
     const run = await findOfficialDocs(target, [entry], model as never, proposer);
     expect(model.generateContent).not.toHaveBeenCalled();
     expect(run.data).toMatchObject({ outsideLibrary: false, library: [entry], proposals: [] });
+  });
+
+  it('says the search is unavailable when the project has no grounding quota', async () => {
+    const quota = new AIError(AIErrorCode.FETCH_ERROR, 'You exceeded your current quota', { status: 429 });
+    const run = await findOfficialDocs(target, [], { generateContent: vi.fn(async () => { throw quota; }) } as never, proposer);
+    expect(run.origin).toBe('manual');
+    expect(run.data).toEqual({ outsideLibrary: true, library: [], proposals: [], searchSuggestionsHtml: null, searchNotice: SEARCH_UNAVAILABLE });
+  });
+
+  it('rethrows other cloud errors', async () => {
+    const denied = new AIError(AIErrorCode.FETCH_ERROR, 'App Check token invalid', { status: 403 });
+    await expect(findOfficialDocs(target, [], { generateContent: vi.fn(async () => { throw denied; }) } as never, proposer)).rejects.toBe(denied);
   });
 
   it('rejects an answer that did not come from the cloud', async () => {
