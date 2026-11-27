@@ -1,12 +1,19 @@
 <script lang="ts">
-  import { session } from '../../app/session.svelte';
+  import { useApp } from '../../app/context.svelte';
+
+  const { session } = useApp();
+  // Each entry opens in the first role of that side the member holds; without one the link only navigates.
+  const enter = (side: 'technician' | 'network') => {
+    const role = session.roles.find((r) => r.side === side);
+    if (role) session.setRole(role.id);
+  };
 </script>
 
 <h1>RedactBay</h1>
 <p class="lead">Choose a side of the demo sandbox.</p>
 <div class="entries">
-  <a href="#/tech/today" onclick={() => (session.roleId = 'tech_owner')}>Technician</a>
-  <a href="#/network/queue" onclick={() => (session.roleId = 'net_admin')}>Service network</a>
+  <a href="#/tech/today" onclick={() => enter('technician')}>Technician</a>
+  <a href="#/network/queue" onclick={() => enter('network')}>Service network</a>
 </div>
 
 <style>
