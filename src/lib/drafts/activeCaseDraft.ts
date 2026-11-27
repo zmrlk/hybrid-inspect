@@ -32,8 +32,12 @@ export function filterReview(review: LocalReview | null): LocalReview | null {
   return { ...review, findings: review.findings.map((f) => ({ ...f, description: redactDescription(f.description) })) };
 }
 
-/** Everything an approval covers: what is sent (card, masked export, site contact) and what it was checked on. */
-export type ApprovedMaterial = Pick<ActiveCaseDraft, 'rawPhoto' | 'note' | 'masks' | 'card' | 'review' | 'maskedExport' | 'site'>;
+/**
+ * Everything an approval covers: every field that can leave the device or decided what leaves it
+ * (photo, note, masks, card with the nameplate read, review, masked export, site contact, device, visit).
+ * Only the draft's identity and timestamps are outside it.
+ */
+export type ApprovedMaterial = Omit<ActiveCaseDraft, 'id' | 'startedAt' | 'updatedAt'>;
 
 const blobBytes = async (blob: Blob | null) => (blob ? new Uint8Array(await blob.arrayBuffer()) : new Uint8Array());
 
@@ -43,6 +47,7 @@ export async function materialHash(draft: ApprovedMaterial): Promise<string> {
   const text = new TextEncoder().encode(JSON.stringify([
     draft.rawPhoto?.type ?? null, photo.length, draft.maskedExport?.type ?? null, exported.length,
     draft.note, draft.masks, draft.card, filterReview(draft.review), draft.site,
+    draft.deviceId, draft.visitId, draft.workOrderId,
   ]));
   const bytes = new Uint8Array(photo.length + exported.length + text.length);
   bytes.set(photo);
