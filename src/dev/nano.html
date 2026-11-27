@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hybrid Inspect: on-device probe</title>
+  </head>
+  <body>
+    <h1>On-device probe</h1>
+    <p>Gemini Nano through Firebase AI Logic, <code>ONLY_ON_DEVICE</code>.</p>
+    <dl>
+      <dt>LanguageModel API</dt><dd id="api"></dd>
+      <dt>Availability</dt><dd id="availability"></dd>
+      <dt>Firebase config</dt><dd id="config"></dd>
+    </dl>
+    <button id="prepare">Prepare on-device model</button>
+    <progress id="progress" max="1" value="0"></progress>
+    <button id="text">Run text probe</button>
+    <button id="image">Run image probe</button>
+    <fieldset>
+      <legend>Local review</legend>
+      <input id="photo" type="file" accept="image/jpeg,image/png" />
+      <input id="note" type="text" value="Compressor loses pressure after ten minutes" />
+      <button id="review">Run local review</button>
+    </fieldset>
+    <pre id="result" data-state="idle"></pre>
+    <script type="module" src="./nano.ts"></script>
+  </body>
+</html>

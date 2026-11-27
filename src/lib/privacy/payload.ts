@@ -111,6 +111,6 @@ export async function buildApprovedPayload(card: unknown, maskedImage: Blob, now
 export async function assertStillApproved(payload: ApprovedPayload, currentCard: ServiceCard, currentImage: Blob): Promise<void> {
   const imageSha256 = currentImage === payload.image ? payload.imageSha256 : await sha256Hex(await currentImage.arrayBuffer());
   if (imageSha256 !== payload.imageSha256 || (await versionOf(imageSha256, toCard(currentCard))) !== payload.version) {
-    throw new PayloadRejectedError('changed_after_approval', 'The card or photo changed after approval. Review and approve again.');
+    throw new PayloadRejectedError('changed_after_approval', 'Changed after approval. Approve again before sending.');
   }
 }
