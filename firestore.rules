@@ -183,6 +183,24 @@ service cloud.firestore {
           && changed().hasOnly(['name']);
         allow delete: if col in ['networks', 'companies', 'technicians', 'devices', 'devicePacks', 'stopRules', 'partStock']
           && writerOf(col);
+
+        // A technician takes parts off their own van only by closing their own visit in the same batch
+        // (Repository.closeVisit): the visit moves to completed now, and its parts list holds exactly this
+        // decrease. `lastVisitId` names that visit; a completed visit cannot be closed again, so a retry
+        // never decreases twice. The network warehouse stays with parts.manage.
+        function usedOnVisit() {
+          let v = docPath('visits', data().lastVisitId);
+          return canW('case.capture')
+            && resource.data.location == 'van' && ownTechW(resource.data.ownerId)
+            && changed().hasOnly(['qty', 'updatedAt', 'lastVisitId'])
+            && data().qty is int && data().qty >= 0 && data().qty < resource.data.qty
+            && get(v).data.status != 'completed'
+            && getAfter(v).data.status == 'completed'
+            && getAfter(v).data.technicianId == resource.data.ownerId
+            && {'partNumber': resource.data.partNumber, 'qty': resource.data.qty - data().qty, 'from': 'van'}
+                 in getAfter(v).data.partsUsed;
+        }
+        allow update: if col == 'partStock' && data().lastVisitId is string && usedOnVisit();
       }
 
       match /fieldActions/{id} {
@@ -251,7 +269,9 @@ service cloud.firestore {
         allow create: if fields() && (canW('visit.plan') || (canW('case.capture') && ownTechW(data().technicianId)));
         allow update: if fields()
           && (canW('visit.plan')
-              || (canW('case.capture') && ownTechW(resource.data.technicianId) && !('technicianId' in changed())));
+              || (canW('case.capture') && ownTechW(resource.data.technicianId) && !('technicianId' in changed())
+                  // A technician never reopens a completed visit; closing it again would take parts twice.
+                  && (resource.data.status != 'completed' || data().status == 'completed')));
         allow delete: if false;
       }
 
