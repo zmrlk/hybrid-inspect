@@ -1,3 +1,4 @@
+import { createHash, webcrypto } from 'node:crypto';
 import { get } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AppSession } from '../../../../../src/app/context.svelte';
@@ -10,7 +11,10 @@ import { openNetworkCase } from '../../../../../src/screens/network/case/network
 const shared = DEMO_SEED.cases![0];
 const other = DEMO_SEED.cases![1];
 const cleanups: (() => void)[] = [];
-afterEach(() => { while (cleanups.length) cleanups.pop()!(); });
+afterEach(() => {
+  while (cleanups.length) cleanups.pop()!();
+  vi.unstubAllGlobals();
+});
 
 function setup(roleId: RoleId = 'net_support') {
   const repo = createMemoryRepository(crypto.randomUUID(), { cases: [shared, other] });
@@ -33,7 +37,11 @@ const message = (id: string, caseId: string, at: string): Message => ({
 describe('network case', () => {
   it('shows only the selected approved case, its matching image and its ordered conversation', async () => {
     const app = setup();
-    const image = { jpeg: new Uint8Array([1]), width: 1, height: 1, sha256: shared.payload.imageSha256 };
+    vi.stubGlobal('crypto', webcrypto);
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+    const image = { jpeg, width: 1, height: 1, sha256: createHash('sha256').update(jpeg).digest('hex') };
+    const approved = { ...shared, payload: { ...shared.payload, imageSha256: image.sha256 } };
+    await app.repo.put('cases', approved);
     const photo = vi.spyOn(app.repo, 'getCaseImage').mockResolvedValue(image);
     for (const m of [
       message('later', shared.id, '2026-11-27T15:00:00Z'),
@@ -43,8 +51,8 @@ describe('network case', () => {
     const review = observe(app);
     await vi.waitFor(() => expect(get(review).threadReady).toBe(true));
     expect(photo).toHaveBeenCalledWith(shared.id);
-    expect(get(review).shared).toEqual(shared);
-    expect(get(review).image).toEqual(image);
+    expect(get(review).shared).toEqual(approved);
+    await vi.waitFor(() => expect(get(review).image).toEqual(image));
     expect(get(review).messages.map(m => m.id)).toEqual(['earlier', 'later']);
     await app.repo.remove('cases', shared.id);
     expect(get(review)).toMatchObject({ shared: null, messages: [], image: null, reply: 'closed' });
@@ -65,9 +73,10 @@ describe('network case', () => {
 
   it('keeps the card visible without an approved image and a read-only role cannot generate or send', async () => {
     const app = setup('net_warehouse');
+    vi.stubGlobal('crypto', webcrypto);
     const generate = vi.fn();
     vi.spyOn(app.repo, 'getCaseImage').mockResolvedValue({
-      jpeg: new Uint8Array([9]), width: 1, height: 1, sha256: other.payload.imageSha256,
+      jpeg: new Uint8Array([9]), width: 1, height: 1, sha256: shared.payload.imageSha256,
     });
     const review = observe(app, generate);
     await vi.waitFor(() => expect(get(review).threadReady).toBe(true));

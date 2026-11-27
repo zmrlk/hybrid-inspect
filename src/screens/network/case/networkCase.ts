@@ -4,6 +4,7 @@ import {
   type DraftOrigin, type ReplySession,
 } from '../../../ai/reply-draft/reply';
 import type { AppContext } from '../../../app/context.svelte';
+import type { FirestoreRepository } from '../../../data/firestore/repository';
 import type { Repository, Unsubscribe } from '../../../data/repository';
 import type { CaseImage, Message, SharedCase } from '../../../domain';
 
@@ -26,15 +27,16 @@ const empty = (status: CaseView['status']): CaseView => ({
   reply: 'closed', text: '', origin: 'manual', notice: '',
 });
 
-type LiveAccess = { watchStatus(fn: (s: { released: string | null; error: string | null }) => void): Unsubscribe };
-
-function reportsAccess(repo: Repository): repo is Repository & LiveAccess {
-  return 'watchStatus' in repo && typeof repo.watchStatus === 'function';
+async function matchesApprovedImage(image: CaseImage, hash: string) {
+  if (image.sha256 !== hash) return false;
+  const digest = await crypto.subtle.digest('SHA-256', new Uint8Array(image.jpeg));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('') === hash;
 }
 
 /** One active case in one sandbox and role. Dispose on navigation to release listeners and invalidate pending drafts. */
 export function openNetworkCase(app: Scope, generate = runReplyDraft) {
-  const { repo, activeCaseId: caseId, session } = app;
+  const { activeCaseId: caseId, session } = app;
+  const repo: Repository & Partial<Pick<FirestoreRepository, 'watchStatus'>> = app.repo;
   const { role, uid } = session;
   const state = writable<CaseView>(empty('loading'));
   let active = true;
@@ -84,17 +86,15 @@ export function openNetworkCase(app: Scope, generate = runReplyDraft) {
     if (hash === imageHash) return;
     imageHash = hash;
     patch({ image: null });
-    if (hash) void repo.getCaseImage(caseId).then(image => {
-      if (inScope() && hash === imageHash && image?.sha256 === hash) patch({ image });
+    if (hash) void repo.getCaseImage(caseId).then(async image => {
+      if (image && await matchesApprovedImage(image, hash) && inScope() && hash === imageHash) patch({ image });
     }).catch(() => { /* The approved card is still readable without its attachment. */ });
   }
 
   async function load() {
     try {
       if (!inScope()) return clearCase();
-      if (reportsAccess(repo)) {
-        unsubscribeAccess = repo.watchStatus(s => { if (s.released || s.error === 'permission-denied') dispose(); });
-      }
+      unsubscribeAccess = repo.watchStatus?.(s => { if (s.released || s.error) dispose(); });
       if (!active) {
         unsubscribeAccess?.();
         return;
