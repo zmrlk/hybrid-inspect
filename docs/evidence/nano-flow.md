@@ -47,5 +47,4 @@ Requests logged from page load until back online: 10, all reCAPTCHA (App Check),
 ## Limitations
 
 - The warranty step failed in both cases ("The cloud request failed"): anonymous sign-in is enabled at 18:00. The evidence covers the path up to and including the outgoing cloud request.
-- case-07: the model filled "Work done: alignment check", which the note does not say; the technician can edit the card before approval.
 - One pass per case. The masked re-check is not perfectly stable (see `docs/evidence/masked-recheck.md`); when it still reports personal data the app offers "Mask more" or the technician's confirmation.
