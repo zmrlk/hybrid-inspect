@@ -54,11 +54,14 @@ export async function reviewInCloudWithConsent(
   if (!consented.has(image)) throw new ConsentRequiredError();
   const parts = [await blobToPart(await downscale(image)), { type: 'text' as const, text: localReviewPrompt(note) }];
   const cloud = model ?? (await createCloudReviewModel());
+  const request = { contents: [{ role: 'user' as const, parts }] };
+  // Same measure as jsonBytes in cloud/resilience.ts: UTF-8 size of the serialized body.
+  const bytesSent = new TextEncoder().encode(JSON.stringify(request)).length;
   const start = performance.now();
-  const { response } = await cloud.generateContent({ contents: [{ role: 'user', parts }] });
+  const { response } = await cloud.generateContent(request);
   const ms = Math.round(performance.now() - start);
   if (response.inferenceSource !== 'in_cloud') {
     throw new InvalidModelOutputError(`expected in_cloud inference, got ${String(response.inferenceSource)}`, response.inferenceSource);
   }
-  return { data: parseLocalReview(response.text()), origin: 'in_cloud', ms };
+  return { data: parseLocalReview(response.text()), origin: 'in_cloud', ms, bytesSent };
 }

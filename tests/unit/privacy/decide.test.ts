@@ -3,6 +3,7 @@ import type { AiOrigin, ApprovedPayload, LocalReview } from '../../../src/lib/co
 import { InvalidModelOutputError } from '../../../src/lib/contracts.validate';
 import { FIXTURE_REVIEWS } from '../../../src/lib/gateway/fixture';
 
+vi.mock('../../../src/lib/ai/local', () => ({ reviewLocally: vi.fn() }));
 vi.mock('../../../src/lib/redaction/mask', () => ({
   applyMasks: vi.fn(async (image: Blob) => new Blob([await image.arrayBuffer()], { type: 'image/jpeg' })),
 }));
@@ -22,6 +23,10 @@ async function setup(review: LocalReview = clean, origin: AiOrigin = 'on_device'
 }
 
 const codes = (d: { reasons: { code: string }[] }) => d.reasons.map((r) => r.code);
+
+// Most cases start from a sharp original photo; the photo-quality cases pass their own review.
+const gate = (...[recheck, payload, options]: Parameters<typeof canEscalate>) =>
+  canEscalate(recheck, payload, { originalReview: clean, ...options });
 
 describe('recheckMaskedExport', () => {
   it('reviews only the masked export, without the note or the card text', async () => {
@@ -57,48 +62,80 @@ describe('technician confirmation', () => {
 
   it('opens a doubtful re-check when the export has a mask and the technician clicked confirm', async () => {
     const { recheck, payload } = await confirmedSetup([box]);
-    expect(canEscalate(recheck, payload, { technicianConfirmed: true })).toEqual({ allowed: true, reasons: [] });
+    expect(gate(recheck, payload, { technicianConfirmed: true })).toEqual({ allowed: true, reasons: [] });
   });
 
   it('rejects the confirmation without the click', async () => {
     const { recheck, payload } = await confirmedSetup([box]);
-    expect(codes(canEscalate(recheck, payload))).toEqual(['not_confirmed']);
+    expect(codes(gate(recheck, payload))).toEqual(['not_confirmed']);
   });
 
   it('rejects the confirmation for an export without any mask', async () => {
     const { recheck, payload } = await confirmedSetup([]);
-    expect(codes(canEscalate(recheck, payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
+    expect(codes(gate(recheck, payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
   });
 
   it('does not count empty boxes as masks', async () => {
     const { recheck, payload } = await confirmedSetup([{ x: 5, y: 5, width: 0, height: 10 }]);
-    expect(codes(canEscalate(recheck, payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
+    expect(codes(gate(recheck, payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
   });
 
   it('ignores a confirmation click on a model_clean payload with a doubtful re-check', async () => {
     const { recheck, payload } = await setup(FIXTURE_REVIEWS.badge);
     expect(payload.privacyCheck).toBe('model_clean');
-    expect(codes(canEscalate(recheck, payload, { technicianConfirmed: true }))).toEqual(['personal_data']);
+    expect(codes(gate(recheck, payload, { technicianConfirmed: true }))).toEqual(['personal_data']);
+  });
+});
+
+describe('photo quality of the original', () => {
+  const box = { x: 10, y: 10, width: 20, height: 20 };
+
+  it('stays closed without a review of the original photo', async () => {
+    const { recheck, payload } = await setup();
+    expect(codes(canEscalate(recheck, payload))).toEqual(['no_original_review']);
+  });
+
+  it('asks for a retake when the original is blurry, even after a clean re-check', async () => {
+    const { recheck, payload } = await setup();
+    const d = canEscalate(recheck, payload, { originalReview: FIXTURE_REVIEWS.blurry });
+    expect(codes(d)).toEqual(['retake_photo']);
+    expect(d.reasons[0].message).toMatch(/^Retake the photo\./);
+  });
+
+  it('keeps a blurry photo blocked with a proper mask and the technician confirmation', async () => {
+    const { recheck, payload } = await confirmedSetup([box]);
+    const d = canEscalate(recheck, payload, { technicianConfirmed: true, originalReview: { ...FIXTURE_REVIEWS.badge, photoCheck: 'BLURRY' } });
+    expect(d.allowed).toBe(false);
+    expect(codes(d)).toEqual(['retake_photo']);
+  });
+
+  it('runs the re-check in masked mode by default', async () => {
+    const { reviewLocally } = await import('../../../src/lib/ai/local');
+    const spy = vi.mocked(reviewLocally);
+    spy.mockResolvedValueOnce({ data: clean, origin: 'on_device', ms: 1 });
+    const image = await maskForCloud(photo, [box]);
+    await recheckMaskedExport(image, clean.card);
+    expect(spy).toHaveBeenCalledWith(image, '', { masked: true });
   });
 });
 
 describe('canEscalate', () => {
   it('opens for a clean on-device re-check of the approved export', async () => {
     const { recheck, payload } = await setup();
-    expect(canEscalate(recheck, payload)).toEqual({ allowed: true, reasons: [] });
+    expect(gate(recheck, payload)).toEqual({ allowed: true, reasons: [] });
   });
 
   it('opens without a serial number, which the warranty model reports as missing evidence', async () => {
     const { image, recheck } = await setup();
     const payload = await buildApprovedPayload({ ...clean.card, serialNumber: null }, image);
     const again = await recheckMaskedExport(image, payload.card, reviewer(clean));
-    expect(canEscalate(recheck, payload).allowed).toBe(false);
-    expect(canEscalate(again, payload).allowed).toBe(true);
+    expect(gate(recheck, payload).allowed).toBe(false);
+    expect(gate(again, payload).allowed).toBe(true);
   });
 
   it('stays closed when a second check still finds personal data, and says why', async () => {
     const { recheck, payload } = await setup(FIXTURE_REVIEWS.badge);
-    const d = canEscalate(recheck, payload);
+    const d = gate(recheck, payload);
     expect(d.allowed).toBe(false);
     expect(codes(d)).toEqual(['personal_data']);
     expect(d.reasons[0].message).toMatch(/personal data/);
@@ -106,17 +143,17 @@ describe('canEscalate', () => {
 
   it('stays closed for CLEAN with a personal finding, an inconsistent answer', async () => {
     const { recheck, payload } = await setup({ ...clean, findings: FIXTURE_REVIEWS.badge.findings });
-    expect(codes(canEscalate(recheck, payload))).toEqual(['personal_data']);
+    expect(codes(gate(recheck, payload))).toEqual(['personal_data']);
   });
 
   it('stays closed for CLEAN with only `other` findings unless the technician confirms', async () => {
     const { recheck, payload } = await setup({ ...clean, findings: [{ kind: 'other', description: 'Nameplate showing Model HX-850', cell: 'center' }] });
-    expect(codes(canEscalate(recheck, payload))).toEqual(['personal_data']);
+    expect(codes(gate(recheck, payload))).toEqual(['personal_data']);
   });
 
   it('stays closed for PERSONAL_DATA even when every finding is `other`', async () => {
     const { recheck, payload } = await setup({ ...clean, privacy: 'PERSONAL_DATA', findings: [{ kind: 'other', description: 'x', cell: null }] });
-    expect(codes(canEscalate(recheck, payload))).toEqual(['personal_data']);
+    expect(codes(gate(recheck, payload))).toEqual(['personal_data']);
   });
 
   it.each([
@@ -125,47 +162,47 @@ describe('canEscalate', () => {
   ])('stays closed with %s', async (_, kind) => {
     const { image, payload } = await setup();
     const recheck = kind === null ? null : { ok: false as const, image, cardText: cardAsText(payload.card), error: new Error('timeout') };
-    expect(codes(canEscalate(recheck, payload))).toEqual(['recheck_failed']);
+    expect(codes(gate(recheck, payload))).toEqual(['recheck_failed']);
   });
 
   it('stays closed for a manual review that no model made', async () => {
     const { recheck, payload } = await setup(clean, 'manual');
-    expect(codes(canEscalate(recheck, payload))).toEqual(['not_a_model_check']);
+    expect(codes(gate(recheck, payload))).toEqual(['not_a_model_check']);
   });
 
   it('stays closed when no pump is visible', async () => {
     const { recheck, payload } = await setup({ ...clean, photoCheck: 'SUBJECT_NOT_VISIBLE' });
-    expect(codes(canEscalate(recheck, payload))).toEqual(['no_subject']);
+    expect(codes(gate(recheck, payload))).toEqual(['no_subject']);
   });
 
   it('stays closed without approval', async () => {
     const { recheck } = await setup();
-    expect(codes(canEscalate(recheck, null))).toEqual(['not_approved']);
+    expect(codes(gate(recheck, null))).toEqual(['not_approved']);
   });
 
   it('stays closed when the card lacks equipment or symptom', async () => {
     const { image } = await setup();
     const payload = await buildApprovedPayload({ ...clean.card, symptom: ' ' }, image);
     const recheck = await recheckMaskedExport(image, payload.card, reviewer(clean));
-    expect(codes(canEscalate(recheck, payload))).toEqual(['incomplete_card']);
+    expect(codes(gate(recheck, payload))).toEqual(['incomplete_card']);
   });
 
   it('stays closed when the approved image is not the one re-checked', async () => {
     const { recheck } = await setup();
     const other = await maskForCloud(photo, []);
     const payload = await buildApprovedPayload(clean.card, other);
-    expect(codes(canEscalate(recheck, payload))).toEqual(['stale_recheck']);
+    expect(codes(gate(recheck, payload))).toEqual(['stale_recheck']);
   });
 
   it('stays closed when the approved card is not the one re-checked', async () => {
     const { image, recheck } = await setup();
     const payload = await buildApprovedPayload({ ...clean.card, workDone: 'Customer Synthetic Person signed off' }, image);
-    expect(codes(canEscalate(recheck, payload))).toEqual(['stale_recheck']);
+    expect(codes(gate(recheck, payload))).toEqual(['stale_recheck']);
   });
 
   it('stays closed for a re-check of an unmasked image', async () => {
     const { payload } = await setup();
     const forged = { ok: true as const, image: photo, cardText: '', run: { data: clean, origin: 'on_device' as const, ms: 1 } };
-    expect(codes(canEscalate(forged, payload as ApprovedPayload))).toContain('not_masked');
+    expect(codes(gate(forged, payload as ApprovedPayload))).toContain('not_masked');
   });
 });

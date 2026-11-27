@@ -15,7 +15,9 @@ service cloud.firestore {
       }
       function hasAllowedFields() {
         return request.resource.data.keys().hasOnly(
-          ['ownerUid', 'version', 'card', 'imageSha256', 'approvedAt', 'verdict', 'origin']);
+          ['ownerUid', 'version', 'card', 'imageSha256', 'approvedAt', 'privacyCheck', 'verdict', 'origin'])
+          && (!('privacyCheck' in request.resource.data)
+              || request.resource.data.privacyCheck in ['model_clean', 'technician_confirmed']);
       }
 
       allow read, delete: if isOwner(resource.data);
