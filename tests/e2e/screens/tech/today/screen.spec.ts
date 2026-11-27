@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Visit, WorkOrder, Device } from '../../../../../src/domain';
-import seed from '../../../../../contracts/examples/case-1-heat-pump-fix-on-site.json';
+import seed from '../../../../../contracts/examples/case-1-heat-pump-fix-on-site.json' with { type: 'json' };
 
 test.use({ timezoneId: 'Europe/Warsaw' });
 const longModel = 'Aurel AW-9 Variable-Speed Heat Pump with Extended Outdoor Heat Exchanger';
@@ -17,7 +17,8 @@ async function openToday(page: Page, date = day) {
 
 async function capture(page: Page, name: string) {
   const file = test.info().outputPath(name + '.png');
-  await page.screenshot({ path: file, fullPage: true });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: file, fullPage: true, animations: 'disabled' });
   await test.info().attach(name, { path: file, contentType: 'image/png' });
 }
 
