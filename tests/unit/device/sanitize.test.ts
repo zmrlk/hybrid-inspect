@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { importExportText, type ImportedExport } from '../../../src/device/import';
-import { REMOVED, WITHHELD, sanitizeExport, type NoteRewriter } from '../../../src/device/sanitize/sanitize';
+import { REMOVED, WITHHELD, sanitizeExport, type NoteExtractor } from '../../../src/device/sanitize/sanitize';
 
 const before = readFileSync('public/demo/devices/rb-hp-1-before.txt', 'utf8');
 const SECRETS = ['HALDEN-HOME-5G', 'river-corn-4417', '52.10000', '21.00000', 'Mira', 'Halden', '555-0142'];
@@ -15,7 +15,10 @@ const imported = (text = before): ImportedExport => {
 const lineOf = (key: string) => before.split('\n').findIndex((l) => l.startsWith(`${key}=`)) + 1;
 const NOTE = lineOf('note.installer');
 
-const echo: NoteRewriter = async (note) => ({ text: note, ms: 5 });
+// A model that copies the whole note back as one fragment.
+const echo: NoteExtractor = async (note) => ({ fragments: [note], ms: 5, bytesOut: 10 });
+const EDGE_NOTE = 'note.installer=Call Jon Eskil on +47 41 22 33 44, gate code 4471. E-HP returned twice after defrost; flow pump sounded loud.';
+const edge = before.replace(/^note\.installer=.*$/m, EDGE_NOTE);
 
 let fetches: string[];
 beforeEach(() => {
@@ -51,12 +54,25 @@ describe('sanitizeExport', () => {
     const s = await sanitizeExport(imported(), echo);
     const shared = JSON.stringify(s);
     for (const secret of SECRETS) expect(shared).not.toContain(secret);
-    expect(s.notes).toEqual([{ line: NOTE, origin: 'on_device', ms: 5, bytesIn: expect.any(Number), bytesOut: expect.any(Number), error: null }]);
+    expect(s.lines[NOTE - 1]).toBe(`note.installer=${REMOVED}`);
+    expect(s.removals).toContainEqual({ line: NOTE, reason: 'note_personal' });
+    expect(s.notes).toEqual([{ line: NOTE, origin: 'on_device', ms: 5, bytesIn: expect.any(Number), bytesOut: 10, error: null }]);
+  });
+
+  it('keeps only verbatim technical fragments, so the model cannot add facts', async () => {
+    const s = await sanitizeExport(imported(edge), async () => ({
+      fragments: ['E-HP returned twice after defrost', 'Replaced the compressor', 'Jon Eskil', 'gate code 4471', 'flow pump sounded loud.'],
+      ms: 3,
+      bytesOut: 90,
+    }));
+    expect(s.lines[NOTE - 1]).toBe('note.installer=E-HP returned twice after defrost; flow pump sounded loud.');
+    expect(s.removals).toContainEqual({ line: NOTE, reason: 'note_fragment' });
+    expect(s.lines.join('\n')).not.toMatch(/Replaced|Jon|Eskil|41 22 33 44|4471/);
   });
 
   it('gives the model only rule-cleaned text', async () => {
     const seen: string[] = [];
-    await sanitizeExport(imported(), async (n) => { seen.push(n); return { text: 'Unit in standby.', ms: 1 }; });
+    await sanitizeExport(imported(), async (n) => { seen.push(n); return { fragments: [], ms: 1, bytesOut: 2 }; });
     expect(seen).toHaveLength(1);
     expect(seen[0]).not.toContain('555-0142');
     expect(seen[0]).toContain(REMOVED);
@@ -79,29 +95,37 @@ describe('sanitizeExport', () => {
     expect(fetches).toEqual([]);
   });
 
-  it('rewrites the note through Firebase AI Logic on the device without network traffic', async () => {
+  it('extracts note fragments through Firebase AI Logic on the device without network traffic', async () => {
     const prompts: unknown[] = [];
     (window as { LanguageModel?: unknown }).LanguageModel = {
       availability: async () => 'available',
       create: async () => ({
         prompt: (messages: unknown) => {
           prompts.push(messages);
-          return Promise.resolve(JSON.stringify({ note: 'Owner Mira Halden reports the unit stops at night.' }));
+          return Promise.resolve(JSON.stringify({ technical: ['Owner Mira Halden asks for a call', 'flow pump sounded loud'] }));
         },
         destroy: () => {},
       }),
     };
-    const s = await sanitizeExport(imported());
+    const s = await sanitizeExport(imported(edge));
     expect(prompts).toHaveLength(1);
-    expect(JSON.stringify(prompts)).not.toContain('555-0142');
+    expect(JSON.stringify(prompts)).not.toContain('41 22 33 44');
     expect(s.notes[0]).toMatchObject({ origin: 'on_device', error: null });
-    expect(s.lines[NOTE - 1]).toBe(`note.installer=${REMOVED} reports the unit stops at night.`);
+    expect(s.lines[NOTE - 1]).toBe('note.installer=flow pump sounded loud.');
     expect(fetches).toEqual([]);
   });
 
   it('withholds the note when the model answer is not the expected JSON', async () => {
     const s = await sanitizeExport(imported(), async () => { throw new SyntaxError('Unexpected token'); });
     expect(s.lines[NOTE - 1]).toBe(`note.installer=${WITHHELD}`);
+  });
+
+  it('cuts entry codes but keeps fault codes', async () => {
+    const seen: string[] = [];
+    const text = before.replace(/^note\.installer=.*$/m, 'note.installer=Fault code E-HP. Door code: 1234, alarm PIN 9876, keybox password is shed-77.');
+    await sanitizeExport(imported(text), async (n) => { seen.push(n); return { fragments: [], ms: 1, bytesOut: 2 }; });
+    expect(seen[0]).toContain('Fault code E-HP');
+    expect(seen[0]).not.toMatch(/1234|9876|shed-77/);
   });
 
   it('drops unknown config keys and cleans phone numbers and e-mails in comments', async () => {
