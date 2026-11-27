@@ -52,12 +52,13 @@ export type NoteExtractor = (note: string) => Promise<{ fragments: string[]; ms:
 
 const COORDINATES = /-?\d{1,3}\.\d{3,}\s*[,;]\s*-?\d{1,3}\.\d{3,}/g;
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
-// Entry codes and passwords; a bare "code" is left alone so fault codes such as "code E-HP" stay.
-const ACCESS = /\b(?:(?:gate|door|alarm|access|entry|lock|garage|key ?box|wi-?fi)\s+(?:code|pin|password|passcode)|pin|passcode|password)\b\s*(?:is\s*)?[:#=]?\s*\S+/gi;
+// Entry codes and passwords up to the end of the clause, so a code with spaces goes whole;
+// a bare "code" is left alone so fault codes such as "code E-HP" stay.
+const ACCESS = /\b(?:(?:gate|door|alarm|access|entry|lock|garage|key ?box|wi-?fi)\s+(?:code|pin|password|passcode)|pin|passcode|password)\b[^,;\n]*?(?=[,;\n]|\.(?:\s|$)|$)/gi;
 // Seven or more digits with optional separators: phone numbers, not short codes such as E-HP or 70.
 const PHONE = /\+?\d(?:[\s().-]?\d){6,}/g;
 // Capitalised word runs (names, streets): a fragment containing one is dropped.
-const NAME_RUN = /\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+\b/g;
+const NAME_RUN = /(?<![\p{L}\p{N}])\p{Lu}\p{Ll}+(?:\s+\p{Lu}\p{Ll}+)+/u;
 
 const CONFIG_REASONS: [RegExp, RemovalReason][] = [
   [/(^|\.)(password|pass|psk|passphrase|key)$/, 'wifi_password'],
@@ -119,9 +120,15 @@ export async function sanitizeExport(x: ImportedExport, extract: NoteExtractor =
     let value: string;
     try {
       const out = await extract(ruled);
+      // Keep the note's own text for each fragment, so the model's casing cannot hide a name.
+      const lower = ruled.toLowerCase();
       const kept = out.fragments
         .map((f) => f.trim().replace(/[.;,]+$/, ''))
-        .filter((f) => f !== '' && ruled.toLowerCase().includes(f.toLowerCase()) && !f.includes(REMOVED) && !f.match(NAME_RUN));
+        .map((f) => {
+          const at = f === '' ? -1 : lower.indexOf(f.toLowerCase());
+          return at < 0 ? '' : ruled.slice(at, at + f.length);
+        })
+        .filter((f) => f !== '' && !f.includes(REMOVED) && !NAME_RUN.test(f));
       if (kept.length === 0) removals.push({ line: e.line, reason: 'note_personal' });
       else if (kept.length < out.fragments.length) removals.push({ line: e.line, reason: 'note_fragment' });
       value = kept.length ? `${kept.join('; ')}.` : REMOVED;

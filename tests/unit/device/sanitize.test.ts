@@ -120,12 +120,18 @@ describe('sanitizeExport', () => {
     expect(s.lines[NOTE - 1]).toBe(`note.installer=${WITHHELD}`);
   });
 
+  it('drops a lower-cased name the model returns, using the note text instead of the answer', async () => {
+    const s = await sanitizeExport(imported(edge), async () => ({ fragments: ['jon eskil', 'E-HP returned twice after defrost'], ms: 1, bytesOut: 2 }));
+    expect(s.lines[NOTE - 1]).toBe('note.installer=E-HP returned twice after defrost.');
+  });
+
   it('cuts entry codes but keeps fault codes', async () => {
     const seen: string[] = [];
-    const text = before.replace(/^note\.installer=.*$/m, 'note.installer=Fault code E-HP. Door code: 1234, alarm PIN 9876, keybox password is shed-77.');
+    const text = before.replace(/^note\.installer=.*$/m, 'note.installer=Fault code E-HP. Door code: 12 34, alarm PIN 9876, keybox password is shed-77. Pump OK.');
     await sanitizeExport(imported(text), async (n) => { seen.push(n); return { fragments: [], ms: 1, bytesOut: 2 }; });
     expect(seen[0]).toContain('Fault code E-HP');
-    expect(seen[0]).not.toMatch(/1234|9876|shed-77/);
+    expect(seen[0]).not.toMatch(/12|34|9876|shed-77/);
+    expect(seen[0]).toContain('Pump OK.');
   });
 
   it('drops unknown config keys and cleans phone numbers and e-mails in comments', async () => {
