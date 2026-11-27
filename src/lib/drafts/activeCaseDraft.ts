@@ -11,7 +11,7 @@ const STORE = 'activeCaseDrafts';
 
 interface StoredDraft {
   draft: ActiveCaseDraft;
-  /** Hash of photo, note and masks; any change to them drops the approval. */
+  /** Hash of {@link ApprovedMaterial}; any change to it drops the approval. */
   material: string;
   approvedMaterial: string | null;
 }
@@ -32,13 +32,22 @@ export function filterReview(review: LocalReview | null): LocalReview | null {
   return { ...review, findings: review.findings.map((f) => ({ ...f, description: redactDescription(f.description) })) };
 }
 
-export async function materialHash(draft: Pick<ActiveCaseDraft, 'rawPhoto' | 'note' | 'masks'>): Promise<string> {
-  const photo = draft.rawPhoto ? new Uint8Array(await draft.rawPhoto.arrayBuffer()) : new Uint8Array();
-  const text = new TextEncoder().encode(JSON.stringify([draft.rawPhoto?.type ?? null, draft.note, draft.masks]));
-  const bytes = new Uint8Array(photo.length + 1 + text.length);
+/** Everything an approval covers: what is sent (card, masked export, site contact) and what it was checked on. */
+export type ApprovedMaterial = Pick<ActiveCaseDraft, 'rawPhoto' | 'note' | 'masks' | 'card' | 'review' | 'maskedExport' | 'site'>;
+
+const blobBytes = async (blob: Blob | null) => (blob ? new Uint8Array(await blob.arrayBuffer()) : new Uint8Array());
+
+export async function materialHash(draft: ApprovedMaterial): Promise<string> {
+  const photo = await blobBytes(draft.rawPhoto);
+  const exported = await blobBytes(draft.maskedExport);
+  const text = new TextEncoder().encode(JSON.stringify([
+    draft.rawPhoto?.type ?? null, photo.length, draft.maskedExport?.type ?? null, exported.length,
+    draft.note, draft.masks, draft.card, filterReview(draft.review), draft.site,
+  ]));
+  const bytes = new Uint8Array(photo.length + exported.length + text.length);
   bytes.set(photo);
-  bytes[photo.length] = 0;
-  bytes.set(text, photo.length + 1);
+  bytes.set(exported, photo.length);
+  bytes.set(text, photo.length + exported.length);
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
 }
@@ -59,15 +68,15 @@ function done(tx: IDBTransaction): Promise<void> {
 }
 
 export interface SaveResult {
-  /** True when the stored draft was approved and this save changed its photo, note or masks. */
+  /** True when the stored draft was approved and this save changed what the approval covers. */
   approvalRevoked: boolean;
 }
 
 export interface DraftStore {
   load(id: string): Promise<ActiveCaseDraft | null>;
   /**
-   * Persists the draft and, in the same transaction, withdraws the approval when the photo, note or masks
-   * differ from what was approved, so no reader can see changed material with the old consent.
+   * Persists the draft and, in the same transaction, withdraws the approval when anything in
+   * {@link ApprovedMaterial} differs from what was approved, so no reader can see changed material with the old consent.
    * Rejects with `DraftStoreError` so the screen can show that the draft is not saved.
    */
   save(draft: ActiveCaseDraft): Promise<SaveResult>;
@@ -75,8 +84,11 @@ export interface DraftStore {
   approve(id: string): Promise<void>;
   isApproved(id: string): Promise<boolean>;
   remove(id: string): Promise<void>;
-  /** Drafts on this device, i.e. cases not yet sent; the export flow removes a draft once its case is written. */
-  count(): Promise<number>;
+  /**
+   * Approved drafts on this device, i.e. cases waiting to be sent; the export flow removes a draft once its case
+   * is written. Drafts are kept per device, not per sandbox or technician.
+   */
+  countApproved(): Promise<number>;
   /** Calls `onChange` after every committed write, also from another tab of the same origin. */
   subscribe(onChange: () => void): () => void;
   close(): void;
@@ -167,7 +179,10 @@ export async function openDraftStore(factory: IDBFactory = indexedDB, name = DB_
       return !!stored && stored.approvedMaterial === stored.material;
     },
     remove: (id) => serial(() => update(id, () => undefined, 'The draft could not be removed from this device.').then(() => undefined)),
-    count: () => request(db.transaction(STORE).objectStore(STORE).count()),
+    async countApproved() {
+      const all = (await request(db.transaction(STORE).objectStore(STORE).getAll())) as StoredDraft[];
+      return all.filter((d) => d.approvedMaterial === d.material).length;
+    },
     subscribe(onChange) {
       listeners.add(onChange);
       return () => listeners.delete(onChange);

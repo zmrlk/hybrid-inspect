@@ -24,18 +24,25 @@ describe('stored review', () => {
 });
 
 describe('material hash', () => {
-  const base = { rawPhoto: new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' }), note: 'Fan noise', masks: [] };
+  const base = {
+    rawPhoto: new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' }), note: 'Fan noise', masks: [],
+    card, review: null, maskedExport: null, site: null,
+  };
 
   it('is stable for the same photo, note and masks', async () => {
     expect(await materialHash(base)).toBe(await materialHash({ ...base, rawPhoto: new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' }) }));
   });
 
-  it('changes when the photo, note or masks change', async () => {
+  it('changes when anything the approval covers changes', async () => {
     const h = await materialHash(base);
     expect(await materialHash({ ...base, rawPhoto: new Blob([new Uint8Array([1, 2, 4])], { type: 'image/jpeg' }) })).not.toBe(h);
     expect(await materialHash({ ...base, note: 'Fan noise.' })).not.toBe(h);
     expect(await materialHash({ ...base, masks: [{ x: 0, y: 0, width: 1, height: 1 }] })).not.toBe(h);
     expect(await materialHash({ ...base, rawPhoto: null })).not.toBe(h);
+    expect(await materialHash({ ...base, card: { ...card, serialNumber: 'AW9-25-2210' } })).not.toBe(h);
+    expect(await materialHash({ ...base, maskedExport: new Blob([new Uint8Array([9])], { type: 'image/jpeg' }) })).not.toBe(h);
+    const review: LocalReview = { photoCheck: 'OK', privacy: 'CLEAN', findings: [], card };
+    expect(await materialHash({ ...base, review })).not.toBe(h);
   });
 });
 
@@ -56,24 +63,33 @@ describe('draft store', () => {
     expect(await store.isApproved('case_1')).toBe(false);
   });
 
-  it('counts drafts and tells subscribers after every write', async () => {
+  it('withdraws the approval when only the card changes', async () => {
+    const store = await openDraftStore(fakeIndexedDb(), 'drafts');
+    await store.save(draft('Fan noise'));
+    await store.approve('case_1');
+    expect(await store.save({ ...draft('Fan noise'), card: { ...card, serialNumber: 'AW9-25-2210' } })).toEqual({ approvalRevoked: true });
+    expect(await store.isApproved('case_1')).toBe(false);
+  });
+
+  it('counts only approved drafts and tells subscribers after every write', async () => {
     const store = await openDraftStore(fakeIndexedDb(), 'drafts');
     const seen: number[] = [];
-    const off = store.subscribe(() => void store.count().then((n) => seen.push(n)));
+    const off = store.subscribe(() => void store.countApproved().then((n) => seen.push(n)));
     await store.save(draft('a'));
     await store.save({ ...draft('b'), id: 'case_2' });
-    await store.remove('case_1');
-    await new Promise((r) => setTimeout(r));
-    expect(seen).toEqual([1, 2, 1]);
-    off();
+    await store.approve('case_2');
     await store.remove('case_2');
-    expect(await store.count()).toBe(0);
-    expect(seen).toHaveLength(3);
+    await new Promise((r) => setTimeout(r));
+    expect(seen).toEqual([0, 0, 1, 0]);
+    off();
+    await store.approve('case_1');
+    expect(await store.countApproved()).toBe(1);
+    expect(seen).toHaveLength(4);
   });
 
   it('refuses to approve a draft that does not exist and writes nothing', async () => {
     const store = await openDraftStore(fakeIndexedDb(), 'drafts');
     await expect(store.approve('missing')).rejects.toThrow(DraftStoreError);
-    expect(await store.count()).toBe(0);
+    expect(await store.load('missing')).toBeNull();
   });
 });

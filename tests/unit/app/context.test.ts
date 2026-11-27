@@ -55,6 +55,17 @@ describe('app context: session', () => {
   });
 });
 
+describe('app context: local sandbox', () => {
+  it('marks every seeded AI result as a demo fixture', async () => {
+    const { repo } = localSandbox();
+    const cases = await repo.list('cases');
+    expect(cases.length).toBeGreaterThan(0);
+    for (const c of cases) if (c.decision) expect([c.decision.origin, c.decision.docAnswer.origin]).toEqual(['demo_fixture', 'demo_fixture']);
+    for (const a of await repo.list('fieldActions')) expect(a.draftedBy.origin).toBe('demo_fixture');
+    expect(JSON.stringify(await repo.list('cases'))).not.toMatch(/"(in_cloud|on_device)"/);
+  });
+});
+
 describe('app context: active case', () => {
   it('writes a fresh case id into the address when there is none', () => {
     const app = createAppContext(localSandbox(), drafts);
@@ -83,13 +94,21 @@ describe('app context: drafts and pending count', () => {
     site: null, startedAt: '2026-11-27T20:00:00Z', updatedAt: '2026-11-27T20:00:00Z',
   });
 
-  it('follows draft saves and removals', async () => {
+  it('counts approved drafts only and follows saves, approvals and removals', async () => {
     const app = createAppContext(localSandbox(), drafts);
     await tick();
     expect(app.pendingCaseCount).toBe(0);
     await app.drafts.save(draft('case_1'));
     await tick();
+    expect(app.pendingCaseCount).toBe(0);
+    await app.drafts.approve('case_1');
+    await tick();
     expect(app.pendingCaseCount).toBe(1);
+    await app.drafts.save({ ...draft('case_1'), note: 'Fan noise and leak' });
+    await tick();
+    expect(app.pendingCaseCount).toBe(0);
+    await app.drafts.approve('case_1');
+    await tick();
     await app.drafts.remove('case_1');
     await tick();
     expect(app.pendingCaseCount).toBe(0);

@@ -7,7 +7,7 @@ import { can as roleCan } from '../domain/access/can';
 import { expandAccess } from '../domain/access/roles';
 import { createMemoryRepository } from '../data/memory/memoryRepository';
 import { DEMO_SEED } from '../data/memory/seed';
-import type { Repository } from '../data/repository';
+import type { DemoSeed, Repository } from '../data/repository';
 import { openDraftStore, type DraftStore } from '../lib/drafts/activeCaseDraft';
 
 /** What a signed-in member brings when the app switches from the local sandbox to a Firestore sandbox. */
@@ -43,13 +43,25 @@ export interface AppContext {
   openCase(id: string): void;
   /** The technician the member acts as on the technician side; null for a network-only member. */
   readonly technicianId: string | null;
-  /** Cases of this device's technician waiting to be sent; null while unknown or when draft storage is unavailable. */
+  /** Approved cases on this device waiting to be sent; null while unknown or when draft storage is unavailable. */
   readonly pendingCaseCount: number | null;
   readonly drafts: DraftStore;
 }
 
 const LOCAL_UID = 'local_owner';
 const CASE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** Seeded AI results were never produced by a model in this session, so their source badge must say so. */
+function asDemoFixtures(seed: DemoSeed): DemoSeed {
+  const fixture = { origin: 'demo_fixture', ms: 0, bytesSent: 0 } as const;
+  return {
+    ...seed,
+    cases: seed.cases?.map((c) => ({
+      ...c, decision: c.decision && { ...c.decision, ...fixture, docAnswer: { ...c.decision.docAnswer, ...fixture } },
+    })),
+    fieldActions: seed.fieldActions?.map((a) => ({ ...a, draftedBy: { ...a.draftedBy, origin: 'demo_fixture' } })),
+  };
+}
 
 /**
  * The offline sandbox the app starts in. Its owner holds every role so the whole permission matrix can be
@@ -61,7 +73,7 @@ export function localSandbox(): Sandbox {
     uid: LOCAL_UID, ...access, technicianId: 'tech_01', companyId: 'co_tech_01', networkId: 'net_aurel',
     grantedBy: null, grantedAt: new Date(0).toISOString(), joinCode: null,
   };
-  return { uid: LOCAL_UID, demoId: 'local', ownerUid: LOCAL_UID, membership, repo: createMemoryRepository('local', DEMO_SEED) };
+  return { uid: LOCAL_UID, demoId: 'local', ownerUid: LOCAL_UID, membership, repo: createMemoryRepository('local', asDemoFixtures(DEMO_SEED)) };
 }
 
 function rolesOf(membership: Membership): Role[] {
@@ -92,7 +104,7 @@ function lazyDrafts(open: Promise<DraftStore>): DraftStore {
     approve: (id) => use((s) => s.approve(id)),
     isApproved: (id) => use((s) => s.isApproved(id)),
     remove: (id) => use((s) => s.remove(id)),
-    count: () => use((s) => s.count()),
+    countApproved: () => use((s) => s.countApproved()),
     subscribe(onChange) {
       let off: (() => void) | null = null;
       let stopped = false;
@@ -119,7 +131,7 @@ export function createAppContext(start: Sandbox, openStore: () => Promise<DraftS
   const opened = openStore();
   opened.catch(() => undefined);
   const drafts = lazyDrafts(opened);
-  const refresh = () => drafts.count().then((n) => { pending = n; }, () => { pending = null; });
+  const refresh = () => drafts.countApproved().then((n) => { pending = n; }, () => { pending = null; });
   drafts.subscribe(refresh);
   void refresh();
 

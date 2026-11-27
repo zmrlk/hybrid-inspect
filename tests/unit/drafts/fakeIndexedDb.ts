@@ -1,5 +1,5 @@
 /**
- * The slice of IndexedDB the draft store uses (one object store, get/put/delete/count), enough to run it
+ * The slice of IndexedDB the draft store uses (one object store, get/getAll/put/delete), enough to run it
  * under jsdom, which has no IndexedDB. Requests succeed on a microtask; a transaction completes once its
  * last request has run, or aborts and discards its writes.
  */
@@ -40,7 +40,7 @@ export function fakeIndexedDb(): IDBFactory {
           get: (k: string) => call(() => structuredClone(table(n).get(k))),
           put: (v: unknown, k: string) => call(() => table(n).set(k, structuredClone(v))),
           delete: (k: string) => call(() => table(n).delete(k)),
-          count: () => call(() => table(n).size),
+          getAll: () => call(() => [...table(n).values()].map((v) => structuredClone(v))),
         };
       },
     };
