@@ -31,6 +31,13 @@ async function maskTopRight(page: Page) {
   await page.mouse.up();
 }
 
+test('how it works', async ({ page }) => {
+  await page.goto('/?demo=fixture');
+  await page.getByRole('link', { name: 'How it works' }).click();
+  await expect(page.getByRole('link', { name: 'Back to the app' }).first()).toBeVisible();
+  await audit(page, 'how it works');
+});
+
 test('photo choice', async ({ page }) => {
   await page.goto('/?demo=fixture');
   await audit(page, 'photo choice');
