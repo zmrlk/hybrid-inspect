@@ -26,6 +26,7 @@ const inspection = (ownerUid: string) => ({
   card: { equipment: 'HX-200 heat pump', serialNumber: 'HX200-0001', symptom: 'Grinding noise', workDone: null, nextStep: null, severity: 'MEDIUM' },
   imageSha256: 'a'.repeat(64),
   approvedAt: '2026-11-27T12:00:00.000Z',
+  privacyCheck: 'technician_confirmed',
 });
 
 let owner: Firestore;
@@ -66,6 +67,7 @@ describe('inspections', () => {
   it('denies fields outside the allowed list, such as a raw photo', async () => {
     await denied(setDoc(doc(owner, 'inspections/i4'), { ...inspection('owner-uid'), rawImage: 'data:image/jpeg;base64,AAAA' }));
     await denied(updateDoc(doc(owner, 'inspections/i1'), { note: 'free text' }));
+    await denied(setDoc(doc(owner, 'inspections/i5'), { ...inspection('owner-uid'), privacyCheck: 'skipped' }));
   });
 
   it('denies handing an inspection over to another owner', async () => {
