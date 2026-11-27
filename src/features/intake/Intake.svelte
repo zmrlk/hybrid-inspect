@@ -86,7 +86,8 @@
   );
 
   let privacyCheckLabel = $derived(
-    technicianConfirmed ? 'confirmed by technician'
+    (payload?.privacyCheck ?? (technicianConfirmed ? 'technician_confirmed' : 'model_clean')) === 'technician_confirmed'
+      ? 'confirmed by technician'
       : !recheck?.ok ? 'not checked yet'
       : recheck.run.origin === 'on_device' ? 'on-device model'
       : recheck.run.origin === 'in_cloud' ? 'cloud model'
@@ -151,13 +152,11 @@
     if (!original || !card) return;
     try {
       masked ??= await maskForCloud(original, []);
-      const built = await buildApprovedPayload($state.snapshot(card), masked);
+      const built = await buildApprovedPayload($state.snapshot(card), masked, new Date(), technicianConfirmed ? 'technician_confirmed' : 'model_clean');
       const fresh = recheck?.ok && recheck.image === built.image && recheck.cardText === cardAsText(built.card)
         ? recheck
         : await recheckExport(built.image, built.card, 'Re-check before sending');
-      // TODO(MOJE-150): drop the cast once canEscalate takes the technician confirmation.
-      const gate = canEscalate as (r: Recheck, p: typeof built, o?: { technicianConfirmed?: boolean }) => ReturnType<typeof canEscalate>;
-      const decision = gate(fresh, built, { technicianConfirmed });
+      const decision = canEscalate(fresh, built, { technicianConfirmed });
       if (!decision.allowed) throw new Error(decision.reasons.map((r) => r.message).join(' '));
       payload = built;
     } catch (e) {

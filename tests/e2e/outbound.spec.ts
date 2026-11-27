@@ -30,3 +30,30 @@ test('personal data: mask, re-check on device, then see exactly what will be sen
   await expect(page.getByText('Work done')).toBeVisible();
   await expect(page.locator('[data-origin="demo_fixture"]').last()).toContainText('0 bytes sent');
 });
+
+test('re-check still flags the masked photo: technician confirmation unlocks approval', async ({ page }) => {
+  await page.goto('/?demo=fixture&recheck=personal');
+  await page.getByRole('button', { name: 'Use demo photo case-07' }).click();
+  await page.getByRole('button', { name: 'Review on this device' }).click();
+  const confirm = page.getByRole('button', { name: /I checked the masked photo/ });
+  await expect(confirm).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Mask personal data' }).click();
+  const surface = page.getByRole('group', { name: 'Image masking surface' });
+  await expect(surface.locator('svg')).toBeAttached();
+  const box = (await surface.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.1);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.95, box.y + box.height * 0.5, { steps: 4 });
+  await page.mouse.up();
+  await page.getByRole('button', { name: 'Apply mask' }).click();
+
+  await expect(page.getByText('The re-check still reports personal data')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Approve card' })).toBeDisabled();
+  await confirm.click();
+  await expect(page.getByText('Personal data check')).toBeVisible();
+  await expect(page.getByText('confirmed by technician')).toBeVisible();
+  await page.getByRole('button', { name: 'Approve card' }).click();
+  await expect(page.getByText(/approved, version/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send and check warranty' })).toBeVisible();
+});
