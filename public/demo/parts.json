@@ -1,0 +1,18 @@
+[
+  { "partNumber": "HX-SEAL-450", "name": "Mechanical seal kit", "fits": ["HX-450"], "priceEur": 86.0, "inStock": 7 },
+  { "partNumber": "HX-SEAL-850", "name": "Mechanical seal kit", "fits": ["HX-850"], "priceEur": 108.0, "inStock": 5 },
+  { "partNumber": "HX-SEAL-1200", "name": "Mechanical seal kit", "fits": ["HX-1200"], "priceEur": 134.0, "inStock": 4 },
+  { "partNumber": "HX-BRG-450", "name": "Bearing kit", "fits": ["HX-450"], "priceEur": 64.0, "inStock": 9 },
+  { "partNumber": "HX-BRG-850", "name": "Bearing kit", "fits": ["HX-850"], "priceEur": 81.0, "inStock": 6 },
+  { "partNumber": "HX-BRG-1200", "name": "Bearing kit", "fits": ["HX-1200"], "priceEur": 103.0, "inStock": 2 },
+  { "partNumber": "HX-IMP-450", "name": "Impeller", "fits": ["HX-450"], "priceEur": 158.0, "inStock": 3 },
+  { "partNumber": "HX-IMP-850", "name": "Impeller", "fits": ["HX-850"], "priceEur": 215.0, "inStock": 0 },
+  { "partNumber": "HX-IMP-1200", "name": "Impeller", "fits": ["HX-1200"], "priceEur": 292.0, "inStock": 2 },
+  { "partNumber": "HX-STR-450", "name": "Inlet strainer", "fits": ["HX-450"], "priceEur": 32.0, "inStock": 12 },
+  { "partNumber": "HX-STR-850", "name": "Inlet strainer", "fits": ["HX-850"], "priceEur": 41.0, "inStock": 8 },
+  { "partNumber": "HX-STR-1200", "name": "Inlet strainer", "fits": ["HX-1200"], "priceEur": 57.0, "inStock": 5 },
+  { "partNumber": "HX-CPL-450", "name": "Shaft coupling", "fits": ["HX-450"], "priceEur": 73.0, "inStock": 4 },
+  { "partNumber": "HX-CPL-850", "name": "Shaft coupling", "fits": ["HX-850"], "priceEur": 95.0, "inStock": 3 },
+  { "partNumber": "HX-CPL-1200", "name": "Shaft coupling", "fits": ["HX-1200"], "priceEur": 119.0, "inStock": 2 },
+  { "partNumber": "HX-FAN-4585", "name": "Motor fan", "fits": ["HX-450", "HX-850"], "priceEur": 36.0, "inStock": 8 }
+]
