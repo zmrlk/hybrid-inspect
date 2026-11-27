@@ -43,6 +43,7 @@
   let maskApplied = $state(false);
   // The review of the original photo; the gate needs it even after the masked re-check replaces `run`.
   let originalReview = $state<LocalReview | null>(null);
+  let reviewedImage: Blob | null = null;
   // Explicit statement by the technician, only offered after a mask, when the re-check still flags the photo.
   let technicianConfirmed = $state(false);
 
@@ -132,8 +133,8 @@
   }
 
   function manual() {
-    run = null;
-    steps = [...steps, { step: 'Service card', run: { origin: 'manual', ms: 0 } }];
+    clearReview();
+    steps = [{ step: 'Service card', run: { origin: 'manual', ms: 0 } }];
     card = { ...EMPTY_CARD, symptom: note.trim() || null };
     approved = false;
     phase = 'manual';
@@ -160,7 +161,10 @@
       const fresh = recheck?.ok && recheck.image === built.image && recheck.cardText === cardAsText(built.card)
         ? recheck
         : await recheckExport(built.image, built.card, 'Re-check before sending');
-      const decision = canEscalate(fresh, built, { technicianConfirmed, originalReview });
+      const decision = canEscalate(fresh, built, {
+        technicianConfirmed,
+        originalReview: reviewedImage === original ? originalReview : null,
+      });
       if (!decision.allowed) throw new Error(decision.reasons.map((r) => r.message).join(' '));
       payload = built;
     } catch (e) {
@@ -204,9 +208,9 @@
   }
 
   function setPhoto(blob: Blob, preset: DemoCase | null = null) {
+    clearReview();
     photo = blob;
     original = blob;
-    masked = null;
     demo = preset;
     if (preset) note = preset.note;
     phase = 'capture';
@@ -241,6 +245,7 @@
       run = cloud ? await gateway.reviewInCloudWithConsent(photo, text) : await gateway.reviewLocally(photo, text);
       steps = [...steps, { step, run }];
       originalReview = run.data;
+      reviewedImage = photo;
       card = { ...run.data.card };
       approved = false;
       phase = 'review';
@@ -250,9 +255,8 @@
     }
   }
 
-  function retake() {
-    photo = null;
-    original = null;
+  // Everything the gate trusts belongs to one photo, so a new photo or path starts from nothing.
+  function clearReview() {
     masked = null;
     maskApplied = false;
     technicianConfirmed = false;
@@ -261,13 +265,19 @@
     recheck = null;
     approveError = '';
     steps = [];
-    demo = null;
     run = null;
     card = null;
     approved = false;
     inCloud = false;
     verdict = null;
     resolveError = '';
+  }
+
+  function retake() {
+    clearReview();
+    photo = null;
+    original = null;
+    demo = null;
     phase = 'capture';
   }
 
