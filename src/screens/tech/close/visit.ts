@@ -27,7 +27,7 @@ export async function loadVisit(repo: Repository, caseId: string, technicianId: 
   if (!pack || (claimId && (!claim || claim.workOrderId !== order.id || claim.deviceId !== device.id
     || claim.technicianId !== technicianId || claim.networkId !== networkId))) return null;
   return { shared, visit, order, device, pack, claim, van: van.filter((s) => s.fits.includes(device.model)),
-    deliveries: deliveries.filter((d) => d.networkId === networkId && d.status !== 'cancelled') };
+    deliveries: deliveries.filter((d) => d.networkId === networkId && (d.status === 'requested' || d.status === 'shipped')) };
 }
 
 export type VisitData = NonNullable<Awaited<ReturnType<typeof loadVisit>>>;

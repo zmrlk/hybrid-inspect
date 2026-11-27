@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { build } from 'vite';
+import type { MemoryRepository } from '../../../../../src/data/memory/memoryRepository';
+import type { DraftStore } from '../../../../../src/lib/drafts/activeCaseDraft';
 import type { SharedCase, Visit, WorkOrder, PartStock } from '../../../../../src/domain';
 import type { DemoSeed } from '../../../../../src/data/repository';
 
@@ -14,9 +17,33 @@ const partName = 'Group gasket 8.5 mm';
 const caseId = 'espresso_close';
 const shipmentId = 'espresso_delivery';
 
+const privateContact = 'Contact only on this device 417';
+const peerModule = '/__close-fixture.js';
+declare global { interface Window { closeTestRepo: MemoryRepository } }
+let peerCode: string;
+
+test.beforeAll(async () => {
+  const entry = 'virtual:close-fixture';
+  const output = await build({
+    configFile: false, logLevel: 'error',
+    plugins: [{ name: 'close-fixture', resolveId: (id) => id === entry ? id : undefined,
+      load: (id) => id === entry ? [
+        "export { createMemoryRepository } from '/src/data/memory/memoryRepository.ts'",
+        "export { DEMO_SEED } from '/src/data/memory/seed/index.ts'",
+        "export { openDraftStore } from '/src/lib/drafts/activeCaseDraft.ts'",
+      ].join('\n') : undefined }],
+    build: { write: false, lib: { entry, formats: ['es'] }, rolldownOptions: { input: entry } },
+  });
+  const bundle = Array.isArray(output) ? output[0] : output;
+  if (!('output' in bundle)) throw new Error('Expected a one-shot fixture build.');
+  peerCode = bundle.output[0].code;
+});
+
 async function prepare(page: Page) {
-  await page.goto('/?case=' + caseId + '#/');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const peer = await page.context().newPage();
+  await peer.route('**/__close-fixture', (r) => r.fulfill({ contentType: 'text/html', body: '<title>Visit fixture</title>' }));
+  await peer.route('**' + peerModule, (r) => r.fulfill({ contentType: 'text/javascript', body: peerCode }));
+  await peer.goto('/__close-fixture');
   const tech = 'tech_01';
   const seed: DemoSeed = {
     cases: [{ ...shared, id: caseId, technicianId: tech, payload: { ...shared.payload,
@@ -29,33 +56,38 @@ async function prepare(page: Page) {
       status: 'shipped', createdAt: shared.createdAt, updatedAt: shared.createdAt }],
   };
 
-  // A network-side peer supplies an open version of the completed contract example before the screen opens.
-  await page.evaluate((records) => {
-    const peer = new BroadcastChannel('redactbay-demo:local');
-    return new Promise<void>((resolve) => {
-      peer.onmessage = ({ data }) => { if (data.t === 'state') { peer.close(); resolve(); } };
-      for (const [c, docs] of Object.entries(records)) for (const doc of docs) peer.postMessage({ t: 'put', c, doc });
-      peer.postMessage({ t: 'hello' });
-    });
-  }, seed);
-  await page.evaluate(() => { location.hash = '/tech/close'; });
+  await peer.evaluate(async ({ url, seed, privateContact }) => {
+    const api: {
+      createMemoryRepository: (id: string, seed: DemoSeed) => MemoryRepository;
+      DEMO_SEED: DemoSeed; openDraftStore: () => Promise<DraftStore>;
+    } = await import(url);
+    const repo = api.createMemoryRepository('local', api.DEMO_SEED);
+    window.closeTestRepo = repo;
+    for (const [collection, docs] of Object.entries(seed)) {
+      for (const doc of docs) await repo.put(collection as keyof DemoSeed, doc);
+    }
+    const c = seed.cases![0];
+    const store = await api.openDraftStore();
+    await store.save({ id: c.id, deviceId: c.deviceId, visitId: c.visitId, workOrderId: c.workOrderId,
+      rawPhoto: null, maskedExport: null, note: '', masks: [], review: null, card: c.payload.card,
+      site: { ...seed.workOrders![0].site!, contactName: privateContact }, startedAt: c.createdAt, updatedAt: c.createdAt });
+    store.close();
+  }, { url: peerModule, seed, privateContact });
+  await page.goto('/?case=' + caseId + '#/tech/close');
   await expect(page.getByRole('heading', { name: 'Complete visit' })).toBeVisible();
+  return peer;
 }
 
-async function readRecords(page: Page): Promise<DemoSeed> {
-  return page.evaluate(() => new Promise((resolve) => {
-    const peer = new BroadcastChannel('redactbay-demo:local');
-    peer.onmessage = ({ data }) => {
-      if (data.t !== 'state') return;
-      peer.close();
-      resolve(Object.fromEntries(data.docs));
-    };
-    peer.postMessage({ t: 'hello' });
-  }));
+async function readRecords(peer: Page) {
+  return peer.evaluate(async () => {
+    const repo = window.closeTestRepo;
+    return { visits: await repo.list('visits'), workOrders: await repo.list('workOrders'),
+      partStock: await repo.list('partStock'), claims: await repo.list('claims') };
+  });
 }
 
 test('one gasket is charged once, the report stays local and incomplete submission needs consent', async ({ page }) => {
-  await prepare(page);
+  const peer = await prepare(page);
   await page.getByRole('radio', { name: 'Fixed on this visit' }).check();
   await page.getByRole('button', { name: 'Use one more ' + partName }).click();
   await expect(page.getByText('BRV-GSK-58 × 3 · shipped')).toBeVisible();
@@ -67,14 +99,14 @@ test('one gasket is charged once, the report stays local and incomplete submissi
   page.on('request', (r) => outbound.push(r.url(), r.postData() ?? ''));
   await page.getByRole('button', { name: 'Preview' }).click();
   const sheet = page.getByRole('dialog', { name: 'Customer report' });
-  await expect(sheet.getByText('Shift manager')).toBeVisible();
+  await expect(sheet.getByText(privateContact)).toBeVisible();
   await expect(sheet.getByText('1 × Group gasket 8.5 mm · BRV-GSK-58', { exact: true })).toBeVisible();
   await sheet.getByRole('button', { name: 'Close' }).click();
-  expect(outbound.join(' ')).not.toContain('Shift manager');
+  expect(outbound.join(' ')).not.toContain(privateContact);
 
   await page.getByRole('button', { name: 'Complete visit' }).evaluate((b: HTMLButtonElement) => { b.click(); b.click(); });
   await expect(page.getByRole('heading', { name: 'Visit completed' })).toBeVisible();
-  const records = await readRecords(page);
+  const records = await readRecords(peer);
   const saved = records.visits!.find((v) => v.id === visit.id)!;
   expect(saved).toMatchObject({ outcome: 'fixed', status: 'completed', partsUsed: [{ partNumber: stock.partNumber, qty: 1, from: 'van' }] });
   expect(records.workOrders!.find((o) => o.id === order.id)?.status).toBe('resolved');
@@ -92,11 +124,24 @@ test('one gasket is charged once, the report stays local and incomplete submissi
   await page.getByRole('checkbox', { name: /Send this claim with/ }).check();
   await submit.click();
   await expect(page.getByText('submitted', { exact: true })).toBeVisible();
-  const after = await readRecords(page);
+  const after = await readRecords(peer);
   expect(after.visits!.find((v) => v.id === visit.id)).toEqual(saved);
   expect(after.partStock!.find((s) => s.id === stock.id)?.qty).toBe(1);
   expect(after.claims!.filter((c) => c.id === claim.id)).toHaveLength(1);
   expect(after.claims!.find((c) => c.id === claim.id)?.status).toBe('submitted');
+});
+
+test('a follow-up leaves the order open without consuming a part or creating a claim', async ({ page }) => {
+  const peer = await prepare(page);
+  await page.getByRole('radio', { name: 'Return for parts' }).check();
+  await page.getByRole('button', { name: 'Complete visit' }).click();
+  await expect(page.getByRole('heading', { name: 'Visit completed' })).toBeVisible();
+  await expect(page.getByText('No claim attached.')).toBeVisible();
+  const records = await readRecords(peer);
+  expect(records.visits.find((v) => v.id === visit.id)).toMatchObject({ outcome: 'parts_needed', partsUsed: [] });
+  expect(records.workOrders.find((o) => o.id === order.id)?.status).toBe('second_visit_needed');
+  expect(records.partStock.find((s) => s.id === stock.id)?.qty).toBe(2);
+  expect(records.claims.filter((c) => c.workOrderId === order.id)).toHaveLength(0);
 });
 
 for (const width of [1440, 390]) {
