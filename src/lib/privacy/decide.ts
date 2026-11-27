@@ -9,7 +9,8 @@ export type Recheck =
 
 export type GateReasonCode =
   | 'not_masked' | 'recheck_failed' | 'not_a_model_check' | 'personal_data' | 'no_subject'
-  | 'incomplete_card' | 'not_approved' | 'stale_recheck' | 'confirmation_without_mask' | 'not_confirmed';
+  | 'incomplete_card' | 'not_approved' | 'stale_recheck' | 'confirmation_without_mask' | 'not_confirmed'
+  | 'no_original_review' | 'retake_photo';
 
 export interface GateReason { code: GateReasonCode; message: string }
 export interface GateDecision { allowed: boolean; reasons: GateReason[] }
@@ -25,6 +26,8 @@ const MESSAGES: Record<GateReasonCode, string> = {
   stale_recheck: 'The exported image or the card changed after the re-check. Check it again.',
   confirmation_without_mask: 'Draw at least one mask before confirming that personal data is covered.',
   not_confirmed: 'Confirm that the masks cover all personal data before sending.',
+  no_original_review: 'Review the original photo first.',
+  retake_photo: 'Retake the photo. It is not sharp enough to check that the masks cover all personal data.',
 };
 
 // Fixture runs are allowed because the fixture gateway never reaches the cloud either.
@@ -36,7 +39,8 @@ export function cardAsText(card: ServiceCard): string {
 }
 
 /**
- * Re-runs the review on the masked export (not the original photo) with an empty note. The card
+ * Re-runs the review on the masked export (not the original photo) with an empty note, in the
+ * masked mode where black rectangles are deliberate. The card
  * text is not given to the model: Gemini Nano then reports the nameplate data it repeats as
  * personal data. The card is covered by the first review of the note and by `findContactData`.
  * Never throws: a missing model, timeout or invalid JSON comes back as `ok: false`.
@@ -44,7 +48,7 @@ export function cardAsText(card: ServiceCard): string {
 export async function recheckMaskedExport(
   maskedImage: Blob,
   card: ServiceCard,
-  review: (image: Blob, note: string) => Promise<AiRun<LocalReview>> = reviewLocally,
+  review: (image: Blob, note: string) => Promise<AiRun<LocalReview>> = (i, n) => reviewLocally(i, n, { masked: true }),
 ): Promise<Recheck> {
   const cardText = cardAsText(card);
   if (!isMaskedExport(maskedImage)) return { ok: false, image: maskedImage, cardText, error: new Error('not a masked export') };
@@ -56,7 +60,10 @@ export async function recheckMaskedExport(
 }
 
 /**
- * Fail-closed rule for opening the cloud. Needs a successful model re-check of the very image
+ * Fail-closed rule for opening the cloud. Needs the review of the original photo with
+ * photoCheck OK: on a blurred photo a bad mask passed the masked re-check, and the mask edge
+ * makes the export look sharper, so sharpness is judged on the original only; no technician
+ * confirmation can override it. Also needs a successful model re-check of the very image
  * and card text in the approved payload that shows the equipment, and a card naming equipment
  * and symptom. The re-check must be clean (CLEAN, no findings at all) for `model_clean`; with
  * `technician_confirmed` a doubtful re-check is accepted only for an export with at least one
@@ -66,9 +73,11 @@ export async function recheckMaskedExport(
 export function canEscalate(
   recheck: Recheck | null | undefined,
   payload: ApprovedPayload | null | undefined,
-  { technicianConfirmed = false }: { technicianConfirmed?: boolean } = {},
+  { technicianConfirmed = false, originalReview = null }: { technicianConfirmed?: boolean; originalReview?: LocalReview | null } = {},
 ): GateDecision {
   const codes: GateReasonCode[] = [];
+  if (!originalReview) codes.push('no_original_review');
+  else if (originalReview.photoCheck !== 'OK') codes.push('retake_photo');
   if (!recheck) codes.push('recheck_failed');
   else if (!isMaskedExport(recheck.image)) codes.push('not_masked');
   else if (!recheck.ok) codes.push('recheck_failed');

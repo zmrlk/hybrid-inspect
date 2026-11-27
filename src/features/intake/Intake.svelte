@@ -41,6 +41,9 @@
   const encoder = new TextEncoder();
   let recheck = $state<Recheck | null>(null);
   let maskApplied = $state(false);
+  // The review of the original photo; the gate needs it even after the masked re-check replaces `run`.
+  let originalReview = $state<LocalReview | null>(null);
+  let reviewedImage: Blob | null = null;
   // Explicit statement by the technician, only offered after a mask, when the re-check still flags the photo.
   let technicianConfirmed = $state(false);
 
@@ -99,7 +102,7 @@
   // The preview shows the real export before approval, so a clean photo is exported as soon as it may be sent.
   $effect(() => {
     const source = original;
-    if (!source || masked || !(phase === 'review' || phase === 'manual') || blockedReason) return;
+    if (!source || masked || phase !== 'review' || blockedReason) return;
     maskForCloud(source, []).then((b) => {
       if (original === source && !masked) masked = b;
     });
@@ -130,8 +133,8 @@
   }
 
   function manual() {
-    run = null;
-    steps = [...steps, { step: 'Service card', run: { origin: 'manual', ms: 0 } }];
+    clearReview();
+    steps = [{ step: 'Service card', run: { origin: 'manual', ms: 0 } }];
     card = { ...EMPTY_CARD, symptom: note.trim() || null };
     approved = false;
     phase = 'manual';
@@ -139,7 +142,9 @@
 
   // Re-runs the review on the export and the card text, exactly what could leave the device.
   async function recheckExport(image: Blob, current: ServiceCard, step: string): Promise<Recheck> {
-    const result = await recheckMaskedExport(image, current, (i, n) => gateway.reviewLocally(i, n));
+    // The real re-check runs on-device with `masked: true`, which the gateway contract cannot pass;
+    // the fixture still has to go through the injected gateway.
+    const result = await recheckMaskedExport(image, current, fixture ? (i, n) => gateway.reviewLocally(i, n) : undefined);
     if (result.ok) steps = [...steps, { step, run: result.run }];
     recheck = result;
     return result;
@@ -149,14 +154,18 @@
   // Approval holds only if the fail-closed gate allows the cloud step for this exact payload.
   async function approveCard() {
     approveError = '';
-    if (!original || !card) return;
+    // A manual card is a local record: without a model review of the photo the gate cannot open.
+    if (!original || !card || phase === 'manual') return;
     try {
       masked ??= await maskForCloud(original, []);
       const built = await buildApprovedPayload($state.snapshot(card), masked, new Date(), technicianConfirmed ? 'technician_confirmed' : 'model_clean');
       const fresh = recheck?.ok && recheck.image === built.image && recheck.cardText === cardAsText(built.card)
         ? recheck
         : await recheckExport(built.image, built.card, 'Re-check before sending');
-      const decision = canEscalate(fresh, built, { technicianConfirmed });
+      const decision = canEscalate(fresh, built, {
+        technicianConfirmed,
+        originalReview: reviewedImage === original ? originalReview : null,
+      });
       if (!decision.allowed) throw new Error(decision.reasons.map((r) => r.message).join(' '));
       payload = built;
     } catch (e) {
@@ -200,9 +209,9 @@
   }
 
   function setPhoto(blob: Blob, preset: DemoCase | null = null) {
+    clearReview();
     photo = blob;
     original = blob;
-    masked = null;
     demo = preset;
     if (preset) note = preset.note;
     phase = 'capture';
@@ -236,6 +245,8 @@
     try {
       run = cloud ? await gateway.reviewInCloudWithConsent(photo, text) : await gateway.reviewLocally(photo, text);
       steps = [...steps, { step, run }];
+      originalReview = run.data;
+      reviewedImage = photo;
       card = { ...run.data.card };
       approved = false;
       phase = 'review';
@@ -245,23 +256,29 @@
     }
   }
 
-  function retake() {
-    photo = null;
-    original = null;
+  // Everything the gate trusts belongs to one photo, so a new photo or path starts from nothing.
+  function clearReview() {
     masked = null;
     maskApplied = false;
     technicianConfirmed = false;
+    originalReview = null;
     payload = null;
     recheck = null;
     approveError = '';
     steps = [];
-    demo = null;
     run = null;
     card = null;
     approved = false;
     inCloud = false;
     verdict = null;
     resolveError = '';
+  }
+
+  function retake() {
+    clearReview();
+    photo = null;
+    original = null;
+    demo = null;
     phase = 'capture';
   }
 
@@ -286,13 +303,13 @@
   {#if approveError}
     <div class="notice danger" role="alert"><p>{approveError}</p></div>
   {/if}
-  {#if masked && card && !blockedReason && (phase === 'manual' || review?.privacy === 'CLEAN' || technicianConfirmed)}
+  {#if masked && card && !blockedReason && phase !== 'manual' && (review?.privacy === 'CLEAN' || technicianConfirmed)}
     <OutboundReview image={masked} {card} version={payload?.version ?? null} bytes={payloadBytes} privacyCheck={privacyCheckLabel} />
   {/if}
   {#if approved && payload}
     <button class="btn primary" onclick={resolve}>Send and check warranty</button>
-  {:else if approved && !original}
-    <p class="hint">Add a photo of the nameplate to check the warranty.</p>
+  {:else if approved && phase === 'manual'}
+    <p class="hint">Manual cards stay on this device. To check the warranty, review the photo on a device with the on-device model.</p>
   {/if}
 {/snippet}
 
@@ -427,7 +444,7 @@
         <button class="btn primary" onclick={retake}>Retake photo</button>
       {:else if review.privacy === 'PERSONAL_DATA' && !maskApplied}
         <button class="btn primary" onclick={() => (phase = 'mask')}>Mask personal data</button>
-      {:else if review.privacy === 'PERSONAL_DATA' && !technicianConfirmed}
+      {:else if review.privacy === 'PERSONAL_DATA' && !technicianConfirmed && originalReview?.photoCheck === 'OK'}
         <div class="row-actions">
           <button class="btn" onclick={() => (phase = 'mask')}>Mask more</button>
           <button class="btn" onclick={() => (technicianConfirmed = true)}>I checked the masked photo — no personal data is visible</button>
