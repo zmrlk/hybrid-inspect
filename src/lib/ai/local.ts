@@ -128,7 +128,7 @@ export interface ReviewOptions {
   modelImageMaxSide?: number;
   /** Run the model calls at the same time instead of one after another. */
   parallel?: boolean;
-  /** `when-unsure` asks the presence question only when the review identified no equipment. */
+  /** `when-unsure` (default) asks the presence question only when the review identified no equipment. */
   presence?: 'always' | 'when-unsure';
 }
 
@@ -153,7 +153,7 @@ export async function reviewLocallyDetailed(
     timeoutMs = LOCAL_REVIEW_TIMEOUT_MS,
     modelImageMaxSide = IMAGE_MAX_SIDE,
     parallel = false,
-    presence: presenceMode = 'always',
+    presence: presenceMode = 'when-unsure',
   }: ReviewOptions = {},
 ): Promise<{ run: AiRun<LocalReview>; sources: PhotoCheckSources }> {
   const started = performance.now();
@@ -205,7 +205,9 @@ export async function reviewLocallyDetailed(
     const extra: PrivacyFinding[] = privacyItems
       .filter((item) => !data.findings.some((f) => f.kind === item.kind && f.cell === item.cell))
       .map((item) => ({ kind: item.kind, description: 'found by the privacy check', cell: item.cell }));
-    const findings = [...data.findings, ...extra];
+    // A blurred photo cannot be cleared of personal data, so it never counts as CLEAN.
+    const blurred: PrivacyFinding[] = measured === 'BLURRY' ? [{ kind: 'other', description: 'photo too blurry to rule out personal data', cell: null }] : [];
+    const findings = [...data.findings, ...extra, ...blurred];
     const sources: PhotoCheckSources = {
       model: data.photoCheck, measured, equipmentVisible, measures,
       reviewPrivacy: data.privacy, privacyCheck: privacyItems.length ? 'PRESENT' : 'NONE',
