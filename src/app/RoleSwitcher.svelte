@@ -1,15 +1,16 @@
 <script lang="ts">
-  import { DEFAULT_ROLES } from '../domain';
-  import { activeRole, session } from './session.svelte';
+  import { useApp } from './context.svelte';
+
+  const { session } = useApp();
 </script>
 
 <details class="roles">
-  <summary>Role: {activeRole().label}</summary>
+  <summary>Role: {session.role.label}</summary>
   <fieldset>
     <legend>Demo role</legend>
-    {#each DEFAULT_ROLES as role (role.id)}
+    {#each session.roles as role (role.id)}
       <label>
-        <input type="radio" name="demo-role" value={role.id} bind:group={session.roleId} />
+        <input type="radio" name="demo-role" value={role.id} checked={session.role.id === role.id} onchange={() => session.setRole(role.id)} />
         {role.label} <span class="side">{role.side}</span>
       </label>
     {/each}
