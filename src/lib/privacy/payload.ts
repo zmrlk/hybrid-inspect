@@ -1,0 +1,116 @@
+import { SEVERITIES, type ApprovedPayload, type MaskBox, type ServiceCard } from '../contracts';
+import { applyMasks } from '../redaction/mask';
+
+/** The only card fields that may leave the device; anything else blocks approval. */
+export const PAYLOAD_CARD_FIELDS = ['equipment', 'serialNumber', 'symptom', 'workDone', 'nextStep', 'severity'] as const;
+
+export type ContactKind = 'phone' | 'email' | 'address';
+export interface ContactFinding { field: keyof ServiceCard; kind: ContactKind }
+
+export type RejectionReason = 'unmasked_image' | 'unknown_field' | 'invalid_card' | 'contact_data' | 'changed_after_approval';
+
+/** Approval refused; `findings` lists the card fields that hold contact data. */
+export class PayloadRejectedError extends Error {
+  constructor(readonly reason: RejectionReason, message: string, readonly findings: ContactFinding[] = []) {
+    super(message);
+    this.name = 'PayloadRejectedError';
+  }
+}
+
+// Holds only blobs produced by maskForCloud, so a raw photo cannot be approved by mistake.
+const masked = new WeakSet<Blob>();
+
+/** Masks the photo for the cloud. Only the returned blob is accepted by {@link buildApprovedPayload}. */
+export async function maskForCloud(image: Blob, boxes: MaskBox[]): Promise<Blob> {
+  const jpeg = await applyMasks(image, boxes);
+  masked.add(jpeg);
+  return jpeg;
+}
+
+// ponytail: pattern heuristics for common phone, e-mail and street formats; the local model's
+// privacy check covers the rest, and a missed format needs one more pattern here.
+const CONTACT_PATTERNS: [ContactKind, RegExp][] = [
+  ['email', /[^\s@]+@[^\s@]+\.[a-z]{2,}/i],
+  ['phone', /(?<![\p{L}\d-])\+?\d(?:[\s().-]?\d){8,14}(?![\p{L}\d])/u],
+  ['address', /\b\d{1,5}\s+(?:\p{Lu}\p{Ll}+\s+){1,3}(?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Boulevard|Blvd|Drive|Dr|Way|Court|Ct|Place|Pl)\b/u],
+  ['address', /\b(?:ul|al|os|pl)\.\s*\p{Lu}/u],
+  ['address', /\b\d{2}-\d{3}\s+\p{Lu}\p{Ll}+/u],
+];
+
+/** Deterministic contact-data check over the card's text fields, run next to the model's own review. */
+export function findContactData(card: ServiceCard): ContactFinding[] {
+  const findings: ContactFinding[] = [];
+  for (const field of PAYLOAD_CARD_FIELDS) {
+    const value = card[field];
+    if (field === 'severity' || typeof value !== 'string') continue;
+    for (const [kind, pattern] of CONTACT_PATTERNS) {
+      if (pattern.test(value) && !findings.some((f) => f.field === field && f.kind === kind)) findings.push({ field, kind });
+    }
+  }
+  return findings;
+}
+
+function toCard(input: unknown): ServiceCard {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+    throw new PayloadRejectedError('invalid_card', 'The service card is missing.');
+  }
+  const extra = Object.keys(input).filter((k) => !(PAYLOAD_CARD_FIELDS as readonly string[]).includes(k));
+  if (extra.length > 0) throw new PayloadRejectedError('unknown_field', `Fields not allowed in the cloud payload: ${extra.join(', ')}.`);
+  const o = input as Record<string, unknown>;
+  const card = {} as Record<string, unknown>;
+  for (const field of PAYLOAD_CARD_FIELDS) {
+    const v = o[field] ?? null;
+    const valid = field === 'severity' ? v === null || (SEVERITIES as readonly unknown[]).includes(v) : v === null || typeof v === 'string';
+    if (!valid) throw new PayloadRejectedError('invalid_card', `Card field ${field} has an invalid value.`);
+    card[field] = v;
+  }
+  return card as unknown as ServiceCard;
+}
+
+async function sha256Hex(data: BufferSource): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+  return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** First 16 hex chars of SHA-256 over the image hash and the card, in field order. */
+async function versionOf(imageSha256: string, card: ServiceCard): Promise<string> {
+  const canonical = JSON.stringify([imageSha256, ...PAYLOAD_CARD_FIELDS.map((f) => card[f])]);
+  return (await sha256Hex(new TextEncoder().encode(canonical))).slice(0, 16);
+}
+
+/**
+ * Builds the only payload the cloud may receive: the allowed card fields and the masked JPEG.
+ * The result is frozen; any later edit of the photo, masks or card needs a new approval
+ * (see {@link assertStillApproved}).
+ * @throws PayloadRejectedError
+ */
+export async function buildApprovedPayload(card: unknown, maskedImage: Blob, now: Date = new Date()): Promise<ApprovedPayload> {
+  if (!masked.has(maskedImage)) {
+    throw new PayloadRejectedError('unmasked_image', 'Only the masked export can be sent to the cloud.');
+  }
+  const clean = toCard(card);
+  const findings = findContactData(clean);
+  if (findings.length > 0) {
+    throw new PayloadRejectedError('contact_data', 'Remove phone numbers, e-mail addresses and street addresses from the card.', findings);
+  }
+  const imageSha256 = await sha256Hex(await maskedImage.arrayBuffer());
+  return Object.freeze({
+    version: await versionOf(imageSha256, clean),
+    card: Object.freeze(clean),
+    image: maskedImage,
+    imageSha256,
+    approvedAt: now.toISOString(),
+  });
+}
+
+/**
+ * Call right before sending: rejects when the card or masked image shown to the user no
+ * longer matches what was approved, which voids the consent.
+ * @throws PayloadRejectedError with reason `changed_after_approval`
+ */
+export async function assertStillApproved(payload: ApprovedPayload, currentCard: ServiceCard, currentImage: Blob): Promise<void> {
+  const imageSha256 = currentImage === payload.image ? payload.imageSha256 : await sha256Hex(await currentImage.arrayBuffer());
+  if (imageSha256 !== payload.imageSha256 || (await versionOf(imageSha256, toCard(currentCard))) !== payload.version) {
+    throw new PayloadRejectedError('changed_after_approval', 'Changed after approval. Approve again before sending.');
+  }
+}
