@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildRoutes, pathFromHash, routes } from '../../../src/app/router';
-import { DEMO_ROLES } from '../../../src/app/session.svelte';
+import { DEFAULT_ROLES } from '../../../src/domain';
 
 const stub = (path: string) => ({ route: { path, side: 'tech' as const, title: 't', slice: 'X', component: (() => {}) as never } });
 
@@ -27,7 +27,7 @@ describe('router', () => {
 
   it('every permission a screen needs is granted to at least one demo role', () => {
     for (const route of routes.values()) {
-      if (route.permission) expect(DEMO_ROLES.some((r) => r.permissions.includes(route.permission!)), route.path).toBe(true);
+      if (route.permission) expect(DEFAULT_ROLES.some((r) => r.permissions.includes(route.permission!)), route.path).toBe(true);
     }
   });
 

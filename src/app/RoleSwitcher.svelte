@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { DEMO_ROLES, activeRole, session } from './session.svelte';
+  import { DEFAULT_ROLES } from '../domain';
+  import { activeRole, session } from './session.svelte';
 </script>
 
 <details class="roles">
   <summary>Role: {activeRole().label}</summary>
   <fieldset>
     <legend>Demo role</legend>
-    {#each DEMO_ROLES as role (role.id)}
+    {#each DEFAULT_ROLES as role (role.id)}
       <label>
         <input type="radio" name="demo-role" value={role.id} bind:group={session.roleId} />
         {role.label} <span class="side">{role.side}</span>
