@@ -1,0 +1,153 @@
+import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, Schema, type GenerativeModel, type GenerateContentResponse } from 'firebase/ai';
+import { sourceRejection, type DocTarget } from '../../domain/docs/library';
+import type { DocAnswer, DocLibraryEntry } from '../../domain/records';
+import { splitPages } from '../../lib/cloud/warranty';
+
+export const DEFAULT_ASK_MODEL = 'gemini-3.5-flash-lite';
+
+/** Shown instead of advice whenever the answer cannot be traced to a page of the document. */
+export const NOT_FOUND = 'Not found in the documentation';
+
+const RETRIEVED = 'URL_RETRIEVAL_STATUS_SUCCESS';
+
+export const ASK_SCHEMA = Schema.object({
+  properties: {
+    found: Schema.boolean(),
+    answer: Schema.string(),
+    pdfPage: Schema.integer({ nullable: true }),
+    quote: Schema.string({ nullable: true }),
+  },
+});
+
+interface RawAnswer { found: boolean; answer: string; pdfPage: number | null; quote: string | null }
+
+const instructions = (url: string, question: string) => `You answer a field technician's question using only the
+manufacturer document at this URL: ${url}
+Rules:
+- Read the document at the URL. Do not use any other knowledge or source.
+- If the document answers the question, set found to true, answer in one or two short sentences,
+  give the 1-based pdfPage of the page that answers it and copy one sentence from that page verbatim
+  into quote, in the document's original language.
+- If the document does not answer the question, set found to false, answer to "", pdfPage and quote to null.
+Question: ${question}`;
+
+export interface AskManualResult {
+  docAnswer: DocAnswer;
+  /** Why the model's answer was withheld; null when it was shown with its citation. */
+  rejected: string | null;
+}
+
+/** Page texts of a library PDF, page 1 first. */
+export type PageLoader = (entry: DocLibraryEntry) => Promise<string[]>;
+
+/** Reads the `=== Page N ===` text export published next to each library PDF (`x.pdf` → `x.txt`). */
+export const loadPageTexts: PageLoader = async (entry) => {
+  const res = await fetch(entry.url.replace(/\.pdf$/i, '.txt'));
+  if (!res.ok) throw new Error(`page text of ${entry.id}: HTTP ${res.status}`);
+  return splitPages(await res.text());
+};
+
+/** Link that opens the cited page in the browser's PDF viewer. */
+export function citationHref(citation: { url: string; pdfPage: number | null }): string {
+  return citation.pdfPage === null ? citation.url : `${citation.url}#page=${citation.pdfPage}`;
+}
+
+const normalize = (s: string) =>
+  s.toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/\s+/g, ' ').trim();
+
+function parseRaw(text: string): RawAnswer | string {
+  let v: unknown;
+  try { v = JSON.parse(text); } catch { return 'answer is not JSON'; }
+  const o = v as Partial<RawAnswer> | null;
+  if (!o || typeof o.found !== 'boolean' || typeof o.answer !== 'string') return 'answer misses found or answer';
+  if (o.pdfPage !== null && o.pdfPage !== undefined && typeof o.pdfPage !== 'number') return 'pdfPage is not a number';
+  if (o.quote !== null && o.quote !== undefined && typeof o.quote !== 'string') return 'quote is not a string';
+  return { found: o.found, answer: o.answer, pdfPage: o.pdfPage ?? null, quote: o.quote ?? null };
+}
+
+/** Why a found answer cannot be shown, or null when its page and quote match the document text. */
+export function citationRejection(raw: RawAnswer, pages: readonly string[]): string | null {
+  const { pdfPage, quote } = raw;
+  if (pdfPage === null || quote === null || !quote.trim()) return 'answer cites no page or quote';
+  if (!Number.isInteger(pdfPage) || pdfPage < 1 || pdfPage > pages.length) return `pdfPage ${pdfPage} is outside 1-${pages.length}`;
+  if (!normalize(pages[pdfPage - 1]).includes(normalize(quote))) return `quote is not on page ${pdfPage}`;
+  return null;
+}
+
+function urlsRead(response: GenerateContentResponse): DocAnswer['urlsRead'] {
+  return (response.candidates?.[0]?.urlContextMetadata?.urlMetadata ?? [])
+    .map((m) => ({ url: m.retrievedUrl ?? '', status: m.urlRetrievalStatus ?? 'URL_RETRIEVAL_STATUS_UNSPECIFIED' }))
+    .filter((m) => m.url);
+}
+
+/** Cloud-only model with URL context. Imports the Firebase app lazily so tests of this module do not start App Check. */
+export async function createAskModel(modelName = DEFAULT_ASK_MODEL): Promise<GenerativeModel> {
+  const { firebaseApp, assertCloudConfigured } = await import('../../lib/firebase/app');
+  assertCloudConfigured();
+  return getGenerativeModel(getAI(firebaseApp, { backend: new GoogleAIBackend() }), {
+    mode: InferenceMode.ONLY_IN_CLOUD,
+    inCloudParams: {
+      model: modelName,
+      tools: [{ urlContext: {} }],
+      generationConfig: { responseMimeType: 'application/json', responseSchema: ASK_SCHEMA, temperature: 0 },
+    },
+  });
+}
+
+export interface AskManualInput {
+  /** Question text the technician approved for the cloud; no photo, note or customer data. */
+  question: string;
+  entry: DocLibraryEntry;
+  target: DocTarget;
+}
+
+/**
+ * Answers an approved question from one verified library PDF through Firebase AI Logic
+ * (`ONLY_IN_CLOUD`, URL context). The answer is shown only when the model read the URL and its
+ * page and quote are found in the document text; otherwise the result carries `NOT_FOUND` and
+ * no citation. An unverified or non-matching document is refused before any request.
+ */
+export async function askManual(
+  { question, entry, target }: AskManualInput,
+  model: Pick<GenerativeModel, 'generateContent'>,
+  loadPages: PageLoader = loadPageTexts,
+): Promise<AskManualResult> {
+  const q = question.trim();
+  if (!q) throw new Error('question is empty');
+  const base: DocAnswer = {
+    question: q, answer: NOT_FOUND, citations: [], outsideLibrary: false, searchEntryPoint: null,
+    webSearchQueries: [], urlsRead: [], origin: 'in_cloud', ms: 0, bytesSent: 0,
+  };
+  const refused = sourceRejection(entry, target);
+  if (refused) return { docAnswer: base, rejected: refused };
+
+  let pages: string[];
+  try { pages = await loadPages(entry); } catch (e) { return { docAnswer: base, rejected: `no page text: ${(e as Error).message}` }; }
+  if (!pages.length) return { docAnswer: base, rejected: 'page text is empty' };
+
+  const prompt = instructions(entry.url, q);
+  const started = performance.now();
+  const { response } = await model.generateContent([{ type: 'text', text: prompt }]);
+  const ms = Math.round(performance.now() - started);
+
+  // The badge shows where the model actually ran; this call never uses the on-device model.
+  if (response.inferenceSource !== 'in_cloud') throw new Error(`expected in_cloud inference, got ${response.inferenceSource}`);
+  const read = urlsRead(response);
+  const withRun: DocAnswer = { ...base, urlsRead: read, ms, bytesSent: new TextEncoder().encode(prompt).length };
+  const reject = (why: string): AskManualResult => ({ docAnswer: withRun, rejected: why });
+
+  if (!read.some((u) => u.url === entry.url && u.status === RETRIEVED)) return reject(`document ${entry.url} was not read`);
+  const raw = parseRaw(response.text());
+  if (typeof raw === 'string') return reject(raw);
+  if (!raw.found) return reject('the document does not answer the question');
+  const why = citationRejection(raw, pages);
+  if (why) return reject(why);
+  return {
+    docAnswer: {
+      ...withRun,
+      answer: raw.answer.trim(),
+      citations: [{ docId: entry.id, url: entry.url, source: entry.source, pdfPage: raw.pdfPage, quote: raw.quote! }],
+    },
+    rejected: null,
+  };
+}
