@@ -1,0 +1,30 @@
+{
+  "packs": [
+    {
+      "packId": "pack_halvorn_hx",
+      "packVersion": "1",
+      "rules": [
+        {
+          "id": "stop_dry_run",
+          "packId": "pack_halvorn_hx",
+          "title": "Scorch marks and dry running",
+          "when": {
+            "symptomKeywords": [
+              "scorch",
+              "burning smell",
+              "dry run"
+            ],
+            "errorCodes": [],
+            "severityAtLeast": "HIGH"
+          },
+          "message": "Do not run or repair the pump on site. Isolate it and file a claim with photos of the impeller.",
+          "decision": "file_warranty_claim",
+          "source": {
+            "pdfPage": 3,
+            "quote": "Scorch marks on an impeller vane are evidence of thermal overload."
+          }
+        }
+      ]
+    }
+  ]
+}
