@@ -1,0 +1,290 @@
+{
+  "DocLibraryEntry": [
+    {
+      "id": "doc_aw9_manual",
+      "networkId": "net_aurel",
+      "manufacturer": "Aurel",
+      "models": [
+        "AW-9"
+      ],
+      "kind": "manual",
+      "title": "AW-9 service manual",
+      "url": "https://hybrid-inspect-2026.web.app/demo/heat-pump/aw9-service-manual.pdf",
+      "language": "en",
+      "version": "2026-01",
+      "source": "library",
+      "status": "verified",
+      "proposedBy": {
+        "role": "net_knowledge",
+        "id": "net_eng_01",
+        "at": "2026-11-20T09:00:00Z"
+      },
+      "verifiedBy": {
+        "id": "net_eng_01",
+        "at": "2026-11-20T10:00:00Z"
+      },
+      "pages": 32
+    }
+  ],
+  "DevicePack": [
+    {
+      "id": "pack_aurel_aw",
+      "family": "heat_pump",
+      "manufacturer": "Aurel",
+      "models": [
+        "AW-9"
+      ],
+      "serialPattern": "^AW9-\\d{2}-\\d{4}$",
+      "docIds": [
+        "doc_aw9_manual"
+      ],
+      "claimDeadlineHours": 48,
+      "serviceIntervalMonths": 12,
+      "version": "1"
+    }
+  ],
+  "FieldAction": [
+    {
+      "id": "fa_aw9_clean_hx",
+      "packId": "pack_aurel_aw",
+      "title": "Clean outdoor heat exchanger and check fan",
+      "steps": [
+        "Remove the side panel",
+        "Brush and rinse the fins at low pressure",
+        "Check the fan turns freely",
+        "Restore power and clear E-HP"
+      ],
+      "safety": [
+        "Switch off the unit and the main breaker"
+      ],
+      "requiredQualifications": [
+        "electrical"
+      ],
+      "minAuthorization": "service",
+      "voidsWarranty": false,
+      "parts": [],
+      "source": {
+        "docId": "doc_aw9_manual",
+        "url": "https://hybrid-inspect-2026.web.app/demo/heat-pump/aw9-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 14,
+        "quote": "E-HP: check the outdoor heat exchanger for dirt and the fan for free rotation."
+      },
+      "filterBy": {
+        "manufacturer": "Aurel",
+        "family": "heat_pump"
+      },
+      "status": "approved",
+      "draftedBy": {
+        "origin": "in_cloud",
+        "at": "2026-11-27T12:00:00Z"
+      },
+      "approvedBy": {
+        "engineerId": "net_eng_01",
+        "at": "2026-11-27T13:00:00Z"
+      },
+      "withdrawnReason": null
+    },
+    {
+      "id": "fa_aw9_replace_fan",
+      "packId": "pack_aurel_aw",
+      "title": "Replace outdoor fan motor",
+      "steps": [
+        "Disconnect fan connector X4",
+        "Unscrew the four motor bolts",
+        "Fit motor AW9-FM-01 with the same blade",
+        "Run 10 minutes and read 550 to 750 rpm"
+      ],
+      "safety": [
+        "Switch off the unit and the main breaker",
+        "Wait 5 minutes for the fan to stop"
+      ],
+      "requiredQualifications": [
+        "electrical"
+      ],
+      "minAuthorization": "installer_service",
+      "voidsWarranty": false,
+      "parts": [
+        {
+          "partNumber": "AW9-FM-01",
+          "qty": 1
+        }
+      ],
+      "source": {
+        "docId": "doc_aw9_manual",
+        "url": "https://hybrid-inspect-2026.web.app/demo/heat-pump/aw9-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 18,
+        "quote": "E-FN: replace the outdoor fan motor AW9-FM-01 if the fan does not turn with power applied."
+      },
+      "filterBy": {
+        "manufacturer": "Aurel",
+        "family": "heat_pump"
+      },
+      "status": "approved",
+      "draftedBy": {
+        "origin": "in_cloud",
+        "at": "2026-11-27T12:00:00Z"
+      },
+      "approvedBy": {
+        "engineerId": "net_eng_01",
+        "at": "2026-11-27T13:00:00Z"
+      },
+      "withdrawnReason": null
+    },
+    {
+      "id": "fa_aw9_clear_condensate",
+      "packId": "pack_aurel_aw",
+      "title": "Clear condensate drain",
+      "steps": [
+        "Remove ice from the base by hand",
+        "Clear the drain outlet",
+        "Check heater cable AW9-HC-01 for continuity"
+      ],
+      "safety": [
+        "Switch off the unit and the main breaker"
+      ],
+      "requiredQualifications": [],
+      "minAuthorization": "installer",
+      "voidsWarranty": false,
+      "parts": [],
+      "source": {
+        "docId": "doc_aw9_manual",
+        "url": "https://hybrid-inspect-2026.web.app/demo/heat-pump/aw9-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 25,
+        "quote": "Ice at the base of the unit means a blocked condensate drain: clear the drain and the heater cable."
+      },
+      "filterBy": {
+        "manufacturer": "Aurel",
+        "family": "heat_pump"
+      },
+      "status": "approved",
+      "draftedBy": {
+        "origin": "in_cloud",
+        "at": "2026-11-27T12:00:00Z"
+      },
+      "approvedBy": {
+        "engineerId": "net_eng_01",
+        "at": "2026-11-27T13:00:00Z"
+      },
+      "withdrawnReason": null
+    }
+  ],
+  "StopRule": [
+    {
+      "id": "stop_aw9_refrigerant_leak",
+      "packId": "pack_aurel_aw",
+      "title": "Refrigerant leak signs",
+      "when": {
+        "symptomKeywords": [
+          "oil stain",
+          "hissing",
+          "oily"
+        ],
+        "errorCodes": [
+          "E-LP"
+        ],
+        "severityAtLeast": null
+      },
+      "message": "Do not reset or repair on site. Escalate to an F-gas certified engineer.",
+      "decision": "escalate",
+      "source": {
+        "pdfPage": 15,
+        "quote": "Oil stains or hissing at the refrigerant connections indicate a leak: stop and call an F-gas certified engineer."
+      }
+    },
+    {
+      "id": "stop_aw9_compressor",
+      "packId": "pack_aurel_aw",
+      "title": "Compressor protection",
+      "when": {
+        "symptomKeywords": [
+          "compressor"
+        ],
+        "errorCodes": [
+          "E-CM"
+        ],
+        "severityAtLeast": null
+      },
+      "message": "Do not open the compressor. File a warranty claim with the compressor hours reading.",
+      "decision": "file_warranty_claim",
+      "source": {
+        "pdfPage": 20,
+        "quote": "E-CM: do not open the compressor; file a warranty claim with the compressor hours reading."
+      }
+    }
+  ],
+  "PartStock": [
+    {
+      "id": "stock_wh_main_aw9_fm_01",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "AW9-FM-01",
+      "name": "Outdoor fan motor 90 W",
+      "qty": 4,
+      "priceEur": 186.0,
+      "fits": [
+        "AW-9"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_aw9_fb_01",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "AW9-FB-01",
+      "name": "Fan blade 500 mm",
+      "qty": 6,
+      "priceEur": 42.5,
+      "fits": [
+        "AW-9"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_aw9_ts_01",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "AW9-TS-01",
+      "name": "Outdoor air temperature sensor",
+      "qty": 12,
+      "priceEur": 18.9,
+      "fits": [
+        "AW-9"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_aw9_hc_01",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "AW9-HC-01",
+      "name": "Condensate drain heater cable",
+      "qty": 8,
+      "priceEur": 27.0,
+      "fits": [
+        "AW-9"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_aw9_ps_01",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "AW9-PS-01",
+      "name": "High pressure switch 30 bar",
+      "qty": 3,
+      "priceEur": 64.0,
+      "fits": [
+        "AW-9"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    }
+  ]
+}

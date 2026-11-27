@@ -32,19 +32,19 @@ async function maskTopRight(page: Page) {
 }
 
 test('how it works', async ({ page }) => {
-  await page.goto('/?demo=fixture');
+  await page.goto('/?demo=fixture#/tech/legacy-intake');
   await page.getByRole('link', { name: 'How it works' }).click();
   await expect(page.getByRole('link', { name: 'Back to the app' }).first()).toBeVisible();
   await audit(page, 'how it works');
 });
 
 test('photo choice', async ({ page }) => {
-  await page.goto('/?demo=fixture');
+  await page.goto('/?demo=fixture#/tech/legacy-intake');
   await audit(page, 'photo choice');
 });
 
 test('review with personal data, mask, re-check and what will be sent', async ({ page }) => {
-  await page.goto('/?demo=fixture');
+  await page.goto('/?demo=fixture#/tech/legacy-intake');
   await demoPhoto(page, 'case-07');
   await page.getByRole('button', { name: 'Review on this device' }).click();
   await expect(page.getByText('Personal data in the photo', { exact: true })).toBeVisible();
@@ -61,7 +61,7 @@ test('review with personal data, mask, re-check and what will be sent', async ({
 
 for (const verdict of ['COVERED', 'NOT_COVERED', 'INSUFFICIENT_EVIDENCE']) {
   test(`result ${verdict}`, async ({ page }) => {
-    await page.goto(`/?demo=fixture${verdict === 'COVERED' ? '' : `&verdict=${verdict}`}`);
+    await page.goto(`/?demo=fixture${verdict === 'COVERED' ? '' : `&verdict=${verdict}`}#/tech/legacy-intake`);
     await demoPhoto(page, 'case-03');
     await page.getByRole('button', { name: 'Review on this device' }).click();
     await page.getByRole('button', { name: 'Approve card' }).click();
@@ -72,7 +72,7 @@ for (const verdict of ['COVERED', 'NOT_COVERED', 'INSUFFICIENT_EVIDENCE']) {
 }
 
 test('no local model and cloud consent', async ({ page }) => {
-  await page.goto('/?demo=fixture&model=unavailable');
+  await page.goto('/?demo=fixture&model=unavailable#/tech/legacy-intake');
   await demoPhoto(page, 'case-01');
   await expect(page.getByText('On-device model not available in this browser')).toBeVisible();
   await audit(page, 'no local model');
@@ -100,7 +100,7 @@ async function expectVisibleFocus(page: Page) {
 }
 
 test('the whole flow works from the keyboard, with a visible focus ring', async ({ page }) => {
-  await page.goto('/?demo=fixture');
+  await page.goto('/?demo=fixture#/tech/legacy-intake');
   for (const [role, name] of [
     ['button', 'Use demo photo case-07'],
     ['button', 'Review on this device'],
@@ -122,7 +122,7 @@ test('the whole flow works from the keyboard, with a visible focus ring', async 
 });
 
 test('no local model: manual card and cloud consent are reachable from the keyboard', async ({ page }) => {
-  await page.goto('/?demo=fixture&model=unavailable');
+  await page.goto('/?demo=fixture&model=unavailable#/tech/legacy-intake');
   await tabTo(page, 'button', 'Use demo photo case-01');
   await page.keyboard.press('Enter');
   await tabTo(page, 'button', 'Review in the cloud');

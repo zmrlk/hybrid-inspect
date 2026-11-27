@@ -1,0 +1,487 @@
+{
+  "DocLibraryEntry": [
+    {
+      "id": "doc_halvorn_warranty",
+      "networkId": "net_aurel",
+      "manufacturer": "Halvorn Industrial Pumps",
+      "models": [
+        "HX-450",
+        "HX-850",
+        "HX-1200"
+      ],
+      "kind": "warranty_terms",
+      "title": "Halvorn HX warranty terms and field actions (fictional)",
+      "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+      "language": "en",
+      "version": "2026-02",
+      "source": "library",
+      "status": "verified",
+      "proposedBy": {
+        "role": "net_knowledge",
+        "id": "net_eng_01",
+        "at": "2026-11-20T09:00:00Z"
+      },
+      "verifiedBy": {
+        "id": "net_eng_01",
+        "at": "2026-11-20T10:00:00Z"
+      },
+      "pages": 5
+    }
+  ],
+  "DevicePack": [
+    {
+      "id": "pack_halvorn_hx",
+      "family": "industrial_pump",
+      "manufacturer": "Halvorn Industrial Pumps",
+      "models": [
+        "HX-450",
+        "HX-850",
+        "HX-1200"
+      ],
+      "serialPattern": "^HX\\d{3,4}-\\d{2}-\\d{4}$",
+      "docIds": [
+        "doc_halvorn_warranty"
+      ],
+      "claimDeadlineHours": 48,
+      "serviceIntervalMonths": 12,
+      "version": "1"
+    }
+  ],
+  "FieldAction": [
+    {
+      "id": "fa_hx850_replace_seal",
+      "packId": "pack_halvorn_hx",
+      "title": "Replace mechanical seal",
+      "steps": [
+        "Isolate and drain the pump",
+        "Replace the mechanical seal with HX-SEAL-850",
+        "Refill and vent the pump",
+        "Run a 10-minute leak check"
+      ],
+      "safety": [
+        "Lock out the motor supply",
+        "Close the suction and discharge valves"
+      ],
+      "requiredQualifications": [],
+      "minAuthorization": "service",
+      "voidsWarranty": false,
+      "parts": [
+        {
+          "partNumber": "HX-SEAL-850",
+          "qty": 1
+        }
+      ],
+      "source": {
+        "docId": "doc_halvorn_warranty",
+        "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+        "source": "library",
+        "pdfPage": 5,
+        "quote": "Replace a leaking mechanical seal with the seal kit for the model, then refill, vent and run a 10-minute leak check."
+      },
+      "filterBy": {
+        "manufacturer": "Halvorn Industrial Pumps",
+        "family": "industrial_pump"
+      },
+      "status": "approved",
+      "draftedBy": {
+        "origin": "in_cloud",
+        "at": "2026-11-20T11:00:00Z"
+      },
+      "approvedBy": {
+        "engineerId": "net_eng_01",
+        "at": "2026-11-20T12:00:00Z"
+      },
+      "withdrawnReason": null
+    },
+    {
+      "id": "fa_hx1200_replace_seal",
+      "packId": "pack_halvorn_hx",
+      "title": "Replace mechanical seal",
+      "steps": [
+        "Isolate and drain the pump",
+        "Replace the mechanical seal with HX-SEAL-1200",
+        "Refill and vent the pump",
+        "Run a 10-minute leak check"
+      ],
+      "safety": [
+        "Lock out the motor supply",
+        "Close the suction and discharge valves"
+      ],
+      "requiredQualifications": [],
+      "minAuthorization": "service",
+      "voidsWarranty": false,
+      "parts": [
+        {
+          "partNumber": "HX-SEAL-1200",
+          "qty": 1
+        }
+      ],
+      "source": {
+        "docId": "doc_halvorn_warranty",
+        "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+        "source": "library",
+        "pdfPage": 5,
+        "quote": "Replace a leaking mechanical seal with the seal kit for the model, then refill, vent and run a 10-minute leak check."
+      },
+      "filterBy": {
+        "manufacturer": "Halvorn Industrial Pumps",
+        "family": "industrial_pump"
+      },
+      "status": "approved",
+      "draftedBy": {
+        "origin": "in_cloud",
+        "at": "2026-11-20T11:00:00Z"
+      },
+      "approvedBy": {
+        "engineerId": "net_eng_01",
+        "at": "2026-11-20T12:00:00Z"
+      },
+      "withdrawnReason": null
+    }
+  ],
+  "StopRule": [
+    {
+      "id": "stop_dry_run",
+      "packId": "pack_halvorn_hx",
+      "title": "Scorch marks and dry running",
+      "when": {
+        "symptomKeywords": [
+          "scorch",
+          "burning smell",
+          "dry run"
+        ],
+        "errorCodes": [],
+        "severityAtLeast": "HIGH"
+      },
+      "message": "Do not run or repair the pump on site. Isolate it and file a claim with photos of the impeller.",
+      "decision": "file_warranty_claim",
+      "source": {
+        "pdfPage": 3,
+        "quote": "Scorch marks on an impeller vane are evidence of thermal overload."
+      }
+    }
+  ],
+  "Technician": [
+    {
+      "id": "tech_03",
+      "networkId": "net_aurel",
+      "companyId": "co_tech_03",
+      "displayName": "Cleo M.",
+      "authorizations": [
+        {
+          "manufacturer": "Halvorn Industrial Pumps",
+          "family": "industrial_pump",
+          "level": "service",
+          "validUntil": "2027-12-31",
+          "grantedBy": "net_admin_01"
+        }
+      ],
+      "certifications": [
+        {
+          "kind": "electrical",
+          "grade": "E",
+          "scope": "G1",
+          "number": "SEP-E-0001",
+          "validUntil": "2030-02-28",
+          "verifiedBy": {
+            "id": "net_admin_01",
+            "at": "2026-01-10T09:00:00Z"
+          }
+        }
+      ],
+      "vanStockId": "van_tech_03",
+      "uids": [
+        "uid_tech_03"
+      ]
+    }
+  ],
+  "Device": [
+    {
+      "id": "dev_ip_0001",
+      "networkId": "net_aurel",
+      "packId": "pack_halvorn_hx",
+      "family": "industrial_pump",
+      "model": "HX-450",
+      "serialNumber": "HX450-26-0417",
+      "serialOnWarrantyCard": "HX450-26-0417",
+      "purchaseDate": "2026-03-16",
+      "commissionedAt": "2026-03-16",
+      "commissioningRecord": true,
+      "serviceHistory": [
+        {
+          "date": "2026-03-16",
+          "kind": "commissioning",
+          "visitId": null
+        }
+      ],
+      "warrantyUntil": null
+    },
+    {
+      "id": "dev_ip_0003",
+      "networkId": "net_aurel",
+      "packId": "pack_halvorn_hx",
+      "family": "industrial_pump",
+      "model": "HX-850",
+      "serialNumber": "HX850-26-0186",
+      "serialOnWarrantyCard": "HX850-26-0186",
+      "purchaseDate": "2026-02-02",
+      "commissionedAt": "2026-02-02",
+      "commissioningRecord": true,
+      "serviceHistory": [
+        {
+          "date": "2026-02-02",
+          "kind": "commissioning",
+          "visitId": null
+        }
+      ],
+      "warrantyUntil": null
+    },
+    {
+      "id": "dev_ip_0004",
+      "networkId": "net_aurel",
+      "packId": "pack_halvorn_hx",
+      "family": "industrial_pump",
+      "model": "HX-1200",
+      "serialNumber": "HX1200-26-0624",
+      "serialOnWarrantyCard": "HX1200-26-0624",
+      "purchaseDate": "2026-04-08",
+      "commissionedAt": "2026-04-08",
+      "commissioningRecord": true,
+      "serviceHistory": [
+        {
+          "date": "2026-04-08",
+          "kind": "commissioning",
+          "visitId": null
+        }
+      ],
+      "warrantyUntil": null
+    }
+  ],
+  "PartStock": [
+    {
+      "id": "stock_wh_main_hx_seal_450",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "HX-SEAL-450",
+      "name": "Mechanical seal kit",
+      "qty": 7,
+      "priceEur": 86.0,
+      "fits": [
+        "HX-450"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_hx_seal_850",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "HX-SEAL-850",
+      "name": "Mechanical seal kit",
+      "qty": 5,
+      "priceEur": 108.0,
+      "fits": [
+        "HX-850"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_hx_seal_1200",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "HX-SEAL-1200",
+      "name": "Mechanical seal kit",
+      "qty": 4,
+      "priceEur": 134.0,
+      "fits": [
+        "HX-1200"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_hx_brg_450",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "HX-BRG-450",
+      "name": "Bearing kit",
+      "qty": 9,
+      "priceEur": 64.0,
+      "fits": [
+        "HX-450"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_hx_brg_850",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "HX-BRG-850",
+      "name": "Bearing kit",
+      "qty": 6,
+      "priceEur": 81.0,
+      "fits": [
+        "HX-850"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_hx_brg_1200",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "HX-BRG-1200",
+      "name": "Bearing kit",
+      "qty": 2,
+      "priceEur": 103.0,
+      "fits": [
+        "HX-1200"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_hx_imp_450",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "HX-IMP-450",
+      "name": "Impeller",
+      "qty": 3,
+      "priceEur": 158.0,
+      "fits": [
+        "HX-450"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_hx_imp_850",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "HX-IMP-850",
+      "name": "Impeller",
+      "qty": 0,
+      "priceEur": 215.0,
+      "fits": [
+        "HX-850"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_hx_imp_1200",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "HX-IMP-1200",
+      "name": "Impeller",
+      "qty": 2,
+      "priceEur": 292.0,
+      "fits": [
+        "HX-1200"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_hx_str_450",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "HX-STR-450",
+      "name": "Inlet strainer",
+      "qty": 12,
+      "priceEur": 32.0,
+      "fits": [
+        "HX-450"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_hx_str_850",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "HX-STR-850",
+      "name": "Inlet strainer",
+      "qty": 8,
+      "priceEur": 41.0,
+      "fits": [
+        "HX-850"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_hx_str_1200",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "HX-STR-1200",
+      "name": "Inlet strainer",
+      "qty": 5,
+      "priceEur": 57.0,
+      "fits": [
+        "HX-1200"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_hx_cpl_450",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "HX-CPL-450",
+      "name": "Shaft coupling",
+      "qty": 4,
+      "priceEur": 73.0,
+      "fits": [
+        "HX-450"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_hx_cpl_850",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "HX-CPL-850",
+      "name": "Shaft coupling",
+      "qty": 3,
+      "priceEur": 95.0,
+      "fits": [
+        "HX-850"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_hx_cpl_1200",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "HX-CPL-1200",
+      "name": "Shaft coupling",
+      "qty": 2,
+      "priceEur": 119.0,
+      "fits": [
+        "HX-1200"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_hx_fan_4585",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "HX-FAN-4585",
+      "name": "Motor fan",
+      "qty": 8,
+      "priceEur": 36.0,
+      "fits": [
+        "HX-450",
+        "HX-850"
+      ],
+      "updatedAt": "2026-11-27T08:00:00Z"
+    }
+  ]
+}

@@ -15,7 +15,7 @@ async function addBadgePhoto(page: Page) {
 }
 
 test('personal data: mask, re-check on device, then see exactly what will be sent', async ({ page }) => {
-  await page.goto('/?demo=fixture');
+  await page.goto('/?demo=fixture#/tech/legacy-intake');
   await addBadgePhoto(page);
   await page.getByRole('button', { name: 'Review on this device' }).click();
   await expect(page.getByText('Personal data in the photo', { exact: true })).toBeVisible();
@@ -46,7 +46,7 @@ test('personal data: mask, re-check on device, then see exactly what will be sen
 });
 
 test('re-check still flags the masked photo: technician confirmation unlocks approval', async ({ page }) => {
-  await page.goto('/?demo=fixture&recheck=personal');
+  await page.goto('/?demo=fixture&recheck=personal#/tech/legacy-intake');
   await page.getByRole('button', { name: 'Use demo photo case-07' }).click();
   await page.getByRole('button', { name: 'Review on this device' }).click();
   const confirm = page.getByRole('button', { name: /I checked the masked photo/ });

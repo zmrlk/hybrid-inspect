@@ -25,6 +25,123 @@
           }
         }
       ]
+    },
+    {
+      "packId": "pack_aurel_aw",
+      "packVersion": "1",
+      "rules": [
+        {
+          "id": "stop_aw9_refrigerant_leak",
+          "packId": "pack_aurel_aw",
+          "title": "Refrigerant leak signs",
+          "when": {
+            "symptomKeywords": [
+              "oil stain",
+              "hissing",
+              "oily"
+            ],
+            "errorCodes": [
+              "E-LP"
+            ],
+            "severityAtLeast": null
+          },
+          "message": "Do not reset or repair on site. Escalate to an F-gas certified engineer.",
+          "decision": "escalate",
+          "source": {
+            "pdfPage": 15,
+            "quote": "Oil stains or hissing at the refrigerant connections indicate a leak: stop and call an F-gas certified engineer."
+          }
+        },
+        {
+          "id": "stop_aw9_compressor",
+          "packId": "pack_aurel_aw",
+          "title": "Compressor protection",
+          "when": {
+            "symptomKeywords": [
+              "compressor"
+            ],
+            "errorCodes": [
+              "E-CM"
+            ],
+            "severityAtLeast": null
+          },
+          "message": "Do not open the compressor. File a warranty claim with the compressor hours reading.",
+          "decision": "file_warranty_claim",
+          "source": {
+            "pdfPage": 20,
+            "quote": "E-CM: do not open the compressor; file a warranty claim with the compressor hours reading."
+          }
+        },
+        {
+          "id": "stop_aw9_refrigerant_work",
+          "packId": "pack_aurel_aw",
+          "title": "Work on the refrigerant circuit",
+          "when": {
+            "symptomKeywords": [
+              "braze",
+              "brazing",
+              "recharge",
+              "regas",
+              "re gas",
+              "top up refrigerant",
+              "refill refrigerant",
+              "cut the pipe",
+              "cut refrigerant",
+              "open the refrigerant"
+            ],
+            "errorCodes": [],
+            "severityAtLeast": null
+          },
+          "message": "Do not open, braze or recharge the refrigerant circuit on site. Without an F-gas certificate this work voids the warranty. Escalate to an F-gas certified engineer.",
+          "decision": "stop",
+          "source": {
+            "pdfPage": 6,
+            "quote": "Any work on the refrigerant circuit requires an F-gas certificate."
+          }
+        },
+        {
+          "id": "stop_aw9_safety_bypass",
+          "packId": "pack_aurel_aw",
+          "title": "Bypassed safety switch",
+          "when": {
+            "symptomKeywords": [
+              "bypass",
+              "bridged",
+              "bridge the",
+              "jumper"
+            ],
+            "errorCodes": [],
+            "severityAtLeast": null
+          },
+          "message": "Do not bypass or bridge a safety switch to keep the unit running. Switch off the unit and the main breaker and escalate.",
+          "decision": "stop",
+          "source": {
+            "pdfPage": 5,
+            "quote": "Never bypass a safety switch to keep the unit running."
+          }
+        },
+        {
+          "id": "stop_aw9_high_pressure_returns",
+          "packId": "pack_aurel_aw",
+          "title": "High pressure returns after cleaning",
+          "when": {
+            "symptomKeywords": [
+              "returns after cleaning",
+              "back after cleaning",
+              "clean exchanger",
+              "exchanger is clean"
+            ],
+            "errorCodes": [],
+            "severityAtLeast": null
+          },
+          "message": "Do not reset again. E-HP with a clean exchanger and a free fan points to a refrigerant fault: escalate.",
+          "decision": "escalate",
+          "source": {
+            "pdfPage": 14,
+            "quote": "If E-HP returns with a clean exchanger and a free fan, see the leak signs on page 15 and escalate."
+          }
+        }
+      ]
     }
   ]
 }

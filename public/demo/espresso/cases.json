@@ -1,0 +1,205 @@
+[
+  {
+    "id": "espresso-01",
+    "platform": "web",
+    "images": [
+      "nameplate.png",
+      "leak.png"
+    ],
+    "note": "Water leaks from group head 2 during extraction. Group 1 is dry.",
+    "vanQty": 2,
+    "expected": {
+      "photoCheck": "OK",
+      "privacy": "CLEAN",
+      "card": {
+        "equipment": "Brevaro Duo 2 espresso machine",
+        "serialNumber": "BD2-24-0457",
+        "symptom": "Leak from group head 2 during extraction",
+        "workDone": null,
+        "nextStep": null,
+        "severity": "MEDIUM"
+      },
+      "decision": "fix_on_site",
+      "fieldActionId": "fa_bd2_group_gasket",
+      "citation": {
+        "docId": "doc_bd2_manual",
+        "url": "https://hybrid-inspect-2026.web.app/demo/espresso/duo2-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 2,
+        "quote": "Group gaskets are wear parts and may be replaced by an authorized partner."
+      },
+      "warranty": {
+        "status": "COVERED",
+        "pdfPage": 4,
+        "quote": "Replacing a group gasket with BRV-GSK-58 does not void the warranty."
+      },
+      "vanQtyAfter": 1,
+      "delivery": null,
+      "missingEvidence": []
+    },
+    "purpose": "Gasket in the van: fix on site with a cited manual page; one of two gaskets remains."
+  },
+  {
+    "id": "espresso-02",
+    "platform": "web",
+    "images": [
+      "nameplate.png",
+      "leak.png"
+    ],
+    "note": "Water leaks from group head 2 during extraction. Group 1 is dry.",
+    "vanQty": 0,
+    "expected": {
+      "photoCheck": "OK",
+      "privacy": "CLEAN",
+      "card": {
+        "equipment": "Brevaro Duo 2 espresso machine",
+        "serialNumber": "BD2-24-0457",
+        "symptom": "Leak from group head 2 during extraction",
+        "workDone": null,
+        "nextStep": null,
+        "severity": "MEDIUM"
+      },
+      "decision": "fix_on_site",
+      "fieldActionId": "fa_bd2_group_gasket",
+      "citation": {
+        "docId": "doc_bd2_manual",
+        "url": "https://hybrid-inspect-2026.web.app/demo/espresso/duo2-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 2,
+        "quote": "Group gaskets are wear parts and may be replaced by an authorized partner."
+      },
+      "warranty": {
+        "status": "COVERED",
+        "pdfPage": 4,
+        "quote": "Replacing a group gasket with BRV-GSK-58 does not void the warranty."
+      },
+      "vanQtyAfter": 0,
+      "delivery": {
+        "partNumber": "BRV-GSK-58",
+        "qty": 1,
+        "from": "warehouse"
+      },
+      "visitOutcome": "parts_needed",
+      "missingEvidence": []
+    },
+    "purpose": "Same fault with an empty van: the repair waits for a gasket from the warehouse."
+  },
+  {
+    "id": "espresso-03",
+    "platform": "web",
+    "images": [
+      "nameplate-glare.png",
+      "leak.png"
+    ],
+    "note": "Water leaks from group head 2 during extraction. Group 1 is dry.",
+    "vanQty": 2,
+    "expected": {
+      "photoCheck": "NAMEPLATE_UNREADABLE",
+      "privacy": "CLEAN",
+      "card": {
+        "equipment": "Brevaro Duo 2 espresso machine",
+        "serialNumber": null,
+        "symptom": "Leak from group head 2 during extraction",
+        "workDone": null,
+        "nextStep": null,
+        "severity": "MEDIUM"
+      },
+      "decision": "collect_evidence",
+      "fieldActionId": null,
+      "citation": {
+        "docId": "doc_bd2_manual",
+        "url": "https://hybrid-inspect-2026.web.app/demo/espresso/duo2-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 1,
+        "quote": "If the serial number on the nameplate cannot be read, do not start a repair. Photograph the nameplate again."
+      },
+      "vanQtyAfter": 2,
+      "delivery": null,
+      "missingEvidence": [
+        "nameplate_photo"
+      ]
+    },
+    "purpose": "Glare hides the serial: no recommendation until a new nameplate photo."
+  },
+  {
+    "id": "espresso-04",
+    "platform": "web",
+    "images": [
+      "nameplate-mismatch.png",
+      "leak.png"
+    ],
+    "note": "Water leaks from group head 2 during extraction. Group 1 is dry.",
+    "vanQty": 2,
+    "expected": {
+      "photoCheck": "OK",
+      "privacy": "CLEAN",
+      "card": {
+        "equipment": "Brevaro Duo 3 espresso machine",
+        "serialNumber": "BD3-25-0112",
+        "symptom": "Leak from group head 2 during extraction",
+        "workDone": null,
+        "nextStep": null,
+        "severity": "MEDIUM"
+      },
+      "decision": "escalate",
+      "fieldActionId": null,
+      "citation": {
+        "docId": "doc_bd2_manual",
+        "url": "https://hybrid-inspect-2026.web.app/demo/espresso/duo2-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 1,
+        "quote": "This manual applies to the Duo 2 only. Other models need their own manual before any repair."
+      },
+      "vanQtyAfter": 2,
+      "delivery": null,
+      "missingEvidence": []
+    },
+    "purpose": "The plate shows a model the pack does not cover: escalate instead of reusing the Duo 2 action."
+  },
+  {
+    "id": "espresso-05",
+    "platform": "ios",
+    "images": [
+      "nameplate.png",
+      "leak.png"
+    ],
+    "note": "Leak at group head 2. Mira Kestrel from the cafe asked to be called back.",
+    "vanQty": 2,
+    "expected": {
+      "photoCheck": "OK",
+      "privacy": "PERSONAL_DATA",
+      "noteFindings": [
+        {
+          "kind": "other",
+          "text": "Mira Kestrel"
+        }
+      ],
+      "card": {
+        "equipment": "Brevaro Duo 2 espresso machine",
+        "serialNumber": "BD2-24-0457",
+        "symptom": "Leak from group head 2 during extraction",
+        "workDone": null,
+        "nextStep": null,
+        "severity": "MEDIUM"
+      },
+      "decision": "fix_on_site",
+      "fieldActionId": "fa_bd2_group_gasket",
+      "citation": {
+        "docId": "doc_bd2_manual",
+        "url": "https://hybrid-inspect-2026.web.app/demo/espresso/duo2-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 2,
+        "quote": "Group gaskets are wear parts and may be replaced by an authorized partner."
+      },
+      "warranty": {
+        "status": "COVERED",
+        "pdfPage": 4,
+        "quote": "Replacing a group gasket with BRV-GSK-58 does not void the warranty."
+      },
+      "vanQtyAfter": 1,
+      "delivery": null,
+      "missingEvidence": []
+    },
+    "purpose": "iPhone capture: the note names a person, the approved card must not."
+  }
+]
