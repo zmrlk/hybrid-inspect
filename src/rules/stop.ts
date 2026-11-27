@@ -1,0 +1,117 @@
+/**
+ * Manufacturer stop rules. They run after the model proposes a decision and always win:
+ * a matched rule clears the repair steps and replaces the proposal with the rule's own next step.
+ * Image evaluation is out of scope here; this module reads only text, error codes and severity.
+ */
+import { SEVERITIES, type Severity } from '../lib/contracts';
+import { DomainValidationError, StopRuleSpec, arr, parse, type DecisionKind, type ServiceDecision, type StopRule } from '../domain';
+import data from './stop-rules.json';
+
+export interface StopRulePack {
+  packId: string;
+  packVersion: string;
+  rules: StopRule[];
+}
+
+export interface StopInput {
+  packId: string;
+  packVersion: string;
+  symptom: string | null;
+  errorCodes: readonly string[];
+  severity: Severity | null;
+}
+
+export type Proposal = Pick<ServiceDecision, 'kind' | 'fieldActionId' | 'steps'>;
+
+export interface StopHit {
+  ruleId: string;
+  title: string;
+  message: string;
+  decision: StopRule['decision'];
+  source: StopRule['source'];
+}
+
+export interface StopVerdict {
+  hits: StopHit[];
+  stopRuleIds: string[];
+  /** `null` when nothing matched and no proposal was given. */
+  kind: DecisionKind | null;
+  fieldActionId: string | null;
+  steps: string[];
+  /** The safe next step from the strongest matched rule; `null` when nothing matched. */
+  nextStep: string | null;
+}
+
+export class UnknownPackVersionError extends Error {
+  constructor(packId: string, packVersion: string) {
+    super(`no stop rules for ${packId} version ${packVersion}`);
+    this.name = 'UnknownPackVersionError';
+  }
+}
+
+/** Most restrictive first: when several rules match, the first kind present wins. */
+const STRENGTH: readonly StopRule['decision'][] = ['stop', 'escalate', 'file_warranty_claim'];
+
+export function loadStopRulePacks(raw: unknown): StopRulePack[] {
+  const packs = (raw as { packs?: unknown }).packs;
+  if (!Array.isArray(packs)) throw new DomainValidationError('$.packs', 'expected array', raw);
+  return packs.map((p, i) => {
+    const { packId, packVersion, rules } = p as Record<string, unknown>;
+    if (typeof packId !== 'string' || typeof packVersion !== 'string') {
+      throw new DomainValidationError(`$.packs[${i}]`, 'expected packId and packVersion', p);
+    }
+    const parsed = parse(arr(StopRuleSpec), rules, `$.packs[${i}].rules`);
+    const foreign = parsed.find((r) => r.packId !== packId);
+    if (foreign) throw new DomainValidationError(`$.packs[${i}]`, `rule ${foreign.id} belongs to ${foreign.packId}`, p);
+    return { packId, packVersion, rules: parsed };
+  });
+}
+
+export const STOP_RULE_PACKS: readonly StopRulePack[] = loadStopRulePacks(data);
+
+const normalize = (s: string) => ` ${s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+const rank = (s: Severity) => SEVERITIES.indexOf(s);
+
+function matches(rule: StopRule, input: StopInput): boolean {
+  const { symptomKeywords, errorCodes, severityAtLeast } = rule.when;
+  const text = normalize(input.symptom ?? '');
+  const codes = new Set(input.errorCodes.map((c) => c.trim().toUpperCase()));
+  const byText = symptomKeywords.some((k) => text.includes(` ${normalize(k).trim()}`));
+  const byCode = errorCodes.some((c) => codes.has(c.trim().toUpperCase()));
+  if (symptomKeywords.length + errorCodes.length === 0) {
+    return severityAtLeast !== null && input.severity !== null && rank(input.severity) >= rank(severityAtLeast);
+  }
+  if (!byText && !byCode) return false;
+  // Unknown severity must not suppress a rule whose symptom or code already matched.
+  return severityAtLeast === null || input.severity === null || rank(input.severity) >= rank(severityAtLeast);
+}
+
+/**
+ * Evaluates the stop rules of exactly this pack version. A known pack with an unknown version
+ * throws instead of silently running without rules; a pack with no entry has no stop rules.
+ */
+export function evaluateStopRules(
+  input: StopInput,
+  proposal: Proposal | null = null,
+  packs: readonly StopRulePack[] = STOP_RULE_PACKS,
+): StopVerdict {
+  const forPack = packs.filter((p) => p.packId === input.packId);
+  const pack = forPack.find((p) => p.packVersion === input.packVersion);
+  if (forPack.length > 0 && !pack) throw new UnknownPackVersionError(input.packId, input.packVersion);
+
+  const hits: StopHit[] = (pack?.rules ?? [])
+    .filter((r) => matches(r, input))
+    .map((r) => ({ ruleId: r.id, title: r.title, message: r.message, decision: r.decision, source: r.source }));
+
+  if (hits.length === 0) {
+    return {
+      hits, stopRuleIds: [], kind: proposal?.kind ?? null, fieldActionId: proposal?.fieldActionId ?? null,
+      steps: proposal ? [...proposal.steps] : [], nextStep: null,
+    };
+  }
+  const strongest = STRENGTH.map((d) => hits.find((h) => h.decision === d)).find((h) => h !== undefined)!;
+  return {
+    hits, stopRuleIds: hits.map((h) => h.ruleId), kind: strongest.decision, fieldActionId: null,
+    steps: [], nextStep: strongest.message,
+  };
+}
