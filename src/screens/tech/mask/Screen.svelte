@@ -152,6 +152,9 @@
         {:else if result}
           <Banner kind="stop" title="On-device check failed">Keep the draft here. Retry when the local model is available.</Banner>
         {/if}
+        {#if draft.review.findings.some((f) => f.cell === null)}
+          <a class="note" href="#/tech/check">Review private details in the note</a>
+        {/if}
         <div class="summary">{draft.masks.length} {draft.masks.length === 1 ? 'mask' : 'masks'} · Stays on this device</div>
         {#if busy}<span role="status">{busy === 'saving' ? 'Saving masks…' : 'Reviewing the masked JPEG on this device…'}</span>{/if}
       </aside>
@@ -176,6 +179,10 @@
   .summary { padding-top: var(--rb-s-3); border-top: 1px solid var(--rb-line); }
   ul { padding: 0; list-style: none; display: grid; gap: var(--rb-s-2); }
   li strong { font: var(--rb-t-body-strong); text-transform: capitalize; }
+  .note { display: inline-flex; align-items: center; min-height: var(--rb-hit); color: var(--rb-ink); text-underline-offset: var(--rb-s-1); border-radius: var(--rb-r-sm); transition: background-color var(--rb-dur-fast) var(--rb-ease); }
+  .note:active { background: var(--rb-surface-strong); }
+  .note:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .note { transition: none; } }
   .export { display: grid; place-items: center; background: var(--rb-surface); border-radius: var(--rb-r-md); overflow: hidden; }
   .export img { max-width: 100%; max-height: 55vh; }
   @media (max-width: 760px) {

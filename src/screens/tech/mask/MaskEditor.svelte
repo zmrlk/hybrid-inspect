@@ -12,7 +12,6 @@
   let size = $state({ width: 0, height: 0 });
   let drag = $state<{ id: number; x: number; y: number } | null>(null);
   let selection = $state<MaskBox | null>(null);
-  let grid = $state(false);
 
   $effect(() => {
     const url = URL.createObjectURL(image);
@@ -79,16 +78,16 @@
 </div>
 <div class="tools">
   {#if hints.length}
-    <Button disabled={disabled || !size.width} onclick={() => addCells(hints)}>Mask suggested areas</Button>
+    <Button size="touch" disabled={disabled || !size.width} onclick={() => addCells(hints)}>Mask suggested areas</Button>
   {/if}
-  <Button disabled={disabled || !size.width} onclick={() => grid = !grid}>{grid ? 'Close grid' : 'Choose grid area'}</Button>
-  <Button disabled={disabled || !boxes.length} onclick={() => onchange(boxes.slice(0, -1))}>Undo last mask</Button>
+  <Button size="touch" disabled={disabled || !boxes.length} onclick={() => onchange(boxes.slice(0, -1))}>Undo last mask</Button>
 </div>
-{#if grid}
+<details>
+  <summary>Choose grid area</summary>
   <div class="grid" role="group" aria-label="Add a mask by location">
-    {#each GRID_CELLS as cell}<Button disabled={disabled} onclick={() => addCells([cell])}>{cell}</Button>{/each}
+    {#each GRID_CELLS as cell}<Button size="touch" disabled={disabled || !size.width} onclick={() => addCells([cell])}>{cell}</Button>{/each}
   </div>
-{/if}
+</details>
 
 <style>
   .stage { display: grid; place-items: center; background: var(--rb-surface); border-radius: var(--rb-r-md); overflow: hidden; }
@@ -99,5 +98,9 @@
   /* Match the opaque pixels painted by applyMasks in both colour schemes. */
   .mask { fill: rgb(17 17 17); }
   .tools { display: flex; gap: var(--rb-s-2); flex-wrap: wrap; }
+  summary { width: fit-content; align-content: center; min-height: var(--rb-hit); padding-inline: var(--rb-s-3); border-radius: var(--rb-r-sm); font: var(--rb-t-body-strong); cursor: pointer; transition: background-color var(--rb-dur-fast) var(--rb-ease); }
+  summary:active { background: var(--rb-surface-strong); }
+  summary:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { summary { transition: none; } }
   .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rb-s-1); }
 </style>
