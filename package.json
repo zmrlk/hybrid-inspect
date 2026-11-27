@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test:unit": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:rules": "firebase emulators:exec --only firestore --project carnet-c6be0 \"vitest run --config tests/rules/vitest.config.ts\"",
+    "deploy": "firebase deploy --only hosting:hybrid-inspect-2026 --project carnet-c6be0"
   },
   "dependencies": {
     "firebase": "13.4.0"

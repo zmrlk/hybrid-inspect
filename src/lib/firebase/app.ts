@@ -1,4 +1,5 @@
 import { initializeApp, type FirebaseOptions } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from 'firebase/app-check';
 
 /**
  * Lets the on-device model run before a Firebase project exists: SDK 13.4.0 only checks
@@ -11,18 +12,38 @@ export const PLACEHOLDER_CONFIG: FirebaseOptions = {
   appId: 'placeholder',
 };
 
-const env = import.meta.env;
-
+// Read each variable by its full name: aliasing `import.meta.env` makes Vite inline every
+// VITE_* value into the bundle, including the App Check debug token.
 const envConfig: FirebaseOptions = {
-  apiKey: env.VITE_FIREBASE_API_KEY,
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: env.VITE_FIREBASE_PROJECT_ID,
-  appId: env.VITE_FIREBASE_APP_ID,
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
 export const isPlaceholderConfig = !Object.values(envConfig).every(Boolean);
 
 export const firebaseApp = initializeApp(isPlaceholderConfig ? PLACEHOLDER_CONFIG : envConfig);
+
+declare global {
+  // Read by the App Check SDK when it initializes.
+  var FIREBASE_APPCHECK_DEBUG_TOKEN: string | boolean | undefined;
+}
+
+// `import.meta.env.DEV` is false in production builds, so the bundler drops this branch and
+// the debug token never ships to Hosting; the hostname check keeps it off LAN and tunnel URLs.
+if (import.meta.env.DEV && location.hostname === 'localhost' && import.meta.env.VITE_APPCHECK_DEBUG_TOKEN) {
+  self.FIREBASE_APPCHECK_DEBUG_TOKEN = import.meta.env.VITE_APPCHECK_DEBUG_TOKEN;
+}
+
+/** Null when Firebase or the reCAPTCHA Enterprise site key is not configured; cloud calls then fail on the backend. */
+export const appCheck: AppCheck | null =
+  isPlaceholderConfig || !import.meta.env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY
+    ? null
+    : initializeAppCheck(firebaseApp, {
+        provider: new ReCaptchaEnterpriseProvider(import.meta.env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY),
+        isTokenAutoRefreshEnabled: true,
+      });
 
 /** Call before any cloud request, so a missing config fails loudly instead of hitting a fake project. */
 export function assertCloudConfigured(): void {
