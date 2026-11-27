@@ -1,0 +1,35 @@
+=== Page 1 ===
+Brevaro Duo 2 Service Manual (fictional)
+1. Identification
+Document version 2026-01.
+1.1 The nameplate is on the right side panel. The serial number has the form BD2-YY-NNNN, where YY is the production year.
+1.2 If the serial number on the nameplate cannot be read, do not start a repair. Photograph the nameplate again.
+1.3 This manual applies to the Duo 2 only. Other models need their own manual before any repair.
+Page 1 of 4
+
+=== Page 2 ===
+Brevaro Duo 2 Service Manual (fictional)
+2. Group head
+2.1 Group gaskets are wear parts and may be replaced by an authorized partner.
+2.2 Each group uses one gasket BRV-GSK-58. A two-group machine holds two gaskets.
+2.3 Safety first: Switch off and depressurize the boiler; Let the group cool down.
+2.4 Procedure: Remove the shower screen; Pull the old gasket; Fit BRV-GSK-58; Refit the screen and run a test shot.
+Page 2 of 4
+
+=== Page 3 ===
+Brevaro Duo 2 Service Manual (fictional)
+3. Spare parts
+Part number   Name   Fits models
+BRV-GSK-58   Group gasket 8.5 mm   Duo 2
+BRV-SCR-58   Shower screen 58 mm   Duo 2
+3.1 Use only parts listed for the model on the nameplate.
+Page 3 of 4
+
+=== Page 4 ===
+Brevaro Duo 2 Service Manual (fictional)
+4. Warranty terms
+4.1 The Duo 2 is covered for 48 months from commissioning.
+4.2 Replacing a group gasket with BRV-GSK-58 does not void the warranty.
+4.3 Report a fault to the network within 48 hours of the failure.
+4.4 Keep the failed part until the claim is decided.
+Page 4 of 4

@@ -6,7 +6,7 @@ const PNG = Buffer.from(
 );
 
 async function addPhoto(page: Page, model: string) {
-  await page.goto(`/?demo=fixture&model=${model}`);
+  await page.goto(`/?demo=fixture&model=${model}#/tech/legacy-intake`);
   await page.locator('input[type=file]').first().setInputFiles({ name: 'pump.png', mimeType: 'image/png', buffer: PNG });
   await page.getByLabel('Technician note').fill('Seal leaking after warm-up');
 }
