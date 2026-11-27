@@ -311,7 +311,7 @@
     <div class="notice danger" role="alert"><p>{approveError}</p></div>
   {/if}
   {#if masked && card && !blockedReason && phase !== 'manual' && (review?.privacy === 'CLEAN' || technicianConfirmed)}
-    <OutboundReview image={masked} {card} version={payload?.version ?? null} bytes={payloadBytes} privacyCheck={privacyCheckLabel} />
+    <OutboundReview image={masked} {card} version={payload?.version ?? null} bytes={payloadBytes} privacyCheck={privacyCheckLabel} photoSentWithConsent={inCloud} />
   {/if}
   {#if approved && payload}
     <button class="btn primary" onclick={resolve}>Send and check warranty</button>

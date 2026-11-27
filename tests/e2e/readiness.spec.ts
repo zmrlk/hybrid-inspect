@@ -22,6 +22,8 @@ test('without the local model the cloud review waits for consent', async ({ page
   await page.getByRole('button', { name: 'Review in the cloud' }).click();
   await page.getByRole('button', { name: 'Send photo to the cloud' }).click();
   await expect(page.getByText('Service card')).toBeVisible();
+  await expect(page.getByText('Already in the cloud:')).toBeVisible();
+  await expect(page.getByText('Stays on this device:')).toHaveCount(0);
 });
 
 test('manual card works without any model', async ({ page }) => {
