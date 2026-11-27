@@ -29,29 +29,34 @@ function token(value: string | null, field: string): string | null {
   return value;
 }
 
-/** FNV-1a 32-bit; only needs to be stable, not secret. */
-function fnv1a(s: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
-  return (h >>> 0).toString(16).padStart(8, '0');
+async function sha256Hex(s: string, chars: number): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, chars);
 }
 
 /**
- * The event id depends only on the action, its target and the resulting state, so a retried
+ * The event id depends on the action, its target, the resulting state and the actor, so a retried
  * action maps to the same event instead of adding a second one.
  */
-export function auditEventId(action: AuditAction, target: AuditTarget, after: string | null): string {
-  return `${action.replace('.', '_')}-${fnv1a(`${action}|${target.kind}|${target.id}|${after ?? ''}`)}`;
+export async function auditEventId(
+  action: AuditAction, target: AuditTarget, after: string | null, actorUid: string,
+): Promise<string> {
+  const key = `${action}|${target.kind}|${target.id}|${after ?? ''}|${actorUid}`;
+  return `${action.replace('.', '_')}-${await sha256Hex(key, 16)}`;
 }
 
-export function buildAuditEvent(
+/**
+ * `before` and `after` are read before the action runs. A retry of an action that already
+ * applied therefore has `before === after`; a real transition has them differ.
+ */
+export async function buildAuditEvent(
   ctx: AuditContext, action: AuditAction, target: AuditTarget, before: string | null, after: string | null,
-): AuditEvent {
+): Promise<AuditEvent> {
   if (!AUDIT_TARGETS.includes(target.kind)) throw new AuditContentError('unknown target kind');
   token(before, 'before');
   token(after, 'after');
   return {
-    id: auditEventId(action, target, after),
+    id: await auditEventId(action, target, after, ctx.actor.uid),
     networkId: ctx.networkId,
     action,
     actor: ctx.actor,
@@ -65,22 +70,24 @@ export function buildAuditEvent(
 
 /**
  * Runs `apply`, then writes the matching event. A failing `apply` leaves no event.
- * If the event already exists (a retry of the same action), it is kept as first written.
+ * When the id is taken: a retry (`before === after`) returns the first event; a new transition
+ * back to an earlier state (for example a claim reopened and accepted again) gets its own event.
  * ponytail: action and event are two writes, not one transaction; if the event write fails the
  * action stays without an entry. Move both into a Firestore batch when the adapter supports one.
  */
 export async function withAudit(repo: Repository, event: AuditEvent, apply: () => Promise<void>): Promise<AuditEvent> {
   await apply();
   const existing = await repo.get('auditEvents', event.id);
-  if (existing) return existing;
-  await repo.put('auditEvents', event);
-  return event;
+  if (existing && event.before === event.after) return existing;
+  const stored = existing ? { ...event, id: `${event.id}-${await sha256Hex(`${event.at}|${event.before}`, 8)}` } : event;
+  await repo.put('auditEvents', stored);
+  return stored;
 }
 
 /** Stores the approved export of a case together with its `payload.approved` event. */
 export async function approveExport(repo: Repository, ctx: AuditContext, approved: SharedCase): Promise<AuditEvent> {
   const previous = await repo.get('cases', approved.id);
-  const event = buildAuditEvent(
+  const event = await buildAuditEvent(
     ctx, 'payload.approved', { kind: 'case', id: approved.id },
     previous ? `v:${previous.payload.version}` : null, `v:${approved.payload.version}`,
   );
@@ -91,6 +98,6 @@ export async function approveExport(repo: Repository, ctx: AuditContext, approve
 export async function decideClaim(repo: Repository, ctx: AuditContext, decided: WarrantyClaim): Promise<AuditEvent> {
   if (!decided.decision) throw new AuditContentError('claim has no decision');
   const previous = await repo.get('claims', decided.id);
-  const event = buildAuditEvent(ctx, 'claim.decided', { kind: 'claim', id: decided.id }, previous?.status ?? null, decided.status);
+  const event = await buildAuditEvent(ctx, 'claim.decided', { kind: 'claim', id: decided.id }, previous?.status ?? null, decided.status);
   return withAudit(repo, event, () => repo.put('claims', decided));
 }
