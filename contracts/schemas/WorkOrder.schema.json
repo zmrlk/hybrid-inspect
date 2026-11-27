@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:redactbay:contracts:WorkOrder",
+  "title": "WorkOrder",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "networkId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "deviceId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "status": {
+      "enum": [
+        "open",
+        "scheduled",
+        "in_progress",
+        "second_visit_needed",
+        "resolved",
+        "closed",
+        "cancelled"
+      ]
+    },
+    "priority": {
+      "enum": [
+        "normal",
+        "urgent"
+      ]
+    },
+    "reportedSymptom": {
+      "type": "string",
+      "minLength": 1
+    },
+    "failureAt": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?Z$",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reportedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?Z$",
+      "format": "date-time"
+    },
+    "site": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "addressLine": {
+              "type": "string",
+              "minLength": 1
+            },
+            "postalCode": {
+              "type": "string",
+              "minLength": 1
+            },
+            "city": {
+              "type": "string",
+              "minLength": 1
+            },
+            "contactName": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "contactPhone": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "accessNotes": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "addressLine",
+            "postalCode",
+            "city",
+            "contactName",
+            "contactPhone",
+            "accessNotes"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "assignedTechnicianId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "visitIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,64}$"
+      }
+    },
+    "claimId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "createdBy": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "enum": [
+            "tech_owner",
+            "technician",
+            "net_admin",
+            "net_coordinator",
+            "net_support",
+            "net_warranty",
+            "net_warehouse",
+            "net_knowledge"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        }
+      },
+      "required": [
+        "role",
+        "id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "networkId",
+    "deviceId",
+    "status",
+    "priority",
+    "reportedSymptom",
+    "failureAt",
+    "reportedAt",
+    "site",
+    "assignedTechnicianId",
+    "visitIds",
+    "claimId",
+    "createdBy"
+  ],
+  "additionalProperties": false
+}

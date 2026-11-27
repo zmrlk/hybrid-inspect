@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:redactbay:contracts:CaseImage",
+  "title": "CaseImage",
+  "type": "object",
+  "properties": {
+    "jpeg": {
+      "type": "string",
+      "contentEncoding": "base64"
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sha256": {
+      "type": "string",
+      "minLength": 64
+    }
+  },
+  "required": [
+    "jpeg",
+    "width",
+    "height",
+    "sha256"
+  ],
+  "additionalProperties": false
+}

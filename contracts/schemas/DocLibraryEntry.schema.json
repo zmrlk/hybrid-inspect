@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:redactbay:contracts:DocLibraryEntry",
+  "title": "DocLibraryEntry",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "networkId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "manufacturer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "kind": {
+      "enum": [
+        "manual",
+        "warranty_terms",
+        "service_bulletin",
+        "error_codes",
+        "parts_list"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "url": {
+      "type": "string",
+      "minLength": 1
+    },
+    "language": {
+      "type": "string",
+      "minLength": 2
+    },
+    "version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source": {
+      "enum": [
+        "library",
+        "web_search"
+      ]
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "verified",
+        "retired"
+      ]
+    },
+    "proposedBy": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "enum": [
+            "tech_owner",
+            "technician",
+            "net_admin",
+            "net_coordinator",
+            "net_support",
+            "net_warranty",
+            "net_warehouse",
+            "net_knowledge"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?Z$",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "role",
+        "id",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "verifiedBy": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "at": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?Z$",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "id",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "pages": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "networkId",
+    "manufacturer",
+    "models",
+    "kind",
+    "title",
+    "url",
+    "language",
+    "version",
+    "source",
+    "status",
+    "proposedBy",
+    "verifiedBy",
+    "pages"
+  ],
+  "additionalProperties": false
+}

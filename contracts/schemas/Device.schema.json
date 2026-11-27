@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:redactbay:contracts:Device",
+  "title": "Device",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "networkId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "packId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "family": {
+      "enum": [
+        "heat_pump",
+        "espresso_machine",
+        "industrial_pump"
+      ]
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1
+    },
+    "serialNumber": {
+      "type": "string",
+      "minLength": 1
+    },
+    "serialOnWarrantyCard": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "purchaseDate": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "commissionedAt": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "commissioningRecord": {
+      "type": "boolean"
+    },
+    "serviceHistory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "format": "date"
+          },
+          "kind": {
+            "enum": [
+              "commissioning",
+              "service",
+              "repair"
+            ]
+          },
+          "visitId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "date",
+          "kind",
+          "visitId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "warrantyUntil": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "networkId",
+    "packId",
+    "family",
+    "model",
+    "serialNumber",
+    "serialOnWarrantyCard",
+    "purchaseDate",
+    "commissionedAt",
+    "commissioningRecord",
+    "serviceHistory",
+    "warrantyUntil"
+  ],
+  "additionalProperties": false
+}

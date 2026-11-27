@@ -1,0 +1,168 @@
+{
+  "Demo": [
+    {
+      "id": "demo_jury_01",
+      "ownerUid": "uid_owner",
+      "createdAt": "2026-11-28T08:00:00Z",
+      "expiresAt": "2026-12-05T08:00:00Z",
+      "seedVersion": "1"
+    }
+  ],
+  "Network": [
+    {
+      "id": "net_aurel",
+      "name": "Aurel Regional Service Centre",
+      "manufacturer": "Aurel",
+      "claimDeadlineHours": 48,
+      "serviceIntervalMonths": 12,
+      "packIds": [
+        "pack_aurel_aw",
+        "pack_brevaro_duo",
+        "pack_halvorn_hx"
+      ]
+    }
+  ],
+  "Company": [
+    {
+      "id": "co_tech_01",
+      "name": "AK Heat Service",
+      "networkIds": [
+        "net_aurel"
+      ],
+      "ownerTechnicianId": "tech_01"
+    }
+  ],
+  "Membership": [
+    {
+      "uid": "uid_owner",
+      "sides": [
+        "network",
+        "technician"
+      ],
+      "roleIds": [
+        "net_admin",
+        "tech_owner"
+      ],
+      "permissions": [
+        "case.read_network",
+        "message.send",
+        "claim.decide",
+        "claim.request_info",
+        "workorder.create",
+        "workorder.assign",
+        "visit.plan",
+        "parts.read",
+        "parts.manage",
+        "shipment.create",
+        "library.read",
+        "library.propose",
+        "library.verify",
+        "fieldaction.draft",
+        "fieldaction.approve",
+        "partner.manage",
+        "membership.manage",
+        "audit.read",
+        "metrics.read",
+        "case.capture",
+        "case.read_own",
+        "claim.submit",
+        "customer.local",
+        "company.manage"
+      ],
+      "technicianId": "tech_01",
+      "companyId": "co_tech_01",
+      "networkId": "net_aurel",
+      "grantedBy": null,
+      "grantedAt": "2026-11-28T08:00:00Z",
+      "joinCode": null
+    },
+    {
+      "uid": "uid_iphone",
+      "sides": [
+        "technician"
+      ],
+      "roleIds": [
+        "tech_owner"
+      ],
+      "permissions": [
+        "case.capture",
+        "case.read_own",
+        "message.send",
+        "claim.submit",
+        "parts.read",
+        "library.read",
+        "library.propose",
+        "customer.local",
+        "company.manage"
+      ],
+      "technicianId": "tech_01",
+      "companyId": "co_tech_01",
+      "networkId": "net_aurel",
+      "grantedBy": "uid_owner",
+      "grantedAt": "2026-11-28T08:05:00Z",
+      "joinCode": "K7Q2M9X4TZ"
+    }
+  ],
+  "JoinCode": [
+    {
+      "roleIds": [
+        "tech_owner"
+      ],
+      "technicianId": "tech_01",
+      "expiresAt": "2026-11-28T08:14:00Z",
+      "createdBy": "uid_owner"
+    }
+  ],
+  "Message": [
+    {
+      "id": "msg_0001",
+      "caseId": "case_ip_0003",
+      "from": {
+        "role": "net_warranty",
+        "id": "net_warranty_01"
+      },
+      "text": "Claim reviewed: excluded under the dry-running clause. Paid replacement offered; impeller shipped to you.",
+      "draftOrigin": "on_device",
+      "at": "2026-11-28T10:31:00Z",
+      "kind": "text"
+    }
+  ],
+  "Metric": [
+    {
+      "id": "metric_ftfr_w48",
+      "networkId": "net_aurel",
+      "kind": "first_time_fix_rate",
+      "period": {
+        "from": "2026-11-23",
+        "to": "2026-11-29"
+      },
+      "value": 0.83,
+      "unit": "ratio",
+      "computedAt": "2026-11-28T12:00:00Z"
+    }
+  ],
+  "DocLibraryEntry": [
+    {
+      "url": "https://example.com/manufacturer/hx-1200-bulletin-07.pdf",
+      "source": "web_search",
+      "id": "doc_hx1200_bulletin_07",
+      "networkId": "net_aurel",
+      "manufacturer": "Halvorn Industrial Pumps",
+      "models": [
+        "HX-1200"
+      ],
+      "kind": "service_bulletin",
+      "title": "Bulletin 07: seal kit on early HX-1200",
+      "language": "en",
+      "version": null,
+      "status": "proposed",
+      "proposedBy": {
+        "role": "technician",
+        "id": "tech_03",
+        "at": "2026-11-28T11:21:00Z"
+      },
+      "verifiedBy": null,
+      "pages": null
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:redactbay:contracts:StopRule",
+  "title": "StopRule",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "packId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "when": {
+      "type": "object",
+      "properties": {
+        "symptomKeywords": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "errorCodes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "severityAtLeast": {
+          "anyOf": [
+            {
+              "enum": [
+                "LOW",
+                "MEDIUM",
+                "HIGH",
+                "CRITICAL"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "symptomKeywords",
+        "errorCodes",
+        "severityAtLeast"
+      ],
+      "additionalProperties": false
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision": {
+      "enum": [
+        "escalate",
+        "file_warranty_claim",
+        "stop"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "pdfPage": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "pdfPage",
+        "quote"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "packId",
+    "title",
+    "when",
+    "message",
+    "decision",
+    "source"
+  ],
+  "additionalProperties": false
+}
