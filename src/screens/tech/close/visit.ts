@@ -1,5 +1,6 @@
 import { evidenceNotes, checkClaim } from '../../../ai/claim-check/check';
 import { buildVisitReport, reportContact, technicalPart } from '../../../ai/visit-report/report';
+import type { DraftStore } from '../../../lib/drafts/activeCaseDraft';
 import { EVIDENCE_KINDS, type EvidenceKind, type RoleId, type Visit, type VisitOutcome, type WarrantyClaim } from '../../../domain';
 import type { Repository } from '../../../data/repository';
 
@@ -66,10 +67,12 @@ export async function assessedDraft(data: VisitData, claim: WarrantyClaim) {
 }
 
 /** A8 joins the site contact on the device. This screen never approves the technical part for cloud use. */
-export function localReport(data: VisitData, visit: Pick<Visit, 'partsUsed' | 'outcome'>) {
+export async function localReport(data: VisitData, visit: Pick<Visit, 'partsUsed' | 'outcome'>, drafts: DraftStore) {
   const { shared, device, order } = data;
+  const draft = await drafts.load(shared.id);
+  const localSite = draft?.visitId === data.visit.id && draft.workOrderId === order.id && draft.deviceId === device.id ? draft.site : null;
   const technical = technicalPart({ visit, device, card: shared.payload.card, decision: shared.decision,
     partNames: Object.fromEntries(data.van.map((s) => [s.partNumber, s.name])) });
   return buildVisitReport({ visitId: data.visit.id, date: data.visit.completedAt ?? data.visit.arrivedAt, technical,
-    contact: reportContact(null, shared.payload.site ?? order.site) });
+    contact: reportContact(null, localSite ?? shared.payload.site ?? order.site) });
 }
