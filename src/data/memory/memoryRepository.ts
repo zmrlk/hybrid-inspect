@@ -1,6 +1,6 @@
 import { CaseImageSpec, parse, type CaseImage } from '../../domain';
 import {
-  COLLECTIONS, checkApproval, keyOf, matches,
+  COLLECTIONS, checkApproval, keyOf, matches, planCloseVisit,
   type CollectionName, type DemoSeed, type DocOf, type Repository, type Unsubscribe, type Where,
 } from '../repository';
 
@@ -42,6 +42,12 @@ export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): Mem
   let images = new Map<string, CaseImage>();
   const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(`redactbay-demo:${demoId}`);
   let adoptedPeerState = false;
+  let lastChange: string | null = null;
+  const syncListeners = new Set<(at: string | null) => void>();
+  const changed = () => {
+    lastChange = new Date().toISOString();
+    for (const l of [...syncListeners]) l(lastChange);
+  };
 
   const validate = <C extends CollectionName>(c: C, doc: unknown): DocOf<C> =>
     parse(COLLECTIONS[c].spec, doc, `${c}`) as DocOf<C>;
@@ -57,6 +63,7 @@ export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): Mem
     const key = keyOf(c, doc);
     const before = docs.get(key);
     docs.set(key, doc);
+    changed();
     notify(c, before, doc);
   };
 
@@ -65,6 +72,7 @@ export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): Mem
     const before = docs.get(key);
     if (before === undefined) return;
     docs.delete(key);
+    changed();
     notify(c, before, undefined);
   };
 
@@ -90,6 +98,7 @@ export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): Mem
           }
           for (const c of store.keys()) store.set(c, next.get(c)!);
           images = new Map((m.images ?? []).map(([id, img]) => [id, imageFrom(img)]));
+          changed();
           for (const l of [...listeners]) l.emit();
         }
       } catch {
@@ -158,6 +167,27 @@ export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): Mem
     async getCaseImage(caseId) {
       const image = images.get(caseId);
       return image ? { ...image, jpeg: new Uint8Array(image.jpeg) } : null;
+    },
+    async closeVisit(req) {
+      // Plans and writes with no await in between, so no other write of this tab can interleave.
+      const visit = store.get('visits')!.get(req.visitId) as DocOf<'visits'> | undefined ?? null;
+      const plan = planCloseVisit(req, {
+        visit,
+        workOrder: visit ? (store.get('workOrders')!.get(visit.workOrderId) as DocOf<'workOrders'> | undefined) ?? null : null,
+        vanStock: visit ? query('partStock', { location: 'van', ownerId: visit.technicianId }) : [],
+        claimExists: !!req.claimDraft && store.get('claims')!.has(req.claimDraft.id),
+      }, new Date().toISOString());
+      if (!plan) return false;
+      for (const s of plan.stock) write('partStock', s);
+      if (plan.claim) write('claims', plan.claim);
+      write('workOrders', plan.workOrder);
+      write('visits', plan.visit);
+      return true;
+    },
+    lastConfirmedSync(onChange) {
+      syncListeners.add(onChange);
+      onChange(lastChange);
+      return () => void syncListeners.delete(onChange);
     },
     close() {
       channel?.close();
