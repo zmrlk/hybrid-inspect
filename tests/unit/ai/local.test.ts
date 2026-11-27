@@ -138,13 +138,22 @@ describe('reviewLocally', () => {
     expect(sources.measured).toBe('BLURRY');
     expect(run.data.photoCheck).toBe('BLURRY');
     expect(run.data.card.serialNumber).toBeNull();
+    expect(run.data.privacy).toBe('PERSONAL_DATA');
+  });
+
+  it('skips the presence question when the review identified the equipment', async () => {
+    const fake = stubLanguageModel(async () => JSON.stringify(FIXTURE_REVIEWS.clean));
+    const { sources } = await reviewLocallyDetailed(image, '');
+    expect(sources.timings.presence).toBe(0);
+    expect(fake.promptOptions.some((o) => (o as { responseConstraint?: unknown }).responseConstraint === PRESENCE_SCHEMA)).toBe(false);
   });
 
   it('reports SUBJECT_NOT_VISIBLE when the presence question finds no equipment', async () => {
-    stubLanguageModel(async () => JSON.stringify(FIXTURE_REVIEWS.clean), 'available', 'NO_EQUIPMENT');
+    // The question is asked only when the review names no equipment, as for an empty stand.
+    const empty = { ...FIXTURE_REVIEWS.clean, card: { ...FIXTURE_REVIEWS.clean.card, equipment: null, serialNumber: null } };
+    stubLanguageModel(async () => JSON.stringify(empty), 'available', 'NO_EQUIPMENT');
     const { data } = await reviewLocally(image, '');
     expect(data.photoCheck).toBe('SUBJECT_NOT_VISIBLE');
-    expect(data.card.serialNumber).toBe(FIXTURE_REVIEWS.clean.card.serialNumber);
   });
 
   it('blocks on personal data found only by the narrow privacy question', async () => {
