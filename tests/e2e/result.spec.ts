@@ -33,7 +33,7 @@ test('editing the card hides the warranty check until approved again', async ({ 
 });
 
 test('an edit made while the approval is running is not approved', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?demo=fixture');
   await page.locator('input[type=file]').first().setInputFiles({ name: 'pump.png', mimeType: 'image/png', buffer: PNG });
   await page.getByRole('button', { name: 'Review on this device' }).click();
   await page.getByRole('button', { name: 'Approve card' }).click();
