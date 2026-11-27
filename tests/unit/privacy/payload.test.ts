@@ -100,3 +100,11 @@ describe('assertStillApproved', () => {
     expect(() => { (p.card as { symptom: string | null }).symptom = 'changed'; }).toThrow(TypeError);
   });
 });
+
+describe('messages shown in the demo video', () => {
+  it('uses the exact re-approval subtitle', async () => {
+    const image = await maskForCloud(raw, []);
+    const p = await buildApprovedPayload(card, image, now);
+    await expect(assertStillApproved(p, { ...card, symptom: 'x' }, image)).rejects.toThrow(/^Changed after approval\. Approve again before sending\.$/);
+  });
+});
