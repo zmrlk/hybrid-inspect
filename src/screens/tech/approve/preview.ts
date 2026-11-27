@@ -17,8 +17,7 @@ const textHash = (value: unknown) => sha256(new TextEncoder().encode(JSON.string
 
 /** Private revision, including material that must never be part of the shared version. */
 export async function draftRevision(draft: ActiveCaseDraft): Promise<string> {
-  const { rawPhoto, maskedExport, ...fields } = draft;
-  return textHash([fields, await materialHash(draft), maskedExport && await sha256(await maskedExport.arrayBuffer())]);
+  return textHash([await materialHash(draft), draft.id, draft.visitId, draft.workOrderId, draft.deviceId, draft.startedAt, draft.updatedAt]);
 }
 
 async function finalImage(masked: Blob) {
@@ -40,6 +39,8 @@ async function finalImage(masked: Blob) {
   return { image, ...size };
 }
 
+export class PrivateNoteError extends Error {}
+
 export async function preparePreview(
   draft: ActiveCaseDraft, deviceModel: string, review?: (image: Blob, note: string) => Promise<AiRun<LocalReview>>,
 ) {
@@ -48,7 +49,7 @@ export async function preparePreview(
   }
   const noteFindings = findContactData({ ...draft.card, symptom: draft.note }).filter(f => f.field === 'symptom');
   if (noteFindings.length || draft.review.findings.some(f => f.cell === null)) {
-    throw new Error('Remove contact details from the capture note. Use the site section for contact information.');
+    throw new PrivateNoteError('Remove contact details from the capture note. Use the site section for contact information.');
   }
   if (!draft.workOrderId || !draft.visitId || !draft.deviceId) {
     throw new Error('Select the visit and device for this case before approval.');

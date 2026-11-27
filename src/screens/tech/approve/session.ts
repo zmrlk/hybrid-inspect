@@ -3,16 +3,17 @@ import type { AiRun, LocalReview } from '../../../lib/contracts';
 import { buildAuditEvent } from '../../../data/audit/events';
 import { FixtureGateway } from '../../../lib/gateway/fixture';
 import type { caseForApproval } from './preview';
-import type { useApp } from './temporaryContext';
+import type { AppContext } from '../../../app/context.svelte';
+import type { Repository } from '../../../data/repository';
 
 export interface ApprovalSession {
-  repo: ReturnType<typeof useApp>['repo'];
+  repo: Repository;
   technicianId: string;
   review?: (image: Blob, note: string) => Promise<AiRun<LocalReview>>;
   save(data: Awaited<ReturnType<typeof caseForApproval>>): Promise<void>;
 }
 
-export function openApprovalSession(app: ReturnType<typeof useApp>): ApprovalSession {
+export function openApprovalSession(app: AppContext): ApprovalSession {
   const { repo, technicianId } = app;
   if (!technicianId || !app.session.can('case.capture')) throw new Error('A technician session is required to approve this case.');
   const member: Membership = app.session.membership;

@@ -6,7 +6,7 @@ import type { ActiveCaseDraft, CaseImage, SharedCase } from '../../../../../src/
 
 let server: ViteDevServer;
 let url: string;
-const contextModule = '/src/screens/tech/approve/temporaryContext.ts';
+const contextModule = '/src/app/context.svelte.ts';
 const maskModule = '/src/lib/privacy/payload.ts';
 
 test.beforeAll(async () => {
@@ -31,14 +31,18 @@ async function seed(page: Page, options: { note?: string; id?: string; detached?
     const { useApp } = await import(contextModule);
     const { maskForCloud } = await import(maskModule);
     const rawPhoto = await (await fetch('/demo/heat-pump/images/hp-01.png')).blob();
-    const masks = [{ x: 10, y: 10, width: 100, height: 40 }];
+    // The synthetic hp-01 scene contains a face in the window and a phone number on a tilted note.
+    const masks = [{ x: 774, y: 86, width: 114, height: 176 }, { x: 200, y: 288, width: 215, height: 123 }];
     const maskedExport = await maskForCloud(rawPhoto, masks);
     const card = { equipment, symptom, serialNumber: 'AW9-SYN-441', workDone, nextStep: null, severity: 'LOW' as const };
     const now = new Date().toISOString();
     const draft: ActiveCaseDraft = {
       id, visitId: detached ? null : 'visit_hp_0001', workOrderId: detached ? null : 'wo_hp_0001',
       deviceId: detached ? null : 'dev_hp_0001',
-      rawPhoto, maskedExport, masks, note, card, review: { photoCheck: 'OK', privacy: 'CLEAN', card, findings: [] },
+      rawPhoto, maskedExport, masks, note, card, review: { photoCheck: 'OK', privacy: 'PERSONAL_DATA', card, findings: [
+        { kind: 'face', cell: 'top-right', description: 'Face in the window' },
+        { kind: 'phone_number', cell: 'left', description: 'Phone on a note' },
+      ] },
       site: { addressLine: '12 Synthetic Lane', postalCode: '00000', city: 'Demo City', contactName: 'Service desk', contactPhone: null, accessNotes: null },
       startedAt: now, updatedAt: now,
     };
@@ -114,18 +118,22 @@ test('sends exactly the previewed card, separately selected site, version and JP
   await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
   const saved = await record(page);
   expect(saved?.payload).toMatchObject({
-    version: expectedVersion, imageSha256: hash, imageStored: true, maskCount: 1, privacyCheck: 'model_clean',
+    version: expectedVersion, imageSha256: hash, imageStored: true, maskCount: 2, privacyCheck: 'model_clean',
     card: { equipment, symptom, serialNumber: 'AW9-SYN-441', workDone: 'Visual inspection', nextStep: null, severity: 'LOW' },
     device: { model: 'AW-9', serialNumber: 'AW9-SYN-441' },
     site: { addressLine: '12 Synthetic Lane', postalCode: '00000', city: 'Demo City', contactName: 'Service desk', contactPhone: '555-010-0200', accessNotes: null },
   });
   expect(JSON.stringify(saved)).not.toContain('Synthetic local-only');
-  const storedDigest = await page.evaluate(async ({ contextModule, caseId }) => {
+  const peer = await page.context().newPage();
+  await peer.goto(url + '?demo=fixture&case=' + caseId);
+  await expect.poll(() => record(peer)).toMatchObject({ id: caseId });
+  const storedDigest = await peer.evaluate(async ({ contextModule, caseId }) => {
     const { useApp } = await import(contextModule);
     const image: CaseImage = await useApp().repo.getCaseImage(caseId);
     const digest = await crypto.subtle.digest('SHA-256', new Uint8Array(image.jpeg));
     return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
   }, { contextModule, caseId });
+  await peer.close();
   expect(storedDigest).toBe(hash);
   expect(outgoing).toEqual([]);
   const audit = await page.evaluate(async ({ contextModule, caseId }) => {

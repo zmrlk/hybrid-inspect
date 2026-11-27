@@ -2,9 +2,9 @@
   import { onMount } from 'svelte';
   import { Badge, Banner, Button } from '../../../ui';
   import { PAYLOAD_CARD_FIELDS } from '../../../lib/privacy/payload';
-  import { useApp } from './temporaryContext';
+  import { useApp } from '../../../app/context.svelte';
   import type { ActiveCaseDraft, SiteContact, Visit } from '../../../domain';
-  import { caseForApproval, draftRevision, preparePreview, previewVersion, type Preview } from './preview';
+  import { caseForApproval, draftRevision, preparePreview, previewVersion, PrivateNoteError, type Preview } from './preview';
   import { openApprovalSession, type ApprovalSession } from './session';
   import Site from './Site.svelte';
   import './approve.css';
@@ -32,6 +32,7 @@
   let sent = $state(false);
   let error = $state('');
   let notice = $state('');
+  let fixNote = $state(false);
   let alive = true;
 
   const selectedSite = $derived(include ? { ...site } : null);
@@ -61,6 +62,7 @@
     consent = null;
     preview = null;
     error = '';
+    fixNote = false;
     try {
       if (!id || !(draft = await store.load(id))) throw new Error('Open a captured case to review its export.');
       include = false;
@@ -81,6 +83,7 @@
       }
       preview = await preparePreview(draft, device.model, session.review);
     } catch (e) {
+      fixNote = e instanceof PrivateNoteError;
       error = e instanceof Error ? e.message : 'The export could not be checked.';
     } finally { busy = false; }
   }
@@ -150,7 +153,10 @@
     <Button href="#/tech/decision" size="touch">Continue to decision</Button>
   {:else}
     {#if notice}<Banner kind="attention" title={notice} />{/if}
-    {#if error}<Banner kind="stop" title={error} />{/if}
+    {#if error}
+      <Banner kind="stop" title={error} />
+      {#if fixNote}<div><Button href="#/tech/capture" size="touch">Edit capture</Button></div>{/if}
+    {/if}
     {#if busy && !preview}<p role="status">Checking the export on this device…</p>{/if}
     {#if visits.length && !busy && !sent}
       <section>
@@ -206,7 +212,7 @@
         <Button variant="primary" size="touch" disabled={busy || !version || consent?.version !== version} onclick={send}>{busy ? 'Sending…' : 'Send approved case'}</Button>
       </div>
       {#if include && !siteValid}<p role="status">Enter the street address, postal code and city to share site details.</p>{/if}
-    {:else if !busy && error}
+    {:else if !busy && error && !fixNote}
       <div class="return-actions">
         <Button href="#/tech/capture" size="touch">Edit capture</Button>
         {#if draft}<Button href="#/tech/mask" size="touch">Check masks</Button><Button size="touch" onclick={refresh}>Refresh preview</Button>{/if}
