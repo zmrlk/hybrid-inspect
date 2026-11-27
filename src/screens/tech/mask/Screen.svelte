@@ -100,16 +100,19 @@
 <section class="screen">
   <header><div><h1>Mask</h1>{#if draft?.card.equipment}<p>{draft.card.equipment}</p>{/if}</div>
     {#if draft?.rawPhoto && draft.review}
-        {#if ready}
-          <Button variant="primary" size="touch" href="#/tech/approve">Continue to approval</Button>
-        {:else}
-          <Button variant="primary" size="touch" disabled={!!busy || conflict || unreadable} onclick={check}>
-            {busy === 'checking' ? 'Checking export…' : result ? 'Recheck export' : 'Check masked export'}
-          </Button>
-        {/if}
+      {#if ready}
+        <Button variant="primary" size="touch" href="#/tech/approve">Continue to approval</Button>
+      {:else}
+        <Button variant="primary" size="touch" disabled={!!busy || conflict || unreadable} onclick={check}>
+          {busy === 'checking' ? 'Checking export…' : result ? 'Recheck export' : 'Check masked export'}
+        </Button>
+      {/if}
     {/if}
   </header>
-  {#if error}<Banner kind="stop" title={error} />{/if}
+  {#if error}<Banner kind="stop" title={error} />
+  {:else if result && !result.ok}
+    <Banner kind="stop" title="On-device check failed">Retry when the local model is available. Your draft stays here.</Banner>
+  {/if}
   {#if loading}
     <p role="status">Opening the local draft…</p>
   {:else if !draft?.rawPhoto}
@@ -123,7 +126,7 @@
       <div class="editor">
         {#if result}
           <h2>Masked export</h2>
-          <div class="export"><img src={preview || undefined} alt="Masked JPEG checked on this device" /></div>
+          <div class="export"><img src={preview || undefined} alt="Masked JPEG for review" /></div>
           <Button size="touch" disabled={!!busy || conflict} onclick={() => edit(draft!.masks)}>Edit masks</Button>
         {:else}
           <h2>Mask personal data</h2>
@@ -149,8 +152,6 @@
           {:else if result.run.data.privacy !== 'CLEAN' || findings.length}
             <Banner kind="attention" title="Personal details may remain">Edit the masks and check the export again.</Banner>
           {/if}
-        {:else if result}
-          <Banner kind="stop" title="On-device check failed">Keep the draft here. Retry when the local model is available.</Banner>
         {/if}
         {#if draft.review.findings.some((f) => f.cell === null)}
           <a class="note" href="#/tech/check">Review private details in the note</a>

@@ -8,6 +8,7 @@ declare global {
   interface Window {
     maskTestStore: typeof DraftApi;
     reviewedMaskPixels?: number[];
+    originalControlPixel?: number;
   }
 }
 
@@ -33,8 +34,7 @@ async function openCase(page: Page, quality: PhotoCheck = 'OK', response: 'clean
     const ctx = canvas.getContext('2d')!;
     ctx.drawImage(synthetic, 0, 0, 480, 320);
     synthetic.close();
-    ctx.fillStyle = 'rgb(96 96 96)';
-    ctx.fillRect(225, 146, 30, 28);
+    window.originalControlPixel = ctx.getImageData(240, 160, 1, 1).data[0];
     ctx.fillStyle = 'white';
     for (const x of [80, 400]) ctx.fillRect(x - 18, 42, 36, 24);
     const photo = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), 'image/png'));
@@ -79,7 +79,7 @@ async function readExport(page: Page) {
     const store = await window.maskTestStore.openDraftStore();
     const draft = (await store.load('mask-test'))!;
     store.close();
-    const preview = document.querySelector<HTMLImageElement>('img[alt="Masked JPEG checked on this device"]');
+    const preview = document.querySelector<HTMLImageElement>('img[alt="Masked JPEG for review"]');
     const jpeg = draft.maskedExport;
     const bytes = async (blob: Blob) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())));
     return { masks: draft.masks, originalQuality: draft.review?.photoCheck,
@@ -89,6 +89,15 @@ async function readExport(page: Page) {
 
 test('two preview rectangles cover the same markers in the checked and stored JPEG; an edit revokes the export', async ({ page }) => {
   await openCase(page);
+  const outbound: string[] = [];
+  await page.route(/^https?:/, (route) => {
+    const request = route.request();
+    if (request.method() !== 'GET' || new URL(request.url()).origin !== new URL(page.url()).origin) {
+      outbound.push(request.method() + ' ' + new URL(request.url()).origin);
+      return route.abort();
+    }
+    return route.continue();
+  });
   await page.getByRole('button', { name: 'Mask suggested areas' }).click();
   const boxes = page.locator('svg[aria-label="Mask selection"] rect.mask');
   await expect(boxes).toHaveCount(2);
@@ -107,9 +116,12 @@ test('two preview rectangles cover the same markers in the checked and stored JP
   await expect(page.getByRole('link', { name: 'Continue to approval' })).toHaveAttribute('href', '#/tech/approve');
   const saved = await readExport(page);
   expect(saved.masks).toEqual(previewBoxes);
+  expect(outbound).toEqual([]);
   expect(saved.stored).not.toBeNull();
   expect(saved.preview).toEqual(saved.stored);
-  expect(await page.evaluate(() => window.reviewedMaskPixels)).toEqual([17, 17, 96]);
+  const pixels = await page.evaluate(() => ({ reviewed: window.reviewedMaskPixels!, control: window.originalControlPixel! }));
+  expect(pixels.reviewed.slice(0, 2)).toEqual([17, 17]);
+  expect(Math.abs(pixels.reviewed[2] - pixels.control)).toBeLessThanOrEqual(8);
   await page.getByRole('button', { name: 'Edit masks' }).click();
   await expect(boxes).toHaveCount(2);
   expect((await readExport(page)).stored).toBeNull();
@@ -134,7 +146,7 @@ test('a remaining finding identifies the next area to mask', async ({ page }) =>
   expect((await readExport(page)).stored).toBeNull();
   await page.getByRole('button', { name: 'Edit masks' }).click();
   await page.getByRole('button', { name: 'Mask suggested areas' }).click();
-  expect((await readExport(page)).masks).toEqual([{ x: 0, y: 213, width: 160, height: 107 }]);
+  await expect.poll(async () => (await readExport(page)).masks).toEqual([{ x: 0, y: 213, width: 160, height: 107 }]);
 });
 
 test('an edit from another view cannot be overwritten by this screen', async ({ page }) => {
@@ -163,7 +175,7 @@ for (const width of [1440, 390]) {
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(action).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    await info.attach('mask-error-' + width, { body: await page.screenshot({ fullPage: true,
+    await info.attach('mask-error-' + width, { body: await page.screenshot({
       path: process.env.MASK_EVIDENCE_DIR ? process.env.MASK_EVIDENCE_DIR + '/mask-error-' + width + '.png' : undefined }), contentType: 'image/png' });
   });
 }

@@ -11,7 +11,7 @@
   let source = $state('');
   let size = $state({ width: 0, height: 0 });
   let drag = $state<{ id: number; x: number; y: number } | null>(null);
-  let selection = $state<MaskBox | null>(null);
+  let selection = $state.raw<MaskBox | null>(null);
 
   $effect(() => {
     const url = URL.createObjectURL(image);
