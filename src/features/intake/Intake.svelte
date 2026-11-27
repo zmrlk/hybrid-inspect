@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type {
-    AiOrigin, AiRun, FindingKind, GridCell, InspectionGateway, LocalModelStatus, LocalReview, PhotoCheck, ServiceCard,
+    AiOrigin, AiRun, FindingKind, GridCell, InspectionGateway, LocalModelStatus, LocalReview, PhotoCheck, ServiceCard, WarrantyVerdict,
   } from '../../lib/contracts';
   import { GRID_CELLS } from '../../lib/contracts';
   import Camera from './Camera.svelte';
@@ -10,10 +10,14 @@
   import CloudConsent from '../setup/CloudConsent.svelte';
   import ManualCard from '../setup/ManualCard.svelte';
   import ModelReadiness from '../setup/ModelReadiness.svelte';
+  import { buildPayload } from '../result/payload';
+  import Verdict from '../result/Verdict.svelte';
 
   let { gateway, fixture }: { gateway: InspectionGateway; fixture: boolean } = $props();
 
-  type Phase = 'capture' | 'camera' | 'consent' | 'reviewing' | 'review' | 'manual' | 'error';
+  type Phase = 'capture' | 'camera' | 'consent' | 'reviewing' | 'review' | 'manual' | 'error' | 'resolving' | 'result';
+
+  const WARRANTY_PDF = '/demo/warranty-hx.pdf';
 
   const EMPTY_CARD: ServiceCard = { equipment: null, serialNumber: null, symptom: null, workDone: null, nextStep: null, severity: null };
 
@@ -42,6 +46,9 @@
   let approved = $state(false);
   let error = $state('');
   let inCloud = $state(false);
+  let cardPhase = $state<'review' | 'manual'>('review');
+  let verdict = $state<AiRun<WarrantyVerdict> | null>(null);
+  let resolveError = $state('');
   let model = $state<LocalModelStatus | 'checking'>('checking');
   let progress = $state<number | null>(null);
   let prepareError = $state('');
@@ -85,6 +92,21 @@
     card = { ...EMPTY_CARD, symptom: note.trim() || null };
     approved = false;
     phase = 'manual';
+  }
+
+  // Runs only on an approved card: the cloud receives exactly what the user approved.
+  async function resolve() {
+    if (!photo || !card || !approved) return;
+    cardPhase = phase === 'manual' ? 'manual' : 'review';
+    resolveError = '';
+    phase = 'resolving';
+    try {
+      verdict = await gateway.resolveWarranty(await buildPayload(card, photo));
+      phase = 'result';
+    } catch (e) {
+      resolveError = `The warranty check did not finish: ${e instanceof Error ? e.message : String(e)}`;
+      phase = cardPhase;
+    }
   }
 
   function setPhoto(blob: Blob, preset: DemoCase | null = null) {
@@ -136,6 +158,8 @@
     card = null;
     approved = false;
     inCloud = false;
+    verdict = null;
+    resolveError = '';
     phase = 'capture';
   }
 
@@ -144,6 +168,18 @@
     note = '';
   }
 </script>
+
+{#snippet warranty()}
+  {#if resolveError}
+    <div class="notice danger" role="alert"><p>{resolveError}</p></div>
+  {/if}
+  {#if approved}
+    <div class="block">
+      <button class="btn primary" onclick={resolve} disabled={!photo}>Check warranty in the cloud</button>
+      <p class="hint">{photo ? 'Sends only the approved card and photo.' : 'Add a photo of the nameplate first.'}</p>
+    </div>
+  {/if}
+{/snippet}
 
 <div class="layout">
   <section class="photo-pane" aria-label="Photo">
@@ -214,7 +250,17 @@
       <CloudConsent onconsent={() => start(true)} oncancel={() => (phase = 'capture')} />
     {:else if phase === 'manual' && card}
       <ManualCard bind:card bind:approved />
+      {@render warranty()}
       <button class="btn link restart" onclick={restart}>Start a new inspection</button>
+    {:else if phase === 'resolving'}
+      <p class="status">Checking the warranty terms in the cloud…</p>
+      <p class="hint">Only the approved card and photo were sent.</p>
+      <div class="skeleton" aria-hidden="true">
+        <span class="sk sk-block"></span>
+        {#each Array(3) as _, i (i)}<span class="sk sk-label"></span><span class="sk sk-field"></span>{/each}
+      </div>
+    {:else if phase === 'result' && verdict}
+      <Verdict run={verdict} pdfUrl={WARRANTY_PDF} onrestart={restart} />
     {:else if phase === 'reviewing'}
       <p class="status">{inCloud ? 'Checking the photo in the cloud…' : 'Checking the photo on this device…'}</p>
       <div class="skeleton" aria-hidden="true">
@@ -254,6 +300,7 @@
         <button class="btn primary" onclick={retake}>Retake photo</button>
       {/if}
       <CardForm bind:card bind:approved {blockedReason} />
+      {@render warranty()}
       <button class="btn link restart" onclick={restart}>Start a new inspection</button>
     {/if}
   </section>
@@ -326,6 +373,7 @@
   .sk-short { width: 40%; margin-bottom: 16px; }
   .sk-label { height: 12px; width: 25%; margin-top: 8px; }
   .sk-field { height: 44px; }
+  .sk-block { height: 96px; margin-bottom: 8px; }
 
   @media (hover: hover) and (pointer: fine) {
     .drop:hover { background: var(--k-surfaceHover); }
