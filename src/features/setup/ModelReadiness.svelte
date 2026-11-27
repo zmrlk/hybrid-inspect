@@ -37,9 +37,9 @@
   {:else}
     <p class="title">On-device model not available in this browser</p>
     <p class="hint">
-      It needs desktop Chrome with Gemini Nano enabled in
-      <code>chrome://flags/#prompt-api-for-gemini-nano-multimodal-input</code> and
-      <code>chrome://flags/#optimization-guide-on-device-model</code>. Without it, fill in the card
+      It needs desktop Chrome with <code>chrome://flags/#prompt-api-multimodal-input</code> and
+      <code>chrome://flags/#prompt-api</code> set to Enabled, then a restart (older Chrome:
+      <code>chrome://flags/#prompt-api-for-gemini-nano-multimodal-input</code>). Without it, fill in the card
       manually or review in the cloud with your consent.
     </p>
     <a class="more" href="#how-it-works">What you are missing</a>
