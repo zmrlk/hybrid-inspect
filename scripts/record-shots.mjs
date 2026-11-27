@@ -29,7 +29,7 @@ const OVERLAY = () => {
     style.textContent = `#__cursor{position:fixed;z-index:2147483647;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;
       background:rgba(20,20,20,.35);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);pointer-events:none;transition:transform .12s}
       #__cursor.down{transform:scale(.7);background:rgba(20,20,20,.6)}
-      #__net{position:fixed;z-index:2147483646;top:12px;right:12px;padding:6px 12px;border-radius:6px;background:#111;color:#fff;
+      #__net{position:fixed;z-index:2147483646;bottom:16px;left:16px;padding:6px 12px;border-radius:6px;background:#111;color:#fff;
       font:600 14px system-ui;pointer-events:none}`;
     document.head.append(style);
     const dot = Object.assign(document.createElement('div'), { id: '__cursor' });
@@ -146,9 +146,14 @@ async function localShots(page) {
   });
   await screencast(page, '03-case07-recheck', async () => {
     await page.waitForFunction(() => document.querySelector('[aria-label="AI sources"]')?.textContent?.includes('Re-check after masking'), null, { timeout: STEP_TIMEOUT_MS });
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'smooth' }));
     await pause(page, 2000);
-    await page.getByText('No personal data found').first().scrollIntoViewIfNeeded().catch(() => {});
-    await pause(page, 3000);
+    const clean = page.getByText('No personal data found').first();
+    const box = await clean.boundingBox();
+    if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 20 });
+    await pause(page, 4000);
+    await approve.scrollIntoViewIfNeeded();
+    await pause(page, 2500);
   });
   await screencast(page, '04-case07-approve-edit', async () => {
     await clickLike(page, approve);
