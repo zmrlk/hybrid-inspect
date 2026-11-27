@@ -3,6 +3,7 @@ import {
   type ChatSession, type FunctionCall, type FunctionDeclaration, type Part,
 } from 'firebase/ai';
 import type { PartLine, ServiceCard, WarrantyVerdict } from '../contracts';
+import { jsonBytes } from './resilience';
 import { DEFAULT_WARRANTY_MODEL } from './warranty';
 
 /** A catalogue row: the contract's PartLine plus the pump models it fits (`HX-450`). */
@@ -13,7 +14,8 @@ export type CatalogSource = 'firestore' | 'demo_fixture';
 
 export interface PartsCatalog { source: CatalogSource; list(): Promise<CatalogPart[]> }
 
-export interface PartsResult { parts: PartLine[]; source: CatalogSource }
+/** `bytesSent` counts every chat request body, history included, because the SDK resends it each turn. */
+export interface PartsResult { parts: PartLine[]; source: CatalogSource; bytesSent: number }
 
 export const MAX_TOOL_ROUNDS = 2;
 
@@ -126,11 +128,17 @@ Repair steps: ${JSON.stringify(verdict.repairSteps)}`;
 export async function findParts(
   card: ServiceCard,
   verdict: WarrantyVerdict,
-  chat: Pick<ChatSession, 'sendMessage'>,
+  chat: Pick<ChatSession, 'sendMessage' | 'getHistory'>,
   catalog: PartsCatalog,
 ): Promise<PartsResult> {
   const checked = new Map<string, PartLine>();
-  let { response } = await chat.sendMessage(prompt(card, verdict));
+  let bytesSent = 0;
+  const send = async (message: string | Part[]) => {
+    const parts = typeof message === 'string' ? [{ type: 'text', text: message }] : message;
+    bytesSent += jsonBytes({ contents: [...(await chat.getHistory()), { role: 'user', parts }] });
+    return chat.sendMessage(message);
+  };
+  let { response } = await send(prompt(card, verdict));
   for (let round = 0; ; round++) {
     const calls = response.functionCalls() ?? [];
     if (calls.length === 0) break;
@@ -141,9 +149,9 @@ export async function findParts(
       if (call.name === 'checkStock' && !('error' in result)) checked.set(result.partNumber as string, result as unknown as PartLine);
       replies.push({ type: 'functionResponse', functionResponse: { id: call.id, name: call.name, response: result } });
     }
-    ({ response } = await chat.sendMessage(replies));
+    ({ response } = await send(replies));
   }
-  return { parts: [...checked.values()], source: catalog.source };
+  return { parts: [...checked.values()], source: catalog.source, bytesSent };
 }
 
 /** Cloud-only chat with the parts tools; tool calls are executed by {@link findParts}, not the SDK. */

@@ -23,8 +23,11 @@ const call = (name: string, args: object): FunctionCall => ({ name, args });
 /** Each element is the list of function calls the model returns for that turn; [] ends the loop. */
 function scriptedChat(turns: FunctionCall[][]) {
   let i = 0;
+  const history: unknown[] = [];
   return {
-    sendMessage: vi.fn(async () => {
+    getHistory: async () => [...history],
+    sendMessage: vi.fn(async (message: unknown) => {
+      history.push({ role: 'user', parts: message }, { role: 'model', parts: [] });
       const calls = turns[i++] ?? [];
       return { response: { functionCalls: () => (calls.length ? calls : undefined), text: () => 'done' } };
     }),
@@ -60,7 +63,7 @@ describe('findParts', () => {
       [call('checkStock', { partNumber: 'HX-SEAL-1200' }), call('checkStock', { partNumber: 'HX-MADE-UP' })],
       [],
     ]);
-    expect(await findParts(card, verdict, chat, catalog)).toEqual({
+    expect(await findParts(card, verdict, chat, catalog)).toMatchObject({
       parts: [{ partNumber: 'HX-SEAL-1200', name: 'Mechanical seal kit', inStock: 4, priceEur: 134 }],
       source: 'demo_fixture',
     });
@@ -83,6 +86,13 @@ describe('findParts', () => {
   });
 
   it('returns no parts when the model calls no tools', async () => {
-    expect(await findParts(card, verdict, scriptedChat([[]]), catalog)).toEqual({ parts: [], source: 'demo_fixture' });
+    expect(await findParts(card, verdict, scriptedChat([[]]), catalog)).toMatchObject({ parts: [], source: 'demo_fixture' });
+  });
+
+  it('counts the bytes of every request, history included', async () => {
+    const one = await findParts(card, verdict, scriptedChat([[]]), catalog);
+    const two = await findParts(card, verdict, scriptedChat([[call('checkStock', { partNumber: 'HX-SEAL-1200' })], []]), catalog);
+    expect(one.bytesSent).toBeGreaterThan(200);
+    expect(two.bytesSent).toBeGreaterThan(2 * one.bytesSent);
   });
 });
