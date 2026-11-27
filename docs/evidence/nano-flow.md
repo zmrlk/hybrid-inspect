@@ -32,6 +32,18 @@ The requests before approval are reCAPTCHA (App Check) only. The Firebase AI Log
 
 Screenshots: `docs/evidence/nano-flow/` (review, mask, re-check, approval, result).
 
+## Offline run (video shots 0:20–1:20)
+
+`OFFLINE=1 CASES=case-07 APP_PORT=4181 node scripts/nano-flow.mjs` on `43a4044` (2026-11-27 15:36 UTC) cuts the page's network right before **Review on this device** and restores it only after **Approve card**. Results: `docs/evidence/nano-flow-offline.json`, screenshots in `docs/evidence/nano-flow-offline/`.
+
+| Step | Shown | AI sources bar |
+|---|---|---|
+| local review | personal data shown: yes | Photo review On device 40635 ms · 0 bytes sent |
+| re-check after masking | still personal: no | Photo review On device 40635 ms · 0 bytes sent Re-check after masking On device 9728 ms · 0 bytes sent |
+| approve card | approved: yes | Photo review On device 40635 ms · 0 bytes sent Re-check after masking On device 9728 ms · 0 bytes sent |
+
+Requests logged from page load until back online: 10, all reCAPTCHA (App Check), some of them at page load before the cut (the script does not record the exact cut time); none to an AI service and none with a canary. Review (40.6 s, first call after Chrome start), mask, re-check (9.7 s) and approval all ran with the network cut.
+
 ## Limitations
 
 - The warranty step failed in both cases ("The cloud request failed"): anonymous sign-in is enabled at 18:00. The evidence covers the path up to and including the outgoing cloud request.
