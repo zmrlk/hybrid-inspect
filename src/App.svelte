@@ -1,29 +1,28 @@
 <script lang="ts">
+  import type { InspectionGateway } from './lib/contracts';
   import { FixtureGateway } from './lib/gateway/fixture';
+  import Intake from './features/intake/Intake.svelte';
 
-  // 1x1 transparent PNG: the fixture ignores pixels, it only needs a real image Blob.
-  const SAMPLE_PNG =
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
-  const sample = new Blob([Uint8Array.from(atob(SAMPLE_PNG), (c) => c.charCodeAt(0))], { type: 'image/png' });
-  const gateway = new FixtureGateway();
-
-  let output = $state('');
-  let busy = $state(false);
-
-  async function review() {
-    busy = true;
-    try {
-      output = JSON.stringify(await gateway.reviewLocally(sample, 'Compressor loses pressure'), null, 2);
-    } catch (e) {
-      output = String(e);
-    } finally {
-      busy = false;
-    }
-  }
+  // The real Firebase gateway replaces this once it lands; the UI only depends on the interface.
+  const gateway: InspectionGateway = new FixtureGateway();
+  const fixture = gateway instanceof FixtureGateway;
 </script>
 
+<header>
+  <div class="inner">
+    <h1>Hybrid Inspect</h1>
+    <p class="label">Private-first service intake</p>
+  </div>
+</header>
+
 <main>
-  <h1>Hybrid Inspect</h1>
-  <button onclick={review} disabled={busy}>{busy ? 'Reviewing…' : 'Review sample photo'}</button>
-  <pre>{output}</pre>
+  <Intake {gateway} {fixture} />
 </main>
+
+<style>
+  header { border-bottom: 1px solid var(--k-lineSubtle); background: var(--k-surface); }
+  .inner, main { max-width: 1280px; margin: 0 auto; padding: 0 clamp(16px, 3.25vw, 48px); }
+  .inner { display: flex; align-items: baseline; gap: 12px; min-height: 64px; padding-top: 16px; padding-bottom: 16px; }
+  h1 { font: var(--t-title); letter-spacing: -0.025em; }
+  main { padding-top: 32px; padding-bottom: 64px; }
+</style>
