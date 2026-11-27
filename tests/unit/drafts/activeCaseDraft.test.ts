@@ -26,7 +26,7 @@ describe('stored review', () => {
 describe('material hash', () => {
   const base = {
     rawPhoto: new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' }), note: 'Fan noise', masks: [],
-    card, review: null, maskedExport: null, site: null,
+    card, review: null, maskedExport: null, site: null, deviceId: null, visitId: null, workOrderId: null,
   };
 
   it('is stable for the same photo, note and masks', async () => {
@@ -43,6 +43,8 @@ describe('material hash', () => {
     expect(await materialHash({ ...base, maskedExport: new Blob([new Uint8Array([9])], { type: 'image/jpeg' }) })).not.toBe(h);
     const review: LocalReview = { photoCheck: 'OK', privacy: 'CLEAN', findings: [], card };
     expect(await materialHash({ ...base, review })).not.toBe(h);
+    expect(await materialHash({ ...base, deviceId: 'dev_hp_0001' })).not.toBe(h);
+    expect(await materialHash({ ...base, visitId: 'visit_hp_0001' })).not.toBe(h);
   });
 });
 
@@ -60,6 +62,25 @@ describe('draft store', () => {
     expect(await store.save({ ...draft('Fan noise'), updatedAt: '2026-11-27T20:05:00Z' })).toEqual({ approvalRevoked: false });
     expect(await store.isApproved('case_1')).toBe(true);
     expect(await store.save(draft('Fan noise, customer 600 000 000'))).toEqual({ approvalRevoked: true });
+    expect(await store.isApproved('case_1')).toBe(false);
+  });
+
+  it('withdraws the approval when the nameplate model and serial in the card are corrected', async () => {
+    const store = await openDraftStore(fakeIndexedDb(), 'drafts');
+    const read = { ...draft('Fan noise'), card: { ...card, equipment: 'Aurel AW-9', serialNumber: 'AW9-25-2210' } };
+    await store.save(read);
+    await store.approve('case_1');
+    const corrected = { ...read, card: { ...read.card, equipment: 'Aurel AW-12', serialNumber: 'AW12-25-0042' }, updatedAt: '2026-11-27T20:06:00Z' };
+    expect(await store.save(corrected)).toEqual({ approvalRevoked: true });
+    expect(await store.isApproved('case_1')).toBe(false);
+    expect(await store.countApproved()).toBe(0);
+  });
+
+  it('withdraws the approval when the case moves to another device or visit', async () => {
+    const store = await openDraftStore(fakeIndexedDb(), 'drafts');
+    await store.save(draft('Fan noise'));
+    await store.approve('case_1');
+    expect(await store.save({ ...draft('Fan noise'), deviceId: 'dev_hp_0002' })).toEqual({ approvalRevoked: true });
     expect(await store.isApproved('case_1')).toBe(false);
   });
 
