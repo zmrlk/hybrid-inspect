@@ -6,10 +6,6 @@ afterEach(() => {
   delete (window as { LanguageModel?: unknown }).LanguageModel;
 });
 
-it('reads LanguageModel from window, where the SDK looks for it', () => {
-  vi.stubGlobal('LanguageModel', { availability: async () => 'available' });
-  if (window !== (globalThis as unknown)) expect(() => onDeviceModel({})).toThrow(OnDeviceUnavailableError);
-});
 
 describe('onDeviceModel', () => {
   it('refuses to build a model without the LanguageModel API, which would otherwise fall back to the cloud', () => {

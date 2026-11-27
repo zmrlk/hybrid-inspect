@@ -35,18 +35,24 @@ export async function localModelStatus(): Promise<LocalModelStatus> {
 
 /**
  * Builds an ONLY_ON_DEVICE model. SDK 13.4.0 skips the Chrome adapter when `LanguageModel`
- * is missing and then sends ONLY_ON_DEVICE requests to the cloud, so the missing API must
- * fail here. The local model ignores `generationConfig.responseSchema`; the JSON schema goes
+ * is missing (or in its Node build) and then sends ONLY_ON_DEVICE requests to the cloud, so
+ * both cases must fail here. The local model ignores `generationConfig.responseSchema`; the JSON schema goes
  * in `promptOptions.responseConstraint`.
  */
 export function onDeviceModel(responseConstraint: object): GenerativeModel {
   if (!languageModel()) {
     throw new OnDeviceUnavailableError('This browser has no on-device LanguageModel API (Chrome with Gemini Nano required).');
   }
-  return getGenerativeModel(getAI(firebaseApp, { backend: new GoogleAIBackend() }), {
+  const model = getGenerativeModel(getAI(firebaseApp, { backend: new GoogleAIBackend() }), {
     mode: InferenceMode.ONLY_ON_DEVICE,
     onDeviceParams: { createOptions: CREATE_OPTIONS, promptOptions: { responseConstraint } },
   });
+  // Without a Chrome adapter (e.g. the SDK's Node build) ONLY_ON_DEVICE also falls through to the cloud.
+  const adapter = (model as unknown as { chromeAdapter?: { mode?: string } }).chromeAdapter;
+  if (adapter?.mode !== InferenceMode.ONLY_ON_DEVICE) {
+    throw new OnDeviceUnavailableError('Firebase AI Logic did not attach the on-device adapter.');
+  }
+  return model;
 }
 
 export interface OnDeviceResult { text: string; ms: number }
