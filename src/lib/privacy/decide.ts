@@ -60,13 +60,13 @@ export async function recheckMaskedExport(
  * and card text in the approved payload that shows the equipment, and a card naming equipment
  * and symptom. The re-check must be clean (CLEAN, no findings at all) for `model_clean`; with
  * `technician_confirmed` a doubtful re-check is accepted only for an export with at least one
- * mask and an explicit confirmation click passed as `technicianConfirmed`. A missing serial
+ * mask and `technicianConfirmed: true`, set only by the technician's confirmation click. A missing serial
  * number does not block, because the warranty model answers that with INSUFFICIENT_EVIDENCE.
  */
 export function canEscalate(
   recheck: Recheck | null | undefined,
   payload: ApprovedPayload | null | undefined,
-  technicianConfirmed = false,
+  { technicianConfirmed = false }: { technicianConfirmed?: boolean } = {},
 ): GateDecision {
   const codes: GateReasonCode[] = [];
   if (!recheck) codes.push('recheck_failed');

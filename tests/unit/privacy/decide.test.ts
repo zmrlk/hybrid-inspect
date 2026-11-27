@@ -57,7 +57,7 @@ describe('technician confirmation', () => {
 
   it('opens a doubtful re-check when the export has a mask and the technician clicked confirm', async () => {
     const { recheck, payload } = await confirmedSetup([box]);
-    expect(canEscalate(recheck, payload, true)).toEqual({ allowed: true, reasons: [] });
+    expect(canEscalate(recheck, payload, { technicianConfirmed: true })).toEqual({ allowed: true, reasons: [] });
   });
 
   it('rejects the confirmation without the click', async () => {
@@ -67,18 +67,18 @@ describe('technician confirmation', () => {
 
   it('rejects the confirmation for an export without any mask', async () => {
     const { recheck, payload } = await confirmedSetup([]);
-    expect(codes(canEscalate(recheck, payload, true))).toEqual(['confirmation_without_mask']);
+    expect(codes(canEscalate(recheck, payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
   });
 
   it('does not count empty boxes as masks', async () => {
     const { recheck, payload } = await confirmedSetup([{ x: 5, y: 5, width: 0, height: 10 }]);
-    expect(codes(canEscalate(recheck, payload, true))).toEqual(['confirmation_without_mask']);
+    expect(codes(canEscalate(recheck, payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
   });
 
   it('ignores a confirmation click on a model_clean payload with a doubtful re-check', async () => {
     const { recheck, payload } = await setup(FIXTURE_REVIEWS.badge);
     expect(payload.privacyCheck).toBe('model_clean');
-    expect(codes(canEscalate(recheck, payload, true))).toEqual(['personal_data']);
+    expect(codes(canEscalate(recheck, payload, { technicianConfirmed: true }))).toEqual(['personal_data']);
   });
 });
 
