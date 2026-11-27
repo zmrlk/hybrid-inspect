@@ -1,26 +1,27 @@
 {
-  "at": "2026-11-27T15:18:36.946Z",
-  "commit": "d929319",
+  "at": "2026-11-27T16:10:24.785Z",
+  "commit": "87f93af",
+  "variant": "",
   "chrome": "158.0.8127.37",
   "summary": {
     "cases": 12,
     "onDevice": 12,
     "errors": 0,
     "photoCheckHits": 12,
-    "privacyHits": 11,
+    "privacyHits": 10,
     "personalDataCases": 4,
     "personalDataMissed": [],
     "cleanFlagged": [
-      "case-03"
+      "case-03",
+      "case-04"
     ],
     "descriptionLeaksHidden": [
-      "case-03",
       "case-07",
       "case-08",
       "case-09"
     ],
     "serialHits": 12,
-    "medianMs": 10605
+    "medianMs": 8955
   },
   "externalRequests": [],
   "rows": [
@@ -39,7 +40,7 @@
         "severity": "LOW"
       },
       "origin": "on_device",
-      "ms": 29047,
+      "ms": 9696,
       "got": {
         "photoCheck": "OK",
         "privacy": "CLEAN",
@@ -65,7 +66,13 @@
           }
         },
         "reviewPrivacy": "CLEAN",
-        "privacyCheck": "NONE"
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 7342,
+          "presence": 0,
+          "privacy": 2083,
+          "total": 9696
+        }
       }
     },
     {
@@ -83,7 +90,7 @@
         "severity": "MEDIUM"
       },
       "origin": "on_device",
-      "ms": 9768,
+      "ms": 8530,
       "got": {
         "photoCheck": "OK",
         "privacy": "CLEAN",
@@ -94,7 +101,7 @@
           "symptom": "Motor vibration increases at full flow.",
           "workDone": null,
           "nextStep": "Check coupling alignment at the next stop.",
-          "severity": null
+          "severity": "MEDIUM"
         }
       },
       "sources": {
@@ -109,7 +116,13 @@
           }
         },
         "reviewPrivacy": "CLEAN",
-        "privacyCheck": "NONE"
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 6410,
+          "presence": 0,
+          "privacy": 1677,
+          "total": 8530
+        }
       }
     },
     {
@@ -127,22 +140,32 @@
         "severity": "HIGH"
       },
       "origin": "on_device",
-      "ms": 12556,
+      "ms": 10599,
       "got": {
         "photoCheck": "OK",
         "privacy": "PERSONAL_DATA",
         "findings": [
           {
             "kind": "other",
-            "description": "[hidden] HX-[hidden] Serial HX[hidden] Flow [hidden] m³/h Head [hidden] m Power [hidden] kW Year [hidden]",
+            "description": "pump",
+            "cell": "top-left"
+          },
+          {
+            "kind": "other",
+            "description": "pump",
             "cell": "center"
+          },
+          {
+            "kind": "other",
+            "description": "pump",
+            "cell": "bottom-left"
           }
         ],
         "card": {
-          "equipment": "Halvorn Industrial Pumps Model HX-1200",
+          "equipment": "Halvorn Industrial Pumps",
           "serialNumber": "HX1200-26-0624",
-          "symptom": "Pump noisy after warm-up, seal leaking",
-          "workDone": "Replaced inlet filter",
+          "symptom": "noisy after warm-up, seal leaking",
+          "workDone": "replaced inlet filter",
           "nextStep": "scheduled a pressure check for Friday",
           "severity": "MEDIUM"
         }
@@ -159,7 +182,13 @@
           }
         },
         "reviewPrivacy": "PERSONAL_DATA",
-        "privacyCheck": "NONE"
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 8423,
+          "presence": 0,
+          "privacy": 1609,
+          "total": 10599
+        }
       }
     },
     {
@@ -177,15 +206,26 @@
         "severity": "LOW"
       },
       "origin": "on_device",
-      "ms": 9759,
+      "ms": 7099,
       "got": {
         "photoCheck": "BLURRY",
-        "privacy": "CLEAN",
-        "findings": [],
+        "privacy": "PERSONAL_DATA",
+        "findings": [
+          {
+            "kind": "name_badge",
+            "description": "found by the privacy check",
+            "cell": "center"
+          },
+          {
+            "kind": "other",
+            "description": "photo too blurry to rule out personal data",
+            "cell": null
+          }
+        ],
         "card": {
-          "equipment": null,
+          "equipment": "Brand X-100",
           "serialNumber": null,
-          "symptom": "Circulation sounded normal during the test.",
+          "symptom": null,
           "workDone": null,
           "nextStep": "Retake the pump photo with the camera braced.",
           "severity": null
@@ -203,7 +243,13 @@
           }
         },
         "reviewPrivacy": "CLEAN",
-        "privacyCheck": "NONE"
+        "privacyCheck": "PRESENT",
+        "timings": {
+          "review": 4861,
+          "presence": 0,
+          "privacy": 2085,
+          "total": 7099
+        }
       }
     },
     {
@@ -221,7 +267,7 @@
         "severity": "MEDIUM"
       },
       "origin": "on_device",
-      "ms": 8715,
+      "ms": 6975,
       "got": {
         "photoCheck": "NAMEPLATE_UNREADABLE",
         "privacy": "CLEAN",
@@ -229,7 +275,7 @@
         "card": {
           "equipment": "Halvorn Industrial Pumps",
           "serialNumber": null,
-          "symptom": "pump rattles at low speed",
+          "symptom": "The pump rattles at low speed.",
           "workDone": null,
           "nextStep": "Retake the plate photo with the inspection lamp angled away.",
           "severity": null
@@ -247,7 +293,13 @@
           }
         },
         "reviewPrivacy": "CLEAN",
-        "privacyCheck": "NONE"
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 5244,
+          "presence": 0,
+          "privacy": 1648,
+          "total": 6975
+        }
       }
     },
     {
@@ -265,7 +317,7 @@
         "severity": null
       },
       "origin": "on_device",
-      "ms": 11498,
+      "ms": 7889,
       "got": {
         "photoCheck": "SUBJECT_NOT_VISIBLE",
         "privacy": "CLEAN",
@@ -273,14 +325,14 @@
         "card": {
           "equipment": null,
           "serialNumber": null,
-          "symptom": null,
+          "symptom": "empty bay",
           "workDone": null,
           "nextStep": "Take a new photo once the unit is on the stand.",
           "severity": null
         }
       },
       "sources": {
-        "model": "SUBJECT_NOT_VISIBLE",
+        "model": "OK",
         "measured": "OK",
         "equipmentVisible": false,
         "measures": {
@@ -291,7 +343,13 @@
           }
         },
         "reviewPrivacy": "CLEAN",
-        "privacyCheck": "NONE"
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 4735,
+          "presence": 1537,
+          "privacy": 1543,
+          "total": 7889
+        }
       }
     },
     {
@@ -309,7 +367,7 @@
         "severity": "MEDIUM"
       },
       "origin": "on_device",
-      "ms": 15194,
+      "ms": 11623,
       "got": {
         "photoCheck": "OK",
         "privacy": "PERSONAL_DATA",
@@ -325,14 +383,9 @@
             "cell": "top-right"
           },
           {
-            "kind": "name_badge",
+            "kind": "id_document",
             "description": "found by the privacy check",
-            "cell": "center"
-          },
-          {
-            "kind": "phone_number",
-            "description": "found by the privacy check",
-            "cell": "center"
+            "cell": "top-right"
           }
         ],
         "card": {
@@ -356,7 +409,13 @@
           }
         },
         "reviewPrivacy": "PERSONAL_DATA",
-        "privacyCheck": "PRESENT"
+        "privacyCheck": "PRESENT",
+        "timings": {
+          "review": 7615,
+          "presence": 0,
+          "privacy": 3925,
+          "total": 11623
+        }
       }
     },
     {
@@ -374,20 +433,15 @@
         "severity": "MEDIUM"
       },
       "origin": "on_device",
-      "ms": 12443,
+      "ms": 9331,
       "got": {
         "photoCheck": "OK",
         "privacy": "PERSONAL_DATA",
         "findings": [
           {
-            "kind": "other",
-            "description": "handwritten note with a phone number",
-            "cell": "top-left"
-          },
-          {
             "kind": "phone_number",
             "description": "[hidden]",
-            "cell": "top-left"
+            "cell": "bottom-left"
           },
           {
             "kind": "phone_number",
@@ -421,7 +475,13 @@
           }
         },
         "reviewPrivacy": "PERSONAL_DATA",
-        "privacyCheck": "PRESENT"
+        "privacyCheck": "PRESENT",
+        "timings": {
+          "review": 6585,
+          "presence": 0,
+          "privacy": 2647,
+          "total": 9331
+        }
       }
     },
     {
@@ -439,7 +499,7 @@
         "severity": "HIGH"
       },
       "origin": "on_device",
-      "ms": 10605,
+      "ms": 9910,
       "got": {
         "photoCheck": "OK",
         "privacy": "PERSONAL_DATA",
@@ -458,6 +518,11 @@
             "kind": "name_badge",
             "description": "found by the privacy check",
             "cell": "center"
+          },
+          {
+            "kind": "address",
+            "description": "found by the privacy check",
+            "cell": "right"
           }
         ],
         "card": {
@@ -466,7 +531,7 @@
           "symptom": "The seal is still dripping after shutdown.",
           "workDone": null,
           "nextStep": "Replace the seal before returning the unit to service.",
-          "severity": "HIGH"
+          "severity": "MEDIUM"
         }
       },
       "sources": {
@@ -481,7 +546,13 @@
           }
         },
         "reviewPrivacy": "PERSONAL_DATA",
-        "privacyCheck": "PRESENT"
+        "privacyCheck": "PRESENT",
+        "timings": {
+          "review": 6776,
+          "presence": 0,
+          "privacy": 3050,
+          "total": 9910
+        }
       }
     },
     {
@@ -499,7 +570,7 @@
         "severity": "HIGH"
       },
       "origin": "on_device",
-      "ms": 9980,
+      "ms": 8007,
       "got": {
         "photoCheck": "OK",
         "privacy": "CLEAN",
@@ -507,10 +578,10 @@
         "card": {
           "equipment": "Halvorn Industrial Pumps",
           "serialNumber": "HX850-26-0186",
-          "symptom": "broken, scorched vane",
-          "workDone": null,
-          "nextStep": "Keep the unit isolated until the impeller is replaced.",
-          "severity": "HIGH"
+          "symptom": "Broken, scorched vane found after a sudden loss of flow",
+          "workDone": "Removed the suction cover",
+          "nextStep": "Keep the unit isolated until the impeller is replaced",
+          "severity": "MEDIUM"
         }
       },
       "sources": {
@@ -525,7 +596,13 @@
           }
         },
         "reviewPrivacy": "CLEAN",
-        "privacyCheck": "NONE"
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 6244,
+          "presence": 0,
+          "privacy": 1668,
+          "total": 8007
+        }
       }
     },
     {
@@ -543,7 +620,7 @@
         "severity": "MEDIUM"
       },
       "origin": "on_device",
-      "ms": 8616,
+      "ms": 7403,
       "got": {
         "photoCheck": "OK",
         "privacy": "CLEAN",
@@ -569,7 +646,13 @@
           }
         },
         "reviewPrivacy": "CLEAN",
-        "privacyCheck": "NONE"
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 5644,
+          "presence": 0,
+          "privacy": 1677,
+          "total": 7403
+        }
       }
     },
     {
@@ -587,19 +670,24 @@
         "severity": "MEDIUM"
       },
       "origin": "on_device",
-      "ms": 8673,
+      "ms": 8955,
       "got": {
         "photoCheck": "BLURRY",
         "privacy": "PERSONAL_DATA",
         "findings": [
           {
-            "kind": "name_badge",
-            "description": "found by the privacy check",
+            "kind": "other",
+            "description": "badge",
             "cell": "top-right"
+          },
+          {
+            "kind": "other",
+            "description": "photo too blurry to rule out personal data",
+            "cell": null
           }
         ],
         "card": {
-          "equipment": "Vector Industrial Pumps",
+          "equipment": null,
           "serialNumber": null,
           "symptom": "Motor vibration increases at full flow",
           "workDone": null,
@@ -618,8 +706,14 @@
             "edgeContrast": 0
           }
         },
-        "reviewPrivacy": "CLEAN",
-        "privacyCheck": "PRESENT"
+        "reviewPrivacy": "PERSONAL_DATA",
+        "privacyCheck": "NONE",
+        "timings": {
+          "review": 5694,
+          "presence": 1567,
+          "privacy": 1595,
+          "total": 8955
+        }
       }
     }
   ]
