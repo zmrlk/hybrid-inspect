@@ -1,14 +1,16 @@
 <script lang="ts">
   import type { AiRun } from '../contracts';
-  import { formatBytes, sourceLabel } from './aiSource';
+  import { bytesLabel, sourceLabel } from './aiSource';
 
-  let { step, run, bytesSent }: { step: string; run: Pick<AiRun<unknown>, 'origin' | 'ms'>; bytesSent: number } = $props();
+  let { step, run }: { step: string; run: Pick<AiRun<unknown>, 'origin' | 'ms'> & { bytesSent?: number } } = $props();
+
+  let bytes = $derived(bytesLabel(run.origin, run.bytesSent));
 </script>
 
 <div class="bar" data-origin={run.origin}>
   <span class="step">{step}</span>
   <span class="tag" class:success={run.origin === 'on_device'} class:info={run.origin === 'in_cloud'}>{sourceLabel(run.origin)}</span>
-  <span class="meta num">{run.ms} ms · {formatBytes(bytesSent)}</span>
+  <span class="meta num">{run.ms} ms{bytes ? ` · ${bytes}` : ''}</span>
 </div>
 
 <style>

@@ -6,7 +6,7 @@ const PNG = Buffer.from(
 );
 
 async function addPhoto(page: Page, model: string) {
-  await page.goto(`/?model=${model}`);
+  await page.goto(`/?demo=fixture&model=${model}`);
   await page.locator('input[type=file]').first().setInputFiles({ name: 'pump.png', mimeType: 'image/png', buffer: PNG });
   await page.getByLabel('Technician note').fill('Seal leaking after warm-up');
 }
@@ -16,7 +16,7 @@ test('without the local model the cloud review waits for consent', async ({ page
   await expect(page.getByText('On-device model not available in this browser')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Review on this device' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Review in the cloud' }).click();
-  await expect(page.getByText('photo and note leave this device')).toBeVisible();
+  await expect(page.getByText('leaves this device')).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
   await page.getByRole('button', { name: 'Review in the cloud' }).click();
   await page.getByRole('button', { name: 'Send photo to the cloud' }).click();
@@ -32,6 +32,8 @@ test('manual card works without any model', async ({ page }) => {
   await page.getByRole('button', { name: 'Approve card' }).click();
   await expect(page.getByText('Approved', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Approve card' })).toHaveCount(0);
+  await expect(page.getByText('Manual cards stay on this device')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send and check warranty' })).toHaveCount(0);
 });
 
 test('downloadable model can be prepared from a click', async ({ page }) => {

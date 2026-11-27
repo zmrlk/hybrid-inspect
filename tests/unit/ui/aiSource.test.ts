@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { formatBytes, sourceLabel } from '../../../src/lib/components/aiSource';
+import { bytesLabel, formatBytes, sourceLabel } from '../../../src/lib/components/aiSource';
 
 describe('AI source label', () => {
   it('maps every origin to its own label', () => {
@@ -14,6 +14,13 @@ describe('AI source label', () => {
     const bar = readFileSync('src/lib/components/AiSourceBar.svelte', 'utf8');
     expect(bar).toContain('{sourceLabel(run.origin)}');
     for (const label of ['On device', 'Cloud', 'Manual', 'Demo fixture']) expect(bar).not.toContain(`>${label}<`);
+  });
+
+  it('never guesses bytes for a cloud call', () => {
+    expect(bytesLabel('in_cloud', undefined)).toBeNull();
+    expect(bytesLabel('in_cloud', 4096)).toBe('4.0 KB sent');
+    expect(bytesLabel('on_device', undefined)).toBe('0 bytes sent');
+    expect(bytesLabel('demo_fixture', undefined)).toBe('0 bytes sent');
   });
 
   it('formats bytes sent', () => {
