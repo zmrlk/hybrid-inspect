@@ -18,7 +18,12 @@
   import { canEscalate, cardAsText, recheckMaskedExport, type Recheck } from '../../lib/privacy/decide';
   import { grantCloudReviewConsent } from '../../lib/cloud/review';
 
-  let { gateway, fixture }: { gateway: InspectionGateway; fixture: boolean } = $props();
+  let { gateway, fixture, warmUp }: {
+    gateway: InspectionGateway;
+    fixture: boolean;
+    /** Loads the on-device model in the background so the first review starts faster; never throws. */
+    warmUp?: () => Promise<void>;
+  } = $props();
 
   type Phase = 'capture' | 'camera' | 'consent' | 'reviewing' | 'review' | 'mask' | 'manual' | 'error' | 'resolving' | 'result';
   // `bytesSent` is reported by the gateway for cloud calls; the UI never estimates it.
@@ -116,6 +121,7 @@
   onMount(async () => {
     loadDemoCases().then((c) => (cases = c));
     model = await gateway.localModelStatus().catch(() => 'unavailable' as const);
+    if (model === 'available') void warmUp?.();
   });
 
   // Must stay a direct click handler: Chrome only starts the model download inside a user gesture.
@@ -126,6 +132,7 @@
     try {
       await gateway.prepareLocalModel((f) => (progress = f));
       model = 'available';
+      void warmUp?.();
     } catch (e) {
       prepareError = `Download failed: ${e instanceof Error ? e.message : String(e)}`;
       model = await gateway.localModelStatus().catch(() => 'unavailable' as const);

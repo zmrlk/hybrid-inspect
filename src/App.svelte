@@ -4,6 +4,7 @@
   import Intake from './features/intake/Intake.svelte';
   import { DEMO_VERDICTS } from './features/result/demoVerdicts';
   import { FirebaseGateway, type CloudGateway } from './lib/gateway/firebase';
+  import { warmUpLocalModel } from './lib/ai/local';
   import { runCloud } from './lib/cloud/resilience';
   import { reviewInCloudWithConsent } from './lib/cloud/review';
   import { resolveWarranty } from './lib/cloud/warranty';
@@ -55,7 +56,7 @@
 </header>
 
 <main>
-  <Intake {gateway} {fixture} />
+  <Intake {gateway} {fixture} warmUp={fixture ? undefined : warmUpLocalModel} />
 </main>
 
 <style>
