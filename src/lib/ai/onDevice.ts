@@ -22,8 +22,10 @@ interface LanguageModelGlobal {
   availability(options: LanguageModelCreateOptions): Promise<LocalModelStatus>;
 }
 
+// Reads the same object as the SDK's chromeAdapterFactory (window first), so the guard and the SDK cannot disagree.
 function languageModel(): LanguageModelGlobal | undefined {
-  return (globalThis as { LanguageModel?: LanguageModelGlobal }).LanguageModel;
+  const scope = typeof window === 'undefined' ? globalThis : window;
+  return (scope as { LanguageModel?: LanguageModelGlobal }).LanguageModel;
 }
 
 export async function localModelStatus(): Promise<LocalModelStatus> {
