@@ -1,0 +1,6 @@
+# Firebase app config and App Check debug token are local only.
+Config/GoogleService-Info.plist
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
