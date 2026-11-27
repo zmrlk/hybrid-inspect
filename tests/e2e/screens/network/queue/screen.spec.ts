@@ -2,23 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 import pump from '../../../../../contracts/examples/case-3-industrial-pump-stop.json' with { type: 'json' };
 import heat from '../../../../../contracts/examples/case-1-heat-pump-fix-on-site.json' with { type: 'json' };
 
-declare global {
-  interface Window { queueChannel?: string }
-}
-
 const pumpId = pump.SharedCase[0].id;
 const longName = 'Halvorn HX-1200 Mk II variable-speed industrial pump with dual mechanical seals';
 
 async function enterQueue(page: Page) {
-  // Use the memory adapter's public cross-tab transport to add cases to this sandbox only.
   await page.addInitScript(() => {
-    const Channel = window.BroadcastChannel;
-    window.BroadcastChannel = class extends Channel {
-      constructor(name: string) {
-        super(name);
-        if (name.startsWith('redactbay-demo:')) window.queueChannel = name;
-      }
-    };
     Object.defineProperty(window, 'LanguageModel', { configurable: true, value: undefined });
   });
   await page.route(/^https:\/\//, route => route.abort());
@@ -29,8 +17,7 @@ async function enterQueue(page: Page) {
 
 async function putCases(page: Page, cases: unknown[]) {
   await page.evaluate(docs => {
-    if (!window.queueChannel) throw new Error('No active memory sandbox');
-    const peer = new BroadcastChannel(window.queueChannel);
+    const peer = new BroadcastChannel('redactbay-demo:local');
     for (const doc of docs) peer.postMessage({ t: 'put', c: 'cases', doc });
     peer.close();
   }, cases);

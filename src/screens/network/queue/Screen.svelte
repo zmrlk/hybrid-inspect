@@ -5,7 +5,7 @@
   import type { Repository, Unsubscribe } from '../../../data/repository';
   import { Badge, Banner, Button, Icon, ListRow } from '../../../ui';
   import { filters, queueRow, queueTriage, type QueueFilter } from './queue';
-  import { useApp } from './session';
+  import { useApp } from '../../../app/context.svelte';
 
   const app = useApp();
 
