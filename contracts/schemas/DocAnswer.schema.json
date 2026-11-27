@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:redactbay:contracts:DocAnswer",
+  "title": "DocAnswer",
+  "type": "object",
+  "properties": {
+    "question": {
+      "type": "string",
+      "minLength": 1
+    },
+    "answer": {
+      "type": "string"
+    },
+    "citations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "docId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "enum": [
+              "library",
+              "web_search"
+            ]
+          },
+          "pdfPage": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quote": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "docId",
+          "url",
+          "source",
+          "pdfPage",
+          "quote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "outsideLibrary": {
+      "type": "boolean"
+    },
+    "searchEntryPoint": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "renderedContent": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "renderedContent"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "webSearchQueries": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "urlsRead": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "origin": {
+      "enum": [
+        "on_device",
+        "in_cloud",
+        "manual",
+        "demo_fixture"
+      ]
+    },
+    "ms": {
+      "type": "number",
+      "minimum": 0
+    },
+    "bytesSent": {
+      "type": "number",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "question",
+    "answer",
+    "citations",
+    "outsideLibrary",
+    "searchEntryPoint",
+    "webSearchQueries",
+    "urlsRead",
+    "origin",
+    "ms",
+    "bytesSent"
+  ],
+  "additionalProperties": false
+}

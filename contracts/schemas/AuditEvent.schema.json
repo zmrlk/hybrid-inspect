@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:redactbay:contracts:AuditEvent",
+  "title": "AuditEvent",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "networkId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "action": {
+      "enum": [
+        "payload.approved",
+        "decision.made",
+        "claim.submitted",
+        "claim.info_requested",
+        "claim.decided",
+        "doc.proposed",
+        "doc.verified",
+        "doc.retired",
+        "fieldaction.approved",
+        "fieldaction.withdrawn",
+        "membership.granted",
+        "membership.revoked",
+        "shipment.created",
+        "workorder.assigned"
+      ]
+    },
+    "actor": {
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "roleIds": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "tech_owner",
+              "technician",
+              "net_admin",
+              "net_coordinator",
+              "net_support",
+              "net_warranty",
+              "net_warehouse",
+              "net_knowledge"
+            ]
+          },
+          "minItems": 1
+        },
+        "technicianId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "uid",
+        "roleIds",
+        "technicianId"
+      ],
+      "additionalProperties": false
+    },
+    "target": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "case",
+            "claim",
+            "doc",
+            "fieldAction",
+            "membership",
+            "shipment",
+            "workOrder"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?Z$",
+      "format": "date-time"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "before": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "after": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "networkId",
+    "action",
+    "actor",
+    "target",
+    "at",
+    "summary",
+    "before",
+    "after"
+  ],
+  "additionalProperties": false
+}

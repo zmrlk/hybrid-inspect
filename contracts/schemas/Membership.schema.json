@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:redactbay:contracts:Membership",
+  "title": "Membership",
+  "type": "object",
+  "properties": {
+    "uid": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sides": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "technician",
+          "network"
+        ]
+      },
+      "minItems": 1
+    },
+    "roleIds": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "tech_owner",
+          "technician",
+          "net_admin",
+          "net_coordinator",
+          "net_support",
+          "net_warranty",
+          "net_warehouse",
+          "net_knowledge"
+        ]
+      },
+      "minItems": 1
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "case.capture",
+          "case.read_own",
+          "case.read_network",
+          "message.send",
+          "claim.submit",
+          "claim.decide",
+          "claim.request_info",
+          "workorder.create",
+          "workorder.assign",
+          "visit.plan",
+          "parts.read",
+          "parts.manage",
+          "shipment.create",
+          "library.read",
+          "library.propose",
+          "library.verify",
+          "fieldaction.draft",
+          "fieldaction.approve",
+          "partner.manage",
+          "membership.manage",
+          "audit.read",
+          "metrics.read",
+          "company.manage",
+          "customer.local"
+        ]
+      }
+    },
+    "technicianId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "companyId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "networkId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "grantedBy": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "grantedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?Z$",
+      "format": "date-time"
+    },
+    "joinCode": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 10
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "uid",
+    "sides",
+    "roleIds",
+    "permissions",
+    "technicianId",
+    "companyId",
+    "networkId",
+    "grantedBy",
+    "grantedAt",
+    "joinCode"
+  ],
+  "additionalProperties": false
+}

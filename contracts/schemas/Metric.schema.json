@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:redactbay:contracts:Metric",
+  "title": "Metric",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "networkId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "kind": {
+      "enum": [
+        "first_time_fix_rate",
+        "claims_complete_first_time",
+        "claim_decision_hours",
+        "unjustified_claims_caught_on_site",
+        "bytes_kept_on_device",
+        "bytes_sent"
+      ]
+    },
+    "period": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "format": "date"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "format": "date"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "value": {
+      "type": "number"
+    },
+    "unit": {
+      "enum": [
+        "ratio",
+        "hours",
+        "bytes",
+        "count"
+      ]
+    },
+    "computedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?Z$",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "id",
+    "networkId",
+    "kind",
+    "period",
+    "value",
+    "unit",
+    "computedAt"
+  ],
+  "additionalProperties": false
+}

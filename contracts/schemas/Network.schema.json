@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:redactbay:contracts:Network",
+  "title": "Network",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "manufacturer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "claimDeadlineHours": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "serviceIntervalMonths": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "packIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,64}$"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "manufacturer",
+    "claimDeadlineHours",
+    "serviceIntervalMonths",
+    "packIds"
+  ],
+  "additionalProperties": false
+}
