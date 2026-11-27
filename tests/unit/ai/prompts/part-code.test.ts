@@ -37,7 +37,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('local display and part review', () => {
   it('returns both exact suggestions from one guarded inference without a network request', async () => {
     const prompt = localReply(JSON.stringify(clear));
-    const run = await readPartCode(image);
+    const run = await readPartCode(image, ['BRV-GSK-58']);
     expect(prompt).toHaveBeenCalledTimes(1);
     expect(run).toMatchObject({
       origin: 'on_device', measured: 'OK', data: {
@@ -50,7 +50,7 @@ describe('local display and part review', () => {
   it('discards both suggestions when pixel measurements detect glare', async () => {
     localReply(JSON.stringify(clear));
     vi.mocked(measurePhoto).mockResolvedValue({ sharpness: 300, glare: { area: 0.1, edgeContrast: 10 } });
-    const run = await readPartCode(image);
+    const run = await readPartCode(image, ['BRV-GSK-58']);
     expect(run.measured).toBe('NAMEPLATE_UNREADABLE');
     expect(run.data).toEqual({
       errorCode: { status: 'uncertain', suggestion: null }, partNumber: { status: 'uncertain', suggestion: null },
@@ -58,11 +58,11 @@ describe('local display and part review', () => {
   });
 
   it.each([
-    ['uncertain', 'BRV-GSK'], ['uncertain', null], ['readable', 'BRV-'], ['readable', 'BRV-?58'],
+    ['readable', 'BRV-GS'], ['uncertain', 'BRV-GSK'], ['uncertain', null], ['readable', 'BRV-'], ['readable', 'BRV-?58'],
     ['absent', 'BRV-GSK-58'], ['readable', 'unknown'],
   ])('withholds an incomplete or conflicting part reading (%s, %s) independently of the code', async (status, value) => {
     localReply(JSON.stringify({ ...clear, partNumber: { status, value } }));
-    const { data } = await readPartCode(image);
+    const { data } = await readPartCode(image, ['BRV-GSK-58']);
     expect(data.partNumber).toEqual({ status: 'uncertain', suggestion: null });
     expect(data.errorCode.suggestion).toBe('E07');
   });
@@ -71,7 +71,7 @@ describe('local display and part review', () => {
     const prompt = localReply(JSON.stringify({
       errorCode: { status: 'absent', value: null }, partNumber: { status: 'uncertain', value: 'P-0I' },
     }));
-    const { data } = await readPartCode(image);
+    const { data } = await readPartCode(image, ['BRV-GSK-58']);
     expect(data.errorCode.status).toBe('absent');
     expect(data.partNumber.suggestion).toBeNull();
     const calls = vi.mocked(fetch).mock.calls.length;
@@ -85,13 +85,13 @@ describe('local display and part review', () => {
   it.each(['{', 'null', '{}', JSON.stringify({ ...clear, errorCode: { status: 'maybe', value: 'E7' } })])(
     'fails closed on invalid model output', async (reply) => {
       localReply(reply);
-      await expect(readPartCode(image)).rejects.toBeInstanceOf(InvalidModelOutputError);
+      await expect(readPartCode(image, ['BRV-GSK-58'])).rejects.toBeInstanceOf(InvalidModelOutputError);
     },
   );
 
   it('stops before processing the image if Nano is unavailable', async () => {
     vi.stubGlobal('LanguageModel', undefined);
-    await expect(readPartCode(image)).rejects.toBeInstanceOf(OnDeviceUnavailableError);
+    await expect(readPartCode(image, ['BRV-GSK-58'])).rejects.toBeInstanceOf(OnDeviceUnavailableError);
     expect(measurePhoto).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
   });
