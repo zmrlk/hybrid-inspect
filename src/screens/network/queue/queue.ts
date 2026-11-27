@@ -1,20 +1,24 @@
-import { isEmptyCase, stopRuleIds, triageCase, triageFacts, type QueueTriage } from '../../../ai/queue-triage/triage';
+import { stopRuleIds, triageCase, triageFacts, type QueueTriage } from '../../../ai/queue-triage/triage';
 import type { SharedCase, WarrantyClaim } from '../../../domain';
 
 export const filters = ['All cases', 'Urgent', 'Complete', 'Incomplete', 'Suggested unjustified'] as const;
 export type QueueFilter = typeof filters[number];
 
+function isIncomplete(c: SharedCase, claim: WarrantyClaim | undefined): boolean {
+  const { card, device } = c.payload;
+  if (!card.symptom?.trim() || !(card.equipment?.trim() || device.model?.trim())) return true;
+  if (c.decision?.kind === 'collect_evidence' || c.decision?.missingEvidence.length
+    || c.decision?.warranty.missingEvidence.length) return true;
+  if (!claim) return c.claimId !== null;
+  if (claim.status === 'needs_info') return true;
+  if (claim.check) return !claim.check.complete || claim.check.missing.length > 0;
+  return Object.values(claim.evidence).some(entry => !entry.present);
+}
+
 export function queueRow(c: SharedCase, claim: WarrantyClaim | undefined, triage: QueueTriage | undefined) {
   const stop = stopRuleIds(c).length > 0;
   const urgent = stop || triage?.urgency === 'urgent';
-  const missing = isEmptyCase(c) || !c.payload.card.symptom?.trim()
-    || !(c.payload.card.equipment?.trim() || c.payload.device.model?.trim())
-    || c.decision?.kind === 'collect_evidence' || !!c.decision?.missingEvidence.length
-    || !!c.decision?.warranty.missingEvidence.length || claim?.status === 'needs_info'
-    || (c.claimId !== null && !claim)
-    || (claim && (claim.check ? !claim.check.complete || claim.check.missing.length > 0
-      : Object.values(claim.evidence).some(entry => !entry.present)));
-  const completeness = missing ? 'Incomplete' : 'Complete';
+  const completeness = isIncomplete(c, claim) ? 'Incomplete' : 'Complete';
   const suggested = claim?.check?.suggestedStatus === 'unjustified';
   const categories: QueueFilter[] = ['All cases', completeness];
   if (urgent) categories.push('Urgent');

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import pump from '../../../../../contracts/examples/case-3-industrial-pump-stop.json';
-import heat from '../../../../../contracts/examples/case-1-heat-pump-fix-on-site.json';
+import pump from '../../../../../contracts/examples/case-3-industrial-pump-stop.json' with { type: 'json' };
+import heat from '../../../../../contracts/examples/case-1-heat-pump-fix-on-site.json' with { type: 'json' };
 
 declare global {
   interface Window { queueChannel?: string }
