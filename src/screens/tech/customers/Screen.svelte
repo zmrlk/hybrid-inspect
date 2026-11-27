@@ -1,26 +1,18 @@
 <script lang="ts">
-  import { useApp } from '../../../app/context.svelte';
   import { Banner, Button, Field, ListRow } from '../../../ui';
-  import { loadDirectory, searchCustomers } from './directory';
+  import { createCustomerScreen } from './customerScreen.svelte';
 
-  const app = useApp();
-  let attempt = $state(0);
-  let directory = $derived.by(() => {
-    void attempt;
-    return loadDirectory(app);
-  });
-  let query = $state('');
-  let selectedId = $state<string | null>(null);
+  const screen = createCustomerScreen();
 </script>
 
 <h1>Customers</h1>
 <p>Contact details and visit history stay on this device.</p>
-{#await directory}
+{#await screen.listing}
   <p role="status">Opening local records…</p>
-{:then records}
-  {@const customer = records.customers.find((record) => record.id === selectedId)}
+{:then list}
+  {@const customer = list.customer}
   {#if customer}
-    <Button onclick={() => selectedId = null}>All customers</Button>
+    <Button onclick={() => list.showList()}>All customers</Button>
     <h2>{customer.name}</h2>
     <dl>
       <dt>Address</dt><dd>{customer.address ?? 'No address recorded'}</dd>
@@ -28,8 +20,7 @@
       <dt>Email</dt><dd>{customer.email ?? 'No email recorded'}</dd>
     </dl>
     <h3>Devices</h3>
-    {#each customer.deviceIds as id (id)}
-      {@const device = records.devices.find((item) => item.id === id)}
+    {#each list.devices as { id, details: device } (id)}
       {#if device}
         <ListRow title={device.model} meta={device.serialNumber}>
           {#snippet below()}{device.warrantyUntil ? 'Warranty until ' + device.warrantyUntil : 'Warranty date unavailable'}{/snippet}
@@ -46,10 +37,10 @@
     {:else}
       <p>No visits recorded.</p>
     {/each}
-  {:else if records.customers.length}
-    <Field label="Find a customer or device" type="search" bind:value={query} />
-    {#each searchCustomers(records, query) as record (record.id)}
-      <ListRow title={record.name} meta={record.address ?? 'No address recorded'} onclick={() => selectedId = record.id} />
+  {:else if !list.empty}
+    <Field label="Find a customer or device" type="search" bind:value={list.query} />
+    {#each list.matches as record (record.id)}
+      <ListRow title={record.name} meta={record.address ?? 'No address recorded'} onclick={() => list.select(record.id)} />
     {:else}
       <p>No matching customers.</p>
     {/each}
@@ -58,5 +49,5 @@
   {/if}
 {:catch}
   <Banner kind="stop" title="Local customer files could not be opened." />
-  <Button onclick={() => attempt++}>Try again</Button>
+  <Button onclick={screen.retry}>Try again</Button>
 {/await}

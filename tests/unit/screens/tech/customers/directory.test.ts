@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { localSandbox } from '../../../../../src/app/context.svelte';
 import { COLLECTIONS } from '../../../../../src/data/repository';
-import { loadDirectory, searchCustomers } from '../../../../../src/screens/tech/customers/directory';
+import { createCustomerScreen } from '../../../../../src/screens/tech/customers/customerScreen.svelte';
+import { loadDirectory, searchCustomers, type CustomerDirectory } from '../../../../../src/screens/tech/customers/directory';
 import { fakeIndexedDb } from '../../../drafts/fakeIndexedDb';
 
 function technician() {
@@ -61,5 +62,34 @@ describe('local customer directory', () => {
     vi.spyOn(app.repo, 'get').mockRejectedValueOnce(new Error('Read failed'));
     await expect(loadDirectory(app, db)).rejects.toThrow('Read failed');
     expect((await loadDirectory(app, db)).customers).toHaveLength(2);
+  });
+});
+
+describe('customer screen transitions', () => {
+  it('returns to the filtered list and retains a missing device reference in the details', async () => {
+    const directory = await loadDirectory(technician(), fakeIndexedDb());
+    directory.devices = [];
+    const screen = createCustomerScreen(async () => directory);
+    const list = await screen.listing;
+    list.query = 'Ellis';
+    const [match] = list.matches;
+    expect(list.matches).toHaveLength(1);
+    list.select(match.id);
+    expect(list.customer?.name).toBe('Ellis Merevale');
+    expect(list.devices).toEqual([{ id: 'dev_0010', details: undefined }]);
+    list.showList();
+    expect(list.customer).toBeUndefined();
+    expect(list.query).toBe('Ellis');
+  });
+
+  it('loads a new list after a failed read', async () => {
+    const read = vi.fn<() => Promise<CustomerDirectory>>()
+      .mockRejectedValueOnce(new Error('Unavailable'))
+      .mockResolvedValue({ customers: [], devices: [] });
+    const screen = createCustomerScreen(read);
+    await expect(screen.listing).rejects.toThrow('Unavailable');
+    screen.retry();
+    expect((await screen.listing).empty).toBe(true);
+    expect(read).toHaveBeenCalledTimes(2);
   });
 });
