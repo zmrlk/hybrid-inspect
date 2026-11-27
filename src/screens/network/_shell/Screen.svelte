@@ -1,23 +1,21 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { Repository } from '../../../data/repository';
+  import { useApp } from '../../../app/context.svelte';
   import { routes } from '../../../app/router';
-  import { activeRole, can } from '../../../app/session.svelte';
   import RoleSwitcher from '../../../app/RoleSwitcher.svelte';
   import { Banner, Button, Icon, Sheet, SideNav, type IconName, type NavItem } from '../../../ui';
 
-  let { path, children, repo, networkId }: {
-    path: string;
-    children: Snippet;
-    repo?: Repository;
-    networkId?: string;
-  } = $props();
+  let { path, children }: { path: string; children: Snippet } = $props();
+  const app = useApp();
+  const session = app.session;
+  const memberHere = $derived(session.uid === session.membership.uid && session.demoId === app.repo.demoId);
   let networkName = $state('');
   $effect(() => {
     networkName = '';
-    if (repo && networkId) {
-      return repo.subscribeDoc('networks', networkId, network => { networkName = network?.name ?? ''; });
-    }
+    if (!memberHere) return;
+    return app.repo.subscribeDoc('networks', session.membership.networkId, network => {
+      networkName = network?.name ?? '';
+    });
   });
   let menuOpen = $state(false);
 
@@ -33,13 +31,13 @@
   const casesGroup = ['/network/case', '/network/claim', '/network/dispatch'];
   const section = $derived(casesGroup.includes(path) ? '/network/queue' : path);
   const route = $derived(routes.get(path));
-  const networkRole = $derived(activeRole().side === 'network');
-  const allowed = $derived(networkRole && route?.side === 'network' && can(route.permission));
+  const networkRole = $derived(memberHere && session.role.side === 'network' && session.sides.includes('network'));
+  const allowed = $derived(networkRole && route?.side === 'network' && session.can(route.permission));
   const items: NavItem[] = $derived.by(() => {
     if (!networkRole) return [];
     return sections.flatMap(({ path, icon }) => {
       const entry = routes.get(path);
-      return entry && can(entry.permission)
+      return entry && session.can(entry.permission)
         ? [{ href: '#' + path, label: entry.title, icon, current: section === path }]
         : [];
     });
@@ -69,7 +67,15 @@
           <Icon name="cases" size={20} />Menu
         </button>
       {/if}
-      <div class="role"><RoleSwitcher /></div>
+      <div class="role" onchange={() => {
+        if (session.role.side === 'technician') location.hash = '/tech/today';
+      }}>
+        {#if memberHere && session.uid === session.ownerUid && session.roles.length > 1}
+          <RoleSwitcher />
+        {:else}
+          Role: {session.role.label}
+        {/if}
+      </div>
     </header>
     <main>
       {#if allowed}
@@ -78,7 +84,7 @@
         <section class="denied">
           <h1>{route?.title ?? 'Service network'}</h1>
           <Banner kind="attention" title="Access restricted">
-            The {activeRole().label} role cannot open this screen.
+            The {session.role.label} role cannot open this screen.
           </Banner>
           {#if items[0]}
             <Button size="touch" href={items[0].href}>Go to {items[0].label}</Button>
@@ -107,7 +113,7 @@
   header { display: flex; align-items: center; gap: var(--rb-s-4); padding: var(--rb-s-2) var(--rb-s-6); border-bottom: 1px solid var(--rb-line-subtle); }
   .area, .menu-button, nav a { display: flex; align-items: center; gap: var(--rb-s-2); font: var(--rb-t-body-strong); }
   .area { min-width: 0; color: var(--rb-ink-muted); overflow-wrap: anywhere; }
-  .role { min-width: 0; margin-left: auto; overflow-wrap: anywhere; }
+  .role { display: flex; min-height: var(--rb-hit); align-items: center; min-width: 0; margin-left: auto; overflow-wrap: anywhere; }
   .menu-button { display: none; min-height: var(--rb-hit); border: none; background: transparent; color: var(--rb-ink); cursor: pointer; padding: 0 var(--rb-s-2); }
   main { min-width: 0; padding: var(--rb-s-6); }
   .denied { display: grid; gap: var(--rb-s-4); max-width: 42rem; justify-items: start; }
