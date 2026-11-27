@@ -1,14 +1,17 @@
 <script lang="ts">
+  import './decision.css';
   import { onMount } from 'svelte';
   import { Banner, Button } from '../../../ui';
   import type { SharedCase } from '../../../domain';
+  import type { ConnectionStatus } from '../../../data/firestore/repository';
   import Decision from './Decision.svelte';
-  import { demoDecisionSession, type DecisionSession } from './session';
+  import { useApp } from '../../../app/context.svelte';
 
-  let { session = demoDecisionSession() }: { session?: DecisionSession } = $props();
-  let cases = $state.raw<SharedCase[] | null>(null);
-  let picked = $state<string | null>(null);
+  const app = useApp();
+  let current = $state.raw<SharedCase | null | undefined>(undefined);
   let online = $state(navigator.onLine);
+  let status = $state.raw<ConnectionStatus | null>(null);
+
   onMount(() => {
     const sync = () => { online = navigator.onLine; };
     window.addEventListener('online', sync);
@@ -19,37 +22,41 @@
     };
   });
   $effect(() => {
-    cases = null;
-    picked = null;
-    return session.repository.subscribe('cases', { technicianId: session.technicianId }, value => { cases = value; });
+    status = null;
+    const repo = app.repo;
+    if ('watchStatus' in repo && typeof repo.watchStatus === 'function') {
+      return repo.watchStatus((value: ConnectionStatus) => { status = value; });
+    }
   });
-  const caseId = $derived(picked ?? session.caseId);
-  const current = $derived(caseId ? cases?.find(c => c.id === caseId) : cases?.length === 1 ? cases[0] : null);
+  $effect(() => {
+    current = undefined;
+    const technicianId = app.technicianId;
+    if (!technicianId) { current = null; return; }
+    return app.repo.subscribe('cases', { id: app.activeCaseId, technicianId }, records => {
+      current = records[0] ?? null;
+    });
+  });
 </script>
 
-<h1>Decision</h1>
-{#if cases === null}
-  <p role="status">Loading your cases…</p>
-{:else if current}
-  {#if current.decision}
-    {#key current.id}<Decision repository={session.repository} record={current} decision={current.decision} connected={online} />{/key}
+<div class="decision-screen">
+  <h1>Decision</h1>
+  {#if status?.released || status?.error}
+    <Banner kind="attention" title="Case access unavailable">Reopen the service session to verify access.</Banner>
+  {:else if current === undefined}
+    <p role="status">Loading your cases…</p>
+  {:else if current}
+    {#if current.decision}
+      {#key app.repo}
+        {#key JSON.stringify([current.id, current.decision.decidedAt, current.decision.kind])}
+          <Decision repository={app.repo} record={current} decision={current.decision}
+            connected={online && (status?.online ?? true)} session={app.session} />
+        {/key}
+      {/key}
+    {:else}
+      <Banner kind="info" title="Decision pending">The approved case is waiting for a service decision.</Banner>
+    {/if}
   {:else}
-    <Banner kind="info" title="Decision pending">The approved case is waiting for a service decision.</Banner>
+    <Banner kind="attention" title="Case unavailable">Open an assigned case with an approved service card.</Banner>
+    <Button size="touch" href="#/tech/today">Back to today</Button>
   {/if}
-{:else if caseId || cases.length === 0}
-  <Banner kind="attention" title="Case unavailable">Open an assigned case with an approved service card.</Banner>
-{:else}
-  <h2>Choose a case</h2>
-{/if}
-{#if cases && cases.length > 1}
-  <nav aria-label="Your cases">
-    {#each cases as item (item.id)}
-      <Button size="touch" onclick={() => { picked = item.id; }}>{item.payload.card.equipment ?? item.id}</Button>
-    {/each}
-  </nav>
-{/if}
-
-<style>
-  h1 { color: var(--rb-ink-muted); font: var(--rb-t-body-strong); margin: 0 0 var(--rb-s-3); }
-  nav { display: flex; flex-wrap: wrap; gap: var(--rb-s-2); margin-top: var(--rb-s-5); }
-</style>
+</div>

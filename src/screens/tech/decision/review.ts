@@ -1,4 +1,4 @@
-import type { Device, DevicePack, DocLibraryEntry, FieldAction, ServiceDecision, Technician } from '../../../domain';
+import type { Device, DevicePack, DocCitation, DocLibraryEntry, FieldAction, ServiceDecision, Technician } from '../../../domain';
 import { docTarget, sourceRejection } from '../../../domain/docs/library';
 import { describeRefusal, refusalReasons } from '../../../rules/qualifications/eligible';
 
@@ -9,6 +9,11 @@ export const headings: Record<ServiceDecision['kind'], string> = {
   escalate: 'Escalate to the service network',
   collect_evidence: 'Collect missing evidence',
 };
+
+function sameCitation(a: DocCitation, b: DocCitation): boolean {
+  return a.docId === b.docId && a.url === b.url && a.source === b.source
+    && a.pdfPage === b.pdfPage && a.quote === b.quote;
+}
 
 /** Recheck the current catalogue and credentials before revealing an approved procedure. */
 export function reviewAction(
@@ -27,11 +32,10 @@ export function reviewAction(
   if (!decision.qualified || decision.stopRuleIds.length) return 'The decision does not authorize this repair.';
   const source = action.source;
   if (!document || !pack.docIds.includes(document.id) || document.id !== source.docId || document.url !== source.url
-    || source.source !== 'library' || !source.quote.trim() || !source.pdfPage
+    || source.source !== 'library' || !source.quote.trim() || source.pdfPage === null || !Number.isInteger(source.pdfPage) || source.pdfPage < 1
     || (document.pages !== null && source.pdfPage > document.pages)
     || sourceRejection(document, docTarget(device, pack)) || decision.docAnswer.outsideLibrary
-    || !decision.docAnswer.citations.some(c => c.source === 'library' && c.docId === source.docId
-      && c.url === source.url && c.pdfPage === source.pdfPage && c.quote === source.quote)) {
+    || !decision.docAnswer.citations.some(c => sameCitation(c, source))) {
     return 'A verified manufacturer citation for this action is missing.';
   }
   if (!action.steps.length || action.steps.length !== decision.steps.length
