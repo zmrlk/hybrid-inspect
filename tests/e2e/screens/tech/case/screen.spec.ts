@@ -1,0 +1,163 @@
+import { join } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { build } from 'vite';
+import { buildSeed } from '../../../../../src/data/memory/seed';
+import type { MemoryRepository } from '../../../../../src/data/memory/memoryRepository';
+import type { DraftStore } from '../../../../../src/lib/drafts/activeCaseDraft';
+
+declare global {
+  interface Window {
+    caseRepository: typeof import('../../../../../src/data/memory/memoryRepository');
+    caseDrafts: typeof import('../../../../../src/lib/drafts/activeCaseDraft');
+    visitRepo: MemoryRepository;
+    visitDrafts: DraftStore;
+  }
+}
+
+// A second tab supplies synthetic repository records and uses the same draft API as Capture and Check.
+async function browserModule(entry: string, name: string) {
+  const result = await build({
+    configFile: false, logLevel: 'silent',
+    build: { write: false, lib: { entry, name, formats: ['iife'] } },
+  });
+  const bundle = Array.isArray(result) ? result[0] : result;
+  if (!('output' in bundle) || bundle.output[0].type !== 'chunk') throw new Error('Missing browser fixture');
+  return bundle.output[0].code;
+}
+
+let repositoryModule: string;
+let draftModule: string;
+test.beforeAll(async () => {
+  repositoryModule = await browserModule('src/data/memory/memoryRepository.ts', 'caseRepository');
+  draftModule = await browserModule('src/lib/drafts/activeCaseDraft.ts', 'caseDrafts');
+});
+
+async function peerTab(page: Page) {
+  const peer = await page.context().newPage();
+  await peer.route('**/visit-fixture.html', route => route.fulfill({ contentType: 'text/html', body: '<title>Visit fixture</title>' }));
+  await peer.goto('/visit-fixture.html');
+  await peer.addScriptTag({ content: repositoryModule });
+  await peer.addScriptTag({ content: draftModule });
+  const seed = buildSeed();
+  await peer.evaluate(async seed => {
+    window.visitRepo = window.caseRepository.createMemoryRepository('local', seed);
+    window.visitDrafts = await window.caseDrafts.openDraftStore();
+  }, seed);
+  return peer;
+}
+
+const checklist = (page: Page) => page.getByRole('button', { name: 'Open checklist' });
+const caseUrl = (id: string) => '/?case=' + id + '#/tech/case';
+async function evidence(page: Page, name: string) {
+  if (process.env.CASE_SCREENSHOTS) {
+    await page.screenshot({ path: join(process.env.CASE_SCREENSHOTS, name + '.png'), fullPage: true });
+  }
+}
+
+test('arrival and the local photo, review and export restore the correct checklist', async ({ page }) => {
+  const peer = await peerTab(page);
+  const id = 'visit_0010';
+  await page.goto(caseUrl(id));
+  await checklist(page).click();
+  await page.getByRole('button', { name: 'Confirm arrival' }).click();
+  await expect(page.getByRole('heading', { name: 'Capture the device' })).toBeVisible();
+  await expect.poll(() => peer.evaluate(async id => (await window.visitRepo.get('visits', id))?.status, id)).toBe('on_site');
+  expect(await peer.evaluate(async id => {
+    const d = await window.visitDrafts.load(id);
+    return [d?.id, d?.visitId, d?.workOrderId, d?.deviceId];
+  }, id)).toEqual([id, id, 'wo_0010', 'dev_0010']);
+  await checklist(page).click();
+  await page.getByRole('button', { name: 'Open Capture' }).click();
+  await expect(page).toHaveURL(/\?case=visit_0010#\/tech\/capture$/);
+  await peer.evaluate(async id => {
+    const d = (await window.visitDrafts.load(id))!;
+    await window.visitDrafts.save({ ...d, rawPhoto: new Blob(['fixture'], { type: 'image/jpeg' }) });
+  }, id);
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Check the photo' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('listitem').filter({ hasText: /^Check$/ })).toHaveAttribute('aria-current', 'step');
+  await expect(page.getByRole('list', { name: 'Service history' })).toBeVisible();
+  await peer.evaluate(async id => {
+    const d = (await window.visitDrafts.load(id))!;
+    await window.visitDrafts.save({ ...d, review: { photoCheck: 'OK', privacy: 'CLEAN', findings: [], card: d.card } });
+  }, id);
+  await checklist(page).click();
+  await page.getByRole('button', { name: 'Review masks' }).click();
+  await expect(page).toHaveURL(/#\/tech\/mask$/);
+  await peer.evaluate(async id => {
+    const d = (await window.visitDrafts.load(id))!;
+    await window.visitDrafts.save({ ...d, maskedExport: d.rawPhoto });
+  }, id);
+  await page.goBack();
+  await checklist(page).click();
+  await page.getByRole('button', { name: 'Review export' }).click();
+  await expect(page).toHaveURL(/\?case=visit_0010#\/tech\/approve$/);
+});
+
+test('a shared case follows its decision and finished visits have no pending action', async ({ page }) => {
+  const peer = await peerTab(page);
+  await peer.evaluate(async () => {
+    const visit = (await window.visitRepo.get('visits', 'visit_hp_0001'))!;
+    await window.visitRepo.put('visits', { ...visit, status: 'on_site', completedAt: null, outcome: null });
+  });
+  await page.goto(caseUrl('case_hp_0001'));
+  await expect(page.getByRole('heading', { name: 'Record the visit outcome' })).toBeVisible();
+  await checklist(page).click();
+  await page.getByRole('button', { name: 'Open Close' }).click();
+  await expect(page).toHaveURL(/#\/tech\/close$/);
+  await peer.evaluate(async () => {
+    const shared = (await window.visitRepo.get('cases', 'case_hp_0001'))!;
+    await window.visitRepo.put('cases', { ...shared, decision: null });
+  });
+  await page.goBack();
+  await checklist(page).click();
+  await page.getByRole('button', { name: 'Open Decision' }).click();
+  await expect(page).toHaveURL(/#\/tech\/decision$/);
+  await peer.evaluate(async () => {
+    const visit = (await window.visitRepo.get('visits', 'visit_hp_0001'))!;
+    await window.visitRepo.put('visits', { ...visit, status: 'completed', outcome: 'fixed' });
+  });
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Visit completed' })).toBeVisible();
+  await expect(checklist(page)).toHaveCount(0);
+});
+
+for (const width of [1440, 390]) {
+  test('second visit retains its device, missing date and history at ' + width, async ({ page }) => {
+    const peer = await peerTab(page);
+    const deviceCount = await peer.evaluate(async () => {
+      const repo = window.visitRepo;
+      const order = (await repo.get('workOrders', 'wo_0017'))!;
+      const visit = (await repo.get('visits', 'visit_0017'))!;
+      const device = (await repo.get('devices', order.deviceId))!;
+      await repo.put('devices', { ...device, commissionedAt: null, model: 'HX-1200 extended circulation pump with auxiliary monitoring', serialNumber: 'HX1200-24-0012-EXTENDED-NAMEPLATE-SERIES-0017' });
+      await repo.put('workOrders', { ...order, assignedTechnicianId: 'tech_01' });
+      await repo.put('visits', { ...visit, technicianId: 'tech_01' });
+      return (await repo.list('devices')).length;
+    });
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.goto(caseUrl('visit_0017'));
+    await expect(page.getByText('Work order wo_0017 · Visit 2')).toBeVisible();
+    await expect(page.getByText('Date not recorded')).toBeVisible();
+    await expect(page.getByText('visit_0017_1', { exact: true })).toBeVisible();
+    await expect(checklist(page)).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await evidence(page, 'visit-' + width);
+    await checklist(page).click();
+    await page.getByRole('button', { name: 'Confirm arrival' }).click();
+    await expect(page.getByRole('heading', { name: 'Capture the device' })).toBeVisible();
+    expect(await peer.evaluate(async () => ({
+      count: (await window.visitRepo.list('devices')).length,
+      deviceId: (await window.visitDrafts.load('visit_0017'))?.deviceId,
+    }))).toEqual({ count: deviceCount, deviceId: 'dev_0017' });
+
+    await page.goto(caseUrl('visit_unknown'));
+    await expect(page.getByText('Visit unavailable')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Back to Today' })).toBeInViewport({ ratio: 1 });
+    await evidence(page, 'unavailable-' + width);
+    await page.goto(caseUrl('case_es_0002'));
+    await expect(page.getByText('Visit unavailable')).toBeVisible();
+    await expect(checklist(page)).toHaveCount(0);
+  });
+}
