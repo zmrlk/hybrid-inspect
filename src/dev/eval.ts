@@ -5,7 +5,7 @@ const query = new URLSearchParams(location.search);
 const variant: ReviewOptions = {
   modelImageMaxSide: query.has('maxSide') ? Number(query.get('maxSide')) : undefined,
   parallel: query.get('parallel') === '1',
-  presence: query.get('presence') === 'when-unsure' ? 'when-unsure' : 'always',
+  presence: (query.get('presence') as ReviewOptions['presence']) ?? undefined,
 };
 
 interface DemoCase { id: string; file: string; note: string; expected: unknown; expectedCard: unknown }
