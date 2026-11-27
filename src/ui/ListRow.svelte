@@ -45,7 +45,7 @@
   .row {
     display: flex; align-items: flex-start; gap: var(--rb-s-3); width: 100%;
     min-height: var(--rb-hit); padding: var(--rb-s-3) var(--rb-s-4);
-    border: 0; background: none; color: inherit; text-align: left; text-decoration: none; font: inherit;
+    border: 0; background: none; color: inherit; text-align: left; text-decoration: none; font: var(--rb-t-body);
   }
   .row + :global(.row) { box-shadow: inset 0 1px 0 var(--rb-line-subtle); }
   a.row, button.row { cursor: pointer; transition: background-color var(--rb-dur-fast) var(--rb-ease); }
@@ -53,8 +53,8 @@
   .row:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: -2px; }
   .lead { flex: none; display: flex; align-items: center; }
   .text { flex: 1; min-width: 0; display: grid; gap: var(--rb-s-1); }
-  .title { font: var(--rb-t-body-strong); overflow-wrap: anywhere; }
-  .meta { font: var(--rb-t-body); color: var(--rb-ink-muted); overflow-wrap: anywhere; }
+  .title { font: var(--rb-t-body-strong); overflow-wrap: break-word; }
+  .meta { font: var(--rb-t-body); color: var(--rb-ink-muted); overflow-wrap: break-word; }
   .below { display: flex; flex-wrap: wrap; gap: var(--rb-s-2); margin-top: var(--rb-s-1); }
   .trail { flex: none; font: var(--rb-t-caption); color: var(--rb-ink-muted); font-variant-numeric: tabular-nums; }
   .chev { flex: none; align-self: center; color: var(--rb-ink-muted); }

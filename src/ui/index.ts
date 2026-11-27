@@ -15,5 +15,6 @@ export { default as Sheet } from './Sheet.svelte';
 export { default as SideNav } from './SideNav.svelte';
 export { default as Stepper } from './Stepper.svelte';
 export { default as Table } from './Table.svelte';
+export { default as Tabs } from './Tabs.svelte';
 export type { IconName } from './icons';
 export type { NavItem, StepState, TabItem } from './types';

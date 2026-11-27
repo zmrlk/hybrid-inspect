@@ -26,7 +26,7 @@
 </div>
 
 <style>
-  .banner { display: flex; align-items: flex-start; gap: var(--rb-s-3); padding: var(--rb-s-3) var(--rb-s-4); border-radius: var(--rb-r-md); background: var(--rb-surface); box-shadow: var(--rb-sh-card); }
+  .banner { font: var(--rb-t-body); display: flex; align-items: flex-start; gap: var(--rb-s-3); padding: var(--rb-s-3) var(--rb-s-4); border-radius: var(--rb-r-md); background: var(--rb-surface); box-shadow: var(--rb-sh-card); }
   .text { flex: 1; min-width: 0; display: grid; gap: var(--rb-s-1); }
   strong { font: var(--rb-t-body-strong); }
   .body { font: var(--rb-t-body); color: var(--rb-ink-muted); }
@@ -34,6 +34,7 @@
   .offline, .no-model { background: var(--rb-surface-strong); color: var(--rb-ink); box-shadow: none; }
   .attention { background: var(--rb-warn-bg); color: var(--rb-warn); box-shadow: none; }
   .attention .body, .offline .body, .no-model .body { color: inherit; }
+  .stop, .info { border-radius: var(--rb-r-sm); }
   .stop { box-shadow: inset 4px 0 0 var(--rb-stop), var(--rb-sh-card); }
   .stop strong, .stop :global(.icon) { color: var(--rb-stop); }
   .info { box-shadow: inset 4px 0 0 var(--rb-ai), var(--rb-sh-card); }

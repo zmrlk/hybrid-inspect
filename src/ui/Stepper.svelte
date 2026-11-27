@@ -1,37 +1,45 @@
 <!--
   @component
-  Progress through the steps of a case (Arrive, Capture, Check, Approve, Decision, Close).
-  Shown as a segmented bar; the ordered list underneath carries the names and `aria-current`
-  for assistive technology. `labels` shows the names visibly (desktop).
+  Progress through the steps of a case (Arrive, Capture, Check, Decision, Close) as dots on a
+  line, like a boarding pass. The current step is a larger dot; `stop` colours it as a hard stop.
+  `tone="dark"` is for the dark case card. Names are always visible; `aria-current="step"`
+  marks the current one for assistive technology.
 -->
 <script lang="ts">
   import type { StepState } from './types';
 
-  let { steps, labels = false, label = 'Case progress' }: { steps: { label: string; state: StepState }[]; labels?: boolean; label?: string } = $props();
-  const current = $derived(steps.findIndex((s) => s.state === 'current'));
+  type Props = {
+    steps: { label: string; state: StepState }[];
+    tone?: 'light' | 'dark';
+    stop?: boolean;
+    label?: string;
+  };
+
+  let { steps, tone = 'light', stop = false, label = 'Case progress' }: Props = $props();
 </script>
 
-<ol class="stepper" class:labels aria-label={label}>
+<ol class="stepper {tone}" class:stop aria-label={label}>
   {#each steps as step (step.label)}
     <li class={step.state} aria-current={step.state === 'current' ? 'step' : undefined}>
-      <span class="seg" aria-hidden="true"></span>
-      <span class="name" class:visually-hidden={!labels}>{step.label}{step.state === 'done' ? ', done' : ''}</span>
+      <span class="dot" aria-hidden="true"></span>
+      <span class="name">{step.label}<span class="visually-hidden">{step.state === 'done' ? ', done' : ''}</span></span>
     </li>
   {/each}
 </ol>
-{#if !labels && current >= 0}
-  <p class="count">Step {current + 1} of {steps.length} · {steps[current].label}</p>
-{/if}
 
 <style>
-  .stepper { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--rb-s-1); }
-  li { display: grid; gap: var(--rb-s-2); min-width: 0; }
-  .seg { height: 4px; border-radius: 2px; background: var(--rb-line-subtle); }
-  .stepper { align-items: end; }
-  .done .seg { background: var(--rb-ink-muted); }
-  .current .seg { height: 8px; border-radius: 4px; background: var(--rb-ink); }
-  .name { font: var(--rb-t-caption); color: var(--rb-ink-muted); overflow-wrap: anywhere; }
-  .current .name { color: var(--rb-ink); }
-  .count { margin-top: var(--rb-s-2); font: var(--rb-t-caption); color: var(--rb-ink-muted); }
+  .stepper { font: var(--rb-t-caption); list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  li { position: relative; display: grid; justify-items: center; gap: var(--rb-s-2); min-width: 0; }
+  li::before { content: ''; position: absolute; top: 7px; left: -50%; width: 100%; height: 2px; background: var(--line); }
+  li:first-child::before { display: none; }
+  li.done::before, li.current::before { background: var(--ink); }
+  .dot { position: relative; width: 12px; height: 12px; margin-top: 2px; border-radius: 50%; background: var(--line); }
+  .done .dot { background: var(--ink); }
+  .current .dot { width: 16px; height: 16px; margin-top: 0; background: var(--ink); }
+  .stop .current .dot { background: var(--stop); }
+  .name { font: var(--rb-t-caption); color: var(--muted); text-align: center; white-space: nowrap; }
+  .current .name { color: var(--ink); }
+  .light { --ink: var(--rb-ink); --muted: var(--rb-ink-muted); --line: var(--rb-line); --stop: var(--rb-stop); }
+  .dark { --ink: var(--rb-on-dark); --muted: var(--rb-on-dark-muted); --line: var(--rb-line-dark); --stop: var(--rb-stop-on-dark); }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

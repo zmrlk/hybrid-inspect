@@ -25,17 +25,17 @@
 </script>
 
 {#if href && !disabled}
-  <a class="btn {variant} {size}" class:block {href} {onclick}>
+  <a class="rb-btn {variant} {size}" class:block {href} {onclick}>
     {#if icon}<Icon name={icon} size={size === 'touch' ? 24 : 20} />{/if}{@render children()}
   </a>
 {:else}
-  <button class="btn {variant} {size}" class:block {type} {disabled} {onclick}>
+  <button class="rb-btn {variant} {size}" class:block {type} {disabled} {onclick}>
     {#if icon}<Icon name={icon} size={size === 'touch' ? 24 : 20} />{/if}{@render children()}
   </button>
 {/if}
 
 <style>
-  .btn {
+  .rb-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--rb-s-2);
     min-height: var(--rb-hit-pointer); padding: 0 var(--rb-s-4); border: 0; border-radius: var(--rb-r-pill);
     font: var(--rb-t-body-strong); text-decoration: none; cursor: pointer;
@@ -45,16 +45,17 @@
   .block { width: 100%; }
   .primary { background: var(--rb-action); color: var(--rb-on-action); }
   .primary:active { background: var(--rb-ink-muted); }
-  .secondary { background: var(--rb-surface); color: var(--rb-ink); box-shadow: inset 0 0 0 1px var(--rb-line), var(--rb-sh-card); }
-  .secondary:active { background: var(--rb-surface-strong); }
-  .destructive { background: var(--rb-surface); color: var(--rb-stop); box-shadow: inset 0 0 0 1px var(--rb-stop); }
-  .destructive:active { background: var(--rb-stop-bg); }
+  .secondary { background: var(--rb-action-soft); color: var(--rb-ink); }
+  .secondary:active { background: var(--rb-line); }
+  .destructive { background: var(--rb-stop-bg); color: var(--rb-stop); box-shadow: inset 0 0 0 1px var(--rb-stop); }
+  .destructive:active { background: var(--rb-action-soft); }
   .link { background: none; color: var(--rb-ink); padding: 0 var(--rb-s-1); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--rb-line); }
   .link:active { background: var(--rb-surface-strong); }
-  .btn:disabled { background: var(--rb-disabled); color: var(--rb-on-disabled); box-shadow: none; cursor: not-allowed; }
-  .btn:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
+  .rb-btn:disabled { background: var(--rb-disabled); color: var(--rb-on-disabled); box-shadow: none; cursor: not-allowed; }
+  .rb-btn:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) {
-    .secondary:hover:not(:disabled), .link:hover { background: var(--rb-surface-strong); }
+    .secondary:hover:not(:disabled) { background: var(--rb-surface-strong); }
+    .link:hover { background: var(--rb-surface); }
   }
-  @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .rb-btn { transition: none; } }
 </style>
