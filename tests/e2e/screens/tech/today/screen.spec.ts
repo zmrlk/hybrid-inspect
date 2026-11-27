@@ -18,7 +18,7 @@ async function openToday(page: Page, date = day) {
 async function capture(page: Page, name: string) {
   const file = test.info().outputPath(name + '.png');
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: file, fullPage: true, animations: 'disabled' });
+  await page.screenshot({ path: file, animations: 'disabled' });
   await test.info().attach(name, { path: file, contentType: 'image/png' });
 }
 
@@ -41,7 +41,6 @@ async function addVisits(page: Page) {
     await adopted;
     peer.close();
   }, rows);
-  await page.getByRole('button', { name: 'Refresh schedule' }).click();
 }
 
 for (const width of [390, 1440]) {
@@ -49,12 +48,21 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await openToday(page);
     await expect(page.getByText('Annual service due')).toBeVisible();
+    const sync = page.locator('dt:has-text("Last local sync") + dd');
+    await expect(page.getByRole('complementary').getByText('0', { exact: true })).toBeVisible();
+    await expect(sync).toHaveText('Unconfirmed');
     await addVisits(page);
+    await expect(sync).toHaveText(/30 Nov.*07:00/);
+    await page.clock.setFixedTime(new Date(day + 'T06:04:00Z'));
+    await page.getByRole('button', { name: 'Refresh schedule' }).click();
+    await expect(page.getByText('07:04', { exact: true })).toBeVisible();
+    await expect(sync).toHaveText(/30 Nov.*07:00/);
     const rows = page.getByRole('listitem');
     await expect(rows).toHaveCount(2);
     await expect(rows.first()).toContainText(longModel);
     await expect(rows.first()).toContainText('On site');
     await expect(rows.locator('time')).toHaveText(['07:00', '09:00']);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await expect(page.getByRole('button', { name: 'New case' })).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await capture(page, 'today-' + width);
@@ -81,8 +89,11 @@ for (const width of [390, 1440]) {
     });
     await openToday(page);
     await addVisits(page);
-    await expect(page.getByText(longModel)).toBeVisible();
-    await expect(page.getByText('Pending case count unavailable')).toBeVisible();
+    await page.getByRole('button', { name: 'Refresh schedule' }).click();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(page.getByText(longModel)).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText('Pending case count unavailable')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Open visit' }).first()).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('button', { name: 'New case' })).toBeInViewport({ ratio: 1 });
     await capture(page, 'storage-error-' + width);
   });
