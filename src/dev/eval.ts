@@ -1,4 +1,4 @@
-import { prepareLocalModel, reviewLocally } from '../lib/ai/local';
+import { prepareLocalModel, reviewLocallyDetailed } from '../lib/ai/local';
 
 interface DemoCase { id: string; file: string; note: string; expected: unknown; expectedCard: unknown }
 
@@ -16,8 +16,8 @@ document.getElementById('run')!.addEventListener('click', async () => {
       const image = await (await fetch(c.file)).blob();
       const started = performance.now();
       try {
-        const run = await reviewLocally(image, c.note);
-        rows.push({ id: c.id, expected: c.expected, expectedCard: c.expectedCard, origin: run.origin, ms: run.ms, got: run.data });
+        const { run, sources } = await reviewLocallyDetailed(image, c.note);
+        rows.push({ id: c.id, expected: c.expected, expectedCard: c.expectedCard, origin: run.origin, ms: run.ms, got: run.data, sources });
       } catch (e) {
         rows.push({ id: c.id, expected: c.expected, expectedCard: c.expectedCard, ms: Math.round(performance.now() - started), error: String(e), raw: (e as { raw?: unknown }).raw });
       }

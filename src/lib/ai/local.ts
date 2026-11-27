@@ -1,11 +1,12 @@
 import { AIError, AIErrorCode } from 'firebase/ai';
 import {
   FINDING_KINDS, GRID_CELLS, PHOTO_CHECKS, PRIVACY_STATES, SEVERITIES,
-  type AiRun, type LocalModelStatus, type LocalReview,
+  type AiRun, type LocalModelStatus, type LocalReview, type PhotoCheck,
 } from '../contracts';
-import { parseLocalReview } from '../contracts.validate';
+import { InvalidModelOutputError, parseLocalReview } from '../contracts.validate';
 import { OnDeviceUnavailableError, blobToPart, generateOnDevice, localModelStatus, onDeviceModel } from './onDevice';
-import { localReviewPrompt } from './prompts/local';
+import { PRESENCE_PROMPT, localReviewPrompt } from './prompts/local';
+import { measurePhoto, measuredPhotoCheck, worstPhotoCheck, type PhotoMeasures } from './photoQuality';
 import { redactDescription } from '../privacy/description';
 
 export const IMAGE_MAX_SIDE = 1024;
@@ -80,24 +81,69 @@ export async function downscale(image: Blob, maxSide = IMAGE_MAX_SIDE): Promise<
   return canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 });
 }
 
-/**
- * ONLY_ON_DEVICE review. Errors: `OnDeviceUnavailableError` (no local model),
- * `LocalReviewTimeoutError`, `InvalidModelOutputError` (keeps the raw model text).
- * Never returns a partial review.
- */
-export async function reviewLocally(image: Blob, note: string, timeoutMs = LOCAL_REVIEW_TIMEOUT_MS): Promise<AiRun<LocalReview>> {
-  const model = onDeviceModel(LOCAL_REVIEW_SCHEMA);
-  const parts = [await blobToPart(await downscale(image)), { type: 'text' as const, text: localReviewPrompt(note) }];
+export const PRESENCE_SCHEMA = {
+  type: 'object',
+  properties: { equipment: { enum: ['EQUIPMENT_VISIBLE', 'NO_EQUIPMENT'] } },
+  required: ['equipment'],
+} as const;
+
+/** Where each part of the final `photoCheck` came from, for the evaluation report. */
+export interface PhotoCheckSources { model: PhotoCheck; measured: PhotoCheck; equipmentVisible: boolean; measures: PhotoMeasures }
+
+/** `reviewLocally` plus the sources of the photo check. */
+export async function reviewLocallyDetailed(
+  image: Blob,
+  note: string,
+  timeoutMs = LOCAL_REVIEW_TIMEOUT_MS,
+): Promise<{ run: AiRun<LocalReview>; sources: PhotoCheckSources }> {
+  const reviewModel = onDeviceModel(LOCAL_REVIEW_SCHEMA);
+  const presenceModel = onDeviceModel(PRESENCE_SCHEMA);
+  const small = await downscale(image);
+  const imagePart = await blobToPart(small);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new LocalReviewTimeoutError(timeoutMs)), timeoutMs);
   });
+  const work = async () => {
+    const measures = await measurePhoto(small);
+    const review = await toUnavailable(() => generateOnDevice(reviewModel, [imagePart, { type: 'text', text: localReviewPrompt(note) }]));
+    const presence = await toUnavailable(() => generateOnDevice(presenceModel, [imagePart, { type: 'text', text: PRESENCE_PROMPT }]));
+    return { measures, review, presence };
+  };
   try {
-    const { text: raw, ms } = await Promise.race([toUnavailable(() => generateOnDevice(model, parts)), timeout]);
-    return { data: normalize(parseLocalReview(raw)), origin: 'on_device', ms };
+    const { measures, review, presence } = await Promise.race([work(), timeout]);
+    const data = normalize(parseLocalReview(review.text));
+    const equipmentVisible = parsePresence(presence.text);
+    const measured = measuredPhotoCheck(measures);
+    const sources = { model: data.photoCheck, measured, equipmentVisible, measures };
+    const photoCheck = worstPhotoCheck(data.photoCheck, measured, equipmentVisible ? 'OK' : 'SUBJECT_NOT_VISIBLE');
+    // A serial read from a blurred or glared nameplate is a guess, so it is dropped.
+    const card = measured === 'OK' ? data.card : { ...data.card, serialNumber: null };
+    return { run: { data: { ...data, photoCheck, card }, origin: 'on_device', ms: review.ms + presence.ms }, sources };
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * ONLY_ON_DEVICE review. `photoCheck` is the worst of the model's rating, the measured sharpness
+ * and glare, and a separate equipment-presence question. Errors: `OnDeviceUnavailableError`
+ * (no local model), `LocalReviewTimeoutError`, `InvalidModelOutputError` (keeps the raw model text).
+ * Never returns a partial review.
+ */
+export async function reviewLocally(image: Blob, note: string, timeoutMs = LOCAL_REVIEW_TIMEOUT_MS): Promise<AiRun<LocalReview>> {
+  return (await reviewLocallyDetailed(image, note, timeoutMs)).run;
+}
+
+function parsePresence(raw: string): boolean {
+  let value: unknown;
+  try {
+    value = (JSON.parse(raw) as { equipment?: unknown }).equipment;
+  } catch {
+    throw new InvalidModelOutputError('$.equipment: expected JSON', raw);
+  }
+  if (value !== 'EQUIPMENT_VISIBLE' && value !== 'NO_EQUIPMENT') throw new InvalidModelOutputError('$.equipment: expected EQUIPMENT_VISIBLE | NO_EQUIPMENT', raw);
+  return value === 'EQUIPMENT_VISIBLE';
 }
 
 const EMPTY = new Set(['', 'null', 'n/a', 'unknown', 'none']);
