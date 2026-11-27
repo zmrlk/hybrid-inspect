@@ -67,6 +67,11 @@
       <div><h4>Sent only after you approve</h4><p>The approved card fields and the masked export, with its SHA-256, payload version and approval time.</p></div>
       <div><h4>Never leaves this device</h4><p>On the local path: the original photo file and its EXIF and GPS metadata.</p></div>
     </div>
+    <p class="consent-note">
+      <strong>With cloud review consent</strong> (only when this browser has no on-device model): the original photo and
+      your note are sent to the cloud for the photo review. The warranty check still receives only the approved card and
+      the masked export.
+    </p>
   </section>
 
   <section aria-labelledby="services-title">
@@ -113,6 +118,7 @@
   .where > div + div { border-left: 1px solid var(--k-lineSubtle); }
   h4 { margin: 0; font: var(--t-ui); font-weight: 600; }
   .where p { color: var(--k-textSecondary); }
+  .consent-note { font: var(--t-small); color: var(--k-textSecondary); }
 
   .services { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 24px; }
   .services dt { font: var(--t-ui); font-weight: 600; }

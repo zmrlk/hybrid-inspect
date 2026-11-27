@@ -6,6 +6,7 @@ test('How it works opens from the header and keeps the intake state', async ({ p
   await page.getByRole('link', { name: 'How it works' }).click();
   await expect(page.getByRole('heading', { name: 'How Hybrid Inspect works' })).toBeVisible();
   await expect(page.getByText('chrome://flags/#prompt-api-multimodal-input')).toBeVisible();
+  await expect(page.getByText('With cloud review consent')).toBeVisible();
   await page.getByRole('link', { name: 'Back to the app' }).first().click();
   await expect(page.getByLabel('Technician note')).toHaveValue('Seal leaking');
 });
