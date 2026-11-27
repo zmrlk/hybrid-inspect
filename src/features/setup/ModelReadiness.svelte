@@ -42,6 +42,7 @@
       <code>chrome://flags/#optimization-guide-on-device-model</code>. Without it, fill in the card
       manually or review in the cloud with your consent.
     </p>
+    <a class="more" href="#how-it-works">What you are missing</a>
   {/if}
   {#if error}
     <p class="error" role="alert">{error}</p>
@@ -58,6 +59,7 @@
   code { font: var(--t-small); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
   .bar { width: 100%; height: 8px; border-radius: var(--r-pill); background: var(--k-surfacePressed); overflow: hidden; }
   .bar span { display: block; height: 100%; background: var(--k-text); transform-origin: left; transition: transform var(--fast); }
+  .more { display: inline-flex; align-items: center; min-height: var(--hit); font: var(--t-ui); color: var(--k-text); text-underline-offset: 4px; }
   .error { font: var(--t-small); color: var(--k-dangerText); }
   @media (prefers-reduced-motion: reduce) {
     .bar span { transition: none; }
