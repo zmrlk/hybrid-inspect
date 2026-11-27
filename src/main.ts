@@ -1,3 +1,4 @@
+import './lib/firebase/app';
 import { mount } from 'svelte';
 import App from './App.svelte';
 

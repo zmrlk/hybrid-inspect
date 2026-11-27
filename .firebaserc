@@ -1,0 +1,12 @@
+{
+  "projects": {
+    "default": "carnet-c6be0"
+  },
+  "targets": {
+    "carnet-c6be0": {
+      "hosting": {
+        "hybrid-inspect-2026": ["hybrid-inspect-2026"]
+      }
+    }
+  }
+}
