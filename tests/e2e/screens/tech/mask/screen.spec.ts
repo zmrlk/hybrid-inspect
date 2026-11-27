@@ -78,11 +78,12 @@ async function readExport(page: Page) {
   return page.evaluate(async () => {
     const store = await window.maskTestStore.openDraftStore();
     const draft = (await store.load('mask-test'))!;
+    const approved = await store.isApproved('mask-test');
     store.close();
     const preview = document.querySelector<HTMLImageElement>('img[alt="Masked JPEG for review"]');
     const jpeg = draft.maskedExport;
     const bytes = async (blob: Blob) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())));
-    return { masks: draft.masks, originalQuality: draft.review?.photoCheck,
+    return { approved, masks: draft.masks, originalQuality: draft.review?.photoCheck,
       stored: jpeg && await bytes(jpeg), preview: preview && await bytes(await (await fetch(preview.src)).blob()) };
   });
 }
@@ -122,9 +123,15 @@ test('two preview rectangles cover the same markers in the checked and stored JP
   const pixels = await page.evaluate(() => ({ reviewed: window.reviewedMaskPixels!, control: window.originalControlPixel! }));
   expect(pixels.reviewed.slice(0, 2)).toEqual([17, 17]);
   expect(Math.abs(pixels.reviewed[2] - pixels.control)).toBeLessThanOrEqual(8);
+  await page.evaluate(async () => {
+    const store = await window.maskTestStore.openDraftStore();
+    await store.approve('mask-test');
+    store.close();
+  });
+  expect((await readExport(page)).approved).toBe(true);
   await page.getByRole('button', { name: 'Edit masks' }).click();
   await expect(boxes).toHaveCount(2);
-  expect((await readExport(page)).stored).toBeNull();
+  expect(await readExport(page)).toMatchObject({ stored: null, approved: false });
   await page.reload();
   await expect(boxes).toHaveCount(2);
 });
