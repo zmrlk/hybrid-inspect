@@ -234,31 +234,36 @@ async function howItWorks(page) {
 mkdirSync(OUT, { recursive: true });
 const want = (name) => !ONLY || ONLY.includes(name);
 const { server, ready } = startPreview(APP_PORT);
-const chrome = spawn(CHROME, [`--user-data-dir=${PROFILE}`, `--remote-debugging-port=${CDP_PORT}`, `--window-size=${VIEWPORT.width},${VIEWPORT.height + 87}`,
-  '--no-first-run', '--no-default-browser-check', '--disable-notifications', 'about:blank'], { stdio: 'ignore' });
+const needsProfile = ['local', 'cloud', 'how'].some(want);
+const chrome = needsProfile
+  ? spawn(CHROME, [`--user-data-dir=${PROFILE}`, `--remote-debugging-port=${CDP_PORT}`, `--window-size=${VIEWPORT.width},${VIEWPORT.height + 87}`,
+    '--no-first-run', '--no-default-browser-check', '--disable-notifications', 'about:blank'], { stdio: 'ignore' })
+  : null;
 const report = { at: new Date().toISOString(), commit: execSync('git rev-parse --short HEAD').toString().trim(), out: OUT, cloud: CLOUD };
 try {
   await ready;
-  await new Promise((r) => setTimeout(r, 4000));
-  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${CDP_PORT}`);
-  report.chrome = browser.version();
-  const context = browser.contexts()[0];
-  await context.addInitScript(OVERLAY);
-  const page = context.pages()[0] ?? (await context.newPage());
-  await page.setViewportSize(VIEWPORT);
-  // One review before recording, so the recorded one does not include loading the model.
-  await page.goto(APP);
-  await page.getByRole('button', { name: 'Use demo photo case-01' }).click();
-  await page.getByRole('button', { name: 'Review on this device' }).click();
-  await page.getByRole('button', { name: 'Approve card' }).waitFor({ timeout: STEP_TIMEOUT_MS });
-  if (want('local')) await localShots(page);
-  if (want('cloud') && CLOUD) await cloudShots(page);
-  if (want('how')) await howItWorks(page);
-  await browser.close();
-  chrome.kill();
+  if (chrome) {
+    await new Promise((r) => setTimeout(r, 4000));
+    const browser = await chromium.connectOverCDP(`http://127.0.0.1:${CDP_PORT}`);
+    report.chrome = browser.version();
+    const context = browser.contexts()[0];
+    await context.addInitScript(OVERLAY);
+    const page = context.pages()[0] ?? (await context.newPage());
+    await page.setViewportSize(VIEWPORT);
+    // One review before recording, so the recorded one does not include loading the model.
+    await page.goto(APP);
+    await page.getByRole('button', { name: 'Use demo photo case-01' }).click();
+    await page.getByRole('button', { name: 'Review on this device' }).click();
+    await page.getByRole('button', { name: 'Approve card' }).waitFor({ timeout: STEP_TIMEOUT_MS });
+    if (want('local')) await localShots(page);
+    if (want('cloud') && CLOUD) await cloudShots(page);
+    if (want('how')) await howItWorks(page);
+    await browser.close();
+    chrome.kill();
+  }
   if (want('nomodel')) await noModelShots();
 } finally {
-  chrome.kill();
+  chrome?.kill();
   server.kill();
 }
 report.shots = shots;
