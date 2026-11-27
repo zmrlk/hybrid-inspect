@@ -93,10 +93,21 @@ export async function reviewLocally(image: Blob, note: string, timeoutMs = LOCAL
   });
   try {
     const { text: raw, ms } = await Promise.race([toUnavailable(() => generateOnDevice(model, parts)), timeout]);
-    return { data: parseLocalReview(raw), origin: 'on_device', ms };
+    return { data: normalizeCard(parseLocalReview(raw)), origin: 'on_device', ms };
   } finally {
     clearTimeout(timer);
   }
+}
+
+const EMPTY = new Set(['', 'null', 'n/a', 'unknown', 'none']);
+
+// Gemini Nano sometimes writes the string "null" instead of JSON null under the schema constraint.
+function normalizeCard(review: LocalReview): LocalReview {
+  const card = { ...review.card };
+  for (const key of ['equipment', 'serialNumber', 'symptom', 'workDone', 'nextStep'] as const) {
+    if (card[key] !== null && EMPTY.has(card[key]!.trim().toLowerCase())) card[key] = null;
+  }
+  return { ...review, card };
 }
 
 async function toUnavailable<T>(run: () => Promise<T>): Promise<T> {

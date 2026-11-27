@@ -92,6 +92,15 @@ describe('reviewLocally', () => {
     await expect(reviewLocally(image, '')).rejects.toThrow('aborted');
   });
 
+  it('turns placeholder strings in the card into null', async () => {
+    const reply = { ...FIXTURE_REVIEWS.clean, card: { ...FIXTURE_REVIEWS.clean.card, serialNumber: 'null', workDone: ' N/A ' } };
+    stubLanguageModel(async () => JSON.stringify(reply));
+    const { data } = await reviewLocally(image, '');
+    expect(data.card.serialNumber).toBeNull();
+    expect(data.card.workDone).toBeNull();
+    expect(data.card.equipment).toBe(FIXTURE_REVIEWS.clean.card.equipment);
+  });
+
   it('cuts a long note before prompting', async () => {
     const fake = stubLanguageModel(async () => JSON.stringify(FIXTURE_REVIEWS.clean));
     await reviewLocally(image, 'x'.repeat(5000));
