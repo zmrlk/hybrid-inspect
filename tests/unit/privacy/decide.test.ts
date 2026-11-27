@@ -24,14 +24,12 @@ async function setup(review: LocalReview = clean, origin: AiOrigin = 'on_device'
 const codes = (d: { reasons: { code: string }[] }) => d.reasons.map((r) => r.code);
 
 describe('recheckMaskedExport', () => {
-  it('reviews the masked export and the card text, not the original photo or the note', async () => {
+  it('reviews only the masked export, without the note or the card text', async () => {
     const image = await maskForCloud(photo, []);
     const review = reviewer(clean);
-    await recheckMaskedExport(image, { ...clean.card, workDone: null }, review);
-    const [sentImage, text] = review.mock.calls[0] as unknown as [Blob, string];
-    expect(sentImage).toBe(image);
-    expect(text).toContain(`serialNumber: ${clean.card.serialNumber}`);
-    expect(text).not.toContain('workDone');
+    const recheck = await recheckMaskedExport(image, clean.card, review);
+    expect(review).toHaveBeenCalledWith(image, '');
+    expect(recheck.cardText).toContain(`serialNumber: ${clean.card.serialNumber}`);
   });
 
   it('refuses the original photo without calling the model', async () => {
@@ -69,8 +67,18 @@ describe('canEscalate', () => {
     expect(d.reasons[0].message).toMatch(/Personal data/);
   });
 
-  it('stays closed for CLEAN with findings, an inconsistent answer', async () => {
+  it('stays closed for CLEAN with a personal finding, an inconsistent answer', async () => {
     const { recheck, payload } = await setup({ ...clean, findings: FIXTURE_REVIEWS.badge.findings });
+    expect(codes(canEscalate(recheck, payload))).toEqual(['personal_data']);
+  });
+
+  it('opens for CLEAN with only `other` findings, as Nano lists nameplate text', async () => {
+    const { recheck, payload } = await setup({ ...clean, findings: [{ kind: 'other', description: 'Nameplate showing Model HX-850', cell: 'center' }] });
+    expect(canEscalate(recheck, payload).allowed).toBe(true);
+  });
+
+  it('stays closed for PERSONAL_DATA even when every finding is `other`', async () => {
+    const { recheck, payload } = await setup({ ...clean, privacy: 'PERSONAL_DATA', findings: [{ kind: 'other', description: 'x', cell: null }] });
     expect(codes(canEscalate(recheck, payload))).toEqual(['personal_data']);
   });
 

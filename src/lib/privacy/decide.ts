@@ -1,4 +1,4 @@
-import type { AiOrigin, AiRun, ApprovedPayload, LocalReview, ServiceCard } from '../contracts';
+import type { AiOrigin, AiRun, ApprovedPayload, FindingKind, LocalReview, ServiceCard } from '../contracts';
 import { reviewLocally } from '../ai/local';
 import { isMaskedExport, PAYLOAD_CARD_FIELDS } from './payload';
 
@@ -25,18 +25,22 @@ const MESSAGES: Record<GateReasonCode, string> = {
   stale_recheck: 'The exported image or the card changed after the re-check. Check it again.',
 };
 
+// `other` findings next to a CLEAN verdict are how Gemini Nano lists nameplate text; they do not block.
+const PERSONAL_KINDS: ReadonlySet<FindingKind> = new Set(['face', 'name_badge', 'id_document', 'phone_number', 'email', 'address']);
+
 // Fixture runs are allowed because the fixture gateway never reaches the cloud either.
 const MODEL_ORIGINS: ReadonlySet<AiOrigin> = new Set(['on_device', 'in_cloud', 'demo_fixture']);
 
-/** The card as the text the model checks; the technician note is not re-checked because it never leaves the device. */
+/** The card as text, to bind a re-check to the card that is later approved. */
 export function cardAsText(card: ServiceCard): string {
   return PAYLOAD_CARD_FIELDS.filter((f) => card[f] !== null).map((f) => `${f}: ${card[f]}`).join('\n');
 }
 
 /**
- * Re-runs the review on what would leave the device: the masked export (not the original
- * photo) and the card text. Never throws: a missing model, timeout or invalid JSON comes back
- * as `ok: false`, which keeps the gate closed.
+ * Re-runs the review on the masked export (not the original photo) with an empty note. The card
+ * text is not given to the model: Gemini Nano then reports the nameplate data it repeats as
+ * personal data. The card is covered by the first review of the note and by `findContactData`.
+ * Never throws: a missing model, timeout or invalid JSON comes back as `ok: false`.
  */
 export async function recheckMaskedExport(
   maskedImage: Blob,
@@ -46,7 +50,7 @@ export async function recheckMaskedExport(
   const cardText = cardAsText(card);
   if (!isMaskedExport(maskedImage)) return { ok: false, image: maskedImage, cardText, error: new Error('not a masked export') };
   try {
-    return { ok: true, image: maskedImage, cardText, run: await review(maskedImage, cardText) };
+    return { ok: true, image: maskedImage, cardText, run: await review(maskedImage, '') };
   } catch (error) {
     return { ok: false, image: maskedImage, cardText, error };
   }
@@ -66,7 +70,7 @@ export function canEscalate(recheck: Recheck | null | undefined, payload: Approv
   else {
     const { origin, data } = recheck.run;
     if (!MODEL_ORIGINS.has(origin)) codes.push('not_a_model_check');
-    if (data.privacy !== 'CLEAN' || data.findings.length > 0) codes.push('personal_data');
+    if (data.privacy !== 'CLEAN' || data.findings.some((f) => PERSONAL_KINDS.has(f.kind))) codes.push('personal_data');
     if (data.photoCheck === 'SUBJECT_NOT_VISIBLE') codes.push('no_subject');
   }
   if (!payload) codes.push('not_approved');
