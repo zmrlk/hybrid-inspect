@@ -65,6 +65,22 @@ export async function localStatus(): Promise<LocalModelStatus> {
 /** Must run inside a user gesture; the first call downloads the model. */
 export async function prepareLocalModel(onProgress: (fraction: number) => void): Promise<void> {
   await toUnavailable(() => onDeviceModel(LOCAL_REVIEW_SCHEMA).initializeDeviceModel(onProgress));
+  await warmUpLocalModel();
+}
+
+const WARM_UP_SCHEMA = { type: 'object', properties: { ok: { type: 'boolean' } }, required: ['ok'] } as const;
+
+/**
+ * One tiny on-device call so the first real review does not pay for loading the model
+ * (about 20 s after Chrome starts). Safe to call on app start when the model is available;
+ * never throws.
+ */
+export async function warmUpLocalModel(): Promise<void> {
+  try {
+    await generateOnDevice(onDeviceModel(WARM_UP_SCHEMA), [{ type: 'text', text: 'Reply with {"ok": true}.' }]);
+  } catch {
+    // A failed warm-up only means the first review is slower.
+  }
 }
 
 /** Returns the image unchanged when it already fits, otherwise a JPEG whose longer side is `maxSide`. */
@@ -108,6 +124,12 @@ export interface ReviewOptions {
   /** The image is a masked export: black rectangles are deliberate and are not reported. */
   masked?: boolean;
   timeoutMs?: number;
+  /** Longer side of the image the model sees; the pixel measures always use IMAGE_MAX_SIDE. */
+  modelImageMaxSide?: number;
+  /** Run the model calls at the same time instead of one after another. */
+  parallel?: boolean;
+  /** `when-unsure` asks the presence question only when the review identified no equipment. */
+  presence?: 'always' | 'when-unsure';
 }
 
 /** Where each part of the final result came from, for the evaluation report. */
@@ -118,28 +140,55 @@ export interface PhotoCheckSources {
   measures: PhotoMeasures;
   reviewPrivacy: LocalReview['privacy'];
   privacyCheck: 'NONE' | 'PRESENT';
+  /** Milliseconds per model call (presence is 0 when skipped) and for the whole review. */
+  timings: { review: number; presence: number; privacy: number; total: number };
 }
 
 /** `reviewLocally` plus the sources of the photo check. */
 export async function reviewLocallyDetailed(
   image: Blob,
   note: string,
-  { masked = false, timeoutMs = LOCAL_REVIEW_TIMEOUT_MS }: ReviewOptions = {},
+  {
+    masked = false,
+    timeoutMs = LOCAL_REVIEW_TIMEOUT_MS,
+    modelImageMaxSide = IMAGE_MAX_SIDE,
+    parallel = false,
+    presence: presenceMode = 'always',
+  }: ReviewOptions = {},
 ): Promise<{ run: AiRun<LocalReview>; sources: PhotoCheckSources }> {
+  const started = performance.now();
   const reviewModel = onDeviceModel(LOCAL_REVIEW_SCHEMA);
   const presenceModel = onDeviceModel(PRESENCE_SCHEMA);
   const privacyModel = onDeviceModel(PRIVACY_SCHEMA);
   const small = await downscale(image);
-  const imagePart = await blobToPart(small);
+  const imagePart = await blobToPart(modelImageMaxSide < IMAGE_MAX_SIDE ? await downscale(image, modelImageMaxSide) : small);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new LocalReviewTimeoutError(timeoutMs)), timeoutMs);
   });
   const ask = (model: typeof reviewModel, text: string) => toUnavailable(() => generateOnDevice(model, [imagePart, { type: 'text', text }]));
+  const SKIPPED = { text: JSON.stringify({ equipment: 'EQUIPMENT_VISIBLE' }), ms: 0 };
+  const askPresence = (reviewText: string | null) => {
+    if (presenceMode === 'always' || reviewText === null) return ask(presenceModel, PRESENCE_PROMPT);
+    const card = normalize(parseLocalReview(reviewText)).card;
+    return card.equipment === null && card.serialNumber === null ? ask(presenceModel, PRESENCE_PROMPT) : Promise.resolve(SKIPPED);
+  };
   const work = async () => {
     const measures = await measurePhoto(small);
+    if (parallel && presenceMode === 'always') {
+      const [review, presence, privacy] = await Promise.all([
+        ask(reviewModel, localReviewPrompt(note, masked)),
+        ask(presenceModel, PRESENCE_PROMPT),
+        ask(privacyModel, privacyPrompt(masked)),
+      ]);
+      return { measures, review, presence, privacy };
+    }
+    if (parallel) {
+      const [review, privacy] = await Promise.all([ask(reviewModel, localReviewPrompt(note, masked)), ask(privacyModel, privacyPrompt(masked))]);
+      return { measures, review, presence: await askPresence(review.text), privacy };
+    }
     const review = await ask(reviewModel, localReviewPrompt(note, masked));
-    const presence = await ask(presenceModel, PRESENCE_PROMPT);
+    const presence = await askPresence(review.text);
     const privacy = await ask(privacyModel, privacyPrompt(masked));
     return { measures, review, presence, privacy };
   };
@@ -160,12 +209,13 @@ export async function reviewLocallyDetailed(
     const sources: PhotoCheckSources = {
       model: data.photoCheck, measured, equipmentVisible, measures,
       reviewPrivacy: data.privacy, privacyCheck: privacyItems.length ? 'PRESENT' : 'NONE',
+      timings: { review: review.ms, presence: presence.ms, privacy: privacy.ms, total: Math.round(performance.now() - started) },
     };
     return {
       run: {
         data: { photoCheck, privacy: findings.length ? 'PERSONAL_DATA' : data.privacy, findings, card },
         origin: 'on_device',
-        ms: review.ms + presence.ms + privacy.ms,
+        ms: Math.round(performance.now() - started),
       },
       sources,
     };

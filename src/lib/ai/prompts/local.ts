@@ -26,7 +26,7 @@ card (use JSON null, not the text "null", when unknown):
 - equipment: manufacturer and model as printed, e.g. "Brand X-100".
 - serialNumber: only if printed on the nameplate or written in the note.
 - symptom: the problem described in the note or visible in the photo.
-- workDone: only work the note says was already done (past tense). Instructions or plans are not work done.
+- workDone: only work the note says was already done (past tense). Instructions, plans and checks still to do are not work done. If the note describes no completed work, workDone is null; never infer work from the photo.
 - nextStep: what the note says should happen next.
 - severity: LOW cosmetic or routine, MEDIUM degraded but working, HIGH not working or leaking, CRITICAL safety risk; null when unknown.
 

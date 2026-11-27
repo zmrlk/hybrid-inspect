@@ -63,7 +63,7 @@ try {
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${CDP_PORT}`);
   const page = browser.contexts()[0].pages()[0] ?? (await browser.contexts()[0].newPage());
   const requests = [];
-  await page.goto(`http://localhost:${APP_PORT}/src/dev/eval.html`);
+  await page.goto(`http://localhost:${APP_PORT}/src/dev/eval.html${process.env.EVAL_QUERY ?? ''}`);
   page.on('request', (r) => requests.push(r.url()));
   await page.click(MASKED ? '#masked' : '#run');
   await page.waitForFunction(() => ['ok', 'error'].includes(document.getElementById('result').dataset.state), null, { timeout: RUN_TIMEOUT_MS, polling: 2000 });
@@ -73,6 +73,7 @@ try {
   const report = {
     at: new Date().toISOString(),
     commit: execSync('git rev-parse --short HEAD').toString().trim(),
+    variant: process.env.EVAL_QUERY ?? '',
     chrome: browser.version(),
     summary: MASKED ? scoreMasked(rows) : score(rows),
     externalRequests: requests.filter((u) => !u.startsWith('data:') && !u.startsWith(`http://localhost:${APP_PORT}/`)),

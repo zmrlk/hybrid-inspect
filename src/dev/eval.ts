@@ -1,4 +1,12 @@
-import { prepareLocalModel, reviewLocallyDetailed } from '../lib/ai/local';
+import { prepareLocalModel, reviewLocallyDetailed, type ReviewOptions } from '../lib/ai/local';
+
+// Evaluation variants come from the page URL, e.g. ?maxSide=768&parallel=1&presence=when-unsure.
+const query = new URLSearchParams(location.search);
+const variant: ReviewOptions = {
+  modelImageMaxSide: query.has('maxSide') ? Number(query.get('maxSide')) : undefined,
+  parallel: query.get('parallel') === '1',
+  presence: query.get('presence') === 'when-unsure' ? 'when-unsure' : 'always',
+};
 
 interface DemoCase { id: string; file: string; note: string; expected: unknown; expectedCard: unknown }
 
@@ -16,7 +24,7 @@ document.getElementById('run')!.addEventListener('click', async () => {
       const image = await (await fetch(c.file)).blob();
       const started = performance.now();
       try {
-        const { run, sources } = await reviewLocallyDetailed(image, c.note);
+        const { run, sources } = await reviewLocallyDetailed(image, c.note, variant);
         rows.push({ id: c.id, expected: c.expected, expectedCard: c.expectedCard, origin: run.origin, ms: run.ms, got: run.data, sources });
       } catch (e) {
         rows.push({ id: c.id, expected: c.expected, expectedCard: c.expectedCard, ms: Math.round(performance.now() - started), error: String(e), raw: (e as { raw?: unknown }).raw });
@@ -61,7 +69,7 @@ document.getElementById('masked')!.addEventListener('click', async () => {
         for (let pass = 1; pass <= PASSES; pass++) {
           progress.textContent = `${c.id} ${mask} mask, pass ${pass}`;
           try {
-            const { run, sources } = await reviewLocallyDetailed(image, '', { masked: true });
+            const { run, sources } = await reviewLocallyDetailed(image, '', { ...variant, masked: true });
             rows.push({ id: c.id, mask, pass, expected, got: run.data.privacy, findings: run.data.findings, ms: run.ms, origin: run.origin, sources });
           } catch (e) {
             rows.push({ id: c.id, mask, pass, expected, error: String(e) });
