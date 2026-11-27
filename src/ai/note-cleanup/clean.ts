@@ -11,7 +11,11 @@ import { generateOnDevice, onDeviceModel } from '../../lib/ai/onDevice';
 
 // ---------------------------------------------------------------- speech to text
 
-export type LocalSpeechStatus = 'available' | 'downloadable' | 'downloading' | 'unavailable';
+const SPEECH_STATUSES = ['available', 'downloadable', 'downloading', 'unavailable'] as const;
+export type LocalSpeechStatus = (typeof SPEECH_STATUSES)[number];
+
+/** Chrome answers in milliseconds; a pending answer after this long means the API is stuck. */
+export const SPEECH_STATUS_TIMEOUT_MS = 5000;
 
 /** Thrown when the browser cannot prove that recognition runs on the device. */
 export class LocalSpeechUnavailableError extends Error {
@@ -52,6 +56,18 @@ export interface SpeechRecognitionCtor {
 
 export const NOTE_LANG = 'en-US';
 
+/**
+ * The headless shell build (brand `HeadlessChrome`, used by Playwright's headless Chromium)
+ * crashes the renderer in its native `available({ processLocally: true })`; a crash cannot be
+ * caught or timed out from script, so the native call is skipped there. A scripted
+ * implementation is still called. Headless Google Chrome reports the `Google Chrome` brand
+ * and is not affected.
+ */
+function crashesOnLocalCheck(available: (...args: never[]) => unknown): boolean {
+  const brands = (globalThis.navigator as Navigator & { userAgentData?: { brands?: { brand: string }[] } } | undefined)?.userAgentData?.brands;
+  return Boolean(brands?.some((b) => b.brand === 'HeadlessChrome')) && /\{\s*\[native code\]\s*\}/.test(Function.prototype.toString.call(available));
+}
+
 function speechCtor(): SpeechRecognitionCtor | undefined {
   const scope = globalThis as { SpeechRecognition?: SpeechRecognitionCtor };
   return scope.SpeechRecognition;
@@ -61,11 +77,21 @@ function speechCtor(): SpeechRecognitionCtor | undefined {
  * Whether dictation can run without sending audio anywhere. Only the static
  * `SpeechRecognition.available({ processLocally: true })` counts as proof; the prefixed
  * `webkitSpeechRecognition` streams audio to a server and is deliberately ignored.
- * Never throws.
+ * Never throws and never hangs: a missing API, an exception, an unknown answer or no answer
+ * within `timeoutMs` all mean `unavailable`, so the screen falls back to typing.
  */
-export async function localSpeechStatus(lang = NOTE_LANG, ctor = speechCtor()): Promise<LocalSpeechStatus> {
-  if (!ctor?.available) return 'unavailable';
-  return ctor.available({ langs: [lang], processLocally: true }).catch(() => 'unavailable' as const);
+export async function localSpeechStatus(lang = NOTE_LANG, ctor = speechCtor(), timeoutMs = SPEECH_STATUS_TIMEOUT_MS): Promise<LocalSpeechStatus> {
+  if (typeof ctor?.available !== 'function' || crashesOnLocalCheck(ctor.available)) return 'unavailable';
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<'unavailable'>((resolve) => { timer = setTimeout(() => resolve('unavailable'), timeoutMs); });
+  try {
+    const answer = await Promise.race([Promise.resolve().then(() => ctor.available!({ langs: [lang], processLocally: true })), timeout]);
+    return (SPEECH_STATUSES as readonly unknown[]).includes(answer) ? answer : 'unavailable';
+  } catch {
+    return 'unavailable';
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Downloads the on-device speech pack; must run inside a user gesture. Returns false when refused. */

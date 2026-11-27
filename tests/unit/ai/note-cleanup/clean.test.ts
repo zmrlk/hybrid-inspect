@@ -166,6 +166,47 @@ describe('localSpeechStatus', () => {
     expect(await localSpeechStatus('en-US', Ctor)).toBe('available');
     expect(FakeRecognition.available).toHaveBeenCalledWith({ langs: ['en-US'], processLocally: true });
   });
+
+  it('gives up on an answer that never comes', async () => {
+    vi.useFakeTimers();
+    try {
+      const pending = localSpeechStatus('en-US', { available: () => new Promise(() => {}) } as never, 5000);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(await pending).toBe('unavailable');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('treats a synchronous exception, a rejection and an unknown answer as unavailable', async () => {
+    expect(await localSpeechStatus('en-US', { available: () => { throw new Error('boom'); } } as never)).toBe('unavailable');
+    expect(await localSpeechStatus('en-US', { available: async () => { throw new Error('boom'); } } as never)).toBe('unavailable');
+    expect(await localSpeechStatus('en-US', { available: () => 'yes' } as never)).toBe('unavailable');
+    expect(await localSpeechStatus('en-US', { available: 'available' } as never)).toBe('unavailable');
+  });
+
+  it('never calls the native check in the headless shell, where it crashes the renderer', async () => {
+    // A bound function stringifies as native code, like the browser's own API.
+    const spy = vi.fn(async () => 'available');
+    const available = ((...args: unknown[]) => spy(...(args as []))).bind(null);
+    Object.defineProperty(navigator, 'userAgentData', { configurable: true, value: { brands: [{ brand: 'HeadlessChrome' }, { brand: 'Chromium' }] } });
+    try {
+      expect(await localSpeechStatus('en-US', { available } as never)).toBe('unavailable');
+      expect(spy).not.toHaveBeenCalled();
+      expect(await localSpeechStatus('en-US', Ctor)).toBe('available');
+    } finally {
+      delete (navigator as { userAgentData?: unknown }).userAgentData;
+    }
+  });
+
+  it('still checks in headless Google Chrome', async () => {
+    Object.defineProperty(navigator, 'userAgentData', { configurable: true, value: { brands: [{ brand: 'Google Chrome' }, { brand: 'Chromium' }] } });
+    try {
+      expect(await localSpeechStatus('en-US', Ctor)).toBe('available');
+    } finally {
+      delete (navigator as { userAgentData?: unknown }).userAgentData;
+    }
+  });
 });
 
 describe('dictateLocally', () => {
