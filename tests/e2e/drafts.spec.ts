@@ -50,6 +50,8 @@ test('the app opens offline after one visit', async ({ page, context }) => {
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Hybrid Inspect' })).toBeVisible();
   await expect(page.getByLabel('Technician note')).toBeVisible();
+  await page.getByRole('button', { name: 'Use demo photo case-03' }).click();
+  await expect(page.getByRole('img', { name: 'Demo photo case-03' })).toBeVisible();
   await approveClean(page);
   await expect(page.getByText('You are offline')).toBeVisible();
   await context.setOffline(false);

@@ -2,12 +2,14 @@
 const VERSION = 'v1';
 const CACHE = `hybrid-inspect-${VERSION}`;
 
-// The app shell and the hashed bundles it references, so even a first visit works offline later.
+// The app shell, the hashed bundles it references and the demo photos, so a first visit is enough to work offline.
 async function precache() {
   const cache = await caches.open(CACHE);
   const html = await (await fetch('/', { cache: 'no-store' })).text();
   const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
-  await cache.addAll(['/', ...assets, '/demo/cases.json'].filter((v, i, a) => a.indexOf(v) === i));
+  const cases = await (await fetch('/demo/cases.json')).json().catch(() => []);
+  const demo = Array.isArray(cases) ? cases.map((c) => c.file).filter((f) => typeof f === 'string' && f.startsWith('/demo/')) : [];
+  await cache.addAll(['/', ...assets, '/demo/cases.json', ...demo].filter((v, i, a) => a.indexOf(v) === i));
 }
 
 self.addEventListener('install', (event) => {
