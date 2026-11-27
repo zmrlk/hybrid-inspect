@@ -87,6 +87,21 @@ describe('draft store', () => {
     expect(seen).toHaveLength(4);
   });
 
+  it('removes a sent draft only when nobody changed it meanwhile', async () => {
+    const store = await openDraftStore(fakeIndexedDb(), 'drafts');
+    const sent = draft('Fan noise');
+    await store.save(sent);
+    await store.approve('case_1');
+    const edited = { ...sent, card: { ...card, serialNumber: 'AW9-25-2210' }, updatedAt: '2026-11-27T20:06:00Z' };
+    await store.save(edited);
+    expect(await store.removeIfUnchanged(sent)).toBe(false);
+    expect(await store.load('case_1')).not.toBeNull();
+    expect(await store.removeIfUnchanged({ ...edited, updatedAt: '2026-11-27T20:07:00Z' })).toBe(false);
+    expect(await store.removeIfUnchanged(edited)).toBe(true);
+    expect(await store.load('case_1')).toBeNull();
+    expect(await store.removeIfUnchanged(edited)).toBe(false);
+  });
+
   it('refuses to approve a draft that does not exist and writes nothing', async () => {
     const store = await openDraftStore(fakeIndexedDb(), 'drafts');
     await expect(store.approve('missing')).rejects.toThrow(DraftStoreError);

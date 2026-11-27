@@ -104,6 +104,7 @@ function lazyDrafts(open: Promise<DraftStore>): DraftStore {
     approve: (id) => use((s) => s.approve(id)),
     isApproved: (id) => use((s) => s.isApproved(id)),
     remove: (id) => use((s) => s.remove(id)),
+    removeIfUnchanged: (draft) => use((s) => s.removeIfUnchanged(draft)),
     countApproved: () => use((s) => s.countApproved()),
     subscribe(onChange) {
       let off: (() => void) | null = null;

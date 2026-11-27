@@ -85,6 +85,12 @@ export interface DraftStore {
   isApproved(id: string): Promise<boolean>;
   remove(id: string): Promise<void>;
   /**
+   * Removes the draft only if it is still the version given: same {@link ApprovedMaterial} and same `updatedAt`
+   * (screens bump `updatedAt` on every edit, including a new visit assignment). Use after the case was sent,
+   * so an edit made meanwhile is kept. Resolves to whether the draft was removed.
+   */
+  removeIfUnchanged(draft: ActiveCaseDraft): Promise<boolean>;
+  /**
    * Approved drafts on this device, i.e. cases waiting to be sent; the export flow removes a draft once its case
    * is written. Drafts are kept per device, not per sandbox or technician.
    */
@@ -115,15 +121,17 @@ export async function openDraftStore(factory: IDBFactory = indexedDB, name = DB_
 
   /**
    * Reads the record and writes its replacement in one readwrite transaction, which IndexedDB keeps
-   * exclusive across tabs. `next` returning undefined deletes the record; throwing aborts the transaction.
+   * exclusive across tabs. `next` returns the new record, `'delete'` or `'keep'`; throwing aborts the transaction.
+   * Subscribers hear only about transactions that wrote something.
    */
   async function update(
     id: string,
-    next: (previous: StoredDraft | undefined) => StoredDraft | undefined,
+    next: (previous: StoredDraft | undefined) => StoredDraft | 'delete' | 'keep',
     failure: string,
   ): Promise<StoredDraft | undefined> {
     let previous: StoredDraft | undefined;
     let rejected: unknown = null;
+    let wrote = false;
     try {
       const tx = db.transaction(STORE, 'readwrite');
       const store = tx.objectStore(STORE);
@@ -132,8 +140,9 @@ export async function openDraftStore(factory: IDBFactory = indexedDB, name = DB_
         previous = get.result as StoredDraft | undefined;
         try {
           const record = next(previous);
-          if (record) store.put(record, id);
-          else store.delete(id);
+          if (record === 'delete') store.delete(id);
+          else if (record !== 'keep') store.put(record, id);
+          wrote = record !== 'keep';
         } catch (error) {
           rejected = error;
           tx.abort();
@@ -143,8 +152,10 @@ export async function openDraftStore(factory: IDBFactory = indexedDB, name = DB_
     } catch (cause) {
       throw rejected instanceof DraftStoreError ? rejected : new DraftStoreError(failure, { cause: rejected ?? cause });
     }
-    changed();
-    channel?.postMessage(null);
+    if (wrote) {
+      changed();
+      channel?.postMessage(null);
+    }
     return previous;
   }
 
@@ -178,7 +189,16 @@ export async function openDraftStore(factory: IDBFactory = indexedDB, name = DB_
       const stored = await read(id);
       return !!stored && stored.approvedMaterial === stored.material;
     },
-    remove: (id) => serial(() => update(id, () => undefined, 'The draft could not be removed from this device.').then(() => undefined)),
+    remove: (id) => serial(() => update(id, () => 'delete', 'The draft could not be removed from this device.').then(() => undefined)),
+    removeIfUnchanged: (draft) => serial(async () => {
+      const material = await materialHash(draft);
+      let removed = false;
+      await update(draft.id, (stored) => {
+        removed = !!stored && stored.material === material && stored.draft.updatedAt === draft.updatedAt;
+        return removed ? 'delete' : 'keep';
+      }, 'The draft could not be removed from this device.');
+      return removed;
+    }),
     async countApproved() {
       const all = (await request(db.transaction(STORE).objectStore(STORE).getAll())) as StoredDraft[];
       return all.filter((d) => d.approvedMaterial === d.material).length;

@@ -3,9 +3,10 @@
  * Screens depend on this file only, never on an adapter.
  */
 import {
-  AuditEventSpec, CompanySpec, DevicePackSpec, DeviceSpec, DocLibraryEntrySpec, FieldActionSpec, MembershipSpec,
+  AuditEventSpec, CaseImageSpec, CompanySpec, DevicePackSpec, DeviceSpec, DocLibraryEntrySpec, FieldActionSpec, MembershipSpec,
   MessageSpec, NetworkSpec, PartShipmentSpec, PartStockSpec, RoleSpec, SharedCaseSpec, StopRuleSpec, TechnicianSpec,
-  VisitSpec, WarrantyClaimSpec, WorkOrderSpec, type Infer, type Spec,
+  VisitSpec, WarrantyClaimSpec, WorkOrderSpec, parse, type AuditEvent, type CaseImage, type Infer, type SharedCase,
+  type Spec,
 } from '../domain';
 
 /**
@@ -47,6 +48,32 @@ export type Unsubscribe = () => void;
 /** Initial content of a sandbox: documents per collection. Missing collections start empty. */
 export type DemoSeed = { [C in CollectionName]?: DocOf<C>[] };
 
+export interface CaseApproval {
+  sharedCase: SharedCase;
+  /** Audit entry `{caseId}__approved` with action `payload.approved`, written together with the case. */
+  audit: AuditEvent;
+  /** Masked JPEG; null when the technician approved without storing the image. */
+  image: CaseImage | null;
+}
+
+/**
+ * Validates an approval the same way for every adapter: the audit entry belongs to this case and the image
+ * is the one the approved payload names. Throws otherwise.
+ */
+export function checkApproval({ sharedCase, audit, image }: CaseApproval): CaseApproval {
+  const c = parse(SharedCaseSpec, sharedCase, 'cases');
+  const a = parse(AuditEventSpec, audit, 'audit');
+  const img = image && parse(CaseImageSpec, image, 'image');
+  const auditId = `${c.id}__approved`;
+  if (a.id !== auditId || a.action !== 'payload.approved' || a.target.kind !== 'case' || a.target.id !== c.id) {
+    throw new Error(`audit entry must be ${auditId} for payload.approved of case ${c.id}`);
+  }
+  if (c.payload.imageStored !== (img !== null) || (img && img.sha256 !== c.payload.imageSha256)) {
+    throw new Error('image does not match the approved payload');
+  }
+  return { sharedCase: c, audit: a, image: img };
+}
+
 /**
  * Reads, writes and live subscriptions for one demo sandbox.
  *
@@ -67,6 +94,14 @@ export interface Repository {
   remove(collection: CollectionName, key: string): Promise<void>;
   subscribe<C extends CollectionName>(collection: C, where: Where<C>, onChange: (docs: DocOf<C>[]) => void): Unsubscribe;
   subscribeDoc<C extends CollectionName>(collection: C, key: string, onChange: (doc: DocOf<C> | null) => void): Unsubscribe;
+  /**
+   * Writes an approved case, its audit entry and its masked image together.
+   * Calling it again for a case that already exists writes nothing and resolves to `false`, so a retry never
+   * duplicates the case.
+   */
+  approveCase(approval: CaseApproval): Promise<boolean>;
+  /** The masked image of one case, fetched only when its details are opened; lists never read it. */
+  getCaseImage(caseId: string): Promise<CaseImage | null>;
 }
 
 export function keyOf<C extends CollectionName>(collection: C, doc: DocOf<C>): string {
