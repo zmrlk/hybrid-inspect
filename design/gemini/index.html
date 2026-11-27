@@ -154,24 +154,25 @@
   .nw { white-space: nowrap; }
   .muted { color: var(--k-muted); }
 
-  /* Top Studio Header */
+  /* Top Studio Header — static (never overlaps prototype on scroll or 390x844 viewport) */
   .studio-bar {
-    position: sticky;
-    top: 0;
-    z-index: 200;
+    position: relative;
     background: var(--k-bg);
     border-bottom: 1px solid var(--k-line);
-    padding: var(--s-12) var(--s-24);
+    padding: var(--s-12) var(--s-16);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--s-16);
+    gap: var(--s-12);
     flex-wrap: wrap;
+    max-width: 100%;
   }
   .brand-row {
     display: flex;
     align-items: center;
     gap: var(--s-12);
+    flex-wrap: wrap;
+    min-width: 0;
   }
   .brand-mark {
     display: inline-flex;
@@ -209,10 +210,12 @@
   }
   .seg-group {
     display: inline-flex;
+    flex-wrap: wrap;
     background: var(--k-surface);
     padding: var(--s-4);
-    border-radius: var(--r-pill);
+    border-radius: var(--r-16);
     gap: var(--s-4);
+    max-width: 100%;
   }
   .seg-btn {
     padding: var(--s-4) var(--s-12);
@@ -231,11 +234,13 @@
   /* Page container */
   .page {
     max-width: 1520px;
+    width: 100%;
     margin: 0 auto;
     padding: var(--s-32) var(--s-24) var(--s-64);
     display: grid;
     gap: var(--s-48);
   }
+  .page > * { min-width: 0; max-width: 100%; }
   .doc-sec {
     background: var(--k-bg);
     border-radius: var(--r-24);
@@ -243,7 +248,10 @@
     box-shadow: var(--sh-card);
     display: grid;
     gap: var(--s-24);
+    min-width: 0;
+    max-width: 100%;
   }
+  .doc-sec > * { min-width: 0; max-width: 100%; }
   .sec-head {
     display: grid;
     gap: var(--s-8);
@@ -261,9 +269,10 @@
   .lead-p { font: var(--t-17); color: var(--k-muted); }
 
   /* Grids & Tables in Documentation */
-  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: var(--s-24); }
-  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--s-16); }
-  . grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--s-16); }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--s-24); }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--s-16); }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--s-16); }
+  .grid-2 > *, .grid-3 > *, .grid-4 > * { min-width: 0; }
   .info-box {
     background: var(--k-surface);
     border-radius: var(--r-16);
@@ -271,14 +280,17 @@
     display: grid;
     gap: var(--s-8);
     align-content: start;
+    min-width: 0;
+    max-width: 100%;
   }
+  .info-box > * { min-width: 0; max-width: 100%; }
   .info-box.pass-box {
     background: var(--k-pass);
     color: var(--k-pass-ink);
   }
   .info-box.pass-box .muted { color: var(--k-pass-muted); }
 
-  .doc-table-wrap { overflow-x: auto; border-radius: var(--r-16); border: 1px solid var(--k-line); }
+  .doc-table-wrap { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; border-radius: var(--r-16); border: 1px solid var(--k-line); }
   table.doc-table { width: 100%; border-collapse: collapse; background: var(--k-bg); }
   table.doc-table th {
     text-align: left;
@@ -463,7 +475,9 @@
   }
   .phone-frame {
     width: 390px;
-    height: 844px;
+    max-width: 100%;
+    height: auto;
+    min-height: 844px;
     border-radius: 48px;
     border: 8px solid var(--k-ink);
     background: var(--k-bg);
@@ -486,7 +500,7 @@
   }
   .phone-scroll {
     flex: 1;
-    overflow-y: auto;
+    overflow: visible;
     padding: var(--s-8) var(--s-16) var(--s-24);
     display: grid;
     gap: var(--s-12);
@@ -922,16 +936,19 @@
      SURFACE 2 & 3: DESKTOP 1440 PX (Laptop Device Station & Service Network)
      ========================================================================== */
   .desk-wrap {
+    width: 100%;
+    max-width: 100%;
     overflow-x: auto;
     border-radius: var(--r-24);
     box-shadow: var(--sh-device);
     border: 1px solid var(--k-line-strong);
   }
   .desk-frame {
-    width: 1440px;
-    min-height: 820px;
+    width: 100%;
+    min-width: 1120px;
+    min-height: 760px;
     display: grid;
-    grid-template-columns: 232px 1fr;
+    grid-template-columns: 224px minmax(0, 1fr);
     background: var(--k-pass);
     color: var(--k-ink);
   }
@@ -994,21 +1011,23 @@
   }
   .desk-topbar {
     min-height: 64px;
-    padding: var(--s-12) var(--s-32);
+    padding: var(--s-12) var(--s-24);
     border-bottom: 1px solid var(--k-line);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--s-16);
+    gap: var(--s-12);
+    flex-wrap: wrap;
   }
   .desk-topbar .h-title {
     white-space: nowrap;
   }
   .desk-body {
-    padding: var(--s-24) var(--s-32);
+    padding: var(--s-24);
     display: grid;
     gap: var(--s-24);
     align-content: start;
+    min-width: 0;
   }
   .desk-split {
     display: grid;
@@ -1138,7 +1157,10 @@
     display: grid;
     gap: var(--s-12);
     align-content: start;
+    min-width: 0;
+    max-width: 100%;
   }
+  .gallery-item > * { min-width: 0; max-width: 100%; }
   .gallery-item .phone-frame {
     height: auto;
     min-height: 844px;
@@ -1152,6 +1174,28 @@
     text-align: center;
   }
   .gallery-caption b { color: var(--k-ink); }
+
+  @media (max-width: 760px) {
+    .tag, .ai-badge, .btn-compact, .act-link {
+      white-space: normal;
+    }
+    .page {
+      padding: var(--s-16) 0 var(--s-48);
+      gap: var(--s-24);
+    }
+    .doc-sec {
+      padding: var(--s-16) var(--s-12);
+      border-radius: 0;
+    }
+    #sec-prototyp, #sec-wszystkie {
+      padding: var(--s-16) 0;
+    }
+    #sec-prototyp > .sec-head, #sec-prototyp > .proto-toolbar,
+    #sec-wszystkie > .sec-head, #sec-wszystkie > h3 {
+      padding-left: var(--s-12);
+      padding-right: var(--s-12);
+    }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -3423,7 +3467,7 @@ function renderGalleries() {
   }
   const juryMount = document.getElementById('gallery-jury-mount');
   if (juryMount) {
-    juryMount.innerHTML = `<figure class="gallery-item" id="shot-jury-start">${renderJuryScreen('start1440')}<figcaption class="gallery-caption"><b>S1 · Jury Start Page</b> (1440 px)</figcaption></figure>`;
+    juryMount.innerHTML = `<figure class="gallery-item" id="shot-jury-start"><div class="desk-wrap">${renderJuryScreen('start1440')}</div><figcaption class="gallery-caption"><b>S1 · Jury Start Page</b> (1440 px)</figcaption></figure>`;
   }
 }
 
