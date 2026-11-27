@@ -1,4 +1,4 @@
 import type { ScreenRoute } from '../../../app/router';
-import Placeholder from '../../../app/Placeholder.svelte';
+import Screen from './Screen.svelte';
 
-export const route: ScreenRoute = { path: '/tech/capture', side: 'tech', title: 'Capture', slice: 'T3', permission: 'case.capture', component: Placeholder };
+export const route: ScreenRoute = { path: '/tech/capture', side: 'tech', title: 'Capture', slice: 'T3', permission: 'case.capture', component: Screen };
