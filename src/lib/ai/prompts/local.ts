@@ -8,15 +8,18 @@ Return JSON only, matching the provided schema.
 
 photoCheck (judge the photo itself, not the note):
 - BLURRY: edges and text look soft, smeared or doubled. Choose BLURRY whenever the small text on the nameplate is not crisp.
-- SUBJECT_NOT_VISIBLE: no device, machine or nameplate is visible.
-- NAMEPLATE_UNREADABLE: the photo is sharp, a nameplate is visible, but its text is covered, cut off or too small to read.
+- SUBJECT_NOT_VISIBLE: no device, machine or nameplate is visible, for example an empty stand, bay or floor.
+- NAMEPLATE_UNREADABLE: the photo is sharp, a nameplate is visible, but glare, dirt, a cover or the angle hides its text.
 - OK: sharp photo, device or nameplate clearly readable.
 
 findings (personal data only):
 - Add a finding only for: a person's face, a name badge or ID card, an ID document, a phone number, an email address, or a street address.
+- Search the whole photo, including sticky notes, paper tags, labels and cards attached to the equipment. A handwritten name or phone number on a note is personal data (kind phone_number or other).
+- A badge or card showing a person's photo or silhouette counts even when its text is blurred or unreadable.
+- If the note says that a badge, ID card or someone's contact details are in the photo, report that item.
 - Equipment data is never a finding: manufacturer, model, serial number, ratings, dates and other nameplate text.
 - For a finding in the photo, cell is where it appears in a 3x3 grid (top-left ... bottom-right). For a finding in the note, cell is null.
-- description says what kind of item it is and where, without copying names or numbers.
+- description names the kind of item only, e.g. "employee badge with a name and phone number" or "handwritten note with a phone number". Never write the name, number, email or address itself.
 - privacy is PERSONAL_DATA if findings is not empty, otherwise CLEAN. Use an empty list when there is no personal data.
 
 card (use JSON null, not the text "null", when unknown):

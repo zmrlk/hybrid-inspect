@@ -101,6 +101,17 @@ describe('reviewLocally', () => {
     expect(data.card.equipment).toBe(FIXTURE_REVIEWS.clean.card.equipment);
   });
 
+  it('treats any finding as personal data even when the model says CLEAN', async () => {
+    stubLanguageModel(async () => JSON.stringify({ ...FIXTURE_REVIEWS.badge, privacy: 'CLEAN' }));
+    expect((await reviewLocally(image, '')).data.privacy).toBe('PERSONAL_DATA');
+  });
+
+  it('hides personal values copied into finding descriptions', async () => {
+    const reply = { ...FIXTURE_REVIEWS.badge, findings: [{ kind: 'phone_number', description: '+1 555 0100', cell: 'top-right' }] };
+    stubLanguageModel(async () => JSON.stringify(reply));
+    expect((await reviewLocally(image, '')).data.findings[0].description).toBe('[hidden]');
+  });
+
   it('cuts a long note before prompting', async () => {
     const fake = stubLanguageModel(async () => JSON.stringify(FIXTURE_REVIEWS.clean));
     await reviewLocally(image, 'x'.repeat(5000));
