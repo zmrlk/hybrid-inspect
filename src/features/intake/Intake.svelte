@@ -41,6 +41,8 @@
   const encoder = new TextEncoder();
   let recheck = $state<Recheck | null>(null);
   let maskApplied = $state(false);
+  // The review of the original photo; the gate needs it even after the masked re-check replaces `run`.
+  let originalReview = $state<LocalReview | null>(null);
   // Explicit statement by the technician, only offered after a mask, when the re-check still flags the photo.
   let technicianConfirmed = $state(false);
 
@@ -139,7 +141,9 @@
 
   // Re-runs the review on the export and the card text, exactly what could leave the device.
   async function recheckExport(image: Blob, current: ServiceCard, step: string): Promise<Recheck> {
-    const result = await recheckMaskedExport(image, current, (i, n) => gateway.reviewLocally(i, n));
+    // The real re-check runs on-device with `masked: true`, which the gateway contract cannot pass;
+    // the fixture still has to go through the injected gateway.
+    const result = await recheckMaskedExport(image, current, fixture ? (i, n) => gateway.reviewLocally(i, n) : undefined);
     if (result.ok) steps = [...steps, { step, run: result.run }];
     recheck = result;
     return result;
@@ -156,7 +160,7 @@
       const fresh = recheck?.ok && recheck.image === built.image && recheck.cardText === cardAsText(built.card)
         ? recheck
         : await recheckExport(built.image, built.card, 'Re-check before sending');
-      const decision = canEscalate(fresh, built, { technicianConfirmed });
+      const decision = canEscalate(fresh, built, { technicianConfirmed, originalReview });
       if (!decision.allowed) throw new Error(decision.reasons.map((r) => r.message).join(' '));
       payload = built;
     } catch (e) {
@@ -236,6 +240,7 @@
     try {
       run = cloud ? await gateway.reviewInCloudWithConsent(photo, text) : await gateway.reviewLocally(photo, text);
       steps = [...steps, { step, run }];
+      originalReview = run.data;
       card = { ...run.data.card };
       approved = false;
       phase = 'review';
@@ -251,6 +256,7 @@
     masked = null;
     maskApplied = false;
     technicianConfirmed = false;
+    originalReview = null;
     payload = null;
     recheck = null;
     approveError = '';
@@ -427,7 +433,7 @@
         <button class="btn primary" onclick={retake}>Retake photo</button>
       {:else if review.privacy === 'PERSONAL_DATA' && !maskApplied}
         <button class="btn primary" onclick={() => (phase = 'mask')}>Mask personal data</button>
-      {:else if review.privacy === 'PERSONAL_DATA' && !technicianConfirmed}
+      {:else if review.privacy === 'PERSONAL_DATA' && !technicianConfirmed && originalReview?.photoCheck === 'OK'}
         <div class="row-actions">
           <button class="btn" onclick={() => (phase = 'mask')}>Mask more</button>
           <button class="btn" onclick={() => (technicianConfirmed = true)}>I checked the masked photo — no personal data is visible</button>
