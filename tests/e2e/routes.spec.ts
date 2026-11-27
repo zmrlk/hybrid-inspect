@@ -60,3 +60,11 @@ test('technician bottom bar has Capture in the middle', async ({ page }) => {
   const tabs = page.getByRole('navigation', { name: 'Technician' }).getByRole('link');
   await expect(tabs).toHaveText(['Today', 'Customers', 'Capture', 'Messages', 'Profile']);
 });
+
+test('the active case in ?case= survives navigation between screens', async ({ page }) => {
+  await page.goto('/?case=case_e2e_1#/tech/today');
+  await page.getByRole('navigation', { name: 'Technician' }).getByRole('link', { name: 'Capture' }).click();
+  await expect(page).toHaveURL(/\?case=case_e2e_1#\/tech\/capture$/);
+  await page.goto('/#/tech/today');
+  await expect(page).toHaveURL(/\?case=[0-9a-f-]{36}#\/tech\/today$/);
+});
