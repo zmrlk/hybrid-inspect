@@ -4,8 +4,9 @@ import { actionsFor, can, eligibilityGaps, permissionsFor, type FieldAction, typ
 const tech: Pick<Technician, 'authorizations' | 'certifications'> = {
   authorizations: [{ manufacturer: 'Aurel', family: 'heat_pump', level: 'installer_service', validUntil: '2027-12-31', grantedBy: 'net_admin_01' }],
   certifications: [
-    { kind: 'f_gas', grade: null, scope: null, number: 'FG-1', validUntil: '2026-06-30', verifiedBy: null },
-    { kind: 'electrical', grade: 'E', scope: 'G1', number: 'SEP-1', validUntil: null, verifiedBy: null },
+    { kind: 'f_gas', grade: null, scope: null, number: 'FG-1', validUntil: '2026-06-30', verifiedBy: { id: 'net_admin_01', at: '2026-01-10T09:00:00Z' } },
+    { kind: 'electrical', grade: 'E', scope: 'G1', number: 'SEP-1', validUntil: null, verifiedBy: { id: 'net_admin_01', at: '2026-01-10T09:00:00Z' } },
+    { kind: 'energy', grade: 'E', scope: 'G2', number: 'SEP-2', validUntil: null, verifiedBy: null },
   ],
 };
 const action = (over: Partial<FieldAction> = {}) => ({
@@ -36,6 +37,10 @@ describe('field action eligibility', () => {
   it('blocks a missing or expired qualification', () => {
     expect(eligibilityGaps(tech, action({ requiredQualifications: ['f_gas'] }), '2026-11-28')).toEqual(['qualification f_gas']);
     expect(eligibilityGaps(tech, action({ requiredQualifications: ['gas'] }), '2026-11-28')).toEqual(['qualification gas']);
+  });
+
+  it('does not count a certification the network has not verified', () => {
+    expect(eligibilityGaps(tech, action({ requiredQualifications: ['energy'] }), '2026-11-28')).toEqual(['qualification energy unverified']);
   });
 
   it('blocks an authorization level that does not cover the action', () => {

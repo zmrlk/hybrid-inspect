@@ -73,7 +73,10 @@ export function eligibilityGaps(
   );
   if (!auth || !authorizationCovers(auth.level, action.minAuthorization)) gaps.push(`authorization ${action.minAuthorization}`);
   for (const q of action.requiredQualifications) {
-    if (!technician.certifications.some((c: Certification) => c.kind === q && validOn(c.validUntil, day))) gaps.push(`qualification ${q}`);
+    const valid = technician.certifications.filter((c: Certification) => c.kind === q && validOn(c.validUntil, day));
+    // Only a certification the network has verified counts; the technician cannot self-declare one.
+    if (valid.length === 0) gaps.push(`qualification ${q}`);
+    else if (!valid.some((c) => c.verifiedBy !== null)) gaps.push(`qualification ${q} unverified`);
   }
   return gaps;
 }
