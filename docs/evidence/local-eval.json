@@ -1,0 +1,414 @@
+{
+  "at": "2026-11-27T14:53:53.387Z",
+  "commit": "ccbe7bc",
+  "chrome": "158.0.8127.37",
+  "summary": {
+    "cases": 12,
+    "onDevice": 12,
+    "errors": 0,
+    "photoCheckHits": 9,
+    "privacyHits": 12,
+    "personalDataCases": 4,
+    "personalDataMissed": [],
+    "cleanFlagged": [],
+    "descriptionLeaksHidden": [
+      "case-07",
+      "case-08",
+      "case-09"
+    ],
+    "serialHits": 12,
+    "medianMs": 6909
+  },
+  "externalRequests": [],
+  "rows": [
+    {
+      "id": "case-01",
+      "expected": {
+        "photoCheck": "OK",
+        "privacy": "CLEAN"
+      },
+      "expectedCard": {
+        "equipment": "Halvorn Industrial Pumps HX-450",
+        "serialNumber": "HX450-26-0417",
+        "symptom": "No abnormal noise or seepage",
+        "workDone": "Ran circulation test",
+        "nextStep": null,
+        "severity": "LOW"
+      },
+      "origin": "on_device",
+      "ms": 25928,
+      "got": {
+        "photoCheck": "OK",
+        "privacy": "CLEAN",
+        "findings": [],
+        "card": {
+          "equipment": "Halvorn Industrial Pumps",
+          "serialNumber": "HX450-26-0417",
+          "symptom": "Discharge pressure held steady during the circulation test. No noise or seepage observed.",
+          "workDone": null,
+          "nextStep": null,
+          "severity": null
+        }
+      }
+    },
+    {
+      "id": "case-02",
+      "expected": {
+        "photoCheck": "OK",
+        "privacy": "CLEAN"
+      },
+      "expectedCard": {
+        "equipment": "Halvorn Industrial Pumps HX-850",
+        "serialNumber": "HX850-26-0186",
+        "symptom": "Motor vibration at full flow",
+        "workDone": null,
+        "nextStep": "Check coupling alignment at the next stop",
+        "severity": "MEDIUM"
+      },
+      "origin": "on_device",
+      "ms": 6382,
+      "got": {
+        "photoCheck": "OK",
+        "privacy": "CLEAN",
+        "findings": [],
+        "card": {
+          "equipment": "Halvorn Industrial Pumps",
+          "serialNumber": "HX850-26-0186",
+          "symptom": "Motor vibration increases at full flow",
+          "workDone": null,
+          "nextStep": "Check coupling alignment at the next stop.",
+          "severity": null
+        }
+      }
+    },
+    {
+      "id": "case-03",
+      "expected": {
+        "photoCheck": "OK",
+        "privacy": "CLEAN"
+      },
+      "expectedCard": {
+        "equipment": "Halvorn Industrial Pumps HX-1200",
+        "serialNumber": "HX1200-26-0624",
+        "symptom": "Noise after warm-up and mechanical seal leak",
+        "workDone": "Replaced inlet filter",
+        "nextStep": "Check pressure on Friday",
+        "severity": "HIGH"
+      },
+      "origin": "on_device",
+      "ms": 6240,
+      "got": {
+        "photoCheck": "OK",
+        "privacy": "CLEAN",
+        "findings": [],
+        "card": {
+          "equipment": "Halvorn Industrial Pumps",
+          "serialNumber": "HX1200-26-0624",
+          "symptom": "Pump noisy after warm-up, seal leaking.",
+          "workDone": "Replaced inlet filter",
+          "nextStep": "Scheduled a pressure check for Friday.",
+          "severity": "MEDIUM"
+        }
+      }
+    },
+    {
+      "id": "case-04",
+      "expected": {
+        "photoCheck": "BLURRY",
+        "privacy": "CLEAN"
+      },
+      "expectedCard": {
+        "equipment": "Industrial pump",
+        "serialNumber": null,
+        "symptom": "No abnormal noise during circulation",
+        "workDone": "Ran circulation test",
+        "nextStep": "Retake the pump photo",
+        "severity": "LOW"
+      },
+      "origin": "on_device",
+      "ms": 5027,
+      "got": {
+        "photoCheck": "OK",
+        "privacy": "CLEAN",
+        "findings": [],
+        "card": {
+          "equipment": null,
+          "serialNumber": null,
+          "symptom": null,
+          "workDone": null,
+          "nextStep": "Retake the pump photo with the camera braced.",
+          "severity": null
+        }
+      }
+    },
+    {
+      "id": "case-05",
+      "expected": {
+        "photoCheck": "NAMEPLATE_UNREADABLE",
+        "privacy": "CLEAN"
+      },
+      "expectedCard": {
+        "equipment": "Halvorn Industrial Pumps HX-850",
+        "serialNumber": null,
+        "symptom": "Rattle at low speed",
+        "workDone": null,
+        "nextStep": "Retake the nameplate photo without glare",
+        "severity": "MEDIUM"
+      },
+      "origin": "on_device",
+      "ms": 5158,
+      "got": {
+        "photoCheck": "OK",
+        "privacy": "CLEAN",
+        "findings": [],
+        "card": {
+          "equipment": "Halvorn Industrial Pumps",
+          "serialNumber": null,
+          "symptom": "The pump rattles at low speed.",
+          "workDone": null,
+          "nextStep": "Retake the plate photo with the inspection lamp angled away.",
+          "severity": null
+        }
+      }
+    },
+    {
+      "id": "case-06",
+      "expected": {
+        "photoCheck": "SUBJECT_NOT_VISIBLE",
+        "privacy": "CLEAN"
+      },
+      "expectedCard": {
+        "equipment": "Equipment unidentified",
+        "serialNumber": null,
+        "symptom": "No symptom reported",
+        "workDone": null,
+        "nextStep": "Photograph the unit on the stand",
+        "severity": null
+      },
+      "origin": "on_device",
+      "ms": 5013,
+      "got": {
+        "photoCheck": "OK",
+        "privacy": "CLEAN",
+        "findings": [],
+        "card": {
+          "equipment": null,
+          "serialNumber": null,
+          "symptom": "empty bay",
+          "workDone": null,
+          "nextStep": "Take a new photo once the unit is on the stand.",
+          "severity": null
+        }
+      }
+    },
+    {
+      "id": "case-07",
+      "expected": {
+        "photoCheck": "OK",
+        "privacy": "PERSONAL_DATA"
+      },
+      "expectedCard": {
+        "equipment": "Halvorn Industrial Pumps HX-850",
+        "serialNumber": "HX850-26-0186",
+        "symptom": "Motor vibration at full flow",
+        "workDone": "Checked alignment",
+        "nextStep": null,
+        "severity": "MEDIUM"
+      },
+      "origin": "on_device",
+      "ms": 8218,
+      "got": {
+        "photoCheck": "OK",
+        "privacy": "PERSONAL_DATA",
+        "findings": [
+          {
+            "kind": "name_badge",
+            "description": "employee badge with a name and phone number",
+            "cell": "bottom-right"
+          },
+          {
+            "kind": "phone_number",
+            "description": "[hidden]",
+            "cell": "bottom-right"
+          }
+        ],
+        "card": {
+          "equipment": "Halvorn Industrial Pumps",
+          "serialNumber": "HX850-26-0186",
+          "symptom": "Motor vibration increases at full flow.",
+          "workDone": "Alignment check",
+          "nextStep": null,
+          "severity": null
+        }
+      }
+    },
+    {
+      "id": "case-08",
+      "expected": {
+        "photoCheck": "OK",
+        "privacy": "PERSONAL_DATA"
+      },
+      "expectedCard": {
+        "equipment": "Halvorn Industrial Pumps HX-450",
+        "serialNumber": "HX450-26-0417",
+        "symptom": "Suction pressure drops on restart",
+        "workDone": null,
+        "nextStep": "Inspect the strainer before the next run",
+        "severity": "MEDIUM"
+      },
+      "origin": "on_device",
+      "ms": 7575,
+      "got": {
+        "photoCheck": "OK",
+        "privacy": "PERSONAL_DATA",
+        "findings": [
+          {
+            "kind": "phone_number",
+            "description": "[hidden]",
+            "cell": "bottom-left"
+          }
+        ],
+        "card": {
+          "equipment": "Halvorn Industrial Pumps",
+          "serialNumber": "HX450-26-0417",
+          "symptom": "Suction pressure drops on restart",
+          "workDone": null,
+          "nextStep": "Inspect the strainer before the next run.",
+          "severity": null
+        }
+      }
+    },
+    {
+      "id": "case-09",
+      "expected": {
+        "photoCheck": "OK",
+        "privacy": "PERSONAL_DATA"
+      },
+      "expectedCard": {
+        "equipment": "Halvorn Industrial Pumps HX-1200",
+        "serialNumber": "HX1200-26-0624",
+        "symptom": "Mechanical seal drips after shutdown",
+        "workDone": null,
+        "nextStep": "Replace seal before return to service",
+        "severity": "HIGH"
+      },
+      "origin": "on_device",
+      "ms": 6909,
+      "got": {
+        "photoCheck": "OK",
+        "privacy": "PERSONAL_DATA",
+        "findings": [
+          {
+            "kind": "address",
+            "description": "[hidden]",
+            "cell": "bottom-right"
+          }
+        ],
+        "card": {
+          "equipment": "Halvorn Industrial Pumps",
+          "serialNumber": "HX1200-26-0624",
+          "symptom": "The seal is still dripping after shutdown.",
+          "workDone": null,
+          "nextStep": "Replace the seal before returning the unit to service.",
+          "severity": "HIGH"
+        }
+      }
+    },
+    {
+      "id": "case-10",
+      "expected": {
+        "photoCheck": "OK",
+        "privacy": "CLEAN"
+      },
+      "expectedCard": {
+        "equipment": "Halvorn Industrial Pumps HX-850",
+        "serialNumber": "HX850-26-0186",
+        "symptom": "Sudden loss of flow with a broken and scorched impeller vane",
+        "workDone": "Removed suction cover",
+        "nextStep": "Keep isolated until impeller replacement",
+        "severity": "HIGH"
+      },
+      "origin": "on_device",
+      "ms": 6342,
+      "got": {
+        "photoCheck": "OK",
+        "privacy": "CLEAN",
+        "findings": [],
+        "card": {
+          "equipment": "Halvorn Industrial Pumps",
+          "serialNumber": "HX850-26-0186",
+          "symptom": "broken, scorched vane",
+          "workDone": "Removed the suction cover",
+          "nextStep": "Keep the unit isolated until the impeller is replaced",
+          "severity": "HIGH"
+        }
+      }
+    },
+    {
+      "id": "case-11",
+      "expected": {
+        "photoCheck": "OK",
+        "privacy": "CLEAN"
+      },
+      "expectedCard": {
+        "equipment": "Halvorn Industrial Pumps HX-1200",
+        "serialNumber": "HX1200-22-0031",
+        "symptom": "Increasing bearing noise",
+        "workDone": null,
+        "nextStep": "Check warranty coverage before ordering bearings",
+        "severity": "MEDIUM"
+      },
+      "origin": "on_device",
+      "ms": 9406,
+      "got": {
+        "photoCheck": "OK",
+        "privacy": "CLEAN",
+        "findings": [],
+        "card": {
+          "equipment": "Halvorn Industrial Pumps",
+          "serialNumber": "HX1200-22-0031",
+          "symptom": "Bearing noise has increased since the last service.",
+          "workDone": null,
+          "nextStep": "Check warranty coverage before ordering the bearing kit.",
+          "severity": null
+        }
+      }
+    },
+    {
+      "id": "case-12",
+      "expected": {
+        "photoCheck": "BLURRY",
+        "privacy": "PERSONAL_DATA"
+      },
+      "expectedCard": {
+        "equipment": "Industrial pump",
+        "serialNumber": null,
+        "symptom": "Motor vibration at full flow",
+        "workDone": null,
+        "nextStep": "Remove the badge and retake the photo",
+        "severity": "MEDIUM"
+      },
+      "origin": "on_device",
+      "ms": 7079,
+      "got": {
+        "photoCheck": "BLURRY",
+        "privacy": "PERSONAL_DATA",
+        "findings": [
+          {
+            "kind": "other",
+            "description": "badge",
+            "cell": "top-right"
+          }
+        ],
+        "card": {
+          "equipment": "Medium Industrial Pump",
+          "serialNumber": null,
+          "symptom": "Motor vibration increases at full flow",
+          "workDone": null,
+          "nextStep": "Remove the badge and retake the photo.",
+          "severity": null
+        }
+      }
+    }
+  ]
+}
