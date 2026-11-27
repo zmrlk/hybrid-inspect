@@ -1,6 +1,7 @@
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, Schema, type GenerativeModel, type Part } from 'firebase/ai';
 import { WARRANTY_STATUSES, type AiRun, type ApprovedPayload, type WarrantyVerdict } from '../contracts';
 import { InvalidModelOutputError, parseWarrantyVerdict } from '../contracts.validate';
+import { createPartsChat, defaultCatalog, findParts, type CatalogSource } from './tools';
 
 export const DEFAULT_WARRANTY_MODEL = 'gemini-3.5-flash-lite';
 
@@ -114,8 +115,17 @@ export async function resolveWarrantyInCloud(
   return { data: validateVerdict(parseWarrantyVerdict(response.text()), doc.pages), origin: 'in_cloud', ms };
 }
 
-/** Entry point for the gateway: loads the demo PDF, builds the cloud model and resolves the claim. */
-export async function resolveWarranty(payload: ApprovedPayload, modelName = DEFAULT_WARRANTY_MODEL): Promise<AiRun<WarrantyVerdict>> {
+/**
+ * Entry point for the gateway: loads the demo PDF, resolves the claim in the cloud and, for a
+ * covered claim, fills `parts` through the parts tools. `partsSource` says which catalogue answered.
+ */
+export async function resolveWarranty(
+  payload: ApprovedPayload,
+  modelName = DEFAULT_WARRANTY_MODEL,
+): Promise<AiRun<WarrantyVerdict> & { partsSource?: CatalogSource }> {
   const [doc, model] = await Promise.all([loadWarrantyDocument(), createWarrantyModel(modelName)]);
-  return resolveWarrantyInCloud(payload, doc, model);
+  const run = await resolveWarrantyInCloud(payload, doc, model);
+  if (run.data.status !== 'COVERED') return run;
+  const { parts, source } = await findParts(payload.card, run.data, await createPartsChat(modelName), await defaultCatalog());
+  return { ...run, data: { ...run.data, parts }, partsSource: source };
 }
