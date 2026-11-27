@@ -13,8 +13,11 @@ const PROFILE = process.env.NANO_PROFILE ?? join(homedir(), '.local/share/icc/br
 const CHROME = process.env.CHROME_BIN ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const APP_PORT = Number(process.env.APP_PORT ?? 4181);
 const CDP_PORT = 9333;
-const OUT = 'docs/evidence/nano-flow.json';
-const SHOTS = 'docs/evidence/nano-flow';
+// OFFLINE=1 cuts the page's network from the local review up to and including approval, as in the video.
+const OFFLINE = process.env.OFFLINE === '1';
+const CASES = (process.env.CASES ?? 'case-03,case-07').split(',');
+const OUT = OFFLINE ? 'docs/evidence/nano-flow-offline.json' : 'docs/evidence/nano-flow.json';
+const SHOTS = OFFLINE ? 'docs/evidence/nano-flow-offline' : 'docs/evidence/nano-flow';
 const STEP_TIMEOUT_MS = 3 * 60_000;
 const PHOTO_CANARY = 'CANARY-PHOTO-5b1e';
 const NOTE_CANARY = 'CANARY-NOTE-9d42';
@@ -65,6 +68,7 @@ async function runCase(page, id, shot) {
   const photo = Buffer.concat([readFileSync(join('public', c.file)), Buffer.from(PHOTO_CANARY)]);
   await page.locator('input[type=file]').first().setInputFiles({ name: `${id}.png`, mimeType: 'image/png', buffer: photo });
   await page.locator('textarea').first().fill(`${c.note} ${NOTE_CANARY}`);
+  if (OFFLINE) await page.context().setOffline(true);
   await page.getByRole('button', { name: 'Review on this device' }).click();
   const approve = page.getByRole('button', { name: 'Approve card' });
   await approve.waitFor({ timeout: STEP_TIMEOUT_MS });
@@ -103,7 +107,11 @@ async function runCase(page, id, shot) {
   step('approve card', { approved, error: approved ? null : await alert.innerText().catch(() => null), sources: await sources() });
   await page.screenshot({ path: `${shot}-4-approve.png`, fullPage: true });
 
-  if (approved) {
+  if (OFFLINE) {
+    await page.context().setOffline(false);
+    step('back online');
+  }
+  if (approved && !OFFLINE) {
     await send.click();
     await Promise.race([
       page.getByRole('button', { name: 'Save report as PDF' }).waitFor({ timeout: STEP_TIMEOUT_MS }),
@@ -130,7 +138,7 @@ async function runCase(page, id, shot) {
 mkdirSync(SHOTS, { recursive: true });
 const { server, ready } = startPreview(APP_PORT);
 const chrome = spawn(CHROME, [`--user-data-dir=${PROFILE}`, `--remote-debugging-port=${CDP_PORT}`, '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore' });
-const report = { at: new Date().toISOString(), commit: execSync('git rev-parse --short HEAD').toString().trim(), cases: [] };
+const report = { at: new Date().toISOString(), offline: OFFLINE, commit: execSync('git rev-parse --short HEAD').toString().trim(), cases: [] };
 try {
   await ready;
   await new Promise((r) => setTimeout(r, 4000));
@@ -138,7 +146,7 @@ try {
   report.chrome = browser.version();
   const page = browser.contexts()[0].pages()[0] ?? (await browser.contexts()[0].newPage());
   await page.setViewportSize({ width: 1280, height: 900 });
-  for (const id of ['case-03', 'case-07']) {
+  for (const id of CASES) {
     try {
       report.cases.push(await runCase(page, id, `${SHOTS}/${id}`));
     } catch (e) {
