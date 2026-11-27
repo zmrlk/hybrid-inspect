@@ -1,4 +1,4 @@
-// Seeds the `parts` collection from public/demo/parts.json (array of PartLine from src/lib/contracts.ts).
+// Seeds the `parts` collection from public/demo/parts.json (PartLine from src/lib/contracts.ts plus `fits`, the pump models a part fits).
 //
 // Emulator:   FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node scripts/seed/parts.mjs
 // Production: node scripts/seed/parts.mjs   (token from `gcloud auth print-access-token`)
@@ -17,7 +17,8 @@ for (const p of parts) {
   const valid = typeof p.partNumber === 'string' && /^[A-Za-z0-9-]+$/.test(p.partNumber)
     && typeof p.name === 'string' && p.name !== ''
     && Number.isInteger(p.inStock) && p.inStock >= 0
-    && typeof p.priceEur === 'number' && p.priceEur >= 0;
+    && typeof p.priceEur === 'number' && p.priceEur >= 0
+    && Array.isArray(p.fits) && p.fits.every((f) => typeof f === 'string');
   if (!valid) throw new Error(`invalid part: ${JSON.stringify(p)}`);
 }
 
@@ -34,6 +35,7 @@ const writes = parts.map((p) => ({
       name: { stringValue: p.name },
       inStock: { integerValue: String(p.inStock) },
       priceEur: { doubleValue: p.priceEur },
+      fits: { arrayValue: { values: p.fits.map((f) => ({ stringValue: f })) } },
     },
   },
 }));
