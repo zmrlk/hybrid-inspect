@@ -22,7 +22,8 @@ export interface ServiceCard {
 export interface LocalReview { photoCheck: PhotoCheck; privacy: PrivacyState; findings: PrivacyFinding[]; card: ServiceCard }
 /** Must come from the SDK `inferenceSource` (or be `manual` / `demo_fixture`), never guessed. */
 export type AiOrigin = 'on_device' | 'in_cloud' | 'manual' | 'demo_fixture';
-export interface AiRun<T> { data: T; origin: AiOrigin; ms: number }
+/** `bytesSent` is the size of the serialized request bodies sent to the cloud; absent for on-device runs. */
+export interface AiRun<T> { data: T; origin: AiOrigin; ms: number; bytesSent?: number }
 export interface MaskBox { x: number; y: number; width: number; height: number } // image pixels, not screen pixels
 /** `approvedAt` is an ISO 8601 UTC timestamp; `imageSha256` is lowercase hex of the masked image bytes. */
 /** How the masked export was cleared: a clean model re-check, or the technician confirming masks the model still doubted. */
