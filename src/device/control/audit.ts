@@ -25,21 +25,22 @@ export interface AuditedResult {
 }
 
 /**
- * Runs {@link execute} and stores one audit event per journal entry it added. The write event is
- * built before the device is touched, so a key or value that cannot be logged stops the write.
+ * Runs {@link execute} and stores one audit event per journal entry it added. The longest form of
+ * the write event (rejected) is built before the device is touched, so a key or value that cannot
+ * be logged stops the write; all events are built before the first one is stored.
+ * Values come from the approved `STEP_COMMANDS`, never from free text.
  */
 export async function executeAudited(
   repo: Repository, ctx: AuditContext, deviceId: string,
   target: ControlTarget, proposal: Proposal, confirmation: Confirmation,
 ): Promise<AuditedResult> {
   const from = target.journal.length;
-  await eventFor(ctx, deviceId, { at: ctx.at, op: 'write', key: proposal.key, value: proposal.value, ok: true }, from);
+  await eventFor(ctx, deviceId, { at: ctx.at, op: 'write', key: proposal.key, value: proposal.value, ok: false }, from);
   const result = execute(target, proposal, confirmation);
+  const events = await Promise.all(
+    result.events.map((entry, i) => (entry.op === 'identify' ? null : eventFor(ctx, deviceId, entry, from + i))),
+  );
   const audit: AuditEvent[] = [];
-  for (const [i, entry] of result.events.entries()) {
-    if (entry.op === 'identify') continue;
-    const event = await eventFor(ctx, deviceId, entry, from + i);
-    audit.push(await withAudit(repo, event, async () => {}));
-  }
+  for (const event of events) if (event) audit.push(await withAudit(repo, event, async () => {}));
   return { result, audit };
 }
