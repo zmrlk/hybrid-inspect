@@ -181,6 +181,8 @@ describe('decideOnSite online', () => {
     );
     expect(decision).toMatchObject({ kind: 'stop', stopRuleIds: ['stop_live_parts'], steps: [], safetyFirst: [], fieldActionId: null });
     expect(decision.summary).toBe(unsafeRule.message);
+    expect(decision.docAnswer.answer).toBe(unsafeRule.message);
+    expect(decision.docAnswer.citations.map((c) => c.quote)).not.toContain(hxSealAction.source.quote);
   });
 });
 
@@ -212,6 +214,8 @@ describe('decideOnSite offline', () => {
       deps('offline', local({ kind: 'fix_on_site', fieldActionId: 'fa_hx_seal' })),
     );
     expect(decision).toMatchObject({ kind: 'stop', steps: [], origin: 'on_device' });
+    expect(decision.docAnswer.answer).toBe(decision.summary);
+    expect(decision.docAnswer.citations).toEqual([]);
   });
 
   it('runs the guarded local path when the SDK answered on the device instead of the cloud', async () => {
