@@ -7,13 +7,28 @@
     {
       "target": "hybrid-inspect-2026",
       "public": "dist",
-      "predeploy": ["npm run build"],
-      "ignore": ["firebase.json", "**/.*"],
-      "rewrites": [{ "source": "**", "destination": "/index.html" }]
+      "predeploy": [
+        "npm run build"
+      ],
+      "ignore": [
+        "firebase.json",
+        "**/.*"
+      ],
+      "rewrites": [
+        {
+          "source": "**",
+          "destination": "/index.html"
+        }
+      ]
     }
   ],
   "emulators": {
-    "firestore": { "port": 8080 },
+    "firestore": {
+      "port": 8080
+    },
+    "hosting": {
+      "port": 5050
+    },
     "singleProjectMode": true
   }
 }
