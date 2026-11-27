@@ -1,7 +1,7 @@
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, Schema, type GenerativeModel, type Part } from 'firebase/ai';
 import { WARRANTY_STATUSES, type AiRun, type ApprovedPayload, type WarrantyVerdict } from '../contracts';
 import { InvalidModelOutputError, parseWarrantyVerdict } from '../contracts.validate';
-import { CloudError } from './resilience';
+import { CloudError, jsonBytes } from './resilience';
 import { createPartsChat, defaultCatalog, findParts, type CatalogSource } from './tools';
 
 export const DEFAULT_WARRANTY_MODEL = 'gemini-3.5-flash-lite';
@@ -109,11 +109,12 @@ export async function resolveWarrantyInCloud(
   ];
   const started = performance.now();
   const { response } = await model.generateContent(parts);
+  const bytesSent = jsonBytes({ contents: [{ role: 'user', parts }] });
   const ms = Math.round(performance.now() - started);
   if (response.inferenceSource !== 'in_cloud') {
     throw new InvalidModelOutputError(`expected in_cloud inference, got ${response.inferenceSource}`, response.inferenceSource);
   }
-  return { data: validateVerdict(parseWarrantyVerdict(response.text()), doc.pages), origin: 'in_cloud', ms };
+  return { data: validateVerdict(parseWarrantyVerdict(response.text()), doc.pages), origin: 'in_cloud', ms, bytesSent };
 }
 
 /**
@@ -129,6 +130,6 @@ export async function resolveWarranty(payload: ApprovedPayload): Promise<AiRun<W
   const [doc, model] = await Promise.all([loadWarrantyDocument(), createWarrantyModel(cloudModel)]);
   const run = await resolveWarrantyInCloud(payload, doc, model);
   if (run.data.status !== 'COVERED') return run;
-  const { parts, source } = await findParts(payload.card, run.data, await createPartsChat(cloudModel), await defaultCatalog());
-  return { ...run, data: { ...run.data, parts }, partsSource: source };
+  const { parts, source, bytesSent } = await findParts(payload.card, run.data, await createPartsChat(cloudModel), await defaultCatalog());
+  return { ...run, data: { ...run.data, parts }, partsSource: source, bytesSent: (run.bytesSent ?? 0) + bytesSent };
 }

@@ -43,6 +43,11 @@ export function toCloudError(e: unknown): CloudError {
   return new CloudError('unknown', e);
 }
 
+/** UTF-8 size of a request body as the SDK serializes it, images included as base64. */
+export function jsonBytes(body: unknown): number {
+  return new TextEncoder().encode(JSON.stringify(body)).length;
+}
+
 export const CLOUD_TIMEOUT_MS = 60_000;
 
 let active = false;

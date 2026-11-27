@@ -50,6 +50,12 @@ describe('resolveWarrantyInCloud', () => {
     expect(JSON.stringify(parts)).toContain('HX450-26-0417');
   });
 
+  it('reports the bytes sent, image and PDF included', async () => {
+    const big = { ...doc, pdf: new Blob([new Uint8Array(30_000)], { type: 'application/pdf' }) };
+    const run = await resolveWarrantyInCloud(payload, big, fakeModel(verdict({})));
+    expect(run.bytesSent).toBeGreaterThan(40_000);
+  });
+
   it('rejects an answer that did not come from the cloud', async () => {
     await expect(resolveWarrantyInCloud(payload, doc, fakeModel(verdict({}), 'on_device'))).rejects.toBeInstanceOf(InvalidModelOutputError);
   });
