@@ -102,7 +102,7 @@
   // The preview shows the real export before approval, so a clean photo is exported as soon as it may be sent.
   $effect(() => {
     const source = original;
-    if (!source || masked || !(phase === 'review' || phase === 'manual') || blockedReason) return;
+    if (!source || masked || phase !== 'review' || blockedReason) return;
     maskForCloud(source, []).then((b) => {
       if (original === source && !masked) masked = b;
     });
@@ -154,7 +154,8 @@
   // Approval holds only if the fail-closed gate allows the cloud step for this exact payload.
   async function approveCard() {
     approveError = '';
-    if (!original || !card) return;
+    // A manual card is a local record: without a model review of the photo the gate cannot open.
+    if (!original || !card || phase === 'manual') return;
     try {
       masked ??= await maskForCloud(original, []);
       const built = await buildApprovedPayload($state.snapshot(card), masked, new Date(), technicianConfirmed ? 'technician_confirmed' : 'model_clean');
@@ -302,13 +303,13 @@
   {#if approveError}
     <div class="notice danger" role="alert"><p>{approveError}</p></div>
   {/if}
-  {#if masked && card && !blockedReason && (phase === 'manual' || review?.privacy === 'CLEAN' || technicianConfirmed)}
+  {#if masked && card && !blockedReason && phase !== 'manual' && (review?.privacy === 'CLEAN' || technicianConfirmed)}
     <OutboundReview image={masked} {card} version={payload?.version ?? null} bytes={payloadBytes} privacyCheck={privacyCheckLabel} />
   {/if}
   {#if approved && payload}
     <button class="btn primary" onclick={resolve}>Send and check warranty</button>
-  {:else if approved && !original}
-    <p class="hint">Add a photo of the nameplate to check the warranty.</p>
+  {:else if approved && phase === 'manual'}
+    <p class="hint">Manual cards stay on this device. To check the warranty, review the photo on a device with the on-device model.</p>
   {/if}
 {/snippet}
 

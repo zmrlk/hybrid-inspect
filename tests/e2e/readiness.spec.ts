@@ -32,6 +32,8 @@ test('manual card works without any model', async ({ page }) => {
   await page.getByRole('button', { name: 'Approve card' }).click();
   await expect(page.getByText('Approved', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Approve card' })).toHaveCount(0);
+  await expect(page.getByText('Manual cards stay on this device')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send and check warranty' })).toHaveCount(0);
 });
 
 test('downloadable model can be prepared from a click', async ({ page }) => {
