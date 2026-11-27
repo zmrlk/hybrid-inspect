@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:redactbay:contracts:SiteContact",
+  "title": "SiteContact",
+  "type": "object",
+  "properties": {
+    "addressLine": {
+      "type": "string",
+      "minLength": 1
+    },
+    "postalCode": {
+      "type": "string",
+      "minLength": 1
+    },
+    "city": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contactName": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "contactPhone": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "accessNotes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "addressLine",
+    "postalCode",
+    "city",
+    "contactName",
+    "contactPhone",
+    "accessNotes"
+  ],
+  "additionalProperties": false
+}

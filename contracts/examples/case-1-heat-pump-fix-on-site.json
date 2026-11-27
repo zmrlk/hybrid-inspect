@@ -1,0 +1,304 @@
+{
+  "DocLibraryEntry": [
+    {
+      "id": "doc_aw9_manual",
+      "networkId": "net_aurel",
+      "manufacturer": "Aurel",
+      "models": [
+        "AW-9"
+      ],
+      "kind": "manual",
+      "title": "AW-9 service manual",
+      "url": "https://hybrid-inspect-2026.web.app/demo/heat-pump/aw9-service-manual.pdf",
+      "language": "en",
+      "version": "2026-01",
+      "source": "library",
+      "status": "verified",
+      "proposedBy": {
+        "role": "net_knowledge",
+        "id": "net_eng_01",
+        "at": "2026-11-20T09:00:00Z"
+      },
+      "verifiedBy": {
+        "id": "net_eng_01",
+        "at": "2026-11-20T10:00:00Z"
+      },
+      "pages": 32
+    }
+  ],
+  "DevicePack": [
+    {
+      "id": "pack_aurel_aw",
+      "family": "heat_pump",
+      "manufacturer": "Aurel",
+      "models": [
+        "AW-9"
+      ],
+      "serialPattern": "^AW9-\\d{2}-\\d{4}$",
+      "docIds": [
+        "doc_aw9_manual"
+      ],
+      "claimDeadlineHours": 48,
+      "serviceIntervalMonths": 12,
+      "version": "1"
+    }
+  ],
+  "FieldAction": [
+    {
+      "id": "fa_aw9_clean_hx",
+      "packId": "pack_aurel_aw",
+      "title": "Clean outdoor heat exchanger and check fan",
+      "steps": [
+        "Remove the side panel",
+        "Brush and rinse the fins at low pressure",
+        "Check the fan turns freely",
+        "Restore power and clear E-HP"
+      ],
+      "safety": [
+        "Switch off the unit and the main breaker"
+      ],
+      "requiredQualifications": [
+        "electrical"
+      ],
+      "minAuthorization": "service",
+      "voidsWarranty": false,
+      "parts": [],
+      "source": {
+        "docId": "doc_aw9_manual",
+        "url": "https://hybrid-inspect-2026.web.app/demo/heat-pump/aw9-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 14,
+        "quote": "E-HP: check the outdoor heat exchanger for dirt and the fan for free rotation."
+      },
+      "filterBy": {
+        "manufacturer": "Aurel",
+        "family": "heat_pump"
+      },
+      "status": "approved",
+      "draftedBy": {
+        "origin": "in_cloud",
+        "at": "2026-11-27T12:00:00Z"
+      },
+      "approvedBy": {
+        "engineerId": "net_eng_01",
+        "at": "2026-11-27T13:00:00Z"
+      },
+      "withdrawnReason": null
+    }
+  ],
+  "StopRule": [],
+  "Technician": [
+    {
+      "id": "tech_01",
+      "networkId": "net_aurel",
+      "companyId": "co_tech_01",
+      "displayName": "Ana K.",
+      "authorizations": [
+        {
+          "manufacturer": "Aurel",
+          "family": "heat_pump",
+          "level": "installer_service",
+          "validUntil": "2027-12-31",
+          "grantedBy": "net_admin_01"
+        }
+      ],
+      "certifications": [
+        {
+          "kind": "f_gas",
+          "grade": null,
+          "scope": null,
+          "number": "FG-000-0001",
+          "validUntil": "2029-06-30",
+          "verifiedBy": {
+            "id": "net_admin_01",
+            "at": "2026-01-10T09:00:00Z"
+          }
+        },
+        {
+          "kind": "electrical",
+          "grade": "E",
+          "scope": "G1",
+          "number": "SEP-E-0001",
+          "validUntil": "2030-02-28",
+          "verifiedBy": {
+            "id": "net_admin_01",
+            "at": "2026-01-10T09:00:00Z"
+          }
+        }
+      ],
+      "vanStockId": "van_tech_01",
+      "uids": [
+        "uid_tech_01"
+      ]
+    }
+  ],
+  "Device": [
+    {
+      "id": "dev_hp_0001",
+      "networkId": "net_aurel",
+      "packId": "pack_aurel_aw",
+      "family": "heat_pump",
+      "model": "AW-9",
+      "serialNumber": "AW9-25-1182",
+      "serialOnWarrantyCard": "AW9-25-1182",
+      "purchaseDate": "2025-03-14",
+      "commissionedAt": "2025-03-14",
+      "commissioningRecord": true,
+      "serviceHistory": [
+        {
+          "date": "2025-03-14",
+          "kind": "commissioning",
+          "visitId": null
+        }
+      ],
+      "warrantyUntil": "2028-03-31"
+    }
+  ],
+  "WorkOrder": [
+    {
+      "id": "wo_hp_0001",
+      "networkId": "net_aurel",
+      "deviceId": "dev_hp_0001",
+      "status": "resolved",
+      "priority": "normal",
+      "reportedSymptom": "High pressure error E-HP, unit stops after 20 minutes",
+      "failureAt": "2026-11-27T19:40:00Z",
+      "reportedAt": "2026-11-27T20:05:00Z",
+      "site": {
+        "addressLine": "12 Example Lane",
+        "postalCode": "00-001",
+        "city": "Sampleton",
+        "contactName": "Site contact",
+        "contactPhone": "+00 000 000 000",
+        "accessNotes": null
+      },
+      "assignedTechnicianId": "tech_01",
+      "visitIds": [
+        "visit_hp_0001"
+      ],
+      "claimId": null,
+      "createdBy": {
+        "role": "net_coordinator",
+        "id": "net_coord_01"
+      }
+    }
+  ],
+  "Visit": [
+    {
+      "id": "visit_hp_0001",
+      "workOrderId": "wo_hp_0001",
+      "technicianId": "tech_01",
+      "sequence": 1,
+      "status": "completed",
+      "plannedStart": "2026-11-28T08:00:00Z",
+      "arrivedAt": "2026-11-28T08:12:00Z",
+      "completedAt": "2026-11-28T09:05:00Z",
+      "outcome": "fixed",
+      "partsUsed": [],
+      "caseIds": [
+        "case_hp_0001"
+      ]
+    }
+  ],
+  "SharedCase": [
+    {
+      "id": "case_hp_0001",
+      "visitId": "visit_hp_0001",
+      "workOrderId": "wo_hp_0001",
+      "deviceId": "dev_hp_0001",
+      "technicianId": "tech_01",
+      "payload": {
+        "version": "c42aee0fb80c38cf",
+        "card": {
+          "equipment": "Aurel AW-9 outdoor unit",
+          "serialNumber": "AW9-25-1182",
+          "symptom": "High pressure error E-HP after 20 minutes",
+          "workDone": "Cleaned the outdoor heat exchanger and checked the fan",
+          "nextStep": null,
+          "severity": "MEDIUM"
+        },
+        "imageSha256": "19a844515d3a229377b78eacee14021365f650c9b826c8a550119f809e9c8d07",
+        "approvedAt": "2026-11-28T08:41:00Z",
+        "privacyCheck": "model_clean",
+        "imageStored": true,
+        "maskCount": 2,
+        "site": null,
+        "device": {
+          "model": "AW-9",
+          "serialNumber": "AW9-25-1182"
+        }
+      },
+      "decision": {
+        "kind": "fix_on_site",
+        "fieldActionId": "fa_aw9_clean_hx",
+        "stopRuleIds": [],
+        "summary": "Clean the outdoor heat exchanger and check the fan; allowed for your authorization and keeps the warranty.",
+        "safetyFirst": [
+          "Switch off the unit and the main breaker",
+          "Wait 5 minutes for the fan to stop"
+        ],
+        "requiredQualifications": [
+          "electrical"
+        ],
+        "qualified": true,
+        "steps": [
+          "Remove the side panel",
+          "Brush and rinse the fins at low pressure",
+          "Check the fan turns freely",
+          "Restore power and clear E-HP"
+        ],
+        "docAnswer": {
+          "question": "E-HP high pressure error on AW-9 after 20 minutes",
+          "answer": "Clean the outdoor heat exchanger and check the fan before replacing parts.",
+          "citations": [
+            {
+              "docId": "doc_aw9_manual",
+              "url": "https://hybrid-inspect-2026.web.app/demo/heat-pump/aw9-service-manual.pdf",
+              "source": "library",
+              "pdfPage": 14,
+              "quote": "E-HP: check the outdoor heat exchanger for dirt and the fan for free rotation."
+            }
+          ],
+          "outsideLibrary": false,
+          "searchEntryPoint": null,
+          "webSearchQueries": [],
+          "urlsRead": [
+            {
+              "url": "https://hybrid-inspect-2026.web.app/demo/heat-pump/aw9-service-manual.pdf",
+              "status": "URL_RETRIEVAL_STATUS_SUCCESS"
+            }
+          ],
+          "origin": "in_cloud",
+          "ms": 2100,
+          "bytesSent": 90000
+        },
+        "warranty": {
+          "status": "COVERED",
+          "reason": "Cleaning is listed as a partner maintenance task and does not void the warranty.",
+          "pdfPage": 3,
+          "quote": "Cleaning of the outdoor heat exchanger may be performed by an authorized partner.",
+          "parts": [],
+          "repairSteps": [],
+          "missingEvidence": []
+        },
+        "partsAvailability": [],
+        "missingEvidence": [],
+        "origin": "in_cloud",
+        "ms": 2300,
+        "bytesSent": 96400,
+        "decidedAt": "2026-11-28T08:42:00Z"
+      },
+      "claimId": null,
+      "privacyStats": {
+        "bytesKeptOnDevice": 2840000,
+        "bytesSent": 96400,
+        "masksApplied": 2,
+        "findingsByKind": {
+          "face": 1,
+          "phone_number": 1
+        }
+      },
+      "createdAt": "2026-11-28T08:41:00Z"
+    }
+  ]
+}

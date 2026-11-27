@@ -1,0 +1,420 @@
+{
+  "DocLibraryEntry": [
+    {
+      "id": "doc_halvorn_warranty",
+      "networkId": "net_aurel",
+      "manufacturer": "Halvorn Industrial Pumps",
+      "models": [
+        "HX-450",
+        "HX-850",
+        "HX-1200"
+      ],
+      "kind": "warranty_terms",
+      "title": "Halvorn pump warranty terms",
+      "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+      "language": "en",
+      "version": "2026-01",
+      "source": "library",
+      "status": "verified",
+      "proposedBy": {
+        "role": "net_knowledge",
+        "id": "net_eng_01",
+        "at": "2026-11-20T09:00:00Z"
+      },
+      "verifiedBy": {
+        "id": "net_eng_01",
+        "at": "2026-11-20T10:00:00Z"
+      },
+      "pages": 4
+    }
+  ],
+  "DevicePack": [
+    {
+      "id": "pack_halvorn_hx",
+      "family": "industrial_pump",
+      "manufacturer": "Halvorn Industrial Pumps",
+      "models": [
+        "HX-450",
+        "HX-850",
+        "HX-1200"
+      ],
+      "serialPattern": "^HX\\d{3,4}-\\d{2}-\\d{4}$",
+      "docIds": [
+        "doc_halvorn_warranty"
+      ],
+      "claimDeadlineHours": 48,
+      "serviceIntervalMonths": 12,
+      "version": "1"
+    }
+  ],
+  "FieldAction": [],
+  "StopRule": [
+    {
+      "id": "stop_dry_run",
+      "packId": "pack_halvorn_hx",
+      "title": "Scorch marks and dry running",
+      "when": {
+        "symptomKeywords": [
+          "scorch",
+          "burning smell",
+          "dry run"
+        ],
+        "errorCodes": [],
+        "severityAtLeast": "HIGH"
+      },
+      "message": "Do not run or repair the pump on site. Isolate it and file a claim with photos of the impeller.",
+      "decision": "file_warranty_claim",
+      "source": {
+        "pdfPage": 3,
+        "quote": "Scorch marks on an impeller vane are evidence of thermal overload."
+      }
+    }
+  ],
+  "Technician": [
+    {
+      "id": "tech_03",
+      "networkId": "net_aurel",
+      "companyId": "co_tech_03",
+      "displayName": "Cleo M.",
+      "authorizations": [
+        {
+          "manufacturer": "Halvorn Industrial Pumps",
+          "family": "industrial_pump",
+          "level": "service",
+          "validUntil": "2027-12-31",
+          "grantedBy": "net_admin_01"
+        }
+      ],
+      "certifications": [
+        {
+          "kind": "electrical",
+          "grade": "E",
+          "scope": "G1",
+          "number": "SEP-E-0001",
+          "validUntil": "2030-02-28",
+          "verifiedBy": {
+            "id": "net_admin_01",
+            "at": "2026-01-10T09:00:00Z"
+          }
+        }
+      ],
+      "vanStockId": "van_tech_03",
+      "uids": [
+        "uid_tech_03"
+      ]
+    }
+  ],
+  "Device": [
+    {
+      "id": "dev_ip_0003",
+      "networkId": "net_aurel",
+      "packId": "pack_halvorn_hx",
+      "family": "industrial_pump",
+      "model": "HX-850",
+      "serialNumber": "HX850-26-0186",
+      "serialOnWarrantyCard": "HX850-26-0186",
+      "purchaseDate": "2026-02-02",
+      "commissionedAt": "2026-02-02",
+      "commissioningRecord": true,
+      "serviceHistory": [
+        {
+          "date": "2026-02-02",
+          "kind": "commissioning",
+          "visitId": null
+        }
+      ],
+      "warrantyUntil": "2028-03-31"
+    }
+  ],
+  "WorkOrder": [
+    {
+      "id": "wo_ip_0003",
+      "networkId": "net_aurel",
+      "deviceId": "dev_ip_0003",
+      "status": "resolved",
+      "priority": "urgent",
+      "reportedSymptom": "Sudden loss of flow, burning smell",
+      "failureAt": "2026-11-27T22:10:00Z",
+      "reportedAt": "2026-11-28T06:30:00Z",
+      "site": {
+        "addressLine": "Plant 4, 1 Industry Road",
+        "postalCode": "00-003",
+        "city": "Sampleton",
+        "contactName": "Maintenance desk",
+        "contactPhone": "+00 000 000 002",
+        "accessNotes": "Photography allowed only in the pump room"
+      },
+      "assignedTechnicianId": "tech_03",
+      "visitIds": [
+        "visit_ip_0003"
+      ],
+      "claimId": "claim_ip_0003",
+      "createdBy": {
+        "role": "net_coordinator",
+        "id": "net_coord_01"
+      }
+    }
+  ],
+  "Visit": [
+    {
+      "id": "visit_ip_0003",
+      "workOrderId": "wo_ip_0003",
+      "technicianId": "tech_03",
+      "sequence": 1,
+      "status": "completed",
+      "plannedStart": "2026-11-28T09:00:00Z",
+      "arrivedAt": "2026-11-28T09:20:00Z",
+      "completedAt": "2026-11-28T10:10:00Z",
+      "outcome": "not_covered_quoted",
+      "partsUsed": [],
+      "caseIds": [
+        "case_ip_0003"
+      ]
+    }
+  ],
+  "SharedCase": [
+    {
+      "id": "case_ip_0003",
+      "visitId": "visit_ip_0003",
+      "workOrderId": "wo_ip_0003",
+      "deviceId": "dev_ip_0003",
+      "technicianId": "tech_03",
+      "payload": {
+        "version": "088b43fb3c397c27",
+        "card": {
+          "equipment": "Halvorn Industrial Pumps HX-850",
+          "serialNumber": "HX850-26-0186",
+          "symptom": "Broken, scorched impeller vane",
+          "workDone": "Removed the suction cover",
+          "nextStep": "Keep the unit isolated until the impeller is replaced",
+          "severity": "HIGH"
+        },
+        "imageSha256": "6f1e88d4405d19c123bccb6fc512c5aa2de3449a5697ee19b1b8e93d95be98f7",
+        "approvedAt": "2026-11-28T09:48:00Z",
+        "privacyCheck": "model_clean",
+        "imageStored": true,
+        "maskCount": 0,
+        "site": null,
+        "device": {
+          "model": "HX-850",
+          "serialNumber": "HX850-26-0186"
+        }
+      },
+      "decision": {
+        "kind": "stop",
+        "fieldActionId": null,
+        "stopRuleIds": [
+          "stop_dry_run"
+        ],
+        "summary": "Stop: scorch marks point to dry running. No on-site steps; claim prepared with evidence.",
+        "safetyFirst": [
+          "Keep the pump isolated and locked out"
+        ],
+        "requiredQualifications": [],
+        "qualified": true,
+        "steps": [],
+        "docAnswer": {
+          "question": "Scorched impeller vane on HX-850",
+          "answer": "Thermal overload damage is excluded from the warranty.",
+          "citations": [
+            {
+              "docId": "doc_halvorn_warranty",
+              "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+              "source": "library",
+              "pdfPage": 3,
+              "quote": "Scorch marks on an impeller vane are evidence of thermal overload."
+            }
+          ],
+          "outsideLibrary": false,
+          "searchEntryPoint": null,
+          "webSearchQueries": [],
+          "urlsRead": [
+            {
+              "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+              "status": "URL_RETRIEVAL_STATUS_SUCCESS"
+            }
+          ],
+          "origin": "in_cloud",
+          "ms": 2650,
+          "bytesSent": 102300
+        },
+        "warranty": {
+          "status": "NOT_COVERED",
+          "reason": "Thermal overload damage to the impeller is excluded.",
+          "pdfPage": 3,
+          "quote": "Scorch marks on an impeller vane are evidence of thermal overload.",
+          "parts": [],
+          "repairSteps": [],
+          "missingEvidence": []
+        },
+        "partsAvailability": [
+          {
+            "partNumber": "HX-IMP-850",
+            "name": "Impeller HX-850",
+            "inVan": 0,
+            "inWarehouse": 3
+          }
+        ],
+        "missingEvidence": [],
+        "origin": "in_cloud",
+        "ms": 2650,
+        "bytesSent": 102300,
+        "decidedAt": "2026-11-28T09:50:00Z"
+      },
+      "claimId": "claim_ip_0003",
+      "privacyStats": {
+        "bytesKeptOnDevice": 3120000,
+        "bytesSent": 102300,
+        "masksApplied": 0,
+        "findingsByKind": {}
+      },
+      "createdAt": "2026-11-28T09:48:00Z"
+    }
+  ],
+  "WarrantyClaim": [
+    {
+      "id": "claim_ip_0003",
+      "networkId": "net_aurel",
+      "workOrderId": "wo_ip_0003",
+      "deviceId": "dev_ip_0003",
+      "technicianId": "tech_03",
+      "caseIds": [
+        "case_ip_0003"
+      ],
+      "status": "unjustified",
+      "failureAt": "2026-11-27T22:10:00Z",
+      "reportedAt": "2026-11-28T06:30:00Z",
+      "evidence": {
+        "nameplate_photo": {
+          "present": true,
+          "caseId": "case_ip_0003",
+          "note": null
+        },
+        "serial_matches_card": {
+          "present": true,
+          "caseId": null,
+          "note": "HX850-26-0186 on plate and card"
+        },
+        "commissioning_record": {
+          "present": true,
+          "caseId": null,
+          "note": null
+        },
+        "service_in_time": {
+          "present": true,
+          "caseId": null,
+          "note": "Last service 2026-06-02"
+        },
+        "reported_within_deadline": {
+          "present": true,
+          "caseId": null,
+          "note": "8 h 20 min after failure"
+        },
+        "failed_part_kept": {
+          "present": true,
+          "caseId": null,
+          "note": null
+        },
+        "failure_description": {
+          "present": true,
+          "caseId": "case_ip_0003",
+          "note": null
+        },
+        "purchase_proof": {
+          "present": true,
+          "caseId": null,
+          "note": null
+        }
+      },
+      "failedPartKept": {
+        "partNumber": "HX-IMP-850",
+        "keptAt": "site"
+      },
+      "check": {
+        "complete": true,
+        "missing": [],
+        "suggestedStatus": "unjustified",
+        "clause": {
+          "pdfPage": 3,
+          "quote": "Scorch marks on an impeller vane are evidence of thermal overload."
+        },
+        "userActionOrExclusion": "Dry running / thermal overload exclusion",
+        "origin": "in_cloud",
+        "ms": 3010,
+        "bytesSent": 64100
+      },
+      "decision": {
+        "status": "unjustified",
+        "reason": "Complete claim; damage excluded under the dry-running clause. Paid replacement offered.",
+        "pdfPage": 3,
+        "quote": "Scorch marks on an impeller vane are evidence of thermal overload.",
+        "decidedBy": "net_warranty_01",
+        "decidedAt": "2026-11-28T10:30:00Z"
+      },
+      "infoRequests": [],
+      "history": [
+        {
+          "status": "draft",
+          "at": "2026-11-28T09:50:00Z",
+          "by": {
+            "role": "technician",
+            "id": "tech_03"
+          }
+        },
+        {
+          "status": "submitted",
+          "at": "2026-11-28T09:55:00Z",
+          "by": {
+            "role": "technician",
+            "id": "tech_03"
+          }
+        },
+        {
+          "status": "unjustified",
+          "at": "2026-11-28T10:30:00Z",
+          "by": {
+            "role": "net_warranty",
+            "id": "net_warranty_01"
+          }
+        }
+      ]
+    }
+  ],
+  "PartShipment": [
+    {
+      "id": "ship_ip_0003",
+      "networkId": "net_aurel",
+      "caseId": "case_ip_0003",
+      "workOrderId": "wo_ip_0003",
+      "partNumber": "HX-IMP-850",
+      "qty": 1,
+      "fromStockId": "stock_wh_main_imp850",
+      "toTechnicianId": "tech_03",
+      "status": "shipped",
+      "createdAt": "2026-11-28T10:32:00Z",
+      "updatedAt": "2026-11-28T11:00:00Z"
+    }
+  ],
+  "AuditEvent": [
+    {
+      "id": "audit_0003",
+      "networkId": "net_aurel",
+      "action": "claim.decided",
+      "actor": {
+        "uid": "uid_net_warranty_01",
+        "roleIds": [
+          "net_warranty"
+        ],
+        "technicianId": null
+      },
+      "target": {
+        "kind": "claim",
+        "id": "claim_ip_0003"
+      },
+      "at": "2026-11-28T10:30:00Z",
+      "summary": "Claim decided as unjustified under the dry-running clause.",
+      "before": "submitted",
+      "after": "unjustified"
+    }
+  ]
+}

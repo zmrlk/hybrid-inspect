@@ -1,0 +1,716 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:redactbay:contracts:SharedCase",
+  "title": "SharedCase",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "visitId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "workOrderId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "deviceId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "technicianId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "card": {
+          "type": "object",
+          "properties": {
+            "equipment": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "serialNumber": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "symptom": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "workDone": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "nextStep": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "severity": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "LOW",
+                    "MEDIUM",
+                    "HIGH",
+                    "CRITICAL"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "equipment",
+            "serialNumber",
+            "symptom",
+            "workDone",
+            "nextStep",
+            "severity"
+          ],
+          "additionalProperties": false
+        },
+        "imageSha256": {
+          "type": "string",
+          "minLength": 64
+        },
+        "approvedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?Z$",
+          "format": "date-time"
+        },
+        "privacyCheck": {
+          "enum": [
+            "model_clean",
+            "technician_confirmed"
+          ]
+        },
+        "imageStored": {
+          "type": "boolean"
+        },
+        "maskCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "site": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "addressLine": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "postalCode": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "city": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "contactName": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "contactPhone": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "accessNotes": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "addressLine",
+                "postalCode",
+                "city",
+                "contactName",
+                "contactPhone",
+                "accessNotes"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "device": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "serialNumber": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "model",
+            "serialNumber"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "card",
+        "imageSha256",
+        "approvedAt",
+        "privacyCheck",
+        "imageStored",
+        "maskCount",
+        "site",
+        "device"
+      ],
+      "additionalProperties": false
+    },
+    "decision": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "fix_on_site",
+                "file_warranty_claim",
+                "escalate",
+                "collect_evidence",
+                "stop"
+              ]
+            },
+            "fieldActionId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "stopRuleIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,64}$"
+              }
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1
+            },
+            "safetyFirst": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "requiredQualifications": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "gas",
+                  "f_gas",
+                  "electrical",
+                  "energy"
+                ]
+              }
+            },
+            "qualified": {
+              "type": "boolean"
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "docAnswer": {
+              "type": "object",
+              "properties": {
+                "question": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "answer": {
+                  "type": "string"
+                },
+                "citations": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "docId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "url": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "source": {
+                        "enum": [
+                          "library",
+                          "web_search"
+                        ]
+                      },
+                      "pdfPage": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "quote": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "docId",
+                      "url",
+                      "source",
+                      "pdfPage",
+                      "quote"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "outsideLibrary": {
+                  "type": "boolean"
+                },
+                "searchEntryPoint": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "renderedContent": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "renderedContent"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "webSearchQueries": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "urlsRead": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "status": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "url",
+                      "status"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "origin": {
+                  "enum": [
+                    "on_device",
+                    "in_cloud",
+                    "manual",
+                    "demo_fixture"
+                  ]
+                },
+                "ms": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "bytesSent": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "question",
+                "answer",
+                "citations",
+                "outsideLibrary",
+                "searchEntryPoint",
+                "webSearchQueries",
+                "urlsRead",
+                "origin",
+                "ms",
+                "bytesSent"
+              ],
+              "additionalProperties": false
+            },
+            "warranty": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "COVERED",
+                    "NOT_COVERED",
+                    "NEEDS_REVIEW",
+                    "INSUFFICIENT_EVIDENCE"
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "pdfPage": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "quote": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "parts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "partNumber": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "inStock": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "priceEur": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "partNumber",
+                      "name",
+                      "inStock",
+                      "priceEur"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "repairSteps": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "missingEvidence": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "status",
+                "reason",
+                "pdfPage",
+                "quote",
+                "parts",
+                "repairSteps",
+                "missingEvidence"
+              ],
+              "additionalProperties": false
+            },
+            "partsAvailability": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "partNumber": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "inVan": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "inWarehouse": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "partNumber",
+                  "name",
+                  "inVan",
+                  "inWarehouse"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "missingEvidence": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "nameplate_photo",
+                  "serial_matches_card",
+                  "commissioning_record",
+                  "service_in_time",
+                  "reported_within_deadline",
+                  "failed_part_kept",
+                  "failure_description",
+                  "purchase_proof"
+                ]
+              }
+            },
+            "origin": {
+              "enum": [
+                "on_device",
+                "in_cloud",
+                "manual",
+                "demo_fixture"
+              ]
+            },
+            "ms": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bytesSent": {
+              "type": "number",
+              "minimum": 0
+            },
+            "decidedAt": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?Z$",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "kind",
+            "fieldActionId",
+            "stopRuleIds",
+            "summary",
+            "safetyFirst",
+            "requiredQualifications",
+            "qualified",
+            "steps",
+            "docAnswer",
+            "warranty",
+            "partsAvailability",
+            "missingEvidence",
+            "origin",
+            "ms",
+            "bytesSent",
+            "decidedAt"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "claimId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "privacyStats": {
+      "type": "object",
+      "properties": {
+        "bytesKeptOnDevice": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bytesSent": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "masksApplied": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "findingsByKind": {
+          "type": "object",
+          "properties": {
+            "face": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "name_badge": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "id_document": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "phone_number": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "email": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "address": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "other": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "bytesKeptOnDevice",
+        "bytesSent",
+        "masksApplied",
+        "findingsByKind"
+      ],
+      "additionalProperties": false
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?Z$",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "id",
+    "visitId",
+    "workOrderId",
+    "deviceId",
+    "technicianId",
+    "payload",
+    "decision",
+    "claimId",
+    "privacyStats",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}

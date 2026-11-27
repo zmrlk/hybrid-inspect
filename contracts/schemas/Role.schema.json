@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:redactbay:contracts:Role",
+  "title": "Role",
+  "type": "object",
+  "properties": {
+    "id": {
+      "enum": [
+        "tech_owner",
+        "technician",
+        "net_admin",
+        "net_coordinator",
+        "net_support",
+        "net_warranty",
+        "net_warehouse",
+        "net_knowledge"
+      ]
+    },
+    "side": {
+      "enum": [
+        "technician",
+        "network"
+      ]
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "case.capture",
+          "case.read_own",
+          "case.read_network",
+          "message.send",
+          "claim.submit",
+          "claim.decide",
+          "claim.request_info",
+          "workorder.create",
+          "workorder.assign",
+          "visit.plan",
+          "parts.read",
+          "parts.manage",
+          "shipment.create",
+          "library.read",
+          "library.propose",
+          "library.verify",
+          "fieldaction.draft",
+          "fieldaction.approve",
+          "partner.manage",
+          "membership.manage",
+          "audit.read",
+          "metrics.read",
+          "company.manage",
+          "customer.local"
+        ]
+      }
+    }
+  },
+  "required": [
+    "id",
+    "side",
+    "label",
+    "permissions"
+  ],
+  "additionalProperties": false
+}
