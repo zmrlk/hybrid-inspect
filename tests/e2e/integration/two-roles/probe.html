@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Two roles probe</title>
+  </head>
+  <body>
+    <h1 id="role"></h1>
+    <p>Sandbox: <output id="demo"></output></p>
+    <button id="create" hidden>Create case</button>
+    <button id="reply" hidden>Reply to latest case</button>
+    <p>Case: <output id="case-id"></output></p>
+    <p>Status: <output id="status"></output></p>
+    <ul id="replies" aria-label="Replies"></ul>
+    <script type="module" src="./probe.ts"></script>
+  </body>
+</html>
