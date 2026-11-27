@@ -73,9 +73,10 @@ export const AUDIT_ACTIONS = [
   'payload.approved', 'decision.made', 'claim.submitted', 'claim.info_requested', 'claim.decided',
   'doc.proposed', 'doc.verified', 'doc.retired', 'fieldaction.approved', 'fieldaction.withdrawn',
   'membership.granted', 'membership.revoked', 'shipment.created', 'workorder.assigned',
+  'device.read', 'device.write',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
-export const AUDIT_TARGETS = ['case', 'claim', 'doc', 'fieldAction', 'membership', 'shipment', 'workOrder'] as const;
+export const AUDIT_TARGETS = ['case', 'claim', 'doc', 'device', 'fieldAction', 'membership', 'shipment', 'workOrder'] as const;
 
 export const METRIC_KINDS = [
   'first_time_fix_rate', 'claims_complete_first_time', 'claim_decision_hours',
