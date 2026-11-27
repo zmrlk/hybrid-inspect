@@ -27,6 +27,11 @@ export async function maskForCloud(image: Blob, boxes: MaskBox[]): Promise<Blob>
   return jpeg;
 }
 
+/** True only for blobs returned by {@link maskForCloud}. */
+export function isMaskedExport(image: Blob): boolean {
+  return masked.has(image);
+}
+
 // ponytail: pattern heuristics for common phone, e-mail and street formats; the local model's
 // privacy check covers the rest, and a missed format needs one more pattern here.
 const CONTACT_PATTERNS: [ContactKind, RegExp][] = [
@@ -85,7 +90,7 @@ async function versionOf(imageSha256: string, card: ServiceCard): Promise<string
  * @throws PayloadRejectedError
  */
 export async function buildApprovedPayload(card: unknown, maskedImage: Blob, now: Date = new Date()): Promise<ApprovedPayload> {
-  if (!masked.has(maskedImage)) {
+  if (!isMaskedExport(maskedImage)) {
     throw new PayloadRejectedError('unmasked_image', 'Only the masked export can be sent to the cloud.');
   }
   const clean = toCard(card);

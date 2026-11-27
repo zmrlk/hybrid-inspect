@@ -12,7 +12,7 @@ export async function applyMasks(image: Blob, boxes: MaskBox[]): Promise<Blob> {
     const canvas = typeof OffscreenCanvas === 'function'
       ? new OffscreenCanvas(bitmap.width, bitmap.height)
       : Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height });
-    const context = canvas.getContext('2d');
+    const context = canvas.getContext('2d') as OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null;
     if (!context) throw new Error('Could not create the masking canvas.');
 
     context.drawImage(bitmap, 0, 0);
