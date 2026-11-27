@@ -1,6 +1,6 @@
-import { parse } from '../../domain';
+import { CaseImageSpec, parse, type CaseImage } from '../../domain';
 import {
-  COLLECTIONS, keyOf, matches,
+  COLLECTIONS, checkApproval, keyOf, matches,
   type CollectionName, type DemoSeed, type DocOf, type Repository, type Unsubscribe, type Where,
 } from '../repository';
 
@@ -9,8 +9,9 @@ type Store = Map<CollectionName, Map<string, unknown>>;
 type Wire =
   | { t: 'put'; c: CollectionName; doc: unknown }
   | { t: 'remove'; c: CollectionName; key: string }
+  | { t: 'image'; caseId: string; image: unknown }
   | { t: 'hello' }
-  | { t: 'state'; docs: [CollectionName, unknown[]][] };
+  | { t: 'state'; docs: [CollectionName, unknown[]][]; images?: [string, unknown][] };
 
 interface Listener { c: CollectionName; hit: (doc: unknown) => boolean; emit: () => void }
 
@@ -18,6 +19,12 @@ export interface MemoryRepository extends Repository {
   /** Stops listening to other tabs; local reads and writes keep working. */
   close(): void;
 }
+
+/** Bytes from another tab may be a typed array of another realm; copying them makes `instanceof` hold here. */
+const imageFrom = (v: unknown): CaseImage => {
+  const raw = v as { jpeg?: ArrayLike<number> };
+  return parse(CaseImageSpec, { ...raw, jpeg: raw?.jpeg ? new Uint8Array(raw.jpeg) : raw?.jpeg }, 'image');
+};
 
 const isCollection = (c: unknown): c is CollectionName => typeof c === 'string' && Object.hasOwn(COLLECTIONS, c);
 
@@ -31,6 +38,8 @@ const isCollection = (c: unknown): c is CollectionName => typeof c === 'string' 
 export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): MemoryRepository {
   const store: Store = new Map(Object.keys(COLLECTIONS).map((c) => [c as CollectionName, new Map()]));
   const listeners = new Set<Listener>();
+  /** Masked images by case id, kept beside the cases as Firestore keeps them in `cases/{id}/image/main`. */
+  let images = new Map<string, CaseImage>();
   const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(`redactbay-demo:${demoId}`);
   let adoptedPeerState = false;
 
@@ -69,7 +78,10 @@ export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): Mem
       try {
         if (m.t === 'put' && isCollection(m.c)) applyPut(m.c, validate(m.c, m.doc));
         else if (m.t === 'remove' && isCollection(m.c) && typeof m.key === 'string') applyRemove(m.c, m.key);
-        else if (m.t === 'hello') channel.postMessage({ t: 'state', docs: [...store].map(([c, d]) => [c, [...d.values()]]) } satisfies Wire);
+        else if (m.t === 'image' && typeof m.caseId === 'string') images.set(m.caseId, imageFrom(m.image));
+        else if (m.t === 'hello') {
+          channel.postMessage({ t: 'state', docs: [...store].map(([c, d]) => [c, [...d.values()]]), images: [...images] } satisfies Wire);
+        }
         else if (m.t === 'state' && !adoptedPeerState) {
           adoptedPeerState = true;
           const next: Store = new Map([...store.keys()].map((c) => [c, new Map()]));
@@ -77,6 +89,7 @@ export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): Mem
             if (isCollection(c)) for (const doc of docs) next.get(c)!.set(keyOf(c, validate(c, doc)), validate(c, doc));
           }
           for (const c of store.keys()) store.set(c, next.get(c)!);
+          images = new Map((m.images ?? []).map(([id, img]) => [id, imageFrom(img)]));
           for (const l of [...listeners]) l.emit();
         }
       } catch {
@@ -100,6 +113,11 @@ export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): Mem
     };
   };
 
+  const write = <C extends CollectionName>(c: C, doc: DocOf<C>) => {
+    applyPut(c, doc);
+    channel?.postMessage({ t: 'put', c, doc } satisfies Wire);
+  };
+
   return {
     demoId,
     async get(c, key) {
@@ -110,9 +128,7 @@ export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): Mem
       return query(c, where);
     },
     async put(c, doc) {
-      const clean = validate(c, doc);
-      applyPut(c, clean);
-      channel?.postMessage({ t: 'put', c, doc: clean } satisfies Wire);
+      write(c, validate(c, doc));
     },
     async remove(c, key) {
       applyRemove(c, key);
@@ -126,6 +142,22 @@ export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): Mem
         const doc = store.get(c)!.get(key);
         onChange(doc === undefined ? null : structuredClone(doc) as DocOf<typeof c>);
       });
+    },
+    async approveCase(approval) {
+      const { sharedCase, audit, image } = checkApproval(approval);
+      if (store.get('cases')!.has(sharedCase.id)) return false;
+      // The image goes first so a tab notified about the new case can already read it.
+      if (image) {
+        images.set(sharedCase.id, image);
+        channel?.postMessage({ t: 'image', caseId: sharedCase.id, image } satisfies Wire);
+      }
+      write('auditEvents', audit);
+      write('cases', sharedCase);
+      return true;
+    },
+    async getCaseImage(caseId) {
+      const image = images.get(caseId);
+      return image ? { ...image, jpeg: new Uint8Array(image.jpeg) } : null;
     },
     close() {
       channel?.close();
