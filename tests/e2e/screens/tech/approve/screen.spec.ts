@@ -1,0 +1,215 @@
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { join } from 'node:path';
+import { mkdir } from 'node:fs/promises';
+import { createServer, type ViteDevServer } from 'vite';
+import type { ActiveCaseDraft, CaseImage, SharedCase } from '../../../../../src/domain';
+
+let server: ViteDevServer;
+let url: string;
+const contextModule = '/src/screens/tech/approve/temporaryContext.ts';
+const maskModule = '/src/lib/privacy/payload.ts';
+
+test.beforeAll(async () => {
+  // The dev server lets the browser seed drafts and read back the app's real repository through their public APIs.
+  server = await createServer({ cacheDir: '.vite/approval-tests', server: { host: '127.0.0.1', port: 0, hmr: false } });
+  await server.listen();
+  url = server.resolvedUrls!.local[0];
+});
+test.afterAll(async () => { await server?.close(); });
+
+const caseId = 'case_approval_test';
+const equipment = 'Aurel AW-9 outdoor heat pump · hydraulic distribution assembly for the north workshop';
+const symptom = 'During the morning inspection the pressure reading dropped after the circulation cycle.';
+const consent = (page: Page) => page.getByLabel('I approve this exact export');
+const send = (page: Page) => page.getByRole('button', { name: 'Send approved case' });
+
+async function seed(page: Page, options: { note?: string; id?: string; detached?: boolean; workDone?: string } = {}) {
+  const { note = 'Synthetic local-only service observation', id = caseId, detached = false, workDone = 'Visual inspection' } = options;
+  const address = url + '?demo=fixture&case=' + id;
+  if (page.url().split('#')[0] !== address) await page.goto(address);
+  await page.evaluate(async ({ id, equipment, symptom, note, detached, workDone, contextModule, maskModule }) => {
+    const { useApp } = await import(contextModule);
+    const { maskForCloud } = await import(maskModule);
+    const rawPhoto = await (await fetch('/demo/heat-pump/images/hp-01.png')).blob();
+    const masks = [{ x: 10, y: 10, width: 100, height: 40 }];
+    const maskedExport = await maskForCloud(rawPhoto, masks);
+    const card = { equipment, symptom, serialNumber: 'AW9-SYN-441', workDone, nextStep: null, severity: 'LOW' as const };
+    const now = new Date().toISOString();
+    const draft: ActiveCaseDraft = {
+      id, visitId: detached ? null : 'visit_hp_0001', workOrderId: detached ? null : 'wo_hp_0001',
+      deviceId: detached ? null : 'dev_hp_0001',
+      rawPhoto, maskedExport, masks, note, card, review: { photoCheck: 'OK', privacy: 'CLEAN', card, findings: [] },
+      site: { addressLine: '12 Synthetic Lane', postalCode: '00000', city: 'Demo City', contactName: 'Service desk', contactPhone: null, accessNotes: null },
+      startedAt: now, updatedAt: now,
+    };
+    await useApp().drafts.save(draft);
+    location.hash = '#/tech/approve';
+  }, { id, equipment, symptom, note, detached, workDone, contextModule, maskModule });
+}
+
+const record = (page: Page, id = caseId): Promise<SharedCase | null> => page.evaluate(async ({ contextModule, caseId }) => {
+  const { useApp } = await import(contextModule);
+  return useApp().repo.get('cases', caseId);
+}, { contextModule, caseId: id });
+
+async function changeDraft(page: Page, change: 'card' | 'mask' | 'bytes' | 'site') {
+  const editor = await page.context().newPage();
+  try {
+    await editor.goto(url + '?demo=fixture&case=' + caseId);
+    await editor.evaluate(async ({ caseId, change, contextModule }) => {
+      const { useApp } = await import(contextModule);
+      const store = useApp().drafts;
+      const draft: ActiveCaseDraft = await store.load(caseId);
+      if (change === 'mask') draft.masks[0].x += 25;
+      if (change === 'card') draft.card.workDone = 'Changed after inspection';
+      if (change === 'site') draft.site!.city = 'Second Demo City';
+      if (change === 'bytes') draft.maskedExport = new Blob(['changed'], { type: 'image/jpeg' });
+      await store.save(draft);
+    }, { caseId, change, contextModule });
+  } finally { await editor.close(); }
+}
+
+async function screenshot(page: Page, info: TestInfo, name: string) {
+  const dir = process.env.APPROVAL_EVIDENCE_DIR ?? info.outputDir;
+  await mkdir(dir, { recursive: true });
+  const path = join(dir, 'MOJE-299-ekran-20261127-' + name + '.png');
+  await page.screenshot({ path, fullPage: true });
+  await info.attach(name, { path, contentType: 'image/png' });
+}
+
+test('sends exactly the previewed card, separately selected site, version and JPEG digest', async ({ page }) => {
+  const outgoing: string[] = [];
+  await page.route(/^https?:/, async route => {
+    const request = route.request();
+    if (request.method() !== 'GET' || new URL(request.url()).origin !== new URL(url).origin) {
+      outgoing.push(request.method() + ' ' + new URL(request.url()).pathname);
+      await route.abort();
+    } else {
+      await route.continue();
+    }
+  });
+  await seed(page);
+  await expect(consent(page)).toBeEnabled();
+  await page.getByText('Export details').click();
+  const versionText = page.locator('dt').filter({ hasText: /^Version$/ }).locator('..').locator('dd');
+  const firstVersion = await versionText.innerText();
+  await consent(page).check();
+  await consent(page).uncheck();
+  await expect(send(page)).toBeDisabled();
+  await consent(page).check();
+  await page.getByLabel('Share site details').check();
+  await expect(consent(page)).not.toBeChecked();
+  await expect(versionText).not.toHaveText(firstVersion);
+  await consent(page).check();
+  await page.getByLabel('Contact phone').fill('555-010-0200');
+  await expect(send(page)).toBeDisabled();
+  await consent(page).check();
+  const expectedVersion = await versionText.innerText();
+  const hash = await page.locator('.photo img').evaluate(async (img: HTMLImageElement) => {
+    const bytes = await (await fetch(img.src)).arrayBuffer();
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('');
+  });
+  await expect(page.getByText(hash, { exact: true })).toBeVisible();
+  await send(page).click();
+  await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
+  const saved = await record(page);
+  expect(saved?.payload).toMatchObject({
+    version: expectedVersion, imageSha256: hash, imageStored: true, maskCount: 1, privacyCheck: 'model_clean',
+    card: { equipment, symptom, serialNumber: 'AW9-SYN-441', workDone: 'Visual inspection', nextStep: null, severity: 'LOW' },
+    device: { model: 'AW-9', serialNumber: 'AW9-SYN-441' },
+    site: { addressLine: '12 Synthetic Lane', postalCode: '00000', city: 'Demo City', contactName: 'Service desk', contactPhone: '555-010-0200', accessNotes: null },
+  });
+  expect(JSON.stringify(saved)).not.toContain('Synthetic local-only');
+  const storedDigest = await page.evaluate(async ({ contextModule, caseId }) => {
+    const { useApp } = await import(contextModule);
+    const image: CaseImage = await useApp().repo.getCaseImage(caseId);
+    const digest = await crypto.subtle.digest('SHA-256', new Uint8Array(image.jpeg));
+    return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+  }, { contextModule, caseId });
+  expect(storedDigest).toBe(hash);
+  expect(outgoing).toEqual([]);
+  const audit = await page.evaluate(async ({ contextModule, caseId }) => {
+    const { useApp } = await import(contextModule);
+    return useApp().repo.get('auditEvents', caseId + '__approved');
+  }, { contextModule, caseId });
+  expect(audit).toMatchObject({ action: 'payload.approved', after: expectedVersion, at: saved!.payload.approvedAt });
+});
+
+test('attaches a standalone capture to an assigned visit before sharing', async ({ page }) => {
+  await seed(page, { note: 'Annual synthetic inspection', detached: true });
+  await expect(consent(page)).toHaveCount(0);
+  await page.getByRole('button', { name: /wo_0010/ }).click();
+  await consent(page).check();
+  await send(page).click();
+  await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
+  expect(await record(page)).toMatchObject({ deviceId: 'dev_0010', visitId: 'visit_0010', workOrderId: 'wo_0010' });
+});
+
+for (const change of ['card', 'mask', 'bytes', 'site'] as const) {
+  test('rejects old approval after changing ' + change, async ({ page }) => {
+    await seed(page);
+    await consent(page).check();
+    await changeDraft(page, change);
+    await send(page).click();
+    await expect(page.getByText('The draft changed.', { exact: false })).toBeVisible();
+    expect(await record(page)).toBeNull();
+    if (change === 'card' || change === 'site') {
+      await expect(consent(page)).toBeEnabled();
+      await expect(send(page)).toBeDisabled();
+    } else {
+      await expect(page.getByRole('alert')).toContainText('Check the masked photo again');
+    }
+  });
+}
+
+test('a retry preserves the first approval and a later export cannot overwrite it', async ({ page }) => {
+  await seed(page);
+  await consent(page).check();
+  await send(page).click();
+  await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
+  const first = await record(page);
+  const draftAfterSending = await page.evaluate(async ({ contextModule, caseId }) => {
+    const { useApp } = await import(contextModule);
+    return useApp().drafts.load(caseId);
+  }, { contextModule, caseId });
+  expect(draftAfterSending).toBeNull();
+  const reopen = async (workDone?: string) => {
+    await page.evaluate(() => { location.hash = '#/tech/mask'; });
+    await expect(page.getByRole('heading', { name: 'Approve', exact: true })).toHaveCount(0);
+    await seed(page, { workDone });
+  };
+  await reopen();
+  await consent(page).check();
+  await send(page).click();
+  await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
+  expect(await record(page)).toEqual(first);
+
+  await reopen('A later, different repair');
+  await consent(page).check();
+  await send(page).click();
+  await expect(page.getByRole('alert')).toContainText('A different version');
+  expect(await record(page)).toEqual(first);
+});
+
+for (const width of [1440, 390]) {
+  test('reviews long data and a private-note error at ' + width, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await seed(page);
+    await consent(page).check();
+    await send(page).scrollIntoViewIfNeeded();
+    await expect(send(page)).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await screenshot(page, info, 'approve-' + width);
+    await send(page).click();
+    await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
+    expect((await record(page))?.payload.site).toBeNull();
+
+    const privateNoteCase = caseId + '_private_note';
+    await seed(page, { note: 'Contact dispatch@example.invalid about the pressure reading.', id: privateNoteCase });
+    await expect(page.getByRole('alert')).toContainText('Remove contact details');
+    await expect(page.getByRole('link', { name: 'Edit capture' })).toBeVisible();
+    await expect(send(page)).toHaveCount(0);
+    expect(await record(page, privateNoteCase)).toBeNull();
+    await screenshot(page, info, 'approve-error-' + width);
+  });
+}
