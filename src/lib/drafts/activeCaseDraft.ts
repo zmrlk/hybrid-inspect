@@ -58,14 +58,27 @@ function done(tx: IDBTransaction): Promise<void> {
   });
 }
 
+export interface SaveResult {
+  /** True when the stored draft was approved and this save changed its photo, note or masks. */
+  approvalRevoked: boolean;
+}
+
 export interface DraftStore {
   load(id: string): Promise<ActiveCaseDraft | null>;
-  /** Persists the draft; rejects with `DraftStoreError` so the screen can show that the draft is not saved. */
-  save(draft: ActiveCaseDraft): Promise<void>;
+  /**
+   * Persists the draft and, in the same transaction, withdraws the approval when the photo, note or masks
+   * differ from what was approved, so no reader can see changed material with the old consent.
+   * Rejects with `DraftStoreError` so the screen can show that the draft is not saved.
+   */
+  save(draft: ActiveCaseDraft): Promise<SaveResult>;
   /** Records consent for the material as it is stored now. */
   approve(id: string): Promise<void>;
   isApproved(id: string): Promise<boolean>;
   remove(id: string): Promise<void>;
+  /** Drafts on this device, i.e. cases not yet sent; the export flow removes a draft once its case is written. */
+  count(): Promise<number>;
+  /** Calls `onChange` after every committed write, also from another tab of the same origin. */
+  subscribe(onChange: () => void): () => void;
   close(): void;
 }
 
@@ -83,14 +96,44 @@ export async function openDraftStore(factory: IDBFactory = indexedDB, name = DB_
     return request(db.transaction(STORE).objectStore(STORE).get(id)) as Promise<StoredDraft | undefined>;
   }
 
-  async function write(fn: (store: IDBObjectStore) => void, failure: string): Promise<void> {
+  const listeners = new Set<() => void>();
+  const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(`${name}:changes`);
+  const changed = () => listeners.forEach((l) => l());
+  if (channel) channel.onmessage = changed;
+
+  /**
+   * Reads the record and writes its replacement in one readwrite transaction, which IndexedDB keeps
+   * exclusive across tabs. `next` returning undefined deletes the record; throwing aborts the transaction.
+   */
+  async function update(
+    id: string,
+    next: (previous: StoredDraft | undefined) => StoredDraft | undefined,
+    failure: string,
+  ): Promise<StoredDraft | undefined> {
+    let previous: StoredDraft | undefined;
+    let rejected: unknown = null;
     try {
       const tx = db.transaction(STORE, 'readwrite');
-      fn(tx.objectStore(STORE));
+      const store = tx.objectStore(STORE);
+      const get = store.get(id);
+      get.onsuccess = () => {
+        previous = get.result as StoredDraft | undefined;
+        try {
+          const record = next(previous);
+          if (record) store.put(record, id);
+          else store.delete(id);
+        } catch (error) {
+          rejected = error;
+          tx.abort();
+        }
+      };
       await done(tx);
     } catch (cause) {
-      throw new DraftStoreError(failure, { cause });
+      throw rejected instanceof DraftStoreError ? rejected : new DraftStoreError(failure, { cause: rejected ?? cause });
     }
+    changed();
+    channel?.postMessage(null);
+    return previous;
   }
 
   // Writes run one at a time so a slow save of an older edit cannot overwrite a newer one.
@@ -107,22 +150,31 @@ export async function openDraftStore(factory: IDBFactory = indexedDB, name = DB_
     },
     save: (draft) => serial(async () => {
       const material = await materialHash(draft);
-      const previous = await read(draft.id);
-      const approvedMaterial = previous?.approvedMaterial === material ? material : null;
-      const record: StoredDraft = { draft: { ...draft, review: filterReview(draft.review) }, material, approvedMaterial };
-      await write((s) => s.put(record, draft.id), 'The draft could not be saved on this device.');
+      const record = { draft: { ...draft, review: filterReview(draft.review) }, material };
+      let approvalRevoked = false;
+      await update(draft.id, (previous) => {
+        approvalRevoked = !!previous?.approvedMaterial && previous.approvedMaterial !== material;
+        return { ...record, approvedMaterial: approvalRevoked ? null : previous?.approvedMaterial ?? null };
+      }, 'The draft could not be saved on this device.');
+      return { approvalRevoked };
     }),
-    approve: (id) => serial(async () => {
-      const stored = await read(id);
+    approve: (id) => serial(() => update(id, (stored) => {
       if (!stored) throw new DraftStoreError(`No draft ${id} to approve.`);
-      await write((s) => s.put({ ...stored, approvedMaterial: stored.material }, id), 'The approval could not be saved on this device.');
-    }),
+      return { ...stored, approvedMaterial: stored.material };
+    }, 'The approval could not be saved on this device.').then(() => undefined)),
     async isApproved(id) {
       const stored = await read(id);
       return !!stored && stored.approvedMaterial === stored.material;
     },
-    remove: (id) => serial(() => write((s) => s.delete(id), 'The draft could not be removed from this device.')),
+    remove: (id) => serial(() => update(id, () => undefined, 'The draft could not be removed from this device.').then(() => undefined)),
+    count: () => request(db.transaction(STORE).objectStore(STORE).count()),
+    subscribe(onChange) {
+      listeners.add(onChange);
+      return () => listeners.delete(onChange);
+    },
     close() {
+      listeners.clear();
+      channel?.close();
       db.close();
     },
   };

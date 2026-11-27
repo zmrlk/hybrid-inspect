@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { filterReview, materialHash } from '../../../src/lib/drafts/activeCaseDraft';
+import { DraftStoreError, filterReview, materialHash, openDraftStore } from '../../../src/lib/drafts/activeCaseDraft';
+import type { ActiveCaseDraft } from '../../../src/domain';
+import { fakeIndexedDb } from './fakeIndexedDb';
 import type { LocalReview } from '../../../src/lib/contracts';
 
 const card = { equipment: null, serialNumber: null, symptom: null, workDone: null, nextStep: null, severity: null };
@@ -34,5 +36,44 @@ describe('material hash', () => {
     expect(await materialHash({ ...base, note: 'Fan noise.' })).not.toBe(h);
     expect(await materialHash({ ...base, masks: [{ x: 0, y: 0, width: 1, height: 1 }] })).not.toBe(h);
     expect(await materialHash({ ...base, rawPhoto: null })).not.toBe(h);
+  });
+});
+
+describe('draft store', () => {
+  const draft = (note: string): ActiveCaseDraft => ({
+    id: 'case_1', workOrderId: null, visitId: null, deviceId: null, rawPhoto: null, note, masks: [], review: null,
+    maskedExport: null, card, site: null, startedAt: '2026-11-27T20:00:00Z', updatedAt: '2026-11-27T20:00:00Z',
+  });
+
+  it('withdraws the approval in the same save that changes the approved note', async () => {
+    const store = await openDraftStore(fakeIndexedDb(), 'drafts');
+    expect(await store.save(draft('Fan noise'))).toEqual({ approvalRevoked: false });
+    await store.approve('case_1');
+    expect(await store.isApproved('case_1')).toBe(true);
+    expect(await store.save({ ...draft('Fan noise'), updatedAt: '2026-11-27T20:05:00Z' })).toEqual({ approvalRevoked: false });
+    expect(await store.isApproved('case_1')).toBe(true);
+    expect(await store.save(draft('Fan noise, customer 600 000 000'))).toEqual({ approvalRevoked: true });
+    expect(await store.isApproved('case_1')).toBe(false);
+  });
+
+  it('counts drafts and tells subscribers after every write', async () => {
+    const store = await openDraftStore(fakeIndexedDb(), 'drafts');
+    const seen: number[] = [];
+    const off = store.subscribe(() => void store.count().then((n) => seen.push(n)));
+    await store.save(draft('a'));
+    await store.save({ ...draft('b'), id: 'case_2' });
+    await store.remove('case_1');
+    await new Promise((r) => setTimeout(r));
+    expect(seen).toEqual([1, 2, 1]);
+    off();
+    await store.remove('case_2');
+    expect(await store.count()).toBe(0);
+    expect(seen).toHaveLength(3);
+  });
+
+  it('refuses to approve a draft that does not exist and writes nothing', async () => {
+    const store = await openDraftStore(fakeIndexedDb(), 'drafts');
+    await expect(store.approve('missing')).rejects.toThrow(DraftStoreError);
+    expect(await store.count()).toBe(0);
   });
 });
