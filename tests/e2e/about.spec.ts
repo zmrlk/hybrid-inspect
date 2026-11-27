@@ -4,7 +4,7 @@ test('How it works opens from the header and keeps the intake state', async ({ p
   await page.goto('/?demo=fixture#/tech/legacy-intake');
   await page.getByLabel('Technician note').fill('Seal leaking');
   await page.getByRole('link', { name: 'How it works' }).click();
-  await expect(page.getByRole('heading', { name: 'How Hybrid Inspect works' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'How RedactBay works' })).toBeVisible();
   await expect(page.getByText('chrome://flags/#prompt-api-for-gemini-nano-multimodal-input')).toBeVisible();
   await page.getByRole('link', { name: 'Back to the app' }).first().click();
   await expect(page.getByLabel('Technician note')).toHaveValue('Seal leaking');

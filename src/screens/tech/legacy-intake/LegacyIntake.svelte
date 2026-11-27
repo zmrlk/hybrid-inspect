@@ -58,7 +58,7 @@
 
 <header>
   <div class="inner">
-    <h1>Hybrid Inspect</h1>
+    <h1>RedactBay</h1>
     <p class="label">Private-first service intake</p>
     <a class="nav" href={about ? '#intake' : '#how-it-works'} aria-current={about ? 'page' : undefined}>{about ? 'Back to the app' : 'How it works'}</a>
   </div>
