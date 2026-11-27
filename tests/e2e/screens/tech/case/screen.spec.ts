@@ -1,48 +1,53 @@
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { build } from 'vite';
-import { buildSeed } from '../../../../../src/data/memory/seed';
 import type { MemoryRepository } from '../../../../../src/data/memory/memoryRepository';
 import type { DraftStore } from '../../../../../src/lib/drafts/activeCaseDraft';
 
 declare global {
   interface Window {
-    caseRepository: typeof import('../../../../../src/data/memory/memoryRepository');
-    caseDrafts: typeof import('../../../../../src/lib/drafts/activeCaseDraft');
+    caseFixtures: {
+      createMemoryRepository: typeof import('../../../../../src/data/memory/memoryRepository').createMemoryRepository;
+      buildSeed: typeof import('../../../../../src/data/memory/seed').buildSeed;
+      openDraftStore: typeof import('../../../../../src/lib/drafts/activeCaseDraft').openDraftStore;
+    };
     visitRepo: MemoryRepository;
     visitDrafts: DraftStore;
   }
 }
 
 // A second tab supplies synthetic repository records and uses the same draft API as Capture and Check.
-async function browserModule(entry: string, name: string) {
+let fixtureScript: string;
+test.beforeAll(async () => {
+  const entry = resolve('tests/e2e/screens/tech/case/fixtures.js');
   const result = await build({
     configFile: false, logLevel: 'silent',
-    build: { write: false, lib: { entry, name, formats: ['iife'] } },
+    plugins: [{
+      name: 'visit-fixtures',
+      resolveId: id => id === entry ? entry : null,
+      load: id => id === entry ? `
+        export { createMemoryRepository } from '/src/data/memory/memoryRepository';
+        export { buildSeed } from '/src/data/memory/seed';
+        export { openDraftStore } from '/src/lib/drafts/activeCaseDraft';
+      ` : null,
+    }],
+    build: { write: false, lib: { entry, name: 'caseFixtures', formats: ['iife'] } },
   });
   const bundle = Array.isArray(result) ? result[0] : result;
   if (!('output' in bundle) || bundle.output[0].type !== 'chunk') throw new Error('Missing browser fixture');
-  return bundle.output[0].code;
-}
-
-let repositoryModule: string;
-let draftModule: string;
-test.beforeAll(async () => {
-  repositoryModule = await browserModule('src/data/memory/memoryRepository.ts', 'caseRepository');
-  draftModule = await browserModule('src/lib/drafts/activeCaseDraft.ts', 'caseDrafts');
+  fixtureScript = bundle.output[0].code;
 });
 
 async function peerTab(page: Page) {
   const peer = await page.context().newPage();
   await peer.route('**/visit-fixture.html', route => route.fulfill({ contentType: 'text/html', body: '<title>Visit fixture</title>' }));
   await peer.goto('/visit-fixture.html');
-  await peer.addScriptTag({ content: repositoryModule });
-  await peer.addScriptTag({ content: draftModule });
-  const seed = buildSeed();
-  await peer.evaluate(async seed => {
-    window.visitRepo = window.caseRepository.createMemoryRepository('local', seed);
-    window.visitDrafts = await window.caseDrafts.openDraftStore();
-  }, seed);
+  await peer.addScriptTag({ content: fixtureScript });
+  await peer.evaluate(async () => {
+    const { createMemoryRepository, buildSeed, openDraftStore } = window.caseFixtures;
+    window.visitRepo = createMemoryRepository('local', buildSeed());
+    window.visitDrafts = await openDraftStore();
+  });
   return peer;
 }
 
@@ -80,7 +85,7 @@ test('arrival and the local photo, review and export restore the correct checkli
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Check the photo' })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('listitem').filter({ hasText: /^Check$/ })).toHaveAttribute('aria-current', 'step');
+  await expect(page.getByRole('list', { name: 'Case progress' }).locator('[aria-current="step"]')).toHaveText('Check');
   await expect(page.getByRole('list', { name: 'Service history' })).toBeVisible();
   await peer.evaluate(async id => {
     const d = (await window.visitDrafts.load(id))!;
@@ -165,6 +170,8 @@ for (const width of [1440, 390]) {
     await expect(checklist(page)).toHaveCount(0);
 
     await page.addInitScript(() => {
+      if (sessionStorage.getItem('draft-storage-recovered')) return;
+      sessionStorage.setItem('draft-storage-recovered', '1');
       const open = IDBFactory.prototype.open;
       IDBFactory.prototype.open = function (name, ...args) {
         if (name === 'redactbay-drafts') throw new DOMException('Storage unavailable', 'SecurityError');
@@ -172,8 +179,10 @@ for (const width of [1440, 390]) {
       };
     });
     await page.goto(caseUrl('visit_0017'));
-    await expect(page.getByRole('alert')).toContainText('Case details could not be loaded');
-    await expect(page.getByRole('button', { name: 'Try again' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('alert')).toContainText('Local draft storage is unavailable');
+    await expect(page.getByRole('button', { name: 'Reload visit' })).toBeInViewport({ ratio: 1 });
     await evidence(page, 'error-' + width);
+    await page.getByRole('button', { name: 'Reload visit' }).click();
+    await expect(page.getByRole('heading', { name: 'Capture the device' })).toBeVisible();
   });
 }

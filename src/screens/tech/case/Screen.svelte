@@ -1,14 +1,18 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import { MediaQuery } from 'svelte/reactivity';
+  import { DraftStoreError } from '../../../lib/drafts/activeCaseDraft';
   import { useApp } from '../../../app/context.svelte';
   import { Banner, Button, Card, Sheet, Stepper, type StepState } from '../../../ui';
   import { continueVisit, nextAction, readVisitCase, stages, type VisitCase } from './visit';
 
   const app = useApp();
+  const wide = new MediaQuery('(min-width: 761px)');
   const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
   let current = $state.raw<VisitCase | null>(null);
   let loading = $state(true);
   let error = $state('');
+  let reloadOnRetry = $state(false);
   let checklist = $state(false);
   let busy = $state(false);
   let revision = $state(0);
@@ -41,10 +45,13 @@
           current = value;
           error = '';
         }
-      } catch {
+      } catch (cause) {
         if (!stopped && requested === version) {
           current = null;
-          error = 'Case details could not be loaded. Check your connection and try again.';
+          reloadOnRetry = cause instanceof DraftStoreError;
+          error = reloadOnRetry
+            ? 'Local draft storage is unavailable. Allow site storage, then reload the visit.'
+            : 'Case details could not be loaded. Try again to reopen the visit.';
         }
       } finally {
         if (!stopped && requested === version) loading = false;
@@ -87,8 +94,12 @@
   {:else if !current}
     {#if !error}<Banner kind="attention" title="Visit unavailable">Choose a visit assigned to you in Today.</Banner>{/if}
     <div class="controls">
-      {#if error}<Button size="touch" onclick={() => revision++}>Try again</Button>{/if}
-      <Button variant="primary" size="touch" href="#/tech/today">Back to Today</Button>
+      {#if error}
+        <Button variant="primary" size="touch" onclick={() => reloadOnRetry ? location.reload() : revision++}>
+          {reloadOnRetry ? 'Reload visit' : 'Try again'}
+        </Button>
+      {/if}
+      <Button variant={error ? 'secondary' : 'primary'} size="touch" href="#/tech/today">Back to Today</Button>
     </div>
   {:else}
     <div class="layout">
@@ -100,7 +111,7 @@
         </div>
         <Card padding="lg" label="Visit progress">
           <div class="progress">
-            <Stepper {steps} />
+            <Stepper {steps} labels={wide.current} />
             {#if action}
               <h3>{action.title}</h3>
               <div><Button variant="primary" size="touch" onclick={() => checklist = true}>Open checklist</Button></div>
