@@ -17,6 +17,12 @@
     <progress id="progress" max="1" value="0"></progress>
     <button id="text">Run text probe</button>
     <button id="image">Run image probe</button>
+    <fieldset>
+      <legend>Local review</legend>
+      <input id="photo" type="file" accept="image/jpeg,image/png" />
+      <input id="note" type="text" value="Compressor loses pressure after ten minutes" />
+      <button id="review">Run local review</button>
+    </fieldset>
     <pre id="result" data-state="idle"></pre>
     <script type="module" src="./nano.ts"></script>
   </body>

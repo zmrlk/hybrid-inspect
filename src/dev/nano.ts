@@ -1,5 +1,6 @@
 import { isPlaceholderConfig } from '../lib/firebase/app';
 import { blobToPart, generateOnDevice, localModelStatus, onDeviceModel } from '../lib/ai/onDevice';
+import { reviewLocally } from '../lib/ai/local';
 import type { Part } from 'firebase/ai';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -77,5 +78,15 @@ $('text').addEventListener('click', () =>
 $('image').addEventListener('click', async () =>
   probe(IMAGE_SCHEMA, [await blobToPart(await sampleImage()), { type: 'text', text: 'Describe this image: the dominant background colour and the visible text.' }]),
 );
+
+$('review').addEventListener('click', async () => {
+  const file = $<HTMLInputElement>('photo').files?.[0] ?? (await sampleImage());
+  show('running', 'Reviewing…');
+  try {
+    show('ok', await reviewLocally(file, $<HTMLInputElement>('note').value));
+  } catch (e) {
+    show('error', { error: String(e), raw: (e as { raw?: unknown }).raw });
+  }
+});
 
 void refreshStatus();
