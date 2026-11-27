@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [svelte()],
   build: {
     rollupOptions: {
-      input: { main: 'index.html', nano: 'src/dev/nano.html' },
+      input: { main: 'index.html', nano: 'src/dev/nano.html', eval: 'src/dev/eval.html' },
     },
   },
   test: {

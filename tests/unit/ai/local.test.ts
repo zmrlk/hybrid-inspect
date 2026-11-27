@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LOCAL_REVIEW_SCHEMA, LocalReviewTimeoutError, localStatus, reviewLocally } from '../../../src/lib/ai/local';
+import { LOCAL_REVIEW_SCHEMA, LocalReviewTimeoutError, PRESENCE_SCHEMA, PRIVACY_SCHEMA, localStatus, reviewLocally, reviewLocallyDetailed } from '../../../src/lib/ai/local';
 import { OnDeviceUnavailableError } from '../../../src/lib/ai/onDevice';
 import { InvalidModelOutputError } from '../../../src/lib/contracts.validate';
 import { FIXTURE_REVIEWS } from '../../../src/lib/gateway/fixture';
@@ -11,14 +11,16 @@ interface FakeModel {
   promptOptions: unknown[];
 }
 
-function stubLanguageModel(reply: () => Promise<string>, availability = 'available'): FakeModel {
+function stubLanguageModel(reply: () => Promise<string>, availability = 'available', equipment = 'EQUIPMENT_VISIBLE', privacy = { personalData: 'NONE', items: [] as unknown[] }): FakeModel {
   const fake: FakeModel = { prompts: [], promptOptions: [] };
   setLanguageModel({
     availability: async () => availability,
     create: async () => ({
-      prompt: (messages: unknown[], options: unknown) => {
+      prompt: (messages: unknown[], options: { responseConstraint?: unknown }) => {
         fake.prompts.push(messages);
         fake.promptOptions.push(options);
+        if (options?.responseConstraint === PRESENCE_SCHEMA) return Promise.resolve(JSON.stringify({ equipment }));
+        if (options?.responseConstraint === PRIVACY_SCHEMA) return Promise.resolve(JSON.stringify(privacy));
         return reply();
       },
       destroy: () => {},
@@ -31,9 +33,19 @@ function setLanguageModel(value: unknown) {
   (window as { LanguageModel?: unknown }).LanguageModel = value;
 }
 
+let pixels: (w: number, h: number) => Uint8ClampedArray;
+
+// A checkerboard is sharp and has no glare, so the measured check stays OK unless a test overrides it.
+function checkerboard(w: number, h: number): Uint8ClampedArray {
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i++) data.fill((((i % w) >> 3) + (Math.floor(i / w) >> 3)) % 2 ? 200 : 20, i * 4, i * 4 + 3);
+  return data;
+}
+
 let fetchCalls: string[];
 
 beforeEach(() => {
+  pixels = checkerboard;
   fetchCalls = [];
   const realFetch = globalThis.fetch;
   vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
@@ -41,6 +53,12 @@ beforeEach(() => {
     return realFetch(input, init);
   });
   vi.stubGlobal('createImageBitmap', async () => ({ width: 800, height: 600, close: () => {} }));
+  vi.stubGlobal('OffscreenCanvas', class {
+    constructor(public width: number, public height: number) {}
+    getContext() {
+      return { drawImage: () => {}, getImageData: (_x: number, _y: number, w: number, h: number) => ({ data: pixels(w, h) }) };
+    }
+  });
 });
 
 afterEach(() => {
@@ -82,7 +100,7 @@ describe('reviewLocally', () => {
 
   it('times out instead of waiting forever', async () => {
     stubLanguageModel(() => new Promise(() => {}));
-    await expect(reviewLocally(image, '', 50)).rejects.toBeInstanceOf(LocalReviewTimeoutError);
+    await expect(reviewLocally(image, '', { timeoutMs: 50 })).rejects.toBeInstanceOf(LocalReviewTimeoutError);
   });
 
   it('propagates an aborted prompt as an error, not a review', async () => {
@@ -99,6 +117,55 @@ describe('reviewLocally', () => {
     expect(data.card.serialNumber).toBeNull();
     expect(data.card.workDone).toBeNull();
     expect(data.card.equipment).toBe(FIXTURE_REVIEWS.clean.card.equipment);
+  });
+
+  it('treats any finding as personal data even when the model says CLEAN', async () => {
+    stubLanguageModel(async () => JSON.stringify({ ...FIXTURE_REVIEWS.badge, privacy: 'CLEAN' }));
+    expect((await reviewLocally(image, '')).data.privacy).toBe('PERSONAL_DATA');
+  });
+
+  it('hides personal values copied into finding descriptions', async () => {
+    const reply = { ...FIXTURE_REVIEWS.badge, findings: [{ kind: 'phone_number', description: '+1 555 0100', cell: 'top-right' }] };
+    stubLanguageModel(async () => JSON.stringify(reply));
+    expect((await reviewLocally(image, '')).data.findings[0].description).toBe('[hidden]');
+  });
+
+  it('reports BLURRY and drops the serial when the pixels are not sharp, whatever the model says', async () => {
+    pixels = (w, h) => new Uint8ClampedArray(w * h * 4).fill(128);
+    stubLanguageModel(async () => JSON.stringify(FIXTURE_REVIEWS.clean));
+    const { run, sources } = await reviewLocallyDetailed(image, '');
+    expect(sources.model).toBe('OK');
+    expect(sources.measured).toBe('BLURRY');
+    expect(run.data.photoCheck).toBe('BLURRY');
+    expect(run.data.card.serialNumber).toBeNull();
+  });
+
+  it('reports SUBJECT_NOT_VISIBLE when the presence question finds no equipment', async () => {
+    stubLanguageModel(async () => JSON.stringify(FIXTURE_REVIEWS.clean), 'available', 'NO_EQUIPMENT');
+    const { data } = await reviewLocally(image, '');
+    expect(data.photoCheck).toBe('SUBJECT_NOT_VISIBLE');
+    expect(data.card.serialNumber).toBe(FIXTURE_REVIEWS.clean.card.serialNumber);
+  });
+
+  it('blocks on personal data found only by the narrow privacy question', async () => {
+    stubLanguageModel(async () => JSON.stringify(FIXTURE_REVIEWS.clean), 'available', 'EQUIPMENT_VISIBLE', {
+      personalData: 'PRESENT',
+      items: [{ kind: 'phone_number', cell: 'bottom-left' }],
+    });
+    const { data } = await reviewLocally(image, '');
+    expect(data.privacy).toBe('PERSONAL_DATA');
+    expect(data.findings).toEqual([{ kind: 'phone_number', description: 'found by the privacy check', cell: 'bottom-left' }]);
+  });
+
+  it('treats PRESENT without items as personal data', async () => {
+    stubLanguageModel(async () => JSON.stringify(FIXTURE_REVIEWS.clean), 'available', 'EQUIPMENT_VISIBLE', { personalData: 'PRESENT', items: [] });
+    expect((await reviewLocally(image, '')).data.privacy).toBe('PERSONAL_DATA');
+  });
+
+  it('tells the model about masks when reviewing a masked export', async () => {
+    const fake = stubLanguageModel(async () => JSON.stringify(FIXTURE_REVIEWS.clean));
+    await reviewLocally(image, '', { masked: true });
+    expect(JSON.stringify(fake.prompts)).toContain('masked on purpose');
   });
 
   it('cuts a long note before prompting', async () => {

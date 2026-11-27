@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hybrid Inspect: local evaluation</title>
+  </head>
+  <body>
+    <h1>Local evaluation</h1>
+    <p>Runs every case from <code>/demo/cases.json</code> once through the on-device review.</p>
+    <button id="run">Run evaluation</button>
+    <button id="masked">Run masked re-check</button>
+    <p id="progress"></p>
+    <pre id="result" data-state="idle"></pre>
+    <script type="module" src="./eval.ts"></script>
+  </body>
+</html>
