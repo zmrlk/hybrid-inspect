@@ -1,6 +1,6 @@
-import type { AiOrigin, AiRun, ApprovedPayload, FindingKind, LocalReview, ServiceCard } from '../contracts';
+import type { AiOrigin, AiRun, ApprovedPayload, LocalReview, ServiceCard } from '../contracts';
 import { reviewLocally } from '../ai/local';
-import { isMaskedExport, PAYLOAD_CARD_FIELDS } from './payload';
+import { isMaskedExport, maskCount, PAYLOAD_CARD_FIELDS } from './payload';
 
 /** Outcome of re-running the local review on the masked export; failures are values, not exceptions. */
 export type Recheck =
@@ -9,7 +9,7 @@ export type Recheck =
 
 export type GateReasonCode =
   | 'not_masked' | 'recheck_failed' | 'not_a_model_check' | 'personal_data' | 'no_subject'
-  | 'incomplete_card' | 'not_approved' | 'stale_recheck';
+  | 'incomplete_card' | 'not_approved' | 'stale_recheck' | 'confirmation_without_mask' | 'not_confirmed';
 
 export interface GateReason { code: GateReasonCode; message: string }
 export interface GateDecision { allowed: boolean; reasons: GateReason[] }
@@ -18,15 +18,14 @@ const MESSAGES: Record<GateReasonCode, string> = {
   not_masked: 'Apply the mask first; only the exported image can be checked and sent.',
   recheck_failed: 'The on-device re-check of the exported image failed. Run it again.',
   not_a_model_check: 'The exported image has not been checked by a model.',
-  personal_data: 'Personal data is still visible in the exported image or the note. Mask it and check again.',
+  personal_data: 'The re-check still reports possible personal data. Mask it and check again, or confirm the masks cover it.',
   no_subject: 'No pump or nameplate is visible, so there is nothing to send for warranty review.',
   incomplete_card: 'Add the equipment and the symptom to the card before sending.',
   not_approved: 'Approve the card before sending.',
   stale_recheck: 'The exported image or the card changed after the re-check. Check it again.',
+  confirmation_without_mask: 'Draw at least one mask before confirming that personal data is covered.',
+  not_confirmed: 'Confirm that the masks cover all personal data before sending.',
 };
-
-// `other` findings next to a CLEAN verdict are how Gemini Nano lists nameplate text; they do not block.
-const PERSONAL_KINDS: ReadonlySet<FindingKind> = new Set(['face', 'name_badge', 'id_document', 'phone_number', 'email', 'address']);
 
 // Fixture runs are allowed because the fixture gateway never reaches the cloud either.
 const MODEL_ORIGINS: ReadonlySet<AiOrigin> = new Set(['on_device', 'in_cloud', 'demo_fixture']);
@@ -57,12 +56,18 @@ export async function recheckMaskedExport(
 }
 
 /**
- * Fail-closed rule for opening the cloud: allowed only with a successful model re-check of
- * the very image and card text in the approved payload that found no personal data, shows the equipment,
- * and a card that names equipment and symptom. A missing serial number does not block,
- * because the warranty model answers that with INSUFFICIENT_EVIDENCE.
+ * Fail-closed rule for opening the cloud. Needs a successful model re-check of the very image
+ * and card text in the approved payload that shows the equipment, and a card naming equipment
+ * and symptom. The re-check must be clean (CLEAN, no findings at all) for `model_clean`; with
+ * `technician_confirmed` a doubtful re-check is accepted only for an export with at least one
+ * mask and an explicit confirmation click passed as `technicianConfirmed`. A missing serial
+ * number does not block, because the warranty model answers that with INSUFFICIENT_EVIDENCE.
  */
-export function canEscalate(recheck: Recheck | null | undefined, payload: ApprovedPayload | null | undefined): GateDecision {
+export function canEscalate(
+  recheck: Recheck | null | undefined,
+  payload: ApprovedPayload | null | undefined,
+  technicianConfirmed = false,
+): GateDecision {
   const codes: GateReasonCode[] = [];
   if (!recheck) codes.push('recheck_failed');
   else if (!isMaskedExport(recheck.image)) codes.push('not_masked');
@@ -70,7 +75,13 @@ export function canEscalate(recheck: Recheck | null | undefined, payload: Approv
   else {
     const { origin, data } = recheck.run;
     if (!MODEL_ORIGINS.has(origin)) codes.push('not_a_model_check');
-    if (data.privacy !== 'CLEAN' || data.findings.some((f) => PERSONAL_KINDS.has(f.kind))) codes.push('personal_data');
+    const modelClean = data.privacy === 'CLEAN' && data.findings.length === 0;
+    if (payload?.privacyCheck === 'technician_confirmed') {
+      if (maskCount(recheck.image) === 0) codes.push('confirmation_without_mask');
+      if (technicianConfirmed !== true) codes.push('not_confirmed');
+    } else if (!modelClean) {
+      codes.push('personal_data');
+    }
     if (data.photoCheck === 'SUBJECT_NOT_VISIBLE') codes.push('no_subject');
   }
   if (!payload) codes.push('not_approved');

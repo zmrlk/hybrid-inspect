@@ -25,7 +25,9 @@ export type AiOrigin = 'on_device' | 'in_cloud' | 'manual' | 'demo_fixture';
 export interface AiRun<T> { data: T; origin: AiOrigin; ms: number }
 export interface MaskBox { x: number; y: number; width: number; height: number } // image pixels, not screen pixels
 /** `approvedAt` is an ISO 8601 UTC timestamp; `imageSha256` is lowercase hex of the masked image bytes. */
-export interface ApprovedPayload { version: string; card: ServiceCard; image: Blob; imageSha256: string; approvedAt: string }
+/** How the masked export was cleared: a clean model re-check, or the technician confirming masks the model still doubted. */
+export type PrivacyCheck = 'model_clean' | 'technician_confirmed';
+export interface ApprovedPayload { version: string; card: ServiceCard; image: Blob; imageSha256: string; approvedAt: string; privacyCheck: PrivacyCheck }
 export const WARRANTY_STATUSES = ['COVERED', 'NOT_COVERED', 'NEEDS_REVIEW', 'INSUFFICIENT_EVIDENCE'] as const;
 export type WarrantyStatus = (typeof WARRANTY_STATUSES)[number];
 export interface PartLine { partNumber: string; name: string; inStock: number; priceEur: number }
