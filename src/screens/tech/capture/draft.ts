@@ -1,18 +1,8 @@
 import type { ActiveCaseDraft } from '../../../domain';
-import { openDraftStore, type DraftStore } from '../../../lib/drafts/activeCaseDraft';
+import type { DraftStore } from '../../../lib/drafts/activeCaseDraft';
 
 const emptyCard = { equipment: null, serialNumber: null, symptom: null, workDone: null, nextStep: null, severity: null };
 export type MaterialEdit = Partial<Pick<ActiveCaseDraft, 'rawPhoto' | 'note'>>;
-
-function caseId(): string {
-  const url = new URL(location.href);
-  const existing = url.searchParams.get('case');
-  if (existing) return existing;
-  const id = crypto.randomUUID();
-  url.searchParams.set('case', id);
-  history.replaceState(history.state, '', url);
-  return id;
-}
 
 function blankDraft(id: string): ActiveCaseDraft {
   const now = new Date().toISOString();
@@ -25,14 +15,7 @@ function blankDraft(id: string): ActiveCaseDraft {
 
 // A return to Capture must see the edit queued just before leaving the route.
 let lastWrite = Promise.resolve();
-let database: Promise<DraftStore> | undefined;
-export async function openCaptureDraft() {
-  const id = caseId();
-  database ??= openDraftStore().catch((error) => {
-    database = undefined;
-    throw error;
-  });
-  const store = await database;
+export async function openCaptureDraft(id: string, store: DraftStore) {
   await lastWrite;
   const draft = await store.load(id) ?? blankDraft(id);
   let pending: MaterialEdit = {};
