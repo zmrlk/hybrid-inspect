@@ -135,7 +135,9 @@ describe('decideOnSite online', () => {
     expect(decision.warranty).toMatchObject({ status: 'COVERED', pdfPage: 1 });
     expect(decision.partsAvailability).toEqual([{ partNumber: 'HX-SEAL-850', name: 'Mechanical seal kit', inVan: 1, inWarehouse: 5 }]);
     expect(decision.warranty.parts).toEqual([{ partNumber: 'HX-SEAL-850', name: 'Mechanical seal kit', inStock: 6, priceEur: 108 }]);
+    expect(JSON.stringify(log[0])).toContain('"allowedFunctionNames":["checkPartStock"]');
     const second = JSON.stringify(log[1]);
+    expect(second).not.toContain('toolConfig');
     expect(second).toContain('"functionResponse"');
     expect(second).toContain('"inWarehouse":5');
   });

@@ -6,7 +6,7 @@
  * part availability come from data, and code checks every choice before it is shown.
  */
 import {
-  getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, InferenceSource, Schema,
+  FunctionCallingMode, getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, InferenceSource, Schema,
   type Content, type FunctionCall, type FunctionDeclaration, type GenerateContentRequest, type GenerativeModel, type Part,
 } from 'firebase/ai';
 import { WARRANTY_STATUSES, type WarrantyVerdict } from '../../lib/contracts';
@@ -270,8 +270,16 @@ ${cardText(payload, input.errorCodes ?? [])}` },
   const checkedParts: string[] = [];
   let bytesSent = 0;
   const started = performance.now();
+  // With a JSON response schema Gemini answers without tools, so the first round forces the stock check.
+  // Forced calls are refused together with a JSON mime type, hence the plain generation config in that round.
+  const mustCheckStock = catalogue.some((a) => a.parts.length > 0);
   for (let round = 0; ; round++) {
-    const request: GenerateContentRequest = { contents };
+    const request: GenerateContentRequest = round === 0 && mustCheckStock
+      ? {
+        contents, generationConfig: { temperature: 0 },
+        toolConfig: { functionCallingConfig: { mode: FunctionCallingMode.ANY, allowedFunctionNames: [STOCK_TOOL.name] } },
+      }
+      : { contents };
     bytesSent += bytesOf(request);
     const { response } = await model.generateContent(request);
     // PREFER_IN_CLOUD may answer on the device; that answer skipped the PDFs and tools, so the guarded local path runs instead.
@@ -296,7 +304,7 @@ ${cardText(payload, input.errorCodes ?? [])}` },
     });
     // The model turn goes back verbatim: Gemini 3 rejects function calls stripped of their thought signatures.
     const modelTurn = response.candidates?.[0]?.content ?? { role: 'model', parts: calls.map((functionCall) => ({ type: 'functionCall' as const, functionCall })) };
-    contents.push(modelTurn, { role: 'function', parts: replies });
+    contents.push(modelTurn, { role: 'user', parts: replies });
   }
 }
 
