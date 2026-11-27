@@ -1,0 +1,111 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+
+const fixture = readFileSync('public/demo/heat-pump/images/hp-01.png');
+const photo = { name: 'synthetic-device.png', mimeType: 'image/png', buffer: fixture };
+const note = 'Synthetic AW-9 outdoor unit: the fan rattles briefly during startup. The sound returns after a second cycle.';
+
+test('photo and note survive a return and reload; capture sends no requests', async ({ page, context }) => {
+  await page.goto('/#/tech/capture');
+  const field = page.getByRole('textbox', { name: 'Field note' });
+  await expect(field).toBeEnabled();
+  const caseUrl = page.url();
+  expect(new URL(caseUrl).searchParams.get('case')).toBeTruthy();
+  const traffic: string[] = [];
+  await context.route(/^https?:/, route => {
+    traffic.push(route.request().method() + ' ' + route.request().url());
+    return route.abort();
+  });
+
+  await page.getByLabel('Choose device photo').setInputFiles(photo);
+  await expect(page.getByRole('link', { name: 'Review photo' })).toBeVisible();
+  await field.fill(note);
+  await expect(page.getByText('Saved on this device')).toBeVisible();
+  await page.getByRole('link', { name: 'Today' }).click();
+  await page.getByRole('link', { name: 'Capture', exact: true }).click();
+  await expect(field).toHaveValue(note);
+  const img = page.getByAltText('Captured device');
+  const bytes = await img.evaluate(async el => Array.from(new Uint8Array(await (await fetch((el as HTMLImageElement).src)).arrayBuffer())));
+  expect(Buffer.from(bytes).equals(fixture)).toBe(true);
+  expect(traffic).toEqual([]);
+  await context.unrouteAll();
+
+  await context.setOffline(true);
+  await field.fill(note + ' Checked offline.');
+  await expect(page.getByText('Saved on this device')).toBeVisible();
+  await context.setOffline(false);
+  await page.reload();
+  await expect(field).toHaveValue(note + ' Checked offline.');
+  await expect(img).toBeVisible();
+  await page.goto('/?case=another-synthetic-case#/tech/capture');
+  await expect(field).toHaveValue('');
+  await expect(img).toHaveCount(0);
+});
+
+for (const width of [390, 1440]) {
+  test(`camera denial and file replacement at ${width}px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('Denied', 'NotAllowedError'); };
+    });
+    await page.goto('/#/tech/capture');
+    await page.getByRole('button', { name: 'Open camera' }).click();
+    await expect(page.getByText(/Camera unavailable/)).toBeVisible();
+    const input = page.getByLabel('Choose device photo');
+    await input.setInputFiles(photo);
+    await expect(page.getByAltText('Captured device')).toBeVisible();
+    await page.getByRole('textbox', { name: 'Field note' }).fill(note);
+    await expect(page.getByText('Saved on this device')).toBeVisible();
+    await input.setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('invalid image') });
+    await expect(page.getByText(/This file could not be opened/)).toBeVisible();
+    const review = page.getByRole('link', { name: 'Review photo' });
+    await expect(review).toBeInViewport({ ratio: 1 });
+    const box = await review.boundingBox();
+    const nav = await page.getByRole('navigation', { name: 'Technician' }).boundingBox();
+    expect(box!.y + box!.height).toBeLessThanOrEqual(nav!.y);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const screenshot = info.outputPath(`capture-${width}.png`);
+    await page.screenshot({ path: screenshot });
+    await info.attach(`capture-${width}`, { path: screenshot, contentType: 'image/png' });
+    await input.setInputFiles(photo);
+    await expect(page.getByText(/This file could not be opened/)).toHaveCount(0);
+  });
+}
+
+test('two camera actions save the frame and release the stream', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async constraints => {
+      if (constraints?.audio !== false) throw new Error('Unexpected audio request');
+      const canvas = document.createElement('canvas');
+      canvas.width = 160;
+      canvas.height = 100;
+      const media = canvas.captureStream();
+      canvas.getContext('2d')!.fillRect(0, 0, 160, 100);
+      Object.assign(window, { captureTrack: media.getVideoTracks()[0] });
+      return media;
+    };
+  });
+  await page.goto('/#/tech/capture');
+  await page.getByRole('button', { name: 'Open camera' }).click();
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  await expect(page.getByText('Saved on this device')).toBeVisible();
+  expect(await page.evaluate(() => (window as Window & { captureTrack?: MediaStreamTrack }).captureTrack?.readyState)).toBe('ended');
+  await page.reload();
+  await expect(page.getByAltText('Captured device')).toBeVisible();
+});
+
+test('dictation requires on-device availability and leaves the note editable after microphone denial', async ({ page }) => {
+  await page.addInitScript(() => {
+    class LocalRecognizer {
+      processLocally = false;
+      static available = async (options: { processLocally: boolean }) => options.processLocally ? 'available' : 'unavailable';
+      start() { throw new DOMException('Microphone denied', 'NotAllowedError'); }
+    }
+    Object.assign(window, { SpeechRecognition: LocalRecognizer });
+  });
+  await page.goto('/#/tech/capture');
+  await page.getByRole('button', { name: 'Dictate on device' }).click();
+  await expect(page.getByText('Microphone unavailable. Type your field note.')).toBeVisible();
+  await page.getByRole('textbox', { name: 'Field note' }).fill(note);
+  await expect(page.getByText('Saved on this device')).toBeVisible();
+});
