@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>Draft store test</title></head>
+  <body>
+    <main>
+      <h1>Case <span id="case"></span></h1>
+      <label>Note <textarea id="note"></textarea></label>
+      <button id="photo" type="button">Take photo</button>
+      <button id="mask" type="button">Add mask</button>
+      <button id="approve" type="button">Approve</button>
+      <p id="masks"></p>
+      <p id="approval"></p>
+      <p id="status" role="status"></p>
+      <p id="error" role="alert"></p>
+      <img alt="Draft photo" hidden>
+    </main>
+    <script type="module" src="./dev.ts"></script>
+  </body>
+</html>
