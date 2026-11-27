@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { onMount, type Snippet } from 'svelte';
+  import type { Snippet } from 'svelte';
   import RoleSwitcher from '../../../app/RoleSwitcher.svelte';
-  import { can } from '../../../app/session.svelte';
+  import { useApp } from '../../../app/context.svelte';
   import { routes } from '../../../app/router';
   import { BottomBar, Icon, type IconName } from '../../../ui';
 
@@ -11,32 +11,29 @@
     pendingCaseCount: number | null;
   } = $props();
 
+  const { session } = useApp();
   const sections: { path: string; label: string; icon: IconName; detailPaths?: string[] }[] = [
-    { path: '/tech/today', label: 'Today', icon: 'today', detailPaths: ['/tech/case', '/tech/close', '/tech/docs', '/tech/decision'] },
+    { path: '/tech/today', label: 'Today', icon: 'today', detailPaths: ['/tech/case', '/tech/docs'] },
     { path: '/tech/customers', label: 'Customers', icon: 'customers' },
     { path: '/tech/messages', label: 'Messages', icon: 'messages' },
     { path: '/tech/profile', label: 'Profile', icon: 'profile' },
   ];
   const capturePath = '/tech/capture';
-  const capturePaths = [capturePath, '/tech/check', '/tech/mask', '/tech/approve', '/tech/device', '/tech/legacy-intake'];
+  const capturePaths = [capturePath, '/tech/check', '/tech/mask', '/tech/approve', '/tech/decision', '/tech/close', '/tech/device', '/tech/legacy-intake'];
   const capture = $derived({ href: '#' + capturePath, label: 'Capture', current: capturePaths.includes(path) });
-  const items = $derived(sections.filter(section => can(routes.get(section.path)?.permission)).map(section => ({
-    href: '#' + section.path, label: section.label, icon: section.icon,
-    current: section.path === path || section.detailPaths?.includes(path),
-  })));
+  const items = $derived(sections.flatMap(section => {
+    const route = routes.get(section.path);
+    if (!route || !session.can(route.permission)) return [];
+    return [{
+      href: '#' + section.path, label: section.label, icon: section.icon,
+      current: section.path === path || section.detailPaths?.includes(path),
+    }];
+  }));
 
   let online = $state(navigator.onLine);
-  onMount(() => {
-    const update = () => { online = navigator.onLine; };
-    update();
-    window.addEventListener('online', update);
-    window.addEventListener('offline', update);
-    return () => {
-      window.removeEventListener('online', update);
-      window.removeEventListener('offline', update);
-    };
-  });
 </script>
+
+<svelte:window bind:online />
 
 <div class="station">
   <header>
@@ -46,7 +43,7 @@
     </div>
   </header>
   <main>
-    {#if can('case.capture') && (!online || pendingCaseCount !== null)}
+    {#if session.can('case.capture') && (!online || pendingCaseCount !== null)}
       <p class="sync" role="status">
         <Icon name={online ? 'send' : 'offline'} size={16} />
         {#if !online}<strong>Offline</strong>{/if}
@@ -61,7 +58,7 @@
   </main>
   <footer>
     <div class="navigation">
-      {#if can('case.capture')}
+      {#if session.can('case.capture')}
         <BottomBar label="Technician" {items} {capture} />
       {:else}
         <nav class="restricted" aria-label="Technician">
