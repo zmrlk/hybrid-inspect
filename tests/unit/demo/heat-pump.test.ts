@@ -4,7 +4,11 @@ import { describe, expect, it } from 'vitest';
 import {
   RECORD_SPECS, parse, type DevicePack, type DocLibraryEntry, type FieldAction, type PartStock, type RecordName, type StopRule,
 } from '../../../src/domain';
+import { checkActionSource } from '../../../src/domain/docs/library';
+import { matchPack } from '../../../src/domain/packs/match';
 import { measureGray, measuredPhotoCheck, toGray } from '../../../src/lib/ai/photoQuality';
+import type { Severity } from '../../../src/lib/contracts';
+import { evaluateStopRules } from '../../../src/rules/stop';
 import { readPng } from '../ai/helpers/png';
 
 const DIR = 'public/demo/heat-pump';
@@ -117,6 +121,30 @@ describe('heat pump cases', () => {
       if (d.fieldActionId) expect(actions.map((a) => a.id)).toContain(d.fieldActionId);
       for (const id of d.stopRuleIds) expect(rules.map((r) => r.id)).toContain(id);
       if (d.citation) expect(onPage(d.citation.pdfPage, d.citation.quote)).toBe(true);
+    }
+  });
+
+  it('match the pack from the nameplate and back every action with the verified manual', () => {
+    for (const c of cases.filter((x) => x.expectedCard.serialNumber !== null)) {
+      const m = matchPack([devicePack], { family: 'heat_pump', model: 'AW-9', serialNumber: c.expectedCard.serialNumber as string });
+      expect(m.status, c.id).toBe('matched');
+    }
+    const target = { networkId: doc.networkId, manufacturer: devicePack.manufacturer, model: devicePack.models[0] };
+    for (const a of actions) checkActionSource(a, [doc], target);
+  });
+
+  it('reach the expected decision once the pack stop rules run', () => {
+    const packs = [{ packId: devicePack.id, packVersion: devicePack.version, rules }];
+    for (const c of cases) {
+      const d = c.expectedDecision;
+      const proposal = d.fieldActionId ? { kind: d.kind as 'fix_on_site', fieldActionId: d.fieldActionId, steps: ['proposed'] } : null;
+      const verdict = evaluateStopRules({
+        packId: c.packId, packVersion: c.packVersion, symptom: c.expectedCard.symptom as string,
+        errorCodes: [], severity: c.expectedCard.severity as Severity,
+      }, proposal, packs);
+      expect(verdict.stopRuleIds, c.id).toEqual(d.stopRuleIds);
+      if (d.stopRuleIds.length > 0) expect(verdict.kind, c.id).toBe(d.kind);
+      if (proposal) expect(verdict.fieldActionId, c.id).toBe(d.fieldActionId);
     }
   });
 
