@@ -1,14 +1,15 @@
 <script lang="ts">
-  import type { ApprovedPayload, ServiceCard } from '../../lib/contracts';
+  import type { ServiceCard } from '../../lib/contracts';
 
-  let { payload, bytes }: { payload: ApprovedPayload; bytes: number } = $props();
+  /** `version` is null until the card is approved; the image is always the export from maskForCloud. */
+  let { image, card, version, bytes }: { image: Blob; card: ServiceCard; version: string | null; bytes: number } = $props();
 
   const LABELS: Record<keyof ServiceCard, string> = {
     equipment: 'Equipment', serialNumber: 'Serial number', symptom: 'Symptom',
     workDone: 'Work done', nextStep: 'Next step', severity: 'Severity',
   };
 
-  let imageUrl = $derived(URL.createObjectURL(payload.image));
+  let imageUrl = $derived(URL.createObjectURL(image));
   $effect(() => {
     const url = imageUrl;
     return () => URL.revokeObjectURL(url);
@@ -18,14 +19,14 @@
 <section class="outbound" aria-labelledby="outbound-title">
   <div class="head">
     <h2 id="outbound-title">What will be sent</h2>
-    <span class="label num">{(bytes / 1024).toFixed(1)} KB · version {payload.version}</span>
+    <span class="label num">{(bytes / 1024).toFixed(1)} KB · {version ? `approved, version ${version}` : 'not approved yet'}</span>
   </div>
   <div class="body">
     <img src={imageUrl} alt="Masked copy for the cloud" />
     <dl>
       {#each Object.entries(LABELS) as [key, label] (key)}
         <dt>{label}</dt>
-        <dd>{payload.card[key as keyof ServiceCard] ?? '—'}</dd>
+        <dd>{card[key as keyof ServiceCard] ?? '—'}</dd>
       {/each}
     </dl>
   </div>

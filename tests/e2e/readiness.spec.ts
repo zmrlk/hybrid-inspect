@@ -30,7 +30,8 @@ test('manual card works without any model', async ({ page }) => {
   await expect(page.getByLabel('Symptom')).toHaveValue('Seal leaking after warm-up');
   await page.getByLabel('Equipment').fill('Pump HX-450');
   await page.getByRole('button', { name: 'Approve card' }).click();
-  await expect(page.getByRole('button', { name: 'Card approved' })).toBeDisabled();
+  await expect(page.getByText('Approved', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Approve card' })).toHaveCount(0);
 });
 
 test('downloadable model can be prepared from a click', async ({ page }) => {

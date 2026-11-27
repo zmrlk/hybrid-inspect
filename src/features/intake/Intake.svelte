@@ -76,7 +76,16 @@
       : null,
   );
 
-  let payloadBytes = $derived(payload ? payload.image.size + encoder.encode(JSON.stringify(payload.card)).length : 0);
+  let payloadBytes = $derived(masked && card ? masked.size + encoder.encode(JSON.stringify(card)).length : 0);
+
+  // The preview shows the real export before approval, so a clean photo is exported as soon as it may be sent.
+  $effect(() => {
+    const source = original;
+    if (!source || masked || !(phase === 'review' || phase === 'manual') || blockedReason) return;
+    maskForCloud(source, []).then((b) => {
+      if (original === source && !masked) masked = b;
+    });
+  });
 
   // An edit voids the approval, so the frozen payload must go with it.
   $effect(() => {
@@ -236,10 +245,12 @@
   {#if approveError}
     <div class="notice danger" role="alert"><p>{approveError}</p></div>
   {/if}
+  {#if masked && card && !blockedReason && (phase === 'manual' || review?.privacy === 'CLEAN')}
+    <OutboundReview image={masked} {card} version={payload?.version ?? null} bytes={payloadBytes} />
+  {/if}
   {#if approved && payload}
-    <OutboundReview {payload} bytes={payloadBytes} />
     <button class="btn primary" onclick={resolve}>Send and check warranty</button>
-  {:else if approved}
+  {:else if approved && !original}
     <p class="hint">Add a photo of the nameplate to check the warranty.</p>
   {/if}
 {/snippet}
@@ -335,7 +346,7 @@
       </div>
     {:else if phase === 'result' && verdict}
       {@render sources()}
-      <Verdict run={verdict} pdfUrl={WARRANTY_PDF} onrestart={restart} />
+      <Verdict run={verdict} card={card} pdfUrl={WARRANTY_PDF} onrestart={restart} />
     {:else if phase === 'reviewing'}
       <p class="status">{inCloud ? 'Checking the photo in the cloud…' : 'Checking the photo on this device…'}</p>
       <div class="skeleton" aria-hidden="true">

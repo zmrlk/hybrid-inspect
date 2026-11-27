@@ -21,7 +21,7 @@ export const FIXTURE_REVIEWS: Record<'clean' | 'badge' | 'blurry', LocalReview> 
   badge: {
     photoCheck: 'OK',
     privacy: 'PERSONAL_DATA',
-    findings: [{ kind: 'name_badge', description: 'Employee badge with a name visible next to the nameplate', cell: 'bottom-right' }],
+    findings: [{ kind: 'name_badge', description: 'Employee badge with a name visible next to the nameplate', cell: 'top-right' }],
     card: { ...CLEAN_CARD },
   },
   blurry: {

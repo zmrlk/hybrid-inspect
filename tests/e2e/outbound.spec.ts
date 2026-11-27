@@ -19,10 +19,14 @@ test('personal data: mask, re-check on device, then see exactly what will be sen
 
   await expect(page.getByText('No personal data found')).toBeVisible();
   await expect(page.getByText('Re-check after masking')).toBeVisible();
-  await page.getByRole('button', { name: 'Approve card' }).click();
   await expect(page.getByRole('heading', { name: 'What will be sent' })).toBeVisible();
+  await expect(page.getByText('not approved yet')).toBeVisible();
+  await page.getByRole('button', { name: 'Approve card' }).click();
+  await expect(page.getByText(/approved, version [0-9a-f]{16}/)).toBeVisible();
   await expect(page.getByText('Stays on this device')).toBeVisible();
   await page.getByRole('button', { name: 'Send and check warranty' }).click();
   await expect(page.getByText('Warranty check')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Service card' })).toBeVisible();
+  await expect(page.getByText('Work done')).toBeVisible();
   await expect(page.locator('[data-origin="demo_fixture"]').last()).toContainText('KB sent');
 });

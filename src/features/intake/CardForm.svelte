@@ -91,9 +91,9 @@
     {:else if approved}
       <p class="hint" role="status">Only this card and the masked photo can leave the device.</p>
     {/if}
-    <button class="btn primary" type="submit" disabled={approved || busy || !!blockedReason}>
-      {approved ? 'Card approved' : 'Approve card'}
-    </button>
+    {#if !approved}
+      <button class="btn primary" type="submit" disabled={busy || !!blockedReason}>Approve card</button>
+    {/if}
   </div>
 </form>
 
