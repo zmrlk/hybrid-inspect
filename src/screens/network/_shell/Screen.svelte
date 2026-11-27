@@ -1,11 +1,24 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import type { Repository } from '../../../data/repository';
   import { routes } from '../../../app/router';
   import { activeRole, can } from '../../../app/session.svelte';
   import RoleSwitcher from '../../../app/RoleSwitcher.svelte';
   import { Banner, Button, Icon, Sheet, SideNav, type IconName, type NavItem } from '../../../ui';
 
-  let { path, children }: { path: string; children: Snippet } = $props();
+  let { path, children, repo, networkId }: {
+    path: string;
+    children: Snippet;
+    repo?: Repository;
+    networkId?: string;
+  } = $props();
+  let networkName = $state('');
+  $effect(() => {
+    networkName = '';
+    if (repo && networkId) {
+      return repo.subscribeDoc('networks', networkId, network => { networkName = network?.name ?? ''; });
+    }
+  });
   let menuOpen = $state(false);
 
   const sections: { path: string; icon: IconName }[] = [
@@ -50,7 +63,7 @@
   </div>
   <div class="pane">
     <header>
-      <div class="area"><Icon name="partners" size={20} />Service network</div>
+      <div class="area"><Icon name="partners" size={20} /><span>{networkName || 'Service network'}</span></div>
       {#if items.length}
         <button class="menu-button" type="button" aria-haspopup="dialog" onclick={() => (menuOpen = true)}>
           <Icon name="cases" size={20} />Menu
@@ -93,7 +106,7 @@
   .pane { min-width: 0; }
   header { display: flex; align-items: center; gap: var(--rb-s-4); padding: var(--rb-s-2) var(--rb-s-6); border-bottom: 1px solid var(--rb-line-subtle); }
   .area, .menu-button, nav a { display: flex; align-items: center; gap: var(--rb-s-2); font: var(--rb-t-body-strong); }
-  .area { color: var(--rb-ink-muted); }
+  .area { min-width: 0; color: var(--rb-ink-muted); overflow-wrap: anywhere; }
   .role { min-width: 0; margin-left: auto; overflow-wrap: anywhere; }
   .menu-button { display: none; min-height: var(--rb-hit); border: none; background: transparent; color: var(--rb-ink); cursor: pointer; padding: 0 var(--rb-s-2); }
   main { min-width: 0; padding: var(--rb-s-6); }
@@ -111,8 +124,9 @@
   }
   @media (max-width: 760px) {
     .workspace { grid-template-columns: minmax(0, 1fr); }
-    .rail, .area { display: none; }
-    header { padding: var(--rb-s-1) var(--rb-s-4); }
+    .rail { display: none; }
+    header { flex-wrap: wrap; gap: 0 var(--rb-s-3); padding: var(--rb-s-1) var(--rb-s-4); }
+    .area { flex-basis: 100%; padding-top: var(--rb-s-3); }
     main { padding: var(--rb-s-5) var(--rb-s-4); }
     .menu-button { display: flex; }
   }
