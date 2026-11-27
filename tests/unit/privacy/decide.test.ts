@@ -8,7 +8,7 @@ vi.mock('../../../src/lib/redaction/mask', () => ({
 }));
 
 const { buildApprovedPayload, maskForCloud } = await import('../../../src/lib/privacy/payload');
-const { canEscalate, recheckMaskedExport } = await import('../../../src/lib/privacy/decide');
+const { canEscalate, cardAsText, recheckMaskedExport } = await import('../../../src/lib/privacy/decide');
 
 const photo = new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' });
 const clean = FIXTURE_REVIEWS.clean;
@@ -56,7 +56,9 @@ describe('canEscalate', () => {
   it('opens without a serial number, which the warranty model reports as missing evidence', async () => {
     const { image, recheck } = await setup();
     const payload = await buildApprovedPayload({ ...clean.card, serialNumber: null }, image);
-    expect(canEscalate(recheck, payload).allowed).toBe(true);
+    const again = await recheckMaskedExport(image, payload.card, reviewer(clean));
+    expect(canEscalate(recheck, payload).allowed).toBe(false);
+    expect(canEscalate(again, payload).allowed).toBe(true);
   });
 
   it('stays closed when a second check still finds personal data, and says why', async () => {
@@ -77,7 +79,7 @@ describe('canEscalate', () => {
     ['a failed re-check', 'failed'],
   ])('stays closed with %s', async (_, kind) => {
     const { image, payload } = await setup();
-    const recheck = kind === null ? null : { ok: false as const, image, error: new Error('timeout') };
+    const recheck = kind === null ? null : { ok: false as const, image, cardText: cardAsText(payload.card), error: new Error('timeout') };
     expect(codes(canEscalate(recheck, payload))).toEqual(['recheck_failed']);
   });
 
@@ -97,8 +99,9 @@ describe('canEscalate', () => {
   });
 
   it('stays closed when the card lacks equipment or symptom', async () => {
-    const { image, recheck } = await setup();
+    const { image } = await setup();
     const payload = await buildApprovedPayload({ ...clean.card, symptom: ' ' }, image);
+    const recheck = await recheckMaskedExport(image, payload.card, reviewer(clean));
     expect(codes(canEscalate(recheck, payload))).toEqual(['incomplete_card']);
   });
 
@@ -109,9 +112,15 @@ describe('canEscalate', () => {
     expect(codes(canEscalate(recheck, payload))).toEqual(['stale_recheck']);
   });
 
+  it('stays closed when the approved card is not the one re-checked', async () => {
+    const { image, recheck } = await setup();
+    const payload = await buildApprovedPayload({ ...clean.card, workDone: 'Customer Synthetic Person signed off' }, image);
+    expect(codes(canEscalate(recheck, payload))).toEqual(['stale_recheck']);
+  });
+
   it('stays closed for a re-check of an unmasked image', async () => {
     const { payload } = await setup();
-    const forged = { ok: true as const, image: photo, run: { data: clean, origin: 'on_device' as const, ms: 1 } };
+    const forged = { ok: true as const, image: photo, cardText: '', run: { data: clean, origin: 'on_device' as const, ms: 1 } };
     expect(codes(canEscalate(forged, payload as ApprovedPayload))).toContain('not_masked');
   });
 });

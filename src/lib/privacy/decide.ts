@@ -4,8 +4,8 @@ import { isMaskedExport, PAYLOAD_CARD_FIELDS } from './payload';
 
 /** Outcome of re-running the local review on the masked export; failures are values, not exceptions. */
 export type Recheck =
-  | { ok: true; image: Blob; run: AiRun<LocalReview> }
-  | { ok: false; image: Blob; error: unknown };
+  | { ok: true; image: Blob; cardText: string; run: AiRun<LocalReview> }
+  | { ok: false; image: Blob; cardText: string; error: unknown };
 
 export type GateReasonCode =
   | 'not_masked' | 'recheck_failed' | 'not_a_model_check' | 'personal_data' | 'no_subject'
@@ -22,7 +22,7 @@ const MESSAGES: Record<GateReasonCode, string> = {
   no_subject: 'No pump or nameplate is visible, so there is nothing to send for warranty review.',
   incomplete_card: 'Add the equipment and the symptom to the card before sending.',
   not_approved: 'Approve the card before sending.',
-  stale_recheck: 'The exported image changed after the re-check. Check it again.',
+  stale_recheck: 'The exported image or the card changed after the re-check. Check it again.',
 };
 
 // Fixture runs are allowed because the fixture gateway never reaches the cloud either.
@@ -43,17 +43,18 @@ export async function recheckMaskedExport(
   card: ServiceCard,
   review: (image: Blob, note: string) => Promise<AiRun<LocalReview>> = reviewLocally,
 ): Promise<Recheck> {
-  if (!isMaskedExport(maskedImage)) return { ok: false, image: maskedImage, error: new Error('not a masked export') };
+  const cardText = cardAsText(card);
+  if (!isMaskedExport(maskedImage)) return { ok: false, image: maskedImage, cardText, error: new Error('not a masked export') };
   try {
-    return { ok: true, image: maskedImage, run: await review(maskedImage, cardAsText(card)) };
+    return { ok: true, image: maskedImage, cardText, run: await review(maskedImage, cardText) };
   } catch (error) {
-    return { ok: false, image: maskedImage, error };
+    return { ok: false, image: maskedImage, cardText, error };
   }
 }
 
 /**
  * Fail-closed rule for opening the cloud: allowed only with a successful model re-check of
- * the very image in the approved payload that found no personal data, shows the equipment,
+ * the very image and card text in the approved payload that found no personal data, shows the equipment,
  * and a card that names equipment and symptom. A missing serial number does not block,
  * because the warranty model answers that with INSUFFICIENT_EVIDENCE.
  */
@@ -71,7 +72,7 @@ export function canEscalate(recheck: Recheck | null | undefined, payload: Approv
   if (!payload) codes.push('not_approved');
   else {
     if (!payload.card.equipment?.trim() || !payload.card.symptom?.trim()) codes.push('incomplete_card');
-    if (recheck && payload.image !== recheck.image) codes.push('stale_recheck');
+    if (recheck && (payload.image !== recheck.image || recheck.cardText !== cardAsText(payload.card))) codes.push('stale_recheck');
   }
   return { allowed: codes.length === 0, reasons: codes.map((code) => ({ code, message: MESSAGES[code] })) };
 }
