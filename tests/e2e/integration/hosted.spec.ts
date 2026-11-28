@@ -266,8 +266,8 @@ test('D2 espresso C-2288: the technician arrives, repairs, and books the gasket 
   await tech.getByRole('button', { name: 'Confirm arrival' }).click();
   await open(tech, 'tech/close', 'C-2288');
   await tech.getByRole('checkbox', { name: 'Fixed on first visit' }).check();
-  await tech.getByRole('button', { name: /\(BRV-GSK-58\)/ }).click();
-  await expect(tech.getByText('1 from van · Restock')).toBeVisible();
+  // "Fixed" pre-selects one of each van part the decision called for; tapping the row would untap it.
+  await expect(tech.getByRole('button', { name: /\(BRV-GSK-58\) 1 from van · Restock/ })).toBeVisible();
   await tech.getByRole('button', { name: 'Close visit' }).click();
   await expect(tech.getByRole('heading', { name: 'Visit closed', level: 1 })).toBeVisible();
   await tech.reload();
