@@ -1,6 +1,6 @@
 <script lang="ts">
   import {
-    Badge, Banner, BottomBar, Button, Card, CaseCard, CheckItem, CitationCard, EmptyState,
+    ActiveCaseBar, Badge, Banner, BottomBar, Button, Card, CaseCard, CheckItem, CitationCard, EmptyState,
     Field, LockedSteps, MaskOverlay, Redacted, SavedViews, SearchHeader, SegmentedControl,
     Sheet, SideNav, Table, Tabs, Timeline, VerdictCard, VisitRow,
   } from '../../../ui';
@@ -45,6 +45,7 @@
         <Card label="Visits" padding="none">
           {#each visits as visit (visit.time)}<VisitRow {...visit} />{/each}
         </Card>
+        <ActiveCaseBar caseId="C-2284" model="AW-9" href="?case=C-2284#/tech/decision" />
       </div>
       <BottomBar label="Technician example" items={tabs} capture={{ href: '#/tech/capture', label: 'Capture' }} />
     </div>
@@ -92,7 +93,11 @@
           {:else}{row.id}<small>{row.serial}</small>{/if}
         {/snippet}
       </Table>
-      <div class="group"><h3>Case activity · C-2284</h3><Timeline {events} /></div>
+      <Card>
+        <Card tone="inset" label="Case activity">
+          <div class="group"><h3>Case activity · C-2284</h3><Timeline {events} /></div>
+        </Card>
+      </Card>
     </div>
   </section>
 

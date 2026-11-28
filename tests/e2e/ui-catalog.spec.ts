@@ -15,6 +15,42 @@ for (const width of [390, 1440]) {
   });
 }
 
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`inset card uses the page background inside a tonal panel in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/#/public/ui-catalog');
+    const card = page.getByRole('region', { name: 'Case activity', exact: true });
+    await expect(card).toBeVisible();
+    const styles = await card.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const panel = element.parentElement!;
+      return {
+        background: style.backgroundColor,
+        panelBackground: getComputedStyle(panel).backgroundColor,
+        pageBackground: getComputedStyle(panel.parentElement!).backgroundColor,
+        radius: style.borderTopLeftRadius,
+        mediumRadius: style.getPropertyValue('--rb-r-md').trim(),
+      };
+    });
+    expect(styles.background).toBe(styles.pageBackground);
+    expect(styles.background).not.toBe(styles.panelBackground);
+    expect(styles.radius).toBe(styles.mediumRadius);
+  });
+}
+
+test('the whole active case bar resumes the case on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/public/ui-catalog');
+  const bar = page.getByRole('link', { name: 'Active · C-2284 · AW-9 Resume →', exact: true });
+  await expect(bar).toBeVisible();
+  const { height } = (await bar.boundingBox())!;
+  expect(height).toBeGreaterThanOrEqual(56);
+  await bar.click({ position: { x: 5, y: height / 2 } });
+  const url = new URL(page.url());
+  expect(url.hash).toBe('#/tech/decision');
+  expect(url.searchParams.get('case')).toBe('C-2284');
+});
+
 test('UI catalog sheet opens, closes with Escape and keeps one primary action', async ({ page }) => {
   await page.goto('/#/public/ui-catalog');
   await page.getByRole('button', { name: 'Open sheet' }).click();

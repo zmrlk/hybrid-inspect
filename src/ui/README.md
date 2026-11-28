@@ -16,7 +16,7 @@ Components every screen builds from. Screens import from `src/ui/index.ts` only 
 | Component | Use | Key props |
 |---|---|---|
 | `Button` | Actions. At most one `primary` per screen; unwanted actions are `link`. | `variant` primary · secondary · destructive · link, `size` pointer · touch, `block`, `disabled`, `href`, `icon` |
-| `Card` | One independent block: `tone` default (tonal grey), `dark` (current case with the step track), `stop` (hard stop answer); `accent` marks a network request or AI note. | `tone`, `padding`, `accent`, `label` |
+| `Card` | One independent block: `tone` default (tonal grey), `inset` (page background inside a tonal panel), `dark` (current case with the step track), `stop` (hard stop answer); `accent` marks a network request or AI note. | `tone`, `padding`, `accent`, `label` |
 | `ListRow` | Row with leading slot, title, meta, trailing slot; whole row is the target when it has `href` or `onclick`. | `title`, `meta`, `href`, snippets `leading`, `trailing`, `below` |
 | `Field` | Labelled input or textarea with hint and announced error; `search` gives the pill search box. | `label`, `value` (bindable), `hint`, `error`, `multiline`, `mono`, `search` |
 | `Badge` | State with words, or AI source. With `origin` the text comes only from `sourceLabel(origin)`, i.e. the SDK `inferenceSource`. | `tone` or `origin` + `detail` |
@@ -35,6 +35,7 @@ Components every screen builds from. Screens import from `src/ui/index.ts` only 
 
 | Component | Props |
 |---|---|
+| `ActiveCaseBar` | `caseId, model, href, label?`. The whole strip resumes the case. Supply a short model name and an optional accessible link name. |
 | `CaseCard` | `caseId, time, model, serial, symptom?, steps, tone?, next?, href?`. Each step has a label, state and optional destination. Tones are success, attention and stop. |
 | `VisitRow` | `time, title, status, serial?, image?, href, tone?`. Neutral, success, attention and stop each have a time shape. |
 | `SearchHeader` | `searchHref, profileHref, initials, label?`. The search and profile destinations are independent links. |
