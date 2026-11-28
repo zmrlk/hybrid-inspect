@@ -63,6 +63,8 @@ test('the shell leaves queue status to Today when an offline draft is approved o
 
 test('each tab opens a fresh case offline and the previous device draft stays saved', async ({ page, context }) => {
   await page.goto('/?case=' + caseId + '#/tech/capture');
+  const openNote = () => page.getByRole('region', { name: 'Voice note' }).getByRole('button').first().click();
+  await openNote();
   const field = page.getByRole('textbox', { name: 'Field note' });
   await expect(field).toBeEnabled();
   await context.setOffline(true);
@@ -85,12 +87,14 @@ test('each tab opens a fresh case offline and the previous device draft stays sa
     ids.add(id);
     await expect(selected).toHaveAccessibleName('Today');
     await expect(capture).toHaveCSS('outline-style', 'none');
+    await openNote();
     await expect(field).toBeEnabled();
     await expect(field).toHaveValue('');
     await expect(page.getByAltText('Captured device')).toHaveCount(0);
   }
   await context.setOffline(false);
   await page.goto('/?case=' + caseId + '#/tech/capture');
+  await openNote();
   await expect(field).toHaveValue(note);
   await expect(page.getByAltText('Captured device')).toBeVisible();
 });

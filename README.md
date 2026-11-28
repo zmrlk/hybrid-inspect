@@ -74,7 +74,7 @@ Every AI result carries a source badge whose text comes only from the SDK `infer
 |---|---|
 | Cloud decision, AW-9 heat-pump case | 2.0 s, 64 KB sent |
 | Cloud decision, case C-2290 | 3.6 s, 565 KB sent |
-| On-device review with Gemini Nano | [TBD-NANO], 0 B sent from the device <!-- src/ai/decision/decide.ts:346 · docs/evidence/nano-flow.md --> |
+| On-device photo check with Gemini Nano (Check screen, Chrome 158, 390 px wide) | 15.4 s and 18.8 s warm, 36.4 s cold start; 0 B sent from the device <!-- src/ai/decision/decide.ts:346 · docs/evidence/nano-flow.md --> |
 
 ### Firebase products
 
