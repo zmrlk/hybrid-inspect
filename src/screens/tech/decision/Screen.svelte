@@ -5,9 +5,8 @@
   const state = useAssignedCase();
 </script>
 
-<h1>Decision</h1>
 {#if state.unavailable}
-  <p role="alert">Case access unavailable</p>
+  <h1 role="alert">Case access unavailable</h1>
 {:else if state.current === undefined}
   <p role="status">Loading your cases…</p>
 {:else if state.current?.decision}
@@ -18,9 +17,9 @@
     {/key}
   {/key}
 {:else if state.current}
-  <p>Decision pending</p>
+  <h1>Decision pending</h1>
   <a href="#/tech/case">Back to case</a>
 {:else}
-  <p>Case unavailable</p>
+  <h1>Case unavailable</h1>
   <a href="#/tech/today">Back to today</a>
 {/if}

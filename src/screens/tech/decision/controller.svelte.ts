@@ -48,11 +48,15 @@ export function useDecision(input: () => DecisionInput) {
   const loading = $derived(device.loading || tech.loading || pack.loading || action.loading || manual.loading);
   const inspectionTitle = $derived(repair && issue && !loading ? 'Review before repair' : headings[kind]);
   const safety = $derived([...new Set([...(action.current?.safety ?? []), ...decision.safetyFirst])]);
+  let checked = $state<string[]>([]);
   let confirmed = $state(false);
+  let completedSteps = $state(0);
   $effect(() => {
     // A changed safety condition requires a new acknowledgement, even for the same case.
     void [decision, action.current, device.current, pack.current, tech.current, manual.current, connected, day];
+    checked = [];
     confirmed = false;
+    completedSteps = 0;
   });
   let requestState = $state<'idle' | 'sending' | 'sent' | 'error'>('idle');
   async function askNetwork() {
@@ -71,22 +75,41 @@ export function useDecision(input: () => DecisionInput) {
   let saving = $state(false);
   let feedback = $state('');
   async function saveOutcome(outcome: VisitOutcome) {
-    if (!assignedVisit || assignedVisit.status !== 'on_site' || !session.can('case.capture') || saving) return;
+    if (!assignedVisit || assignedVisit.status !== 'on_site' || !session.can('case.capture') || saving) return false;
     saving = true;
     try {
       const saved = await recordVisitOutcome(repository, session, record, outcome);
       feedback = saved ? 'Visit outcome saved.' : 'This visit is no longer open.';
+      return saved;
     } catch {
       feedback = 'The outcome could not be saved. Try again.';
+      return false;
     } finally { saving = false; }
   }
   const mayConfirm = $derived(repair && !loading && !issue && connected);
+  function checkSafety(item: string, acknowledged: boolean) {
+    if (!mayConfirm || !safety.includes(item)) return;
+    checked = checked.filter(value => value !== item);
+    if (acknowledged) checked.push(item);
+    confirmed = safety.every(value => checked.includes(value));
+    if (!confirmed) completedSteps = 0;
+  }
+
+  function checkStep(index: number, done: boolean) {
+    if (!confirmed || !mayConfirm || index < 0 || index >= decision.steps.length) return;
+    if (done && index === completedSteps) completedSteps += 1;
+    if (!done && index < completedSteps) completedSteps = index;
+  }
+
   return {
+    get manufacturer() { return pack.current?.manufacturer; },
     get title() { return inspectionTitle; }, get reason() { return issue; }, get loading() { return loading; },
     get repair() { return repair; }, get halted() { return halted; }, get safety() { return repair ? safety : decision.safetyFirst; },
     get action() { return action.current; }, get manual() { return manual.current; },
     get mayConfirm() { return mayConfirm; }, get steps() { return confirmed && mayConfirm ? action.current?.steps ?? [] : []; },
-    confirm() { if (mayConfirm) confirmed = true; },
+    get checked() { return checked; }, checkSafety,
+    confirm() { if (mayConfirm && !safety.length) confirmed = true; },
+    get completedSteps() { return completedSteps; }, checkStep,
     askNetwork, get requestState() { return requestState; }, get canAsk() { return connected && session.can('message.send'); },
     get visit() { return assignedVisit; }, get canSave() { return assignedVisit?.status === 'on_site' && session.can('case.capture'); },
     saveOutcome, get saving() { return saving; }, get feedback() { return feedback; },
