@@ -1,6 +1,7 @@
 import type { Company, SharedCase, Technician, Visit, WarrantyClaim } from '../../../domain';
 import type { QueueTriage } from '../../../ai/queue-triage/triage';
 import { prototypeQueueEntry } from '../../../data/memory/seed/prototype';
+import { sourceLabel } from '../../../lib/components/aiSource';
 import { queueRow, type QueueFilter } from './queue';
 
 export const savedViews = ['Needs decision', 'STOP', 'Missing evidence', 'Fixed', 'All'] as const;
@@ -45,13 +46,14 @@ export function presentCase(
   const evidence = Object.values(claim?.evidence ?? {});
   const count = evidence.length ? `${evidence.filter(item => item.present).length}/${evidence.length}` : undefined;
   const state = fixture?.state ?? (claim ? claimLabels[claim.status] : row.completeness);
-  let badge: string = fixture?.badge ?? (incomplete ? 'Missing evidence' : fixed ? 'Fixed' : row.completeness);
+  const priority = triage?.urgency === 'normal' ? 'Normal priority' : triage ? 'Priority unassessed' : 'Checking priority…';
+  let badge: string = fixture?.badge ?? (incomplete ? 'Missing evidence' : fixed ? 'Fixed' : priority);
   if (row.stop) badge = fixture?.badge.startsWith('STOP') ? fixture.badge : 'STOP';
   else if (row.urgent) badge = 'Urgent';
   return {
     ...row, flags, id: c.id, number, serial, model, state, badge, fixed,
     adjudicate: Boolean(claim && (fixture || claim.status === 'submitted')),
-    count: fixture?.evidence ?? count, slaHours: fixture?.slaHours,
+    count: fixture?.evidence ?? count, initialEvidence: fixture?.evidence, slaHours: fixture?.slaHours,
     technician: technician?.displayName, partner: fixture?.partner ?? company?.name,
     image: fixture && number ? thumbnails[number] : undefined,
     summary: triage?.summary || fixture?.reason || c.payload.card.symptom?.trim() || 'No symptom recorded.',
@@ -80,10 +82,12 @@ export function caseEvents(row: PresentedCase) {
   }];
   if (decision) {
     const page = decision.warranty.pdfPage;
-    const reason = page ? `p. ${page}` : '';
+    const verdict = { COVERED: 'Covered', NOT_COVERED: 'Not covered', NEEDS_REVIEW: 'Needs review',
+      INSUFFICIENT_EVIDENCE: 'Missing evidence' }[decision.warranty.status];
     events.push({
-      id: 'decision', initials: 'D', title: [row.count && `${row.count} evidence`, reason].filter(Boolean).join(' · ') || 'Decision',
-      detail: decision.warranty.reason, time: decision.decidedAt, emphasis: true,
+      id: 'decision', initials: decision.origin === 'on_device' || decision.origin === 'in_cloud' ? 'AI' : 'D',
+      title: [row.initialEvidence && `${row.initialEvidence} evidence`, verdict, page && `p. ${page}`].filter(Boolean).join(' · '),
+      detail: sourceLabel(decision.origin), time: decision.decidedAt, emphasis: true,
     });
   }
   return events.sort((a, b) => Date.parse(b.time) - Date.parse(a.time)).map(event => ({

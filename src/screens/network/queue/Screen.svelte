@@ -258,6 +258,10 @@
     .identity:hover { text-decoration: underline; }
     .more:hover { background: var(--rb-surface); }
   }
+  @media (min-width: 761px) {
+    header { margin: calc(-1 * var(--rb-s-5)) calc(-1 * var(--rb-s-5)) 0; padding: var(--rb-s-3) var(--rb-s-5); min-height: var(--rb-s-8); }
+    .search { width: min(100%, 26ch); }
+  }
   @media (max-width: 1100px) { .split { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 760px) {
     .search { width: 100%; }
