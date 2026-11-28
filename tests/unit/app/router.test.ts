@@ -1,5 +1,6 @@
+import Placeholder from '../../../src/app/Placeholder.svelte';
 import { describe, expect, it } from 'vitest';
-import { buildRoutes, pathFromHash, routes } from '../../../src/app/router';
+import { buildRoutes, menuRoutes, pathFromHash, routes } from '../../../src/app/router';
 import { DEFAULT_ROLES } from '../../../src/domain';
 
 const stub = (path: string) => ({ route: { path, side: 'tech' as const, title: 't', slice: 'X', component: (() => {}) as never } });
@@ -10,6 +11,13 @@ describe('router', () => {
     for (const path of ['/', '/how', '/tech/legacy-intake', '/tech/today', '/tech/device', '/network/queue', '/network/admin']) {
       expect(routes.has(path), path).toBe(true);
     }
+  });
+
+  it('offers every implemented route and keeps placeholders accessible by direct address', () => {
+    for (const [path, route] of routes) {
+      expect(menuRoutes.has(path), path).toBe(route.component !== Placeholder);
+    }
+    expect(menuRoutes.get('/network/queue')).toBe(routes.get('/network/queue'));
   });
 
   it('rejects duplicate and relative paths', () => {
