@@ -77,8 +77,9 @@ test.describe('sandbox membership', () => {
     await page.getByRole('radio', { name: /^Owner technician/ }).click();
     await expect(page).toHaveURL(/#\/tech\/today$/);
     await page.evaluate(() => { location.hash = '/tech/profile'; });
-    await expect(page.getByText(/^Role: Owner technician/)).toBeVisible();
-    await page.getByRole('link', { name: 'RedactBay', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeAttached();
+    await expect(page.getByRole('group', { name: 'Role', exact: true })).toHaveCount(0);
+    await page.evaluate(() => { location.hash = '/'; });
     await page.getByRole('link', { name: 'Service network', exact: true }).click();
     await expect(page.getByRole('navigation', { name: 'Service network', exact: true }).getByRole('link')).toHaveText(sections);
     expect(new URL(page.url()).searchParams.get('case')).toBe('case_heat_pump');

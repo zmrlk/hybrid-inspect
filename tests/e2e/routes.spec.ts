@@ -54,7 +54,11 @@ test('technician bottom bar has Capture in the middle', async ({ page }) => {
   await page.goto('/#/tech/today');
   const bar = page.getByRole('navigation', { name: 'Technician' });
   const tabs = bar.getByRole('link');
-  await expect(tabs).toHaveText(implementedTitles('tech', ['today', 'customers', 'capture', 'messages', 'profile']));
+  const labels = implementedTitles('tech', ['today', 'customers', 'capture', 'messages', 'profile']);
+  await expect(tabs).toHaveCount(labels.length);
+  for (const [index, label] of labels.entries()) {
+    await expect(tabs.nth(index)).toHaveAccessibleName(label === 'Messages' ? /^Messages(?: [1-9]\d* unread)?$/ : label);
+  }
   const frame = (await bar.boundingBox())!;
   const capture = (await bar.getByRole('link', { name: 'Capture', exact: true }).boundingBox())!;
   expect(capture.x + capture.width / 2).toBeCloseTo(frame.x + frame.width / 2, 0);
