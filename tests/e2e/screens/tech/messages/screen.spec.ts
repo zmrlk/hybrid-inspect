@@ -7,6 +7,9 @@ const firstCase = 'case_hp_0001';
 const probe = new URL('../../../integration/two-roles/probe.ts', import.meta.url);
 let script: string;
 
+// A registered service worker answers navigations before page.route, so the probe page would get the app shell.
+test.use({ serviceWorkers: 'block' });
+
 test.beforeAll(async () => {
   const result = await build({
     configFile: false, logLevel: 'error',
@@ -19,7 +22,7 @@ test.beforeAll(async () => {
 
 async function openProbe(page: Page, role: 'technician' | 'net_support') {
   const body = readFileSync(new URL('probe.html', probe), 'utf8').replace(/<script[^>]*><\/script>/, '');
-  await page.route('**/__two_roles?**', (route) => route.fulfill({ contentType: 'text/html', body }));
+  await page.route((url) => url.pathname === '/__two_roles', (route) => route.fulfill({ contentType: 'text/html', body }));
   await page.goto('/__two_roles?demo=local&role=' + role);
   await page.addScriptTag({ content: script });
 }
