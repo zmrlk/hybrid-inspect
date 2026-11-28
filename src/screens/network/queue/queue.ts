@@ -1,4 +1,4 @@
-import { stopRuleIds, triageCase, triageFacts, type QueueTriage } from '../../../ai/queue-triage/triage';
+import { stopRuleIds, triageCase, triageFacts, type QueueTriage, type TriageModels } from '../../../ai/queue-triage/triage';
 import type { SharedCase, WarrantyClaim } from '../../../domain';
 
 export const filters = ['All cases', 'Urgent', 'Complete', 'Incomplete', 'Suggested unjustified'] as const;
@@ -26,8 +26,16 @@ export function queueRow(c: SharedCase, claim: WarrantyClaim | undefined, triage
   return { c, triage, stop, urgent, completeness, suggested, categories };
 }
 
+const unavailable = async () => { throw new Error('Demo fixture: model unavailable'); };
+const unavailableModels: TriageModels = {
+  localStatus: async () => 'unavailable', preferred: unavailable, cloud: unavailable,
+};
+
 /** Schedule one model call at a time. A newer approved card invalidates even an in-flight answer. */
 export function queueTriage(onChange: (answers: Map<string, QueueTriage>) => void) {
+  const params = new URLSearchParams(location.search);
+  const models = params.get('demo') === 'fixture' && params.get('model') === 'unavailable'
+    ? unavailableModels : undefined;
   const answers = new Map<string, QueueTriage>();
   const revisions = new Map<string, string>();
   let pending: SharedCase[] = [];
@@ -43,7 +51,7 @@ export function queueTriage(onChange: (answers: Map<string, QueueTriage>) => voi
     try {
       while (!closed && (active = pending.shift())) {
         const key = revision(active);
-        const answer = await triageCase(active);
+        const answer = await triageCase(active, models);
         if (!closed && revisions.get(active.id) === key) {
           answers.set(active.id, answer);
           onChange(new Map(answers));

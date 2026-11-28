@@ -114,11 +114,11 @@ test('legacy catalog records show their titles when a display code is absent', a
   await expect(page.getByText(action.id, { exact: true })).toHaveCount(0);
 
   await page.goto('/?case=C-2291#/tech/decision');
-  await expect(page.getByRole('region', { name: 'STOP · Rule SR-04' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'STOP · RULE SR-04' })).toBeVisible();
   const rule = { ...stopped.StopRule.find(r => r.id === stopped.SharedCase[0].decision!.stopRuleIds[0])! };
   delete rule.displayCode;
   await put(page, 'stopRules', rule);
-  await expect(page.getByRole('region', { name: 'STOP · ' + rule.title })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'STOP · ' + rule.title.toUpperCase() })).toBeVisible();
   await expect(page.getByRole('alert')).not.toContainText(rule.id);
 });
 
@@ -127,7 +127,7 @@ test('keeps another technician’s approved case private', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Decision', level: 1 })).toBeAttached();
   await put(page, 'cases', stopped.SharedCase[0]);
   await expect(page.getByText('Case unavailable', { exact: true })).toBeVisible();
-  await expect(page.getByRole('region', { name: /STOP · Rule/ })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: /STOP · RULE/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Ask network' })).toHaveCount(0);
 });
 
@@ -186,18 +186,21 @@ test('shows the five decisions and sends the STOP reason with the request', asyn
   const stopCase = stopped.SharedCase[0];
   await put(page, 'cases', { ...stopCase, id: heat.id, technicianId: heat.technicianId,
     decision: { ...stopCase.decision!, origin: 'demo_fixture' } });
-  await expect(page.getByRole('region', { name: /STOP · Rule/ })).toBeVisible();
-  await expect(page.getByText(/Warehouse · 3/)).toBeVisible();
+  await expect(page.getByRole('region', { name: /STOP · RULE/ })).toBeVisible();
+  await expect(page.getByText(/Warehouse 3/)).toBeVisible();
   await expect(page.getByText(stopCase.decision!.safetyFirst[0], { exact: true })).toBeVisible();
-  const ask = page.getByRole('button', { name: 'Ask network' });
+  await expect(page.getByRole('img', { name: 'Approved export' })).toHaveCount(0);
+  const send = page.getByRole('button', { name: 'Send STOP claim' });
   const sent = page.evaluate(() => new Promise(resolve => {
     const channel = new BroadcastChannel('redactbay-demo:local');
     channel.onmessage = ({ data }) => {
       if (data.c === 'messages') { channel.close(); resolve(data.doc); }
     };
   }));
-  await ask.click();
+  await send.click();
   await expect(page.getByText('Review requested')).toBeVisible();
+  await expect(send).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Ask network' })).toHaveAttribute('href', '#/tech/messages');
   expect(await sent).toMatchObject({ caseId: heat.id, from: { id: heat.technicianId }, kind: 'info_request', text: expect.stringContaining(stopCase.decision!.summary) });
 
 });
@@ -231,6 +234,9 @@ for (const width of [390, 1440]) {
     const firstCheck = page.getByText(decision.safetyFirst[0], { exact: true });
     const save = page.getByRole('button', { name: 'Save: Fixed on first visit' });
     await firstCheck.click();
+    await expect(page.getByRole('region', { name: 'FIX ON SITE · COVERED', exact: true })).toBeVisible();
+    await expect(page.getByText('4 steps', { exact: true })).toBeVisible();
+    await expect(steps(page)).toHaveCount(0);
     await expect(save).toBeEnabled();
     if (width === 390) {
       for (const control of [firstCheck, save, page.getByText('Parts needed', { exact: true }), page.getByRole('tab', { name: 'Steps' })]) {
@@ -255,9 +261,16 @@ for (const width of [390, 1440]) {
   test('stop fits at ' + width, async ({ page }, info) => {
     await viewport(page, width);
     await page.goto('/?case=C-2291#/tech/decision');
-    await expect(page.getByRole('region', { name: /STOP · Rule/ })).toBeVisible();
+    await expect(page.getByRole('region', { name: /STOP · RULE/ })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Claim evidence' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Ask network' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Send STOP claim' })).toBeEnabled();
+    await expect(page.getByRole('link', { name: 'Ask network' })).toHaveAttribute('href', '#/tech/messages');
+    const handoff = page.getByRole('region', { name: 'Approved export' });
+    await expect(handoff).toContainText('To: Halvorn Warranty Desk');
+    await expect(handoff).toContainText('102 KB');
+    await expect(handoff.getByRole('img')).toHaveJSProperty('complete', true);
+    expect(await handoff.getByRole('img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await expect(page.getByText('Van 0 · Warehouse 2')).toBeVisible();
     await expect(page.getByRole('group', { name: 'Repair steps' })).toHaveCount(0);
     await capture(page, info, 'T06-' + width);
     await checkAccessibility(page);
