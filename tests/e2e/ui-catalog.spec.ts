@@ -209,7 +209,11 @@ test('the multiline model fits its value and the address detail shares the check
   await expect(share).toHaveAccessibleDescription('Hidden');
   await share.check();
   await expect(share).toHaveAccessibleDescription('12 Example Lane, Sampleton');
-  await page.locator('label').filter({ has: share }).screenshot({ path: 'test-results/site-detail-390.png' });
+  const row = page.locator('label').filter({ has: share });
+  const rowBox = (await row.boundingBox())!;
+  expect(rowBox.height).toBeGreaterThanOrEqual(56);
+  expect(await share.boundingBox()).toEqual(rowBox);
+  await row.screenshot({ path: 'test-results/site-detail-390.png' });
   await page.getByText('12 Example Lane, Sampleton', { exact: true }).click();
   await expect(share).not.toBeChecked();
 });
