@@ -1,7 +1,7 @@
 <script lang="ts">
   import { useApp } from '../../../app/context.svelte';
   import { caseCode } from '../../../lib/format/caseCode';
-  import { NumberSafeText, Badge, Button, Card, Field, Photo, Text, Timeline } from '../../../ui';
+  import { Badge, Button, Card, Field, NumberSafeText, Photo, Text, Timeline } from '../../../ui';
   import { openNetworkCase } from './networkCase';
   import { formatBytes, keptOnPhone, outcome, received, shortHash, timeline, clock } from './caseView';
 
@@ -78,7 +78,7 @@
           {#if photo}<Photo src={photo} alt="Masked case evidence" width={260} />{/if}
           <div class="facts">
             {#if !photo}<Text as="p" variant="body" tone="muted">No photo shared</Text>{/if}
-            <Text as="p" variant="body"><strong>{model}</strong>{#if serial} · <Text mono variant="body">{serial}</Text>{/if}
+            <Text as="p" variant="body"><strong>{model}</strong>{#if serial} · <Text mono variant="body"><NumberSafeText text={serial} /></Text>{/if}
               <Button variant="link" href="#/network/devices">History →</Button></Text>
             {#each facts as [label, value] (label)}
               <Text as="p" variant="body"><Text variant="body" tone="muted">{label}</Text> {value}</Text>
@@ -115,7 +115,7 @@
         {#each shared.decision?.partsAvailability ?? [] as part (part.partNumber)}
           <Card tone="inset">
             <div class="row">
-              <Text variant="caption"><strong>Part:</strong> {part.name} (<Text variant="caption" mono>{part.partNumber}</Text>)</Text>
+              <Text variant="caption"><strong>Part:</strong> {part.name} (<Text variant="caption" mono><NumberSafeText text={part.partNumber} /></Text>)</Text>
               <Badge tone={part.inVan > 0 ? 'success' : 'attention'}>Van: {part.inVan} · Wh: {part.inWarehouse}</Badge>
             </div>
           </Card>

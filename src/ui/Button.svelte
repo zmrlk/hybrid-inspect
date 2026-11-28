@@ -11,22 +11,24 @@
   import type { IconName } from './icons';
 
   type Props = Pick<AriaAttributes, 'aria-label' | 'aria-expanded' | 'aria-haspopup'> & {
-    variant?: 'primary' | 'secondary' | 'destructive' | 'link' | 'quiet' | 'caption';
+    variant?: 'primary' | 'secondary' | 'destructive' | 'link' | 'quiet' | 'caption' | 'content';
     size?: 'pointer' | 'touch';
     block?: boolean;
     disabled?: boolean;
     href?: string;
+    target?: '_blank';
+    rel?: string;
     type?: 'button' | 'submit';
     icon?: IconName;
     onclick?: (event: MouseEvent) => void;
     children: Snippet;
   };
 
-  let { variant = 'secondary', size = 'pointer', block = false, disabled = false, href, type = 'button', icon, onclick, children, ...aria }: Props = $props();
+  let { variant = 'secondary', size = 'pointer', block = false, disabled = false, href, target, rel, type = 'button', icon, onclick, children, ...aria }: Props = $props();
 </script>
 
 {#if href && !disabled}
-  <a class="rb-btn {variant} {size}" class:block {href} {onclick} {...aria}>
+  <a class="rb-btn {variant} {size}" class:block {href} {target} {rel} {onclick} {...aria}>
     {#if icon}<Icon name={icon} size={size === 'touch' ? 24 : 20} />{/if}{@render children()}
   </a>
 {:else}
@@ -52,6 +54,8 @@
   .destructive:active { background: var(--rb-action-soft); }
   .link { background: none; color: var(--rb-ink); padding: 0 var(--rb-s-1); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--rb-line); }
   .link:active { background: var(--rb-surface-strong); }
+  .content { justify-content: flex-start; padding-inline: 0; text-align: start; text-decoration: none; color: inherit; background: transparent; border-radius: var(--rb-r-sm); }
+  .content:active { background: var(--rb-surface-strong); }
   .quiet, .caption { background: transparent; color: inherit; padding-inline: var(--rb-s-2); min-width: var(--rb-hit-pointer); }
   .quiet { border-radius: var(--rb-r-sm); font: var(--rb-t-body-strong); }
   .caption { padding-inline: 0; color: var(--rb-ink-muted); font: var(--rb-t-caption); text-transform: uppercase; }
@@ -61,7 +65,7 @@
   .rb-btn:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) {
     .secondary:hover:not(:disabled) { background: var(--rb-surface-strong); }
-    .link:hover { background: var(--rb-surface); }
+    .link:hover, .content:hover { background: var(--rb-surface); }
   }
   @media (prefers-reduced-motion: reduce) { .rb-btn { transition: none; } }
 </style>

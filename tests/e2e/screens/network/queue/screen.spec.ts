@@ -6,7 +6,7 @@ const longName = 'Halvorn HX-1200 Mk II variable-speed industrial pump with dual
 async function enterQueue(page: Page) {
   await page.route(/^https:\/\//, route => route.abort());
   await page.goto('/?demo=fixture&model=unavailable');
-  await page.getByRole('link', { name: 'Service network', exact: true }).click();
+  await page.getByRole('link', { name: /^Service network\b/i }).click();
   await expect(page.getByRole('table', { name: 'Case queue' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Needs decision/ })).toHaveAttribute('aria-pressed', 'true');
 }
@@ -110,7 +110,7 @@ test('long queues, missing evidence and empty searches keep network navigation a
   await expect(table.getByRole('link')).toHaveCount(20);
   await page.getByRole('searchbox').fill('no-such-device');
   await page.getByRole('link', { name: 'RedactBay Network', exact: true }).click();
-  await expect(page.getByRole('link', { name: 'Service network', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Service network\b/i })).toBeVisible();
 });
 
 test('selection updates the verdict, timeline and adjudication destination', async ({ page }) => {

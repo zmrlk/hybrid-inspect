@@ -17,7 +17,7 @@ for (const width of [1440, 390]) {
   test(`network sections and current page at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
-    await page.getByRole('link', { name: 'Service network', exact: true }).click();
+    await page.getByRole('link', { name: /^Service network\b/i }).click();
     const menu = page.getByRole('navigation', { name: width === 390 ? 'Service network menu' : 'Service network', exact: true });
     if (width === 390) await page.getByRole('button', { name: 'Menu', exact: true }).click();
     await expect(menu.getByRole('link')).toHaveText(sections);
@@ -68,7 +68,7 @@ test.describe('sandbox membership', () => {
     await expect(page.getByRole('heading', { name: 'RedactBay', exact: true })).toBeVisible({ timeout: 15_000 });
     const identity = await sandboxIdentity(page);
     expect(identity).toEqual({ uid: 'uid_owner', demo: 'demo_jury_01', repo: 'demo_jury_01', caseId: 'case_heat_pump' });
-    await page.getByRole('link', { name: 'Service network', exact: true }).click();
+    await page.getByRole('link', { name: /^Service network\b/i }).click();
     await expect(page.getByRole('navigation', { name: 'Service network', exact: true }).getByRole('link')).toHaveText(sections);
     await page.getByText(/^Role: /).click();
     await expect(page.getByRole('radio')).toHaveCount(2);
@@ -80,7 +80,7 @@ test.describe('sandbox membership', () => {
     await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeAttached();
     await expect(page.getByRole('group', { name: 'Role', exact: true })).toHaveCount(0);
     await page.evaluate(() => { location.hash = '/'; });
-    await page.getByRole('link', { name: 'Service network', exact: true }).click();
+    await page.getByRole('link', { name: /^Service network\b/i }).click();
     await expect(page.getByRole('navigation', { name: 'Service network', exact: true }).getByRole('link')).toHaveText(sections);
     expect(new URL(page.url()).searchParams.get('case')).toBe('case_heat_pump');
     expect(await sandboxIdentity(page)).toEqual(identity);
@@ -106,7 +106,7 @@ test.describe('sandbox membership', () => {
       await page.reload();
       await expect(restricted).toBeVisible();
       await recover.click();
-      await page.getByRole('link', { name: 'Technician', exact: true }).click();
+      await page.getByRole('link', { name: /^Technician\b/i }).click();
       await expect(page).toHaveURL(/#\/tech\/today$/);
       await page.goBack();
       await page.goBack();

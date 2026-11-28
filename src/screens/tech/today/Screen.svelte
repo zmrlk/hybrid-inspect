@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { useApp } from '../../../app/context.svelte';
-  import { Badge, Banner, Button, Card, CaseCard, EmptyState, SearchHeader, Sheet, VisitRow } from '../../../ui';
+  import { Badge, Banner, Button, Card, CaseCard, EmptyState, SearchHeader, Sheet, Text, VisitRow } from '../../../ui';
   import { caseHref, dayBrief, photoRequest, visitView } from './presentation';
   import { createToday } from './today.svelte';
 
@@ -53,7 +53,7 @@
 <div class="today">
   <SearchHeader searchHref="#/tech/customers" profileHref="#/tech/profile" {initials} />
   <header class="heading">
-    <h1>Today</h1>
+    <Text as="h1" variant="display">Today</Text>
     <Button variant="caption" size="touch" onclick={() => details = true} aria-haspopup="dialog" aria-label={'Sync status: ' + summary}>{summary}</Button>
   </header>
   {#if today.pendingCount === null}
@@ -72,9 +72,9 @@
   {:else}
     <div class="schedule" data-today-cases>
       {#if retake && today.canCapture}
-        <Card padding="none" label={retake.caseId + ' · Missing photo'}>
-          <div class="retake attention">
-            <span>{retake.caseId} · Missing photo</span>
+        <Card tone="attention" padding="none" label={retake.caseId + ' · Missing photo'}>
+          <div class="retake">
+            <Text variant="caption">{retake.caseId} · Missing photo</Text>
             <Button variant="link" size="touch" href={caseHref(retake.row, 'capture')}>Retake →</Button>
           </div>
         </Card>
@@ -87,15 +87,17 @@
       {/if}
       {#if brief}
         <Card label="Day brief">
-          <div class="brief-heading"><span>Day brief</span>{#if brief.origin}<Badge origin={brief.origin} />{/if}</div>
-          <p>{brief.text}</p>
+          <div class="brief-heading"><Text variant="caption" tone="muted">Day brief</Text>{#if brief.origin}<Badge origin={brief.origin} />{/if}</div>
+          <Text as="p" variant="body">{brief.text}</Text>
         </Card>
       {/if}
-      <ol class="visits" aria-label="Visit schedule">
-        {#each visits as v (v.row.visit.id)}
-          <li><VisitRow time={v.time} tone={v.tone} title={v.title} status={v.status} serial={v.serial} image={v.image} href={v.href} /></li>
-        {/each}
-      </ol>
+      <Card padding="none">
+        <ol class="visits" aria-label="Visit schedule">
+          {#each visits as v (v.row.visit.id)}
+            <li><VisitRow time={v.time} tone={v.tone} title={v.title} status={v.status} serial={v.serial} image={v.image} href={v.href} /></li>
+          {/each}
+        </ol>
+      </Card>
     </div>
   {/if}
 </div>
@@ -111,8 +113,8 @@
       <strong>{v.time} · {v.title}</strong>
       {#if v.row.symptom}<p>{v.row.symptom}</p>{/if}
       {#if v.row.address}
-        <a class="map" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v.row.address)}
-          target="_blank" rel="noopener noreferrer" aria-label={'Open in Maps: ' + v.row.address}>{v.row.address}</a>
+        <Button variant="link" size="touch" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v.row.address)}
+          target="_blank" rel="noopener noreferrer" aria-label={'Open in Maps: ' + v.row.address}>{v.row.address}</Button>
       {/if}
     </div>
   {/each}
@@ -123,18 +125,11 @@
   .today, .schedule { display: grid; align-content: start; min-width: 0; gap: var(--rb-s-3); }
   .today { max-width: 64ch; margin-inline: auto; }
   .heading, .brief-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); }
-  h1 { font: var(--rb-t-display); }
-  .brief-heading { font: var(--rb-t-caption); color: var(--rb-ink-muted); }
-  .retake { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); padding: var(--rb-s-1) var(--rb-s-4) var(--rb-s-1) var(--rb-s-5); font: var(--rb-t-caption); }
-  .retake.attention { background: var(--rb-warn-bg); color: var(--rb-warn); box-shadow: inset var(--rb-s-1) 0 0 var(--rb-warn); border-radius: var(--rb-r-lg); }
+  .retake { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); padding: var(--rb-s-1) var(--rb-s-4) var(--rb-s-1) var(--rb-s-5); }
   .brief-heading { margin-bottom: var(--rb-s-2); }
-  .visits { list-style: none; margin: 0; padding: 0; background: var(--rb-surface); border-radius: var(--rb-r-lg); overflow: clip; }
+  .visits { list-style: none; margin: 0; padding: 0; }
   .visits > li + li { border-top: 1px solid var(--rb-line); }
   .sync { display: grid; grid-template-columns: 1fr auto; gap: var(--rb-s-2); margin: 0; }
   dd { margin: 0; font-variant-numeric: tabular-nums; }
   .stop { display: grid; gap: var(--rb-s-1); overflow-wrap: anywhere; }
-  .map { display: inline-flex; align-items: center; min-height: var(--rb-hit); color: var(--rb-ink); }
-  .map:active { background: var(--rb-surface-strong); }
-  .map:focus-visible { outline: 2px solid var(--rb-focus); }
-  @media (prefers-reduced-motion: reduce) { .map { transition: none; } }
 </style>
