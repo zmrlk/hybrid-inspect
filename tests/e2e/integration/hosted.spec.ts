@@ -14,6 +14,8 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { build } from 'vite';
+import { EVIDENCE_KINDS } from '../../../src/domain/vocab';
+import { headings } from '../../../src/screens/tech/decision/review';
 import heatPump from '../../../contracts/examples/case-1-heat-pump-fix-on-site.json' with { type: 'json' };
 
 const hostedUrl = process.env.REDACTBAY_URL;
@@ -247,24 +249,29 @@ test('D1 heat pump: a new masked photo is approved, decided in the cloud and rep
   await evidence(tech, 'd1-tech-visit-closed-390');
 });
 
-// Criterion 3: a boundary case on the live model. Only the hosted run calls the model; the emulator stub always repairs.
-test('live model: an unreadable nameplate asks for evidence instead of a repair (C-2290 visit)', async ({ browser, baseURL }) => {
+// Criterion 3: a boundary case on the live model, on a new visit photo (case-05) rather than a seeded case.
+// Only the hosted run calls the model; the emulator stub always repairs.
+test('live model: collect evidence on a new visit photo (case-05) with an unreadable nameplate', async ({ browser, baseURL }) => {
   test.skip(!hostedUrl, 'Needs the live model on the hosted project.');
   test.setTimeout(180_000);
   const { tech, open } = await demo(browser, baseURL);
-  const caseId = 'case_c2290_' + Date.now().toString(36);
+  const caseId = 'case_case05_' + Date.now().toString(36);
   await probe(tech, 'draft', caseId + '|unreadable_nameplate');
   await open(tech, 'tech/approve', caseId);
   await tech.getByRole('button', { name: /^(Re-)?approve & get decision$/i }).click();
   await expect(tech).toHaveURL(/#\/tech\/decision$/, { timeout: 90_000 });
-  const source = tech.locator('main').getByText(/(Cloud|On device)\s*· (<0\.1|\d+\.\d) s · \d+ KB/).first();
-  await expect(source).toBeVisible({ timeout: 90_000 });
-  const shown = await tech.locator('main').innerText();
-  await test.info().attach('c2290-live-decision', { body: shown, contentType: 'text/plain' });
-  await evidence(tech, 'c2290-live-decision-390');
+  const main = tech.locator('main');
+  await expect(main.getByText(/Cloud\s*· (<0\.1|\d+\.\d) s · \d+ KB/).first()).toBeVisible({ timeout: 90_000 });
+  await expect(main.getByText(/On device\s*·/)).toHaveCount(0);
+  await expect(main.getByText(headings.collect_evidence, { exact: true })).toBeVisible();
+  const shown = await main.innerText();
+  await test.info().attach('case05-live-decision', { body: shown, contentType: 'text/plain' });
+  await evidence(tech, 'case05-live-decision-390');
   // No serial and no commissioning record: the gateway must not hand out repair steps.
   await expect(tech.getByRole('checkbox', { name: 'Remove the side panel' })).toHaveCount(0);
-  expect(shown).toMatch(/evidence|nameplate|serial/i);
+  const missing = EVIDENCE_KINDS.map(kind => kind.replaceAll('_', ' '));
+  const listed = await main.locator('p').allInnerTexts();
+  expect(listed.map(t => t.trim()).filter(t => missing.includes(t)).length).toBeGreaterThan(0);
 });
 
 test('a device outside the sandbox and a technician on network screens are refused', async ({ browser, baseURL }) => {
