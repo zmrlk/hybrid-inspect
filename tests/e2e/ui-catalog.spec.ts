@@ -166,3 +166,33 @@ test('the tab bar renders the supplied unread count and hides zero', async ({ pa
   await expect(bar.getByRole('link', { name: /^Messages/ }).getByText('2')).toBeVisible();
   await expect(bar.getByRole('link', { name: 'Profile', exact: true })).toHaveText('Profile');
 });
+
+test('activity time moves below the title only in a timeline narrower than 360 px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/public/ui-catalog');
+  const card = page.getByRole('region', { name: 'Case activity', exact: true });
+  const timeline = card.getByRole('list');
+  const title = timeline.getByText('Cloud diagnosis · Procedure FA-104', { exact: true });
+  const time = timeline.getByText('08:36', { exact: true });
+  await expect(title).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect((await timeline.boundingBox())!.width).toBeLessThan(360);
+
+  async function expectTimeBelowTitle() {
+    const heading = (await title.boundingBox())!;
+    const stamp = (await time.boundingBox())!;
+    expect(stamp.y).toBeGreaterThanOrEqual(heading.y + heading.height);
+    expect(stamp.x).toBeCloseTo(heading.x, 0);
+  }
+
+  await expectTimeBelowTitle();
+  await card.screenshot({ path: 'test-results/timeline-390.png' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await timeline.evaluate(el => { el.style.width = '359px'; });
+  await expectTimeBelowTitle();
+  await timeline.evaluate(el => { el.style.width = '360px'; });
+  const heading = (await title.boundingBox())!;
+  const stamp = (await time.boundingBox())!;
+  expect(stamp.x).toBeGreaterThanOrEqual(heading.x + heading.width);
+  expect(stamp.y).toBeLessThan(heading.y + heading.height);
+});
