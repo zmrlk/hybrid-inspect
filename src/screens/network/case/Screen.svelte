@@ -67,17 +67,16 @@
           <span class="mono muted">{shortHash(shared.payload.imageSha256)}</span>
         </div>
         <div class="export">
-          <div class="photo">
-            {#if photo}<img src={photo} alt="Masked case evidence" />{:else}<p class="muted">No shared photo available.</p>{/if}
-          </div>
+          {#if photo}<div class="photo"><img src={photo} alt="Masked case evidence" /></div>{/if}
           <dl class="facts">
+            {#if !photo}<div><dt class="visually-hidden">Photo</dt><dd class="muted">No photo shared</dd></div>{/if}
             <div><dt class="visually-hidden">Device</dt><dd><strong>{model}</strong>{#if serial} · <span class="mono">{serial}</span>{/if}
               <Button variant="link" href="#/network/devices">History →</Button></dd></div>
             {#if card.symptom}<div><dt>Symptom:</dt> <dd>{card.symptom}</dd></div>{/if}
             {#if card.workDone}<div><dt>Work done:</dt> <dd>{card.workDone}</dd></div>{/if}
             {#if site}
               <div><dt>Site:</dt> <dd>{[site.addressLine, [site.postalCode, site.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</dd></div>
-              {#if site.contactName || site.contactPhone}<div><dt>Contact:</dt> <dd>{[site.contactName, site.contactPhone].filter(Boolean).join(' · ')}</dd></div>{/if}
+              {#if site.contactName || site.contactPhone}<div><dt>Contact (shared by technician):</dt> <dd>{[site.contactName, site.contactPhone].filter(Boolean).join(' · ')}</dd></div>{/if}
               {#if site.accessNotes}<div><dt>Access:</dt> <dd>{site.accessNotes}</dd></div>{/if}
             {/if}
             {#if $review.warrantyUntil}<div><dt>Warranty:</dt> <dd>Valid until {new Date($review.warrantyUntil).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</dd></div>{/if}
@@ -119,13 +118,14 @@
           </Card>
         {/each}
         {#if canSend}
-          <Field multiline label="Reply to {tech ?? 'technician'} ({code})" value={$review.text}
-            disabled={sending || $review.reply === 'generating'} oninput={type}
-            error={$review.reply === 'editing' ? $review.notice || undefined : undefined} />
+          <div class="composer">
+            <div class="grow"><Field multiline label="Reply to {tech ?? 'technician'} ({code})" value={$review.text}
+              disabled={sending || $review.reply === 'generating'} oninput={type}
+              error={$review.reply === 'editing' ? $review.notice || undefined : undefined} /></div>
+            {#if $review.reply === 'closed'}<Button variant="secondary" onclick={() => review?.start(true)}>Suggest reply</Button>{/if}
+          </div>
           <div class="row">
-            {#if $review.reply === 'closed'}
-              <Button variant="link" onclick={() => review?.start(true)}>Suggest reply</Button>
-            {:else}
+            {#if $review.reply !== 'closed'}
               <Button variant="link" disabled={sending} onclick={() => review?.cancel()}>Cancel</Button>
             {/if}
             {#if $review.reply === 'generating'}<span role="status">Preparing draft…</span>{/if}
@@ -148,7 +148,8 @@
   .export { display: flex; flex-wrap: wrap; gap: var(--rb-s-4); align-items: flex-start; }
   .photo { flex: none; display: grid; place-items: center; width: 260px; aspect-ratio: 3 / 2; border-radius: var(--rb-r-md); overflow: hidden; background: var(--rb-surface-strong); }
   .photo img { width: 100%; height: 100%; object-fit: cover; }
-  .photo p { margin: 0; padding: var(--rb-s-3); font: var(--rb-t-caption); text-align: center; }
+  .composer { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--rb-s-3); }
+  .grow { flex: 1 1 240px; min-width: 0; }
   .facts { flex: 1; min-width: 0; display: grid; gap: var(--rb-s-2); margin: 0; overflow-wrap: anywhere; }
   .facts dt { display: inline; color: var(--rb-ink-muted); }
   .facts dd { display: inline; margin: 0; }

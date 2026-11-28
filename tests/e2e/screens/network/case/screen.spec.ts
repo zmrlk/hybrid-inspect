@@ -25,7 +25,7 @@ test('only the approved support reply reaches the technician on the same case', 
   await tech.getByRole('button', { name: 'Create case' }).click();
   await expect(tech.locator('#case-id')).toHaveText(/^case_probe_/);
   await openSupport(page, await tech.locator('#case-id').innerText());
-  await expect(page.getByText('No shared photo available.')).toBeVisible();
+  await expect(page.getByText('No photo shared')).toBeVisible();
   const input = page.getByRole('textbox', { name: /^Reply to / });
   await input.fill('Discard this reply.');
   await page.getByRole('button', { name: 'Cancel' }).click();

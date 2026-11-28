@@ -32,22 +32,26 @@ export function outcome(c: SharedCase): { label: string; tone: 'success' | 'atte
   return { label: `${DECISION_LABELS[kind]} · ${WARRANTY_LABELS[warranty.status]}`, tone };
 }
 
-/** What crossed to the network, in the words of the export: photo and the filled card fields. */
+/** What crossed to the network, read from the shared case itself: photo, filled card fields, site fields. */
 export function received(c: SharedCase): string {
   const fields = Object.values(c.payload.card).filter(v => v !== null && v !== '').length;
-  const photo = c.payload.imageStored
-    ? `Masked JPEG (${c.payload.maskCount} ${c.payload.maskCount === 1 ? 'mask' : 'masks'})`
-    : 'No photo';
-  return `${photo} + ${fields}-field card`;
+  const site = c.payload.site;
+  const siteFields = site && ['address', site.contactName && 'contact name', site.contactPhone && 'phone', site.accessNotes && 'access notes']
+    .filter(Boolean).join(', ');
+  return [
+    c.payload.imageStored ? `Masked JPEG (${c.payload.maskCount} ${c.payload.maskCount === 1 ? 'mask' : 'masks'})` : null,
+    `${fields}-field card`,
+    siteFields ? `site ${siteFields}` : null,
+  ].filter(Boolean).join(' + ');
 }
 
-/** Kinds of data that stayed on the phone; the values themselves never reach the network. */
+/** The raw photo and the kinds of personal data found in it; the values never reach the network. */
 export function keptOnPhone(c: SharedCase): string {
   const kinds = Object.entries(c.privacyStats.findingsByKind)
     .filter(([, n]) => (n ?? 0) > 0)
     .map(([kind]) => FINDING_LABELS[kind as keyof typeof FINDING_LABELS]);
-  const kept = [c.privacyStats.bytesKeptOnDevice > 0 ? 'Raw photo' : '', ...kinds].filter(Boolean);
-  return kept.length ? kept.join(', ') : 'Nothing';
+  if (c.privacyStats.bytesKeptOnDevice === 0) return 'Nothing';
+  return kinds.length ? `Raw photo with ${kinds.join(', ')}` : 'Raw photo';
 }
 
 export function timeline(c: SharedCase, technician: string | null, procedure: string | null = null) {
