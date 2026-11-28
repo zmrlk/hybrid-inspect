@@ -29,6 +29,8 @@
   let outcome = $state('fixed');
   const cardSerial = 'HX850-26-0186';
   let serial = $state('HX850-26-0168');
+  let model = $state('Aurel AW-9');
+  let shareSite = $state(false);
   let sheetOpen = $state(false);
 </script>
 
@@ -134,6 +136,7 @@
         next="Isolate pump &amp; send claim" href="#/tech/case" />
       <Banner kind="offline" title="Offline · 2 waiting" />
       <Banner kind="attention" title="C-2290 · Missing photo" />
+      <Field inline multiline label="Model" bind:value={model} />
       <Field inline mono label={serial === cardSerial ? 'Serial' : `Serial · Mismatch (${cardSerial})`} bind:value={serial}>
         {#snippet trailing()}
           {#if serial === cardSerial}
@@ -143,6 +146,8 @@
           {/if}
         {/snippet}
       </Field>
+      <CheckItem label="Share site address" detail={shareSite ? '12 Example Lane, Sampleton' : 'Hidden'}
+        checked={shareSite} onchange={checked => shareSite = checked} />
       <EmptyState title="No visits scheduled today" />
       <div><Badge origin="manual" /></div>
     </div>

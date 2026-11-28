@@ -167,6 +167,29 @@ test('the tab bar renders the supplied unread count and hides zero', async ({ pa
   await expect(bar.getByRole('link', { name: 'Profile', exact: true })).toHaveText('Profile');
 });
 
+test('the multiline model fits its value and the address detail shares the check target', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/public/ui-catalog');
+  const model = page.getByRole('textbox', { name: 'Model', exact: true });
+  await expect(model).toHaveValue('Aurel AW-9');
+  await expect(model).toHaveCSS('resize', 'none');
+  await page.evaluate(() => document.fonts.ready);
+  const singleLine = (await model.boundingBox())!.height;
+  expect(singleLine).toBeLessThan(32);
+  await model.fill('Aurel AW-9\nAW9-25-1182\nOutdoor unit');
+  expect((await model.boundingBox())!.height).toBeGreaterThan(singleLine * 2);
+  expect(await model.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+  await model.fill('');
+  expect((await model.boundingBox())!.height).toBe(singleLine);
+
+  const share = page.getByRole('checkbox', { name: 'Share site address', exact: true });
+  await expect(share).toHaveAccessibleDescription('Hidden');
+  await share.check();
+  await expect(share).toHaveAccessibleDescription('12 Example Lane, Sampleton');
+  await page.getByText('12 Example Lane, Sampleton', { exact: true }).click();
+  await expect(share).not.toBeChecked();
+});
+
 test('activity time moves below the title only in a timeline narrower than 360 px', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/public/ui-catalog');

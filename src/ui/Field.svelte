@@ -33,7 +33,10 @@
     <label for={id} class="entry">
       <span class="caption" class:visually-hidden={search}>{label}</span>
       {#if multiline}
-        <textarea {id} bind:value {placeholder} {disabled} class:mono rows="3" aria-invalid={Boolean(error)} aria-describedby={hint || error ? `${id}-note` : undefined} {oninput}></textarea>
+        <span class="multiline">
+          <span class="measure" class:mono aria-hidden="true">{value || placeholder || ''}{' '}</span>
+          <textarea {id} bind:value {placeholder} {disabled} class:mono rows="1" aria-invalid={Boolean(error)} aria-describedby={hint || error ? `${id}-note` : undefined} {oninput}></textarea>
+        </span>
       {:else}
         <input {id} {type} bind:value {placeholder} {disabled} class:mono aria-invalid={Boolean(error)} aria-describedby={hint || error ? `${id}-note` : undefined} {oninput} />
       {/if}
@@ -53,13 +56,19 @@
   .with-trailing { grid-template-columns: minmax(0, 1fr) auto; }
   .trailing { align-self: end; }
   .caption { font: var(--rb-t-caption); color: var(--rb-ink-muted); }
-  input, textarea {
+  input, textarea, .measure {
     width: 100%; min-height: var(--rb-hit); padding: var(--rb-s-2) var(--rb-s-3);
     border: 1px solid var(--rb-line); border-radius: var(--rb-r-sm);
     background: var(--rb-surface); color: var(--rb-ink); font: var(--rb-t-lead);
     appearance: none;
   }
-  textarea { resize: vertical; }
+  .multiline { display: grid; min-width: 0; }
+  textarea { field-sizing: content; resize: none; min-width: 0; }
+  .measure { display: none; }
+  @supports not (field-sizing: content) {
+    .multiline > * { grid-area: 1 / 1; }
+    .measure { display: block; min-width: 0; visibility: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+  }
   .mono { font-family: var(--rb-font-mono); }
   .search input { border: 0; border-radius: var(--rb-r-pill); background: var(--rb-surface); padding-left: var(--rb-s-5); }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -79,7 +88,7 @@
   }
   .inline.with-trailing .caption { grid-column: 1 / -1; }
   .inline.with-trailing .trailing { grid-area: 2 / 2; align-self: center; display: flex; align-items: center; }
-  .inline input, .inline textarea {
+  .inline input, .inline textarea, .inline .measure {
     min-width: 0; min-height: calc(var(--rb-s-5) + var(--rb-s-1)); padding: 0;
     border: 0; border-radius: 0; background: transparent; font: var(--rb-t-body-strong);
   }
