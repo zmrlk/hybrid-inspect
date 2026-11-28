@@ -26,6 +26,8 @@
   let safeFan = $state(false);
   let done = $state(false);
   let outcome = $state('fixed');
+  const cardSerial = 'HX850-26-0186';
+  let serial = $state('HX850-26-0168');
   let sheetOpen = $state(false);
 </script>
 
@@ -131,7 +133,15 @@
         next="Isolate pump &amp; send claim" href="#/tech/case" />
       <Banner kind="offline" title="Offline · 2 waiting" />
       <Banner kind="attention" title="C-2290 · Missing photo" />
-      <Field label="Serial" value="AW9-25-1182" mono error="Serial mismatch" />
+      <Field inline mono label={serial === cardSerial ? 'Serial' : `Serial · Mismatch (${cardSerial})`} bind:value={serial}>
+        {#snippet trailing()}
+          {#if serial === cardSerial}
+            <Badge tone="success">Match</Badge>
+          {:else}
+            <Button variant="link" onclick={() => serial = cardSerial}><Badge tone="attention">Use {cardSerial}</Badge></Button>
+          {/if}
+        {/snippet}
+      </Field>
       <EmptyState title="No visits scheduled today" />
       <div><Badge origin="manual" /></div>
     </div>
