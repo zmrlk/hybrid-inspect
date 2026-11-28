@@ -46,3 +46,12 @@ test('start page has no axe violations', async ({ page }) => {
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations).toEqual([]);
 });
+
+for (const width of [1440, 390]) {
+  test(`start page evidence at ${width} px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: /C-2291/ })).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`start-${width}.png`), fullPage: true, animations: 'disabled' });
+  });
+}

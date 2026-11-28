@@ -105,7 +105,7 @@
 
 <div class="start">
   <header class="top">
-    <strong>RedactBay</strong>
+    <Text as="h1" variant="body"><strong>RedactBay</strong></Text>
     {#if model}
       <Badge tone={model === 'available' ? 'success' : 'neutral'}>
         <Icon name="chip" size={16} />{model === 'available' ? 'On device AI ready' : 'Manual mode'}
@@ -114,7 +114,7 @@
   </header>
 
   <div class="intro">
-    <Text as="h1" variant="title">Keep the customer on the device. Send the network a complete case.</Text>
+    <Text as="h2" variant="title">Keep the customer on the device. Send the network a complete case.</Text>
     <Text as="p" variant="body" tone="muted">On-device AI masks personal data on photos, voice notes, and USB logs before cloud Gemini cites the manual page or files a 5/5 warranty claim.</Text>
     <div class="entries">
       {#if !shared}
@@ -153,7 +153,7 @@
 
   <div class="steps">
     <Card tone="dark">
-      <Text variant="eyebrow">1 · On device (0 B)</Text>
+      <Text variant="caption">1 · On device (0 B)</Text>
       <strong>Mask PII locally</strong>
       <p>Reads serials, masks faces and phone notes, strips Wi-Fi keys from logs.</p>
     </Card>

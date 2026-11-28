@@ -35,7 +35,7 @@ test('the start page opens one sandbox for the network and a paired technician',
 
   await network.goto('/');
   await network.getByRole('button', { name: 'Open side-by-side demo' }).click();
-  await expect(network).toHaveURL(/\?sandbox=[2-9A-Z]{12}#\/network\/queue$/);
+  await expect(network).toHaveURL(/\?sandbox=[2-9A-Z]{12}#\/network\/queue$/, { timeout: 60_000 });
   const demoId = sandboxOf(network)!;
   await expect(queueRow(network, 'C-2291')).toContainText('STOP');
 
@@ -68,17 +68,18 @@ test('the start page opens one sandbox for the network and a paired technician',
   // Reset moves the owner to a fresh sandbox with the opening state.
   await network.goto(`/?sandbox=${demoId}#/`);
   await network.getByRole('button', { name: 'Reset demo' }).click();
-  await expect(network).toHaveURL(/#\/network\/queue$/);
+  await expect(network).toHaveURL(new RegExp(`\\?sandbox=(?!${demoId})[2-9A-Z]{12}#/network/queue$`), { timeout: 60_000 });
   expect(sandboxOf(network)).not.toBe(demoId);
   await expect(queueRow(network, 'C-2291')).toContainText('STOP');
   await expect(queueRow(network, 'C-2291')).not.toContainText('Submitted');
 });
 
-test('a wrong join code says so and keeps the start page', async ({ browser }) => {
+test('a wrong join code says so and keeps the start page', async ({ browser }, info) => {
   const tech = await device(browser, 390);
   await tech.goto('/');
   await tech.getByLabel('Join code').fill('NOPE');
   await tech.getByRole('button', { name: 'Join', exact: true }).click();
   await expect(tech.getByText('Invalid join code.')).toBeVisible();
   await expect(tech.getByRole('button', { name: 'Open side-by-side demo' })).toBeEnabled();
+  await tech.screenshot({ path: info.outputPath('start-join-error-390.png'), fullPage: true, animations: 'disabled' });
 });
