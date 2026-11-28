@@ -4,6 +4,9 @@
 import * as clientRuntime from '../../../node_modules/svelte/src/index-client.js';
 import { describe, expect, it } from 'vitest';
 import ActiveCaseBar from '../../../src/ui/ActiveCaseBar.svelte';
+import Avatar from '../../../src/ui/Avatar.svelte';
+import Highlight from '../../../src/ui/Highlight.svelte';
+import ListRow from '../../../src/ui/ListRow.svelte';
 import Badge from '../../../src/ui/Badge.svelte';
 import Button from '../../../src/ui/Button.svelte';
 import Stepper from '../../../src/ui/Stepper.svelte';
@@ -56,5 +59,18 @@ describe('UI primitives', () => {
     expect(link.getAttribute('href')).toBe('#/tech/capture');
     expect(link.textContent).toBe('Photo');
     expect(link.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('keeps the list thumbnail description and entire inventory count', () => {
+    const row = html(ListRow, { image: { src: '/demo/example.png', alt: 'Device photo' }, title: 'Drain heater cable',
+      trailing: text('12 pcs'), trailingStrong: true });
+    expect(row.querySelector('img')?.getAttribute('alt')).toBe('Device photo');
+    expect(row.querySelector('.trail.strong')?.textContent).toBe('12 pcs');
+  });
+
+  it('renders avatar initials, an optional portrait and semantic highlighted text', () => {
+    expect(html(Avatar, { initials: 'SR', size: 'lg' }).textContent?.trim()).toBe('SR');
+    expect(html(Avatar, { initials: 'SR', src: '/demo/portrait.png' }).querySelector('img')?.alt).toBe('SR');
+    expect(html(Highlight, { children: text('on the device') }).querySelector('mark')?.textContent).toBe('on the device');
   });
 });
