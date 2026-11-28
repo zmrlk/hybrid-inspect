@@ -31,9 +31,10 @@ test('Capture starts a new offline case and the original case link reopens its s
   await expect(page.getByRole('link', { name: 'Review photo' })).toBeVisible();
   await field.fill(note);
   await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Today' }).click();
+  const navigation = page.getByRole('navigation', { name: 'Technician' });
+  await navigation.getByRole('link', { name: 'Today' }).click();
   await context.setOffline(true);
-  await page.getByRole('link', { name: 'Capture', exact: true }).click();
+  await navigation.getByRole('link', { name: 'Capture', exact: true }).click();
   await expect(page.getByText('New draft')).toBeVisible();
   const freshId = new URL(page.url()).searchParams.get('case');
   expect(freshId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
