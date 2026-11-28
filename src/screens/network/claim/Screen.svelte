@@ -3,7 +3,7 @@
   import { useApp } from '../../../app/context.svelte';
   import { caseCode } from '../../../lib/format/caseCode';
   import { Badge, Banner, Button, Card, EmptyState, Icon, ListRow, Text, VerdictCard } from '../../../ui';
-  import { applyAction, evidenceRows, requestMessage, statusLabels, verdict, type Action, type EvidenceRow } from './claim';
+  import { applyAction, evidenceRows, requestMessage, statusLabels, verdict, type Action, type EvidenceRow, watchKeptPartStock } from './claim';
 
   const app = useApp();
   const session = app.session;
@@ -27,6 +27,7 @@
   const canDecide = $derived(open && session.can('claim.decide'));
   const canRequest = $derived(open && session.can('claim.request_info'));
   const decided = $derived(claim?.decision);
+  const canReadParts = $derived(session.can('parts.read'));
 
   $effect(() => {
     const id = app.activeCaseId;
@@ -48,11 +49,8 @@
   });
 
   $effect(() => {
-    const part = claim?.failedPartKept?.partNumber;
-    const networkId = claim?.networkId;
     stock = null;
-    if (!part || !networkId) return;
-    return app.repo.subscribe('partStock', { partNumber: part, location: 'warehouse', networkId }, docs => { stock = docs[0] ?? null; });
+    return watchKeptPartStock(app.repo, claim, canReadParts, next => { stock = next; });
   });
 
   async function act(action: Action) {
@@ -172,7 +170,7 @@
             <VerdictCard tone={suggestion.tone} label={suggestion.label} title={suggestion.title}
               detail={suggestion.quote ? `“${suggestion.quote}”` : undefined} />
           {/if}
-          {#if claim.failedPartKept}
+          {#if claim.failedPartKept && canReadParts}
             <Card tone="inset" padding="none">
               <ListRow title={stock?.name ?? claim.failedPartKept.partNumber}
                 meta={stock ? `${stock.partNumber} · ${stock.priceEur} EUR` : claim.failedPartKept.partNumber}>
