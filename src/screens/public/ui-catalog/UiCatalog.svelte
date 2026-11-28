@@ -110,7 +110,7 @@
         {/snippet}
       </Table>
       <Card>
-        <Card tone="inset" label="Case activity">
+        <Card tone="inset" label="Case activity" selected={record?.id === 'C-2284'}>
           <div class="group"><Text as="h2" variant="eyebrow">Case activity · C-2284</Text><Timeline {events} /></div>
         </Card>
       </Card>
