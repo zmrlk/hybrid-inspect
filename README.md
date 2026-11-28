@@ -1,0 +1,116 @@
+# RedactBay
+
+RedactBay connects a field technician at a device with the manufacturer's service network. Gemini Nano runs on the technician's device through Firebase AI Logic to check the photo, note and device log and find personal data, so the raw material stays on the device; only an approved, masked export is shared, and the cloud model answers with an approved catalogue action or a STOP, quoting the manufacturer's manual page. <!-- src/lib/ai/onDevice.ts:47 · src/screens/tech/approve/decision.ts:66-72 · src/ai/decision/decide.ts:5-6 -->
+
+All brands, devices, people, phone numbers and documents in this repository are fictional demo data. <!-- public/demo/README.md:5 · public/demo/heat-pump/pack.json -->
+
+## Try the demo
+
+Demo: **https://redactbay.web.app** The on-device path needs desktop Chrome with Gemini Nano.
+
+**Judge start.** The start page opens either side of the product and lists three demo cases, one per device family (heat pump, espresso machine, industrial pump). Each case opens its decision screen. <!-- src/screens/start/Start.svelte:125-126 · src/screens/start/Start.svelte:90-103,140-151 · src/data/memory/seed/prototype.ts:3-5 -->
+
+| Entry on the start page | What it opens |
+|---|---|
+| **Technician · Phone 390** | The technician app: Today, Capture, Check, Mask, What leaves, Decision, Close visit. <!-- src/screens/start/Start.svelte:125 --> |
+| **Service Network · 1440** | The network app: Cases & claims queue, case, warranty claim, library, parts. <!-- src/screens/start/Start.svelte:126 --> |
+| **Open side-by-side demo** | A private sandbox (below) with both sides seeded and the network queue open. <!-- src/screens/start/Start.svelte:60-63 --> |
+
+**Sandbox.** **Open side-by-side demo** signs in anonymously and seeds a separate demo session in Firestore that expires after 7 days. The owner can pair a second device with a join code valid for 10 minutes (phone as technician, laptop as network) and use **Reset demo** to start over with fresh data. Firestore rules only allow members of a live session to read or write it. <!-- src/data/demo-session/seed.ts:94-106 · src/data/demo-session/join.ts:33-38 · src/screens/start/Start.svelte:123,135 · firestore.rules:44-47 -->
+
+**On-device model.** Desktop Chrome needs `chrome://flags/#prompt-api-multimodal-input` and `chrome://flags/#prompt-api` set to Enabled, then a restart (older Chrome: `#prompt-api-for-gemini-nano-multimodal-input`). Without Gemini Nano, the Check screen switches to manual mode and the technician fills in the card by hand. <!-- src/screens/tech/check/PhotoCheck.svelte:197-198 -->
+
+**Without network calls.** Add `?demo=fixture` to the URL: the decision comes from a stand-in that passes the same catalogue, citation and STOP checks and is labelled **Demo fixture**. <!-- src/screens/tech/approve/session.ts:23 · src/screens/tech/approve/decision.ts:34-58 -->
+
+## Hybrid architecture
+
+```mermaid
+flowchart LR
+    R["Technician device<br/>raw photo · note · device log"] --> N["Gemini Nano · ONLY_ON_DEVICE<br/>photo check · personal data · draft card"]
+    N --> G["Privacy gate in the browser<br/>mask → JPEG export → on-device re-check<br/>allow-list → What leaves → approve"]
+    G -->|"approved export only"| C["Cloud Gemini<br/>manufacturer PDFs · catalogue · parts stock tool"]
+    C --> K["Code checks<br/>catalogue action · quote on page · STOP rules"]
+    K --> D["Decision at the device<br/>fix on site · warranty claim · collect evidence · escalate · STOP"]
+    G -->|"shared case"| S["Service network<br/>queue · case · warranty claim"]
+```
+
+### On the device
+
+| Step | What runs | Code |
+|---|---|---|
+| Photo and note check | Gemini Nano through Firebase AI Logic in `InferenceMode.ONLY_ON_DEVICE`; the JSON shape goes in `responseConstraint`. The guard refuses to build the model when Chrome has no `LanguageModel` API, and rejects any answer whose `inferenceSource` is not on-device. | <!-- src/lib/ai/onDevice.ts:42-56 · src/lib/ai/onDevice.ts:61-67 --> `src/lib/ai/onDevice.ts` |
+| Review result | Photo quality, personal-data findings with a 3×3 grid cell, nameplate read (model and serial), draft card. | <!-- src/screens/tech/check/review.ts:42-60 · src/lib/ai/local.ts:233-241 --> `src/screens/tech/check/review.ts` |
+| Voice note | Speech-to-text forced to run locally, then code rules and Gemini Nano clean the note; no audio or raw note goes to the network. | <!-- src/ai/note-cleanup/clean.ts:5-10 --> `src/ai/note-cleanup/clean.ts` |
+| Device log (laptop) | An RB-HP-1 export read over Web Serial or from a file. Code rules drop every `config` value (Wi-Fi name and password, coordinates) and cut phones, e-mails and entry codes; Gemini Nano keeps only verbatim technical fragments of notes. Without the local model a note is withheld. | <!-- src/device/serial/index.ts:2,13 · src/device/sanitize/sanitize.ts:1-12 --> `src/device/sanitize/sanitize.ts` |
+| Masking | Rectangles are painted into new JPEG bytes without the source EXIF or GPS metadata. Only blobs produced by the mask function are accepted for approval. | <!-- src/lib/redaction/mask.ts:6,25-29 · src/lib/privacy/payload.ts:20-30 · src/lib/privacy/payload.ts:105-113 --> `src/lib/privacy/payload.ts` |
+| Re-check and approval | The masked export is checked again on the device; the cloud gate stays closed until it passes. The shared case is built from an allow-list of six card fields plus the masked image, its SHA-256 and a version hash; any change to card, photo or masks needs a new approval. | <!-- src/screens/tech/approve/preview.ts:57-65 · src/lib/privacy/payload.ts:5 · src/screens/tech/approve/preview.ts:78-100 · src/lib/privacy/payload.ts:130-135 --> `src/screens/tech/approve/preview.ts` |
+
+### In the cloud
+
+| Step | What runs | Code |
+|---|---|---|
+| Decision | **Approve & get decision** sends the approved export, and nothing else from the draft, once per approved version. | <!-- src/screens/tech/approve/decision.ts:66-86 --> `src/screens/tech/approve/decision.ts` |
+| Model | Firebase AI Logic in `InferenceMode.PREFER_IN_CLOUD`, JSON schema, the manufacturer PDFs and the masked image inline, and a `checkPartStock` function the model must call first. An answer whose `inferenceSource` is not `in_cloud` is discarded. | <!-- src/ai/decision/decide.ts:498-510 · src/ai/decision/decide.ts:280-313 · src/ai/decision/decide.ts:124-128 --> `src/ai/decision/decide.ts` |
+| What the model may choose | A decision kind, an action id from the network's approved catalogue and citations. Steps, safety notes and parts come from data, never from the model. | <!-- src/ai/decision/decide.ts:1-7 · src/ai/decision/decide.ts:130-136 · src/ai/decision/decide.ts:357-368 --> |
+| Checks in code | Each quote must be found on the cited PDF page, or the decision is rejected; coverage without a checkable clause becomes `NEEDS_REVIEW`; the technician's qualifications are checked; STOP rules from data replace the steps. | <!-- src/ai/decision/decide.ts:223-248 · src/ai/decision/decide.ts:444-460 · src/ai/decision/decide.ts:394-402 · src/ai/decision/decide.ts:404-413 · src/rules/stop-rules.json --> |
+| No connection | Gemini Nano picks from the saved catalogue only, without documents; the decision says "Offline — confirm when connected". | <!-- src/ai/decision/decide.ts:25 · src/ai/decision/decide.ts:338-348 · src/ai/decision/decide.ts:485-486 --> |
+| Network side | Queue triage and reply drafts use `PREFER_ON_DEVICE` with the SDK source shown; the warranty claim check reads the warranty PDF in `ONLY_IN_CLOUD`. All inputs are approved shared data. | <!-- src/ai/queue-triage/triage.ts:121-146 · src/ai/reply-draft/reply.ts:198-202 · src/ai/claim-check/check.ts:138-159 --> |
+
+### What leaves the device and why
+
+| Stays on the device | Leaves, after approval |
+|---|---|
+| Raw photo, its EXIF/GPS metadata, the raw note, voice audio, the raw device log, the private case draft | Six card fields (equipment, serial number, symptom, work done, next step, severity), the masked JPEG, its SHA-256, the version hash, mask count and approval time |
+
+<!-- src/lib/privacy/payload.ts:5 · src/screens/tech/approve/preview.ts:87-100 · src/screens/tech/approve/preview.ts:86 · src/screens/tech/approve/Screen.svelte:303-307 -->
+
+The network needs an identified device and a description of the fault to decide; it does not need a customer's face, badge or Wi-Fi password. The **What leaves** screen shows both columns before approval. <!-- src/screens/tech/approve/Screen.svelte:303-307 -->
+
+Every AI result carries a source badge whose text comes only from the SDK `inferenceSource` (or **Manual** / **Demo fixture**), with measured time and bytes sent. <!-- src/ui/Badge.svelte:1-8 · src/lib/contracts.ts:23-26 · src/screens/tech/check/PhotoCheck.svelte:124-125 -->
+
+### Measured
+
+| Run | Result |
+|---|---|
+| Cloud decision, AW-9 heat-pump case | 2.0 s, 64 KB sent |
+| Cloud decision, case C-2290 | 3.6 s, 565 KB sent |
+| On-device photo check with Gemini Nano (Check screen, Chrome 158, 390 px wide) | 15.4 s and 18.8 s warm, 36.4 s cold start; 0 B sent from the device <!-- src/ai/decision/decide.ts:346 · docs/evidence/nano-flow.md --> |
+
+### Firebase products
+
+| Product | Use | Code |
+|---|---|---|
+| Firebase AI Logic | `ONLY_ON_DEVICE` (Gemini Nano), `PREFER_ON_DEVICE`, `PREFER_IN_CLOUD`, `ONLY_IN_CLOUD`, function calling, PDF input | <!-- src/lib/ai/onDevice.ts:47 · src/ai/queue-triage/triage.ts:141 · src/ai/decision/decide.ts:503 · src/ai/claim-check/check.ts:159 --> |
+| App Check | reCAPTCHA Enterprise, started on the first cloud call (`startAppCheck`), so screens that stay on the device never load the reCAPTCHA script; the debug token only in local dev on `localhost` and dropped from production builds | <!-- src/lib/firebase/app.ts:33-37 · src/lib/firebase/app.ts:45-64 · src/lib/firebase/app.ts:66-72 · src/lib/firebase/auth.ts:13 · src/lib/firebase/remote-config.ts:15 --> |
+| Authentication | Anonymous sign-in before cloud calls, when `VITE_ENABLE_ANON_AUTH=true` | <!-- src/lib/firebase/auth.ts:4-17 · package.json:15 --> |
+| Cloud Firestore | Demo sessions, shared cases, catalogue, library, parts stock; access by membership and permission. Approving a case and deciding a claim are accepted only with their audit event written in the same batch | <!-- firestore.rules:39-61 · firestore.rules:82-90 · firestore.rules:327 · firestore.rules:382 · src/screens/tech/approve/decision.ts:23-28 --> |
+| Remote Config | Cloud model name and a kill switch for sending approved cases to the cloud | <!-- remoteconfig.template.json:2-12 · src/lib/firebase/remote-config.ts:7-25 · src/ai/decision/decide.ts:514-519 --> |
+| Hosting | Single-page app from `dist` | <!-- firebase.json:6-21 --> |
+
+## Build and test locally
+
+Node 24 (as in CI). <!-- .github/workflows/ci.yml:13-15 -->
+
+```sh
+npm ci
+cp .env.example .env.local   # Firebase web config, reCAPTCHA Enterprise site key, VITE_ENABLE_ANON_AUTH
+npm run dev                  # Vite dev server
+```
+
+Without `VITE_FIREBASE_*` values the app runs on a placeholder config: on-device features work, cloud calls fail with a clear error. <!-- src/lib/firebase/app.ts:4-26 · src/lib/firebase/app.ts:66-72 -->
+
+| Command | What it does |
+|---|---|
+| `npm run check` | Svelte and TypeScript type check |
+| `npm run test:unit` | Vitest unit tests |
+| `npm run test:e2e` | Playwright end-to-end tests |
+| `npm run test:rules` | Firestore rules tests on the emulator (needs Java and the Firebase CLI) |
+| `npm run build` | Production build into `dist` |
+| `npm run preview` | Serve the production build |
+| `npm run deploy` | Build with anonymous sign-in and deploy to Hosting |
+
+<!-- package.json:7-17 -->
+
+## License
+
+Apache License 2.0, see [LICENSE](LICENSE). The bundled font under `public/fonts/allo/` is under the SIL Open Font License 1.1 ([LICENSES/OFL-1.1.txt](LICENSES/OFL-1.1.txt)). <!-- package.json:6 · REUSE.toml:3-7 -->

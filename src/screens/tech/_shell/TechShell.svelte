@@ -1,40 +1,43 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import RoleSwitcher from '../../../app/RoleSwitcher.svelte';
-  import { can, type Permission } from '../../../app/session.svelte';
+  import { fromStore } from 'svelte/store';
+  import { useApp } from '../../../app/context.svelte';
+  import { menuRoutes } from '../../../app/router';
+  import { BottomBar, TechnicianFrame, type IconName } from '../../../ui';
+  import { shellState } from './shellState';
+  import { unreadMessageCount } from '../messages/inbox';
 
   let { path, children }: { path: string; children: Snippet } = $props();
+  const app = useApp();
+  const shell = $derived(shellState(app, menuRoutes, path));
+  const icons: Record<string, IconName> = {
+    Today: 'home', Customers: 'customers', Messages: 'messages', Profile: 'profile',
+  };
+  const technicianId = $derived(app.session.role.side === 'technician' && app.session.can('case.read_own') ? app.technicianId : null);
+  const unread = $derived(fromStore(unreadMessageCount(app.repo, app.session.uid, technicianId)));
+  const items = $derived(shell.tabs.filter(tab => tab.label !== 'Capture').map(tab => ({
+    ...tab, icon: icons[tab.label], badge: tab.label === 'Messages' ? unread.current : undefined,
+  })));
+  let nextId = $state(crypto.randomUUID());
+  const destination = $derived(shell.tabs.find(tab => tab.label === 'Capture'));
+  const capture = $derived.by(() => {
+    if (!destination) return undefined;
+    const url = new URL(location.href);
+    url.searchParams.set('case', nextId);
+    url.hash = destination.href;
+    return { ...destination, href: url.href, onclick: startCase };
+  });
 
-  const items: { path: string; label: string; permission?: Permission; primary?: boolean }[] = [
-    { path: '/tech/today', label: 'Today', permission: 'case.read_own' },
-    { path: '/tech/customers', label: 'Customers', permission: 'customer.local' },
-    { path: '/tech/capture', label: 'Capture', permission: 'case.capture', primary: true },
-    { path: '/tech/messages', label: 'Messages', permission: 'message.send' },
-    { path: '/tech/profile', label: 'Profile' },
-  ];
+  function startCase(event: MouseEvent) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    app.openCase(nextId);
+    nextId = crypto.randomUUID();
+    location.hash = '/tech/capture';
+  }
 </script>
 
-<header class="bar">
-  <a class="brand" href="#/">RedactBay</a>
-  <RoleSwitcher />
-</header>
-<main class="content">{@render children()}</main>
-<nav class="tabs" aria-label="Technician">
-  {#each items.filter((i) => can(i.permission)) as item (item.path)}
-    <a href={`#${item.path}`} class:primary={item.primary} aria-current={path === item.path ? 'page' : undefined}>{item.label}</a>
-  {/each}
-</nav>
-
-<style>
-  .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px clamp(16px, 3.25vw, 48px); border-bottom: 1px solid var(--k-lineSubtle); background: var(--k-surface); }
-  .brand { font: var(--t-section); color: var(--k-text); text-decoration: none; min-height: var(--hit); display: inline-flex; align-items: center; }
-  .content { max-width: 1280px; margin: 0 auto; padding: 24px clamp(16px, 3.25vw, 48px) 96px; }
-  .tabs { position: fixed; inset: auto 0 0 0; z-index: 100; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); border-top: 1px solid var(--k-line); background: var(--k-surface); }
-  .tabs a { display: flex; align-items: center; justify-content: center; min-height: 56px; font: var(--t-ui); color: var(--k-textMuted); text-decoration: none; }
-  .tabs a[aria-current='page'] { color: var(--k-text); font-weight: 600; }
-  .tabs a.primary { margin: 4px; border-radius: 999px; background: var(--k-action); color: var(--k-actionText); }
-  .tabs a:active { background: var(--k-surfacePressed); }
-  .tabs a.primary:active { background: var(--k-actionPressed); }
-  a:focus-visible { outline: 2px solid var(--k-focus); outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { * { transition: none; } }
-</style>
+<TechnicianFrame station={path === '/tech/device' || path.startsWith('/tech/device/')}>
+  {@render children()}
+  {#snippet navigation()}<BottomBar label="Technician" {items} {capture} />{/snippet}
+</TechnicianFrame>

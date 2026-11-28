@@ -46,7 +46,7 @@ PAGES = [
         f"2.1 {Q_GASKET}",
         f"2.2 {Q_ONE_PER_GROUP} A two-group machine holds two gaskets.",
         "2.3 Safety first: " + "; ".join(SAFETY) + ".",
-        "2.4 Procedure: " + "; ".join(STEPS) + ".",
+        "2.4 Procedure FA-208: " + "; ".join(STEPS) + ".",
     ]),
     ("3. Spare parts", [
         [["Part number", "Name", "Fits models"]] + [[p["partNumber"], p["name"], "Duo 2"] for p in PARTS],
@@ -86,7 +86,7 @@ def pack_records():
             "serviceIntervalMonths": None, "version": PACK_VERSION,
         }],
         "FieldAction": [{
-            "id": "fa_bd2_group_gasket", "packId": "pack_brevaro_duo", "title": "Replace group gasket",
+            "id": "fa_bd2_group_gasket", "displayCode": "FA-208", "packId": "pack_brevaro_duo", "title": "Replace group gasket",
             "steps": STEPS, "safety": SAFETY, "requiredQualifications": [], "minAuthorization": "service",
             "voidsWarranty": False, "parts": [{"partNumber": GASKET["partNumber"], "qty": 1}],
             "source": citation(Q_GASKET), "filterBy": {"manufacturer": "Brevaro", "family": "espresso_machine"},

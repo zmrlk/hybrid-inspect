@@ -6,6 +6,9 @@ import type { LocalReview, MaskBox, ServiceCard } from '../lib/contracts';
 import { SharedCaseSpec, type SharedCase, type SiteContact } from './records';
 import { parse } from './spec';
 
+/** Who reviewed the original photo: the on-device model, or code alone on a device without a model. */
+export type ReviewSource = 'on_device' | 'code_only';
+
 /** The case being captured right now; screens T3–T8 read and write the same draft. */
 export interface ActiveCaseDraft {
   id: string;
@@ -15,7 +18,8 @@ export interface ActiveCaseDraft {
   rawPhoto: Blob | null;
   note: string;
   masks: MaskBox[];
-  review: LocalReview | null;
+  /** `source` is absent on drafts saved before it existed; only `'code_only'` opens the no-model export path. */
+  review: (LocalReview & { source?: ReviewSource }) | null;
   maskedExport: Blob | null;
   card: ServiceCard;
   site: SiteContact | null;

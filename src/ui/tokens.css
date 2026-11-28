@@ -1,7 +1,7 @@
 /*
  * RedactBay design tokens. Components read only these variables; raw colors and sizes stay in this file.
  * Black and white; color carries meaning only for case state (stop, attention, ok).
- * Type ladder 12/15/17/22/30, spacing 4/8/12/16/24/32/48/64, touch target 56 px on phones.
+ * Type ladder 12/15/17/22/30/44, spacing 4/8/12/16/24/32/48/64, touch target 56 px on phones.
  */
 
 @font-face {
@@ -25,7 +25,7 @@
   --rb-action: #0a0a0a;
   --rb-on-action: #ffffff;
   --rb-action-soft: #e5e5e5;
-  --rb-focus: #2f5fd0;
+  --rb-focus: var(--rb-ink);
   --rb-disabled: #ececec;
   --rb-on-disabled: #8a8a8a;
   --rb-backdrop: #00000066;
@@ -34,19 +34,21 @@
   --rb-card-dark: #0a0a0a;
   --rb-on-dark: #ffffff;
   --rb-on-dark-muted: #9a9a9a;
-  --rb-line-dark: #3a3a3a;
+  --rb-line-dark: #333333;
 
   /* Network side menu. */
   --rb-frame: #0a0a0a;
   --rb-on-frame: #ffffff;
   --rb-on-frame-muted: #9a9a9a;
-  --rb-frame-active: #262626;
+  --rb-frame-active: #1f1f1f;
 
   /* One color for the AI layer (source badge) across the app; black and white, no accent. */
   --rb-ai: #0a0a0a;
   --rb-ai-bg: #f2f2f2;
 
   /* "Stays on this device" bar and masks over personal data. */
+  /* The editor uses the same opaque paint as the exported JPEG in both themes. */
+  --rb-mask-paint: #111111;
   --rb-redact: #0a0a0a;
   --rb-on-redact: #ffffff;
 
@@ -92,6 +94,13 @@
   --rb-ease: cubic-bezier(0.4, 0, 0.2, 1);
   --rb-ease-out: cubic-bezier(0.2, 0.8, 0, 1);
 
+  --rb-r-nav: 12px;
+  --rb-rail-width: 224px;
+  --rb-rail-item: 40px;
+  --rb-t-hero: 700 44px/48px var(--rb-font);
+  --rb-ok-on-dark: #9be0a0;
+  --rb-warn-on-dark: #ffd580;
+  --rb-line-strong: #d4d4d4;
   --rb-hit: 56px;
   --rb-hit-pointer: 44px;
   /* Technician bottom bar with Capture in the middle slot, no floating button. */
@@ -101,27 +110,28 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --rb-bg: #0a0a0a;
-    --rb-surface: #1c1c1c;
+    --rb-bg: #121212;
+    --rb-surface: #1e1e1e;
     --rb-surface-strong: #2a2a2a;
     --rb-ink: #f5f5f5;
     --rb-ink-muted: #a3a3a3;
+    --rb-line-strong: #404040;
     --rb-line: #2e2e2e;
     --rb-line-subtle: #222222;
     --rb-action: #f5f5f5;
     --rb-on-action: #0a0a0a;
     --rb-action-soft: #2a2a2a;
-    --rb-focus: #8fa9e3;
+    --rb-focus: var(--rb-ink);
     --rb-disabled: #222222;
     --rb-on-disabled: #6f6f6f;
     --rb-backdrop: #000000a3;
 
-    --rb-card-dark: #1f1f1f;
+    --rb-card-dark: #1c1c1c;
     --rb-on-dark: #ffffff;
     --rb-on-dark-muted: #a3a3a3;
     --rb-line-dark: #3a3a3a;
 
-    --rb-frame: #141414;
+    --rb-frame: var(--rb-card-dark);
     --rb-on-frame: #f5f5f5;
     --rb-on-frame-muted: #a3a3a3;
     --rb-frame-active: #2a2a2a;
@@ -149,5 +159,12 @@
 @media (prefers-reduced-motion: reduce) {
   :root {
     --rb-dur: 0ms;
+    --rb-dur-fast: 0ms;
   }
 }
+
+@media (max-width: 760px), (pointer: coarse) {
+  :root { --rb-hit-pointer: var(--rb-hit); }
+}
+
+:root { --rb-visit-thumb-h: 44px; }

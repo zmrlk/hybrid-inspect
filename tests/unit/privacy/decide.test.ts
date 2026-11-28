@@ -8,8 +8,8 @@ vi.mock('../../../src/lib/redaction/mask', () => ({
   applyMasks: vi.fn(async (image: Blob) => new Blob([await image.arrayBuffer()], { type: 'image/jpeg' })),
 }));
 
-const { buildApprovedPayload, maskForCloud } = await import('../../../src/lib/privacy/payload');
-const { canEscalate, cardAsText, recheckMaskedExport } = await import('../../../src/lib/privacy/decide');
+const { buildApprovedPayload, maskCount, maskForCloud, resizedExport } = await import('../../../src/lib/privacy/payload');
+const { canEscalate, cardAsText, recheckMaskedExport, reviewWithoutModel } = await import('../../../src/lib/privacy/decide');
 
 const photo = new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' });
 const clean = FIXTURE_REVIEWS.clean;
@@ -50,34 +50,43 @@ describe('recheckMaskedExport', () => {
   });
 });
 
+// The technician confirmation exists only on the code-only path: no model reviewed the original.
+const codeOnlyOriginal = { ...clean, privacy: 'PERSONAL_DATA' as const, findings: [], source: 'code_only' as const };
+
 async function confirmedSetup(boxes: { x: number; y: number; width: number; height: number }[]) {
   const image = await maskForCloud(photo, boxes);
-  const recheck = await recheckMaskedExport(image, clean.card, reviewer(FIXTURE_REVIEWS.badge));
+  const recheck = await recheckMaskedExport(image, clean.card, reviewWithoutModel('OK', clean.card));
   const payload = await buildApprovedPayload(clean.card, image, new Date(), 'technician_confirmed');
   return { recheck, payload };
 }
 
 describe('technician confirmation', () => {
   const box = { x: 10, y: 10, width: 20, height: 20 };
-
-  it('opens a doubtful re-check when the export has a mask and the technician clicked confirm', async () => {
-    const { recheck, payload } = await confirmedSetup([box]);
-    expect(gate(recheck, payload, { technicianConfirmed: true })).toEqual({ allowed: true, reasons: [] });
-  });
+  const confirmGate = (...[recheck, payload, options]: Parameters<typeof canEscalate>) =>
+    canEscalate(recheck, payload, { originalReview: codeOnlyOriginal, ...options });
 
   it('rejects the confirmation without the click', async () => {
     const { recheck, payload } = await confirmedSetup([box]);
-    expect(codes(gate(recheck, payload))).toEqual(['not_confirmed']);
+    expect(codes(confirmGate(recheck, payload))).toEqual(['not_confirmed']);
+  });
+
+  it('rejects the confirmation after a model re-check still reports personal data', async () => {
+    const image = await maskForCloud(photo, [box]);
+    const recheck = await recheckMaskedExport(image, clean.card, reviewer(FIXTURE_REVIEWS.badge));
+    const payload = await buildApprovedPayload(clean.card, image, new Date(), 'technician_confirmed');
+    const d = gate(recheck, payload, { technicianConfirmed: true });
+    expect(d.allowed).toBe(false);
+    expect(codes(d)).toEqual(['confirmation_after_model_review']);
   });
 
   it('rejects the confirmation for an export without any mask', async () => {
     const { recheck, payload } = await confirmedSetup([]);
-    expect(codes(gate(recheck, payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
+    expect(codes(confirmGate(recheck, payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
   });
 
   it('does not count empty boxes as masks', async () => {
     const { recheck, payload } = await confirmedSetup([{ x: 5, y: 5, width: 0, height: 10 }]);
-    expect(codes(gate(recheck, payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
+    expect(codes(confirmGate(recheck, payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
   });
 
   it('ignores a confirmation click on a model_clean payload with a doubtful re-check', async () => {
@@ -134,7 +143,7 @@ describe('photo quality of the original', () => {
 
   it('keeps a blurry photo blocked with a proper mask and the technician confirmation', async () => {
     const { recheck, payload } = await confirmedSetup([box]);
-    const d = canEscalate(recheck, payload, { technicianConfirmed: true, originalReview: { ...FIXTURE_REVIEWS.badge, photoCheck: 'BLURRY' } });
+    const d = canEscalate(recheck, payload, { technicianConfirmed: true, originalReview: { ...codeOnlyOriginal, photoCheck: 'BLURRY' } });
     expect(d.allowed).toBe(false);
     expect(codes(d)).toEqual(['retake_photo']);
   });
@@ -234,5 +243,53 @@ describe('canEscalate', () => {
     const { payload } = await setup();
     const forged = { ok: true as const, image: photo, cardText: '', run: { data: clean, origin: 'on_device' as const, ms: 1 } };
     expect(codes(gate(forged, payload as ApprovedPayload))).toContain('not_masked');
+  });
+});
+
+describe('no on-device model', () => {
+  async function withoutModel(boxes: { x: number; y: number; width: number; height: number }[], privacyCheck: 'model_clean' | 'technician_confirmed') {
+    const image = await maskForCloud(photo, boxes);
+    const recheck = await recheckMaskedExport(image, clean.card, reviewWithoutModel('OK', clean.card));
+    const payload = await buildApprovedPayload(clean.card, image, new Date(), privacyCheck);
+    return { recheck, payload };
+  }
+  const mask = [{ x: 0, y: 0, width: 1, height: 1 }];
+  const codeOnly = { ...clean, privacy: 'PERSONAL_DATA' as const, findings: [], source: 'code_only' as const };
+  const noModelGate = (...[recheck, payload, options]: Parameters<typeof canEscalate>) =>
+    canEscalate(recheck, payload, { originalReview: codeOnly, ...options });
+
+  it('assumes personal data, so a code-only check never passes as model_clean', async () => {
+    const { recheck, payload } = await withoutModel(mask, 'model_clean');
+    expect(recheck).toMatchObject({ ok: true, run: { origin: 'manual', data: { privacy: 'PERSONAL_DATA' } } });
+    expect(codes(noModelGate(recheck, payload))).toEqual(['not_a_model_check', 'personal_data']);
+  });
+
+  it('passes for a code-only original with the technician confirmation and at least one mask', async () => {
+    const confirmed = await withoutModel(mask, 'technician_confirmed');
+    expect(noModelGate(confirmed.recheck, confirmed.payload, { technicianConfirmed: true }).allowed).toBe(true);
+    expect(codes(noModelGate(confirmed.recheck, confirmed.payload))).toEqual(['not_confirmed']);
+    const unmasked = await withoutModel([], 'technician_confirmed');
+    expect(codes(noModelGate(unmasked.recheck, unmasked.payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
+  });
+
+  it('refuses a code-only re-check when a model reviewed the original, with or without findings', async () => {
+    const { recheck, payload } = await withoutModel(mask, 'technician_confirmed');
+    const modelClean = { ...clean, source: 'on_device' as const };
+    const modelFindings = { ...FIXTURE_REVIEWS.badge, source: 'on_device' as const };
+    const savedBeforeSource = { ...FIXTURE_REVIEWS.badge };
+    for (const originalReview of [modelClean, modelFindings, savedBeforeSource]) {
+      expect(codes(canEscalate(recheck, payload, { originalReview, technicianConfirmed: true }))).toContain('not_a_model_check');
+    }
+  });
+
+  it('keeps the blurry-original rule: the pixel check result still blocks', async () => {
+    const { recheck, payload } = await withoutModel(mask, 'technician_confirmed');
+    const blurry = { ...codeOnly, photoCheck: 'BLURRY' as const };
+    expect(codes(canEscalate(recheck, payload, { originalReview: blurry, technicianConfirmed: true }))).toEqual(['retake_photo']);
+  });
+
+  it('a resized export keeps the mask count of the export it came from', async () => {
+    const image = await maskForCloud(photo, [...mask, ...mask]);
+    expect(maskCount(await resizedExport(image, photo))).toBe(2);
   });
 });

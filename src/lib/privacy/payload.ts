@@ -29,6 +29,15 @@ export async function maskForCloud(image: Blob, boxes: MaskBox[]): Promise<Blob>
   return jpeg;
 }
 
+/** Re-encodes a smaller copy of a masked export; the copy keeps the export's mask count and source photo. */
+export async function resizedExport(exported: Blob, smaller: Blob): Promise<Blob> {
+  const jpeg = await maskForCloud(smaller, []);
+  masked.set(jpeg, maskCount(exported));
+  const source = sources.get(exported);
+  if (source) sources.set(jpeg, source);
+  return jpeg;
+}
+
 /** The photo a {@link maskForCloud} export was made from, so consent given for it covers the export. */
 export function maskSource(image: Blob): Blob | undefined {
   return sources.get(image);
@@ -49,6 +58,7 @@ export function maskCount(image: Blob): number {
 const CONTACT_PATTERNS: [ContactKind, RegExp][] = [
   ['email', /[^\s@]+@[^\s@]+\.[a-z]{2,}/i],
   ['phone', /(?<![\p{L}\d-])\+?\d(?:[\s().-]?\d){8,14}(?![\p{L}\d])/u],
+  ['phone', /(?<![\p{L}\d.-])\d{3}[-.]\d{4}(?![\p{L}\d.-])/u],
   ['address', /\b\d{1,5}\s+(?:\p{Lu}\p{Ll}+\s+){1,3}(?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Boulevard|Blvd|Drive|Dr|Way|Court|Ct|Place|Pl)\b/u],
   ['address', /\b(?:ul|al|os|pl)\.\s*\p{Lu}/u],
   ['address', /\b\d{2}-\d{3}\s+\p{Lu}\p{Ll}+/u],

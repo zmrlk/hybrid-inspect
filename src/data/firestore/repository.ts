@@ -1,5 +1,5 @@
 import {
-  Bytes, Timestamp, collection, doc, getDoc, getDocs, onSnapshot, query, where as fsWhere, writeBatch,
+  Bytes, Timestamp, collection, doc, getDoc, getDocFromCache, getDocs, onSnapshot, query, waitForPendingWrites, where as fsWhere, writeBatch,
   deleteDoc, setDoc, type DocumentData, type DocumentReference, type DocumentSnapshot, type Firestore,
   type Query,
 } from 'firebase/firestore';
@@ -137,6 +137,20 @@ export function createFirestoreRepository(db: Firestore, demoId: string, uid: st
     return release;
   };
 
+  /**
+   * Rules that read the document itself (or the parent case of messages) refuse a listener while this
+   * device's write of it is still pending: the local cache already has the document, the server not yet.
+   * Such a listener opens once this device's writes are acknowledged; any other opens at once.
+   */
+  const afterOwnWrite = (ref: DocumentReference, open: () => Unsubscribe): Unsubscribe => {
+    let stop: Unsubscribe | null = null;
+    let stopped = false;
+    getDocFromCache(ref)
+      .then((s) => (s.metadata.hasPendingWrites ? waitForPendingWrites(db) : undefined), () => undefined)
+      .then(() => { if (!stopped) stop = open(); }, onError);
+    return track(() => { stopped = true; stop?.(); });
+  };
+
   const releaseAll = (reason: ReleaseReason) => {
     if (status.released) return;
     for (const r of [...releases]) r();
@@ -193,12 +207,15 @@ export function createFirestoreRepository(db: Firestore, demoId: string, uid: st
 
     subscribe(c, w, onChange) {
       const q = toQuery(c, w);
-      return track(onSnapshot(q, (s) => guarded(onChange, () => s.docs.map((d) => decode(c, d.data()))), onError));
+      const listen = () => onSnapshot(q, (s) => guarded(onChange, () => s.docs.map((d) => decode(c, d.data()))), onError);
+      // The messages rule reads the parent case on the server.
+      return c === 'messages' ? afterOwnWrite(docRef('cases', caseIdOf(c, w)), listen) : track(listen());
     },
 
     subscribeDoc(c, key, onChange) {
       refuseKeyOnly(c);
-      return track(onSnapshot(docRef(c, key), (s) => guarded(onChange, () => fromSnap(c, s)), onError));
+      const ref = docRef(c, key);
+      return afterOwnWrite(ref, () => onSnapshot(ref, (s) => guarded(onChange, () => fromSnap(c, s)), onError));
     },
 
     async approveCase(approval) {

@@ -60,6 +60,24 @@ service cloud.firestore {
       function changed() { return data().diff(resource.data).affectedKeys(); }
       function shape(fields) { return data().keys().hasOnly(fields) && data().keys().hasAll(fields); }
       function idIs(id) { return data().id == id; }
+      function validDisplayCode() {
+        return !('displayCode' in data()) || (data().displayCode is string && data().displayCode.size() <= 16);
+      }
+      // Rules cannot loop, so a field action carries at most four thresholds, each checked by index.
+      function validThreshold(t) {
+        return t is map && t.keys().hasOnly(['reading', 'op', 'value', 'unit', 'source'])
+          && t.keys().hasAll(['reading', 'op', 'value', 'unit', 'source'])
+          && t.reading is string && t.reading.size() > 0 && t.op in ['lt', 'gt'] && t.value is number
+          && (t.unit == null || (t.unit is string && t.unit.size() > 0))
+          && t.source is map && t.source.keys().hasOnly(['pdfPage', 'quote']) && t.source.keys().hasAll(['pdfPage', 'quote'])
+          && t.source.pdfPage is int && t.source.pdfPage >= 1 && t.source.quote is string && t.source.quote.size() > 0;
+      }
+      function validThresholds() {
+        let t = data().get('thresholds', []);
+        return t is list && t.size() <= 4
+          && (t.size() < 1 || validThreshold(t[0])) && (t.size() < 2 || validThreshold(t[1]))
+          && (t.size() < 3 || validThreshold(t[2])) && (t.size() < 4 || validThreshold(t[3]));
+      }
 
       // An action that must leave a trace writes its AuditEvent in the same batch under
       // `{targetId}__{verb}`; the rule checks the entry exists once the batch is applied.
@@ -177,7 +195,7 @@ service cloud.firestore {
         allow read: if (col in ['networks', 'companies', 'technicians', 'devices', 'devicePacks', 'stopRules'] && isMember())
           || (col == 'partStock' && can('parts.read'));
         allow create, update: if col in ['networks', 'companies', 'technicians', 'devices', 'devicePacks', 'stopRules', 'partStock']
-          && writerOf(col) && idIs(id);
+          && writerOf(col) && idIs(id) && (col != 'stopRules' || validDisplayCode());
         // The owner technician keeps their own company's card; its networks and owner stay with the network.
         allow update: if col == 'companies' && canW('company.manage') && id == meW().companyId && idIs(id)
           && changed().hasOnly(['name']);
@@ -205,9 +223,11 @@ service cloud.firestore {
 
       match /fieldActions/{id} {
         function fields() {
-          return shape(['id', 'packId', 'title', 'steps', 'safety', 'requiredQualifications', 'minAuthorization',
-                        'voidsWarranty', 'parts', 'source', 'filterBy', 'status', 'draftedBy', 'approvedBy',
-                        'withdrawnReason']) && idIs(id);
+          let required = ['id', 'packId', 'title', 'steps', 'safety', 'requiredQualifications', 'minAuthorization',
+                          'voidsWarranty', 'parts', 'source', 'filterBy', 'status', 'draftedBy', 'approvedBy',
+                          'withdrawnReason'];
+          return idIs(id) && data().keys().hasAll(required) && data().keys().hasOnly(required.concat(['displayCode', 'thresholds']))
+            && validDisplayCode() && validThresholds();
         }
         allow read: if can('fieldaction.draft') || can('fieldaction.approve')
           || (isMember() && resource.data.status == 'approved');

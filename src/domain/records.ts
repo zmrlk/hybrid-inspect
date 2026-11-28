@@ -182,21 +182,31 @@ export const DevicePackSpec = obj({
   serviceIntervalMonths: nullable(int(1)), version: str(1),
 });
 
+/**
+ * A device reading the action is judged by: it holds after a successful repair, and a reading that
+ * breaks it supports the action in diagnosis. `reading` is a key of the device profile's readings.
+ */
+export const FieldActionThresholdSpec = obj({
+  reading: str(1), op: oneOf(['lt', 'gt'] as const), value: num(), unit: nullable(str(1)),
+  source: obj({ pdfPage: int(1), quote: str(1) }),
+});
+
 export const FieldActionSpec = obj({
-  id: id(), packId: id(), title: str(1), steps: arr(str(1)), safety: arr(str(1)),
+  id: id(), displayCode: str(0, 16), packId: id(), title: str(1), steps: arr(str(1)), safety: arr(str(1)),
   requiredQualifications: arr(oneOf(QUALIFICATION_KINDS)), minAuthorization: oneOf(AUTHORIZATION_LEVELS),
   voidsWarranty: bool(), parts: arr(obj({ partNumber: str(1), qty: int(1) })), source: DocCitationSpec,
   filterBy: obj({ manufacturer: str(1), family: oneOf(DEVICE_FAMILIES) }),
   status: oneOf(FIELD_ACTION_STATUSES),
   draftedBy: obj({ origin: oneOf(['on_device', 'in_cloud', 'manual', 'demo_fixture'] as const), at: isoDate() }),
   approvedBy: nullable(obj({ engineerId: id(), at: isoDate() })), withdrawnReason: nullable(str()),
-});
+  thresholds: arr(FieldActionThresholdSpec),
+}, ['displayCode', 'thresholds']);
 
 export const StopRuleSpec = obj({
-  id: id(), packId: id(), title: str(1), when: StopConditionSpec, message: str(1),
+  id: id(), displayCode: str(0, 16), packId: id(), title: str(1), when: StopConditionSpec, message: str(1),
   decision: oneOf(['escalate', 'file_warranty_claim', 'stop'] as const),
   source: obj({ pdfPage: int(1), quote: str(1) }),
-});
+}, ['displayCode']);
 
 export const MessageSpec = obj({
   id: id(), caseId: id(), from: actor, text: str(1),
@@ -268,6 +278,7 @@ export type PartStock = Infer<typeof PartStockSpec>;
 export type PartShipment = Infer<typeof PartShipmentSpec>;
 export type DevicePack = Infer<typeof DevicePackSpec>;
 export type FieldAction = Infer<typeof FieldActionSpec>;
+export type FieldActionThreshold = Infer<typeof FieldActionThresholdSpec>;
 export type StopRule = Infer<typeof StopRuleSpec>;
 export type Message = Infer<typeof MessageSpec>;
 export type DocLibraryEntry = Infer<typeof DocLibraryEntrySpec>;

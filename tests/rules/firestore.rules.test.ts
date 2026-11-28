@@ -6,6 +6,9 @@ import {
   terminate, updateDoc, where, writeBatch, type Firestore,
 } from 'firebase/firestore';
 import { DEFAULT_ROLES, permissionsFor, type RoleId } from '../../src/domain';
+import { draftId } from '../../src/ai/action-draft/draft';
+import { createFirestoreRepository } from '../../src/data/firestore/repository';
+import type { AuditEvent, FieldAction } from '../../src/domain';
 
 const PROJECT_ID = 'carnet-c6be0';
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080').split(':');
@@ -115,6 +118,60 @@ describe('demo sandbox', () => {
     expect((await getDoc(doc(ownerA, 'demos/demo_a/technicians/tech_01'))).exists()).toBe(true);
   });
 
+  it('accepts an optional field action display code on a draft', async () => {
+    const ref = doc(ownerA, 'demos/demo_a/fieldActions/example_draft');
+    const { displayCode, ...action } = hp.FieldAction[0];
+    await setDoc(ref, { ...action, id: ref.id, status: 'ai_draft', approvedBy: null });
+    await updateDoc(ref, { displayCode });
+    expect((await getDoc(ref)).data()?.displayCode).toBe('FA-104');
+    await denied(updateDoc(ref, { displayCode: 104 }));
+    await updateDoc(ref, { displayCode: 'A'.repeat(16) });
+    await denied(updateDoc(ref, { displayCode: 'A'.repeat(17) }));
+    await denied(updateDoc(ref, { extra: true }));
+  });
+
+  it('accepts optional field action thresholds and enforces their shape', async () => {
+    const ref = doc(ownerA, 'demos/demo_a/fieldActions/example_thresholds');
+    const { thresholds, ...action } = hp.FieldAction[0];
+    await setDoc(ref, { ...action, id: ref.id, status: 'ai_draft', approvedBy: null });
+    await updateDoc(ref, { thresholds });
+    expect((await getDoc(ref)).data()?.thresholds).toEqual(thresholds);
+    const [t] = thresholds as { source: { quote: string } }[];
+    await updateDoc(ref, { thresholds: [] });
+    await denied(updateDoc(ref, { thresholds: [{ ...t, op: 'eq' }] }));
+    await denied(updateDoc(ref, { thresholds: [{ ...t, value: '8.0' }] }));
+    await denied(updateDoc(ref, { thresholds: [{ ...t, extra: true }] }));
+    await denied(updateDoc(ref, { thresholds: [{ ...t, source: { pdfPage: 0, quote: t.source.quote } }] }));
+    await denied(updateDoc(ref, { thresholds: [t, t, t, t, t] }));
+    await denied(updateDoc(ref, { thresholds: 'lt 8' }));
+  });
+
+  it('approves and withdraws an A6 draft drafted from the longest document id', async () => {
+    // Through the repository, which checks every document against the contract before writing.
+    const repo = createFirestoreRepository(ownerA, 'demo_a', 'uid-owner-a');
+    const id = draftId('d'.repeat(64), '2026-11-28T13:59:59Z', 999);
+    const draft = { ...hp.FieldAction[0], id, status: 'ai_draft', approvedBy: null } as unknown as FieldAction;
+    await repo.put('fieldActions', draft);
+    for (const status of ['approved', 'withdrawn'] as const) {
+      const event = `${id}__${status}`;
+      await repo.put('auditEvents', audit(event, 'uid-owner-a', `fieldaction.${status}`, { kind: 'fieldAction', id }) as AuditEvent);
+      await repo.put('fieldActions', { ...draft, status, approvedBy: { engineerId: 'uid-owner-a', at: '2026-11-28T14:00:00Z' } });
+    }
+    expect((await repo.get('fieldActions', id))?.status).toBe('withdrawn');
+    repo.close();
+  });
+
+  it('accepts stop rules with or without a display code and enforces its type and length', async () => {
+    const { displayCode, ...rule } = ip.StopRule[0];
+    const ref = doc(ownerA, 'demos/demo_a/stopRules/' + rule.id);
+    await setDoc(ref, rule);
+    await updateDoc(ref, { displayCode });
+    expect((await getDoc(ref)).data()?.displayCode).toBe('SR-04');
+    await updateDoc(ref, { displayCode: 'A'.repeat(16) });
+    await denied(updateDoc(ref, { displayCode: 'A'.repeat(17) }));
+    await denied(updateDoc(ref, { displayCode: 4 }));
+  });
+
   it('refuses a demo owned by someone else, without an expiry or living longer than 7 days', async () => {
     const demo = { ...net.Demo[0], id: 'demo_x', expiresAt: inMs(60_000) };
     await denied(setDoc(doc(ownerA, 'demos/demo_x'), { ...demo, ownerUid: 'uid-owner-b' }));
@@ -202,6 +259,14 @@ describe('second device and other technicians', () => {
     await denied(getDocs(collection(tech2, 'demos/demo_a/cases')));
     const own = await getDocs(query(collection(tech2, 'demos/demo_a/cases'), where('technicianId', '==', 'tech_03')));
     expect(own.size).toBe(0);
+  });
+
+  it('lets a technician read the visit, work order, device and packs shown on Check, but not another technician', async () => {
+    const own = ['visits/' + hp.Visit[0].id, 'workOrders/' + hp.WorkOrder[0].id, 'devices/' + hp.Device[0].id];
+    for (const path of own) expect((await getDoc(doc(phone, `demos/demo_a/${path}`))).exists()).toBe(true);
+    expect((await getDocs(collection(phone, 'demos/demo_a/devicePacks'))).size).toBeGreaterThan(0);
+    await denied(getDoc(doc(tech2, `demos/demo_a/visits/${hp.Visit[0].id}`)));
+    await denied(getDoc(doc(tech2, `demos/demo_a/workOrders/${hp.WorkOrder[0].id}`)));
   });
 
   it('does not let a technician mint a code for more than their own role', async () => {

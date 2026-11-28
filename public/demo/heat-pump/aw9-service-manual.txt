@@ -1,0 +1,282 @@
+=== Page 1 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Aurel AW-9 service manual
+Air-to-water heat pump, outdoor monobloc unit, 9 kW.
+Document version 2026-01. Pack version 1. Applies to model AW-9.
+Synthetic demo document. Aurel is a fictional brand; every name, number and contact in this manual is invented.
+Read the warranty terms on pages 3 and 4 before any repair. Field actions approved by the service network are listed on page 22.
+Page 1 of 32
+
+=== Page 2 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Contents
+Page   Section
+3   Warranty terms
+4   Warranty claim evidence
+5   General safety
+6   Refrigerant safety
+7   Technical data
+8   Nameplate and serial number
+9   Installation clearances
+10   Hydraulic connection
+11   Electrical connection
+12   Commissioning
+13   Error codes
+14   E-HP high pressure cut-out
+15   Refrigerant leak signs
+16   E-LP low pressure cut-out
+17   E-FL water flow too low
+18   E-FN outdoor fan fault
+19   E-SN temperature sensor fault
+20   E-CM compressor protection
+21   Field action catalogue
+22   Approved field actions
+23   Maintenance schedule
+24   Cleaning the outdoor heat exchanger
+25   Condensate drain
+26   Spare parts
+27   Spare parts: ordering
+28   Terminal assignments
+29   Controller parameters
+30   Service log
+31   Decommissioning and disposal
+32   Document information
+Page 2 of 32
+
+=== Page 3 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Warranty terms
+3.1 The unit is covered for 36 months from commissioning when the commissioning record is filed with the network.
+3.2 Cleaning of the outdoor heat exchanger may be performed by an authorized partner. It does not void the warranty.
+3.3 Report a failure within 48 hours of noticing it. A late report is a reason to reject the claim.
+3.4 Service must be performed every 12 months. A missed service interval excludes failures caused by lack of maintenance.
+3.5 The serial number on the nameplate must match the serial number on the warranty card.
+Page 3 of 32
+
+=== Page 4 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Warranty claim evidence
+4.1 A claim needs: a legible nameplate photo, the matching serial on the warranty card, the commissioning record, proof of service in time, a report within the deadline, a failure description and the failed part kept for return.
+4.2 Excluded: damage from frost without antifreeze, from a blocked condensate drain left unattended, and from work on the refrigerant circuit by a person without an F-gas certificate.
+4.3 Keep the failed part for 30 days. The network may request it for inspection.
+Page 4 of 32
+
+=== Page 5 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+General safety
+5.1 Switch off the unit and the main breaker before opening any panel. Wait 5 minutes for the fan to stop.
+5.2 Electrical work requires a valid electrical qualification.
+5.3 Never bypass a safety switch to keep the unit running.
+Page 5 of 32
+
+=== Page 6 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Refrigerant safety
+6.1 The unit contains 1.4 kg of R32. Any work on the refrigerant circuit requires an F-gas certificate.
+6.2 Do not braze, cut or open refrigerant pipes on site without recovery equipment.
+Page 6 of 32
+
+=== Page 7 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Technical data
+Parameter   Value
+Heating capacity A7/W35   9.0 kW
+Refrigerant   R32, 1.4 kg
+Power supply   230 V, 50 Hz
+High pressure cut-out   30 bar
+Sound power   58 dB(A)
+Weight   96 kg
+Page 7 of 32
+
+=== Page 8 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Nameplate and serial number
+8.1 The nameplate is on the right side panel, above the water connections.
+8.2 Serial format: AW9-YY-NNNN, where YY is the production year. Example: AW9-25-1182 was produced in 2025.
+8.3 If the nameplate cannot be read, take a new photo before filing a claim.
+Page 8 of 32
+
+=== Page 9 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Installation clearances
+9.1 Keep 300 mm behind the unit, 1000 mm in front of the fan and 500 mm on the service side.
+9.2 Mount the unit at least 150 mm above the ground so the condensate can drain.
+Page 9 of 32
+
+=== Page 10 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Hydraulic connection
+10.1 Flush the heating circuit before connecting the unit.
+10.2 Fit the strainer supplied with the unit on the return pipe.
+Page 10 of 32
+
+=== Page 11 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Electrical connection
+11.1 Connect the unit to a dedicated circuit with a 20 A type C breaker.
+11.2 Terminal assignments are on page 28.
+Page 11 of 32
+
+=== Page 12 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Commissioning
+12.1 Fill in the commissioning record and send it to the network within 14 days.
+12.2 Record the compressor hours counter at commissioning.
+Page 12 of 32
+
+=== Page 13 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Error codes
+Code   Meaning   Procedure
+E-HP   High pressure cut-out   Page 14
+E-LP   Low pressure cut-out   Page 16
+E-FL   Water flow too low   Page 17
+E-FN   Outdoor fan fault   Page 18
+E-SN   Temperature sensor open or shorted   Page 19
+E-CM   Compressor protection   Page 20
+Page 13 of 32
+
+=== Page 14 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+E-HP high pressure cut-out
+E-HP: check the outdoor heat exchanger for dirt and the fan for free rotation.
+14.1 A dirty exchanger or a slow fan raises the condensing pressure until the 30 bar switch trips, typically after 15 to 30 minutes of operation.
+14.2 Procedure FA-104. Rinse outdoor coil at low pressure and verify ΔT drops below 8.0 K. The evaporator ΔT is the outdoor air temperature minus the evaporating temperature, shown on the controller; above 8.0 K the coil is blocked.
+14.3 If the exchanger is dirty, clean it as described on page 24, then restore power and clear E-HP.
+14.4 If E-HP returns with a clean exchanger and a free fan, see the leak signs on page 15 and escalate.
+Page 14 of 32
+
+=== Page 15 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Refrigerant leak signs
+Oil stains or hissing at the refrigerant connections indicate a leak: stop and call an F-gas certified engineer.
+15.1 Do not reset the unit repeatedly. Repeated resets with a leak damage the compressor.
+Page 15 of 32
+
+=== Page 16 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+E-LP low pressure cut-out
+16.1 E-LP usually means a refrigerant shortage. Treat it as a leak and follow page 15.
+Page 16 of 32
+
+=== Page 17 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+E-FL water flow too low
+17.1 Check the strainer on the return pipe and the circulation pump speed setting.
+17.2 Clean the strainer; do not raise the pump speed above 80 percent.
+Page 17 of 32
+
+=== Page 18 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+E-FN outdoor fan fault
+E-FN: replace the outdoor fan motor AW9-FM-01 if the fan does not turn with power applied.
+18.1 Disconnect the fan connector X4, unscrew the four motor bolts and fit the new motor with the same blade.
+18.2 After replacement, run the unit for 10 minutes and read the fan speed: 550 to 750 rpm.
+Page 18 of 32
+
+=== Page 19 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+E-SN temperature sensor fault
+19.1 Measure the sensor resistance: 10 kOhm at 25 C. Replace sensor AW9-TS-01 if it reads open or shorted.
+Page 19 of 32
+
+=== Page 20 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+E-CM compressor protection
+E-CM: do not open the compressor; file a warranty claim with the compressor hours reading.
+20.1 Read the compressor hours and starts counters from the controller and attach them to the claim.
+Page 20 of 32
+
+=== Page 21 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Field action catalogue
+21.1 Field actions are repairs the network engineer has approved for partners on site, for this manual version.
+21.2 An action not listed on page 22 is not approved. Escalate instead.
+Page 21 of 32
+
+=== Page 22 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Approved field actions
+Action   Procedure   Requires
+Clean outdoor heat exchanger, check fan   Page 14, 24   Electrical
+Replace outdoor fan motor   Page 18   Electrical
+Clear condensate drain   Page 25   None
+Page 22 of 32
+
+=== Page 23 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Maintenance schedule
+23.1 Every 12 months: clean the outdoor exchanger, check the fan, clear the condensate drain, clean the strainer.
+23.2 Record each service in the service log on page 30.
+Page 23 of 32
+
+=== Page 24 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Cleaning the outdoor heat exchanger
+24.1 Remove the side panel.
+24.2 Brush and rinse the fins at low pressure from the inside out. Do not use a pressure washer.
+24.3 Check the fan turns freely by hand.
+24.4 Refit the panel, restore power and clear the fault code.
+Page 24 of 32
+
+=== Page 25 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Condensate drain
+Ice at the base of the unit means a blocked condensate drain: clear the drain and the heater cable.
+25.1 Check the heater cable AW9-HC-01 for continuity and replace it if open.
+Page 25 of 32
+
+=== Page 26 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Spare parts
+Part number   Name   Fits
+AW9-FM-01   Outdoor fan motor 90 W   AW-9
+AW9-FB-01   Fan blade 500 mm   AW-9
+AW9-TS-01   Outdoor air temperature sensor   AW-9
+AW9-HC-01   Condensate drain heater cable   AW-9
+AW9-PS-01   High pressure switch 30 bar   AW-9
+Page 26 of 32
+
+=== Page 27 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Spare parts: ordering
+27.1 Order parts from the network warehouse with the part number from page 26 and the serial number of the unit.
+27.2 Warranty parts are shipped after the claim is accepted.
+Page 27 of 32
+
+=== Page 28 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Terminal assignments
+Terminal   Function
+L, N, PE   Power supply 230 V
+X4   Outdoor fan motor
+X7   Outdoor air sensor
+X9   Condensate heater cable
+Page 28 of 32
+
+=== Page 29 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Controller parameters
+Parameter   Range   Default
+Flow setpoint   25 to 55 C   35 C
+Circulation pump speed   30 to 80 percent   60 percent
+Fault reset   Compressor off, high pressure below 28 bar   -
+Page 29 of 32
+
+=== Page 30 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Service log
+30.1 Record date, technician, work done, readings and parts used for every visit.
+Page 30 of 32
+
+=== Page 31 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Decommissioning and disposal
+31.1 Refrigerant recovery requires an F-gas certificate. Dispose of the unit through an authorized collection point.
+Page 31 of 32
+
+=== Page 32 ===
+Aurel AW-9 air-to-water heat pump - Service manual (fictional)
+Document information
+Aurel service network (fictional). Contact: service@aurel.example. Document doc_aw9_manual, version 2026-01, pack pack_aurel_aw version 1.
+Page 32 of 32

@@ -1,9 +1,17 @@
+<script lang="ts" module>
+  export type CaptureMode = 'nameplate' | 'damage' | 'device';
+</script>
+
 <script lang="ts">
   import { onDestroy, tick } from 'svelte';
-  import { Banner, Button, Icon } from '../../../ui';
+  import { Badge, Banner, Button, Card, FilePicker, Icon, Photo, Text } from '../../../ui';
 
-  let { photo, disabled, onphoto }: { photo: Blob | null; disabled: boolean; onphoto: (photo: Blob) => void } = $props();
-  let input: HTMLInputElement;
+  let { photo, disabled, mode, plate, onphoto }: {
+    photo: Blob | null; disabled: boolean; mode: CaptureMode; plate: string; onphoto: (photo: Blob) => void;
+  } = $props();
+  const guide: Record<CaptureMode, string> = {
+    nameplate: 'Frame the nameplate', damage: 'Frame the damage', device: 'Frame the whole device',
+  };
   let video = $state<HTMLVideoElement>();
   let stream = $state.raw<MediaStream | null>(null);
   let preview = $state('');
@@ -71,10 +79,7 @@
     } finally { busy = false; }
   }
 
-  async function selectFile() {
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
+  async function selectFile(file: File) {
     closeCamera();
     error = '';
     busy = true;
@@ -90,35 +95,42 @@
 </script>
 
 <section class="photo" aria-label="Device photo">
-  <div class="frame">
+  {#if preview && !stream}
+    <div class="shot">
+      <Photo stage ratio="16/10" src={preview} alt="Captured device" />
+      {#if plate}<span class="plate"><Badge tone="solid"><Icon name="check" size={16} /> {plate}</Badge></span>{/if}
+    </div>
+  {:else}
+    <Card tone="dark" padding="none">
+      <div class="frame">
+        {#if stream}
+          <video bind:this={video} muted playsinline onloadeddata={() => ready = true}></video>
+        {:else}
+          <div class="guide"><Icon name="camera" size={24} /><Text as="p" variant="body">{guide[mode]}</Text></div>
+        {/if}
+      </div>
+    </Card>
+  {/if}
+  <div class="controls photo-controls">
     {#if stream}
-      <video bind:this={video} muted playsinline onloadeddata={() => ready = true}></video>
-    {:else if preview}
-      <img src={preview} alt="Captured device" />
+      <Button variant="primary" size="touch" block icon="camera" disabled={!ready || busy} onclick={takePhoto}>Take photo</Button>
+      <Button variant="link" size="touch" disabled={busy} onclick={closeCamera}>Cancel</Button>
     {:else}
-      <div class="guide"><Icon name="camera" size={28} /><p>Frame the device or its nameplate</p></div>
+      <Button variant={photo ? 'link' : 'primary'} size="touch" block={!photo} icon="camera" disabled={disabled || busy || opening} onclick={openCamera}>{opening ? 'Opening camera…' : photo ? 'Retake photo' : 'Open camera'}</Button>
+    {/if}
+    {#if !stream}
+      <FilePicker label="Choose file" inputLabel="Choose device photo" accept="image/jpeg,image/png,image/webp" disabled={disabled || busy} onpick={selectFile} />
     {/if}
   </div>
-  <div class="controls">
-    {#if stream}
-      <Button variant="primary" size="touch" icon="camera" disabled={!ready || busy} onclick={takePhoto}>Take photo</Button>
-      <Button size="touch" disabled={busy} onclick={closeCamera}>Cancel</Button>
-    {:else}
-      <Button variant={photo ? 'secondary' : 'primary'} size="touch" icon="camera" disabled={disabled || busy || opening} onclick={openCamera}>{opening ? 'Opening camera…' : photo ? 'Retake photo' : 'Open camera'}</Button>
-      <Button size="touch" disabled={disabled || busy} onclick={() => input.click()}>Choose file</Button>
-    {/if}
-    <input bind:this={input} hidden type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose device photo" onchange={selectFile} />
-  </div>
-  {#if error}<Banner kind="attention" title={error} />{/if}
+  {#if error}<div class="photo-controls"><Banner kind="attention" title={error} /></div>{/if}
 </section>
 
 <style>
-  .photo { min-width: 0; display: grid; gap: var(--rb-s-3); align-content: start; }
-  .frame { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16/9; overflow: hidden; border-radius: var(--rb-r-md); background: var(--rb-card-dark); color: var(--rb-on-dark); }
-  img, video { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: contain; }
-  .guide { display: grid; place-items: center; align-content: center; gap: var(--rb-s-3); text-align: center; padding: var(--rb-s-4); font: var(--rb-t-body-strong); }
-  .guide::before, .guide::after { content: ''; position: absolute; width: var(--rb-s-5); height: var(--rb-s-5); border: 0 solid var(--rb-line-dark); }
-  .guide::before { top: 16%; left: 12%; border-width: 2px 0 0 2px; }
-  .guide::after { bottom: 16%; right: 12%; border-width: 0 2px 2px 0; }
-  .controls { display: flex; flex-wrap: wrap; gap: var(--rb-s-2); }
+  .photo { display: contents; }
+  .frame { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16/10; }
+  video { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; }
+  .shot { position: relative; min-width: 0; }
+  .guide { display: grid; place-items: center; gap: var(--rb-s-3); padding: var(--rb-s-4); text-align: center; }
+  .plate { position: absolute; left: var(--rb-s-2); bottom: var(--rb-s-2); max-width: calc(100% - var(--rb-s-4)); }
+  .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--rb-s-2); }
 </style>

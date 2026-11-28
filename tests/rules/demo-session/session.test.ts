@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   Timestamp, collection, connectFirestoreEmulator, doc, getDocFromServer, getDocsFromServer,
@@ -6,6 +7,7 @@ import {
 import { afterAll, describe, expect, it } from 'vitest';
 import { createFirestoreRepository } from '../../../src/data/firestore/repository';
 import { issueJoinCode, joinDemoSession, newDemoId, type DemoClient } from '../../../src/data/demo-session/join';
+import { prototypeQueueEntry } from '../../../src/data/memory/seed/prototype';
 import { resetDemoSession, seedDemoSession } from '../../../src/data/demo-session/seed';
 
 const apps: FirebaseApp[] = [];
@@ -35,8 +37,23 @@ describe('demo sessions on Firestore', () => {
     const laptop = createFirestoreRepository(owner.db, demoId, owner.uid);
     try {
       const cases = await laptop.list('cases');
-      expect(cases).toHaveLength(3);
-      expect(cases.every(c => c.decision?.origin === 'demo_fixture' && !c.payload.imageStored)).toBe(true);
+      expect(cases.map(c => c.id).sort()).toEqual(['C-2284', 'C-2288', 'C-2290', 'C-2291']);
+      for (const c of cases) {
+        const claim = c.claimId ? await laptop.get('claims', c.claimId) : null;
+        expect(prototypeQueueEntry(c, claim ?? undefined), c.id).toBeDefined();
+      }
+      expect(await laptop.list('messages', { caseId: 'C-2284' })).toHaveLength(2);
+      expect((await laptop.list('auditEvents')).filter(e => e.target.id === 'C-2284')).toHaveLength(3);
+      expect(await laptop.get('partStock', 'stock_wh_main_aw9hc')).toMatchObject({ qty: 8 });
+      expect(await laptop.list('visits', { technicianId: 'tech_01' })).toHaveLength(4);
+      expect(cases.every(c => c.decision?.origin === 'demo_fixture' && c.payload.imageStored)).toBe(true);
+      for (const record of cases) {
+        const image = await laptop.getCaseImage(record.id);
+        expect(image!.sha256).toBe(record.payload.imageSha256);
+        expect(createHash('sha256').update(image!.jpeg).digest('hex')).toBe(record.payload.imageSha256);
+        expect(record.payload.maskCount).toBe(record.id === 'C-2284' ? 2 : 0);
+        expect(record.payload.site?.contactPhone ?? null).toBeNull();
+      }
       for (const phone of [device(), device()]) {
         expect(await joinDemoSession(phone, code.toLowerCase())).toBe(demoId);
         const mobile = createFirestoreRepository(phone.db, demoId, phone.uid);
@@ -83,8 +100,11 @@ describe('demo sessions on Firestore', () => {
     await updateDoc(part(owner, id), { qty: 42 });
     await seedDemoSession(owner, id);
     expect((await getDocFromServer(part(owner, id))).data()?.qty).toBe(42);
-    expect((await getDocsFromServer(collection(owner.db, 'demos', id, 'cases'))).size).toBe(3);
+    expect((await getDocsFromServer(collection(owner.db, 'demos', id, 'cases'))).size).toBe(4);
     expect((await getDocsFromServer(collection(owner.db, 'demos', id, 'memberships'))).size).toBe(1);
+    const claimStatus = async (claimId: string) => (await getDocFromServer(doc(owner.db, 'demos', id, 'claims', claimId))).data()?.status;
+    expect(await claimStatus('claim_hx_2290')).toBe('submitted');
+    expect(await claimStatus('claim_ip_0003')).toBe('draft');
     const other = device();
     const otherId = await seedDemoSession(other);
     await updateDoc(part(other, otherId), { qty: 17 });

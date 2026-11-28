@@ -8,6 +8,10 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9_-]{1,64}$"
     },
+    "displayCode": {
+      "type": "string",
+      "maxLength": 16
+    },
     "packId": {
       "type": "string",
       "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -208,6 +212,64 @@
           "type": "null"
         }
       ]
+    },
+    "thresholds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "reading": {
+            "type": "string",
+            "minLength": 1
+          },
+          "op": {
+            "enum": [
+              "lt",
+              "gt"
+            ]
+          },
+          "value": {
+            "type": "number"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "pdfPage": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "quote": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "pdfPage",
+              "quote"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "reading",
+          "op",
+          "value",
+          "unit",
+          "source"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [

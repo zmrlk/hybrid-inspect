@@ -1,3 +1,4 @@
+import Placeholder from './Placeholder.svelte';
 import type { Component } from 'svelte';
 import type { Permission } from './session.svelte';
 
@@ -32,6 +33,9 @@ export function buildRoutes(modules: Record<string, RouteModule>): Map<string, S
 }
 
 export const routes = buildRoutes(import.meta.glob<RouteModule>('/src/screens/**/route.ts', { eager: true }));
+
+/** Implemented destinations for the shells. Direct links still resolve in the complete route table. */
+export const menuRoutes = new Map([...routes].filter(([, route]) => route.component !== Placeholder));
 
 /**
  * Only hashes starting with `#/` are routes. Any other hash (`#how-it-works`) is an in-page

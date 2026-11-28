@@ -6,6 +6,7 @@
       "rules": [
         {
           "id": "stop_dry_run",
+          "displayCode": "SR-04",
           "packId": "pack_halvorn_hx",
           "title": "Scorch marks and dry running",
           "when": {
@@ -21,7 +22,7 @@
           "decision": "file_warranty_claim",
           "source": {
             "pdfPage": 3,
-            "quote": "Scorch marks on an impeller vane are evidence of thermal overload."
+            "quote": "Scorch marks on a vane indicate dry running."
           }
         }
       ]
