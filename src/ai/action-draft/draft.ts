@@ -114,11 +114,26 @@ export function parseActions(text: string): RawAction[] {
 
 const compact = (iso: string) => iso.replace(/\D/g, '').slice(0, 14);
 
+/** FNV-1a, 32 bit, as 8 hex digits: tells apart documents whose ids share the kept prefix. */
+function shortHash(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+/**
+ * At most 48 characters for drafts numbered below 1000, so the audit event `{id}__withdrawn`
+ * still fits the 64-character id of the contract.
+ */
+export function draftId(docId: string, at: string, n: number): string {
+  return `fad_${docId.slice(0, 16)}_${shortHash(docId)}_${compact(at)}_${n}`;
+}
+
 /** Turns a checked proposal into a contract-valid `FieldAction` in `ai_draft`. */
 function toDraft(raw: RawAction, doc: DraftDocument, pack: DevicePack, n: number, at: string): ActionDraft {
   const { entry } = doc;
   const action = parse(FieldActionSpec, {
-    id: `fad_${entry.id.slice(0, 40)}_${compact(at)}_${n}`,
+    id: draftId(entry.id, at, n),
     packId: pack.id, title: raw.title.trim(), steps: raw.steps, safety: raw.safety,
     requiredQualifications: raw.requiredQualifications, minAuthorization: raw.minAuthorization,
     voidsWarranty: raw.voidsWarranty, parts: raw.parts,
