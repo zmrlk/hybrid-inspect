@@ -1,4 +1,4 @@
-import type { NavItem, StepState } from '../../../ui';
+import type { NavItem, StepState, TabItem } from '../../../ui';
 
 export const steps = ['Arrive', 'Capture', 'Check', 'Leaves', 'Decision', 'Close'].map((label, i) => ({
   label, state: (i < 3 ? 'done' : i === 3 ? 'current' : 'todo') as StepState,
@@ -11,11 +11,11 @@ export const visits = [
   { time: '12:00', title: 'Halvorn HX-1200 Mk II', status: 'Serial unreadable', tone: 'attention', image: '/demo/images/case-05.png', href: '#/tech/check' },
 ] as const;
 
-export const tabs: NavItem[] = [
+export const tabs: TabItem[] = [
   { href: '#/tech/today', label: 'Today', icon: 'home', current: true },
   { href: '#/tech/customers', label: 'Customers', icon: 'customers' },
-  { href: '#/tech/messages', label: 'Messages', icon: 'messages', count: 2 },
-  { href: '#/tech/profile', label: 'Profile', icon: 'profile' },
+  { href: '#/tech/messages', label: 'Messages', icon: 'messages', badge: 2 },
+  { href: '#/tech/profile', label: 'Profile', icon: 'profile', badge: 0 },
 ];
 
 export const nav: NavItem[] = [
