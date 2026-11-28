@@ -1,7 +1,7 @@
 import {
-  Bytes, doc, getDocFromServer, Timestamp, writeBatch, type DocumentReference, type WriteBatch,
+  Bytes, doc, getDocFromServer, setDoc, Timestamp, writeBatch, type DocumentReference, type WriteBatch,
 } from 'firebase/firestore';
-import { checkCaseImage, permissionsFor, type AuditEvent, type Membership } from '../../domain';
+import { checkCaseImage, permissionsFor, type AuditEvent, type Membership, type WarrantyClaim } from '../../domain';
 import { buildSeed } from '../memory/seed';
 import { walkthroughImage } from '../memory/seed/images';
 import { demoDocument, DEMO_TECHNICIAN, newDemoId, type DemoClient } from './join';
@@ -14,15 +14,20 @@ function ownerMembership(uid: string, now: string): Membership {
   };
 }
 
+/** Claims are only ever created as drafts; a seeded claim past draft is created as one and then sent. */
+const asDraft = (claim: WarrantyClaim): WarrantyClaim =>
+  ({ ...claim, status: 'draft', history: claim.history.filter(h => h.status === 'draft') });
+
 function writeFixtures(batch: WriteBatch, demo: DocumentReference, owner: Membership) {
   const seed = buildSeed(new Date(owner.grantedAt));
   const technicianId = DEMO_TECHNICIAN.technicianId;
   const actor = { uid: owner.uid, roleIds: owner.roleIds, technicianId };
 
   for (const name of ['roles', 'networks', 'companies', 'devices', 'devicePacks', 'stopRules',
-    'partStock', 'docLibrary', 'workOrders', 'visits', 'cases', 'claims'] as const) {
+    'partStock', 'docLibrary', 'workOrders', 'visits', 'cases'] as const) {
     for (const record of seed[name] ?? []) batch.set(doc(demo, name, record.id), record);
   }
+  for (const claim of seed.claims ?? []) batch.set(doc(demo, 'claims', claim.id), asDraft(claim));
   for (const t of seed.technicians ?? []) {
     batch.set(doc(demo, 'technicians', t.id), { ...t, uids: t.id === technicianId ? [owner.uid] : [] });
   }
@@ -56,18 +61,42 @@ function writeFixtures(batch: WriteBatch, demo: DocumentReference, owner: Member
   }
 }
 
-async function previouslySeeded({ db, uid }: DemoClient, demoId: string): Promise<boolean> {
+/** The owner's membership when this session was already seeded, otherwise null. */
+async function previouslySeeded({ db, uid }: DemoClient, demoId: string): Promise<Membership | null> {
   const demo = demoDocument(db, demoId);
-  if (!(await getDocFromServer(doc(demo, 'memberships', uid))).exists()) return false;
+  const membership = await getDocFromServer(doc(demo, 'memberships', uid));
+  if (!membership.exists()) return null;
   const root = await getDocFromServer(demo);
   if (root.data()?.ownerUid !== uid) throw new Error('Only the demo owner can seed this session.');
   if (root.data()?.expiresAt.toMillis() <= Date.now()) throw new Error('This demo session expired.');
-  return true;
+  return membership.data() as Membership;
+}
+
+/**
+ * Sends the seeded claims that are past draft, through the same draft to submitted step a technician
+ * takes. Safe to repeat: a claim already sent, by this call or a concurrent one, is left alone.
+ */
+async function sendSeededClaims({ db }: DemoClient, demoId: string, owner: Membership): Promise<void> {
+  const demo = demoDocument(db, demoId);
+  for (const claim of buildSeed(new Date(owner.grantedAt)).claims ?? []) {
+    if (claim.status === 'draft') continue;
+    const ref = doc(demo, 'claims', claim.id);
+    if ((await getDocFromServer(ref)).data()?.status !== 'draft') continue;
+    try {
+      await setDoc(ref, claim);
+    } catch (error) {
+      if ((await getDocFromServer(ref)).data()?.status !== claim.status) throw error;
+    }
+  }
 }
 
 /** Supply the same demoId on retry. The root, membership and fixtures either all commit or none do. */
 export async function seedDemoSession(client: DemoClient, demoId = newDemoId()): Promise<string> {
-  if (await previouslySeeded(client, demoId)) return demoId;
+  const seeded = await previouslySeeded(client, demoId);
+  if (seeded) {
+    await sendSeededClaims(client, demoId, seeded);
+    return demoId;
+  }
   const demo = demoDocument(client.db, demoId);
   const now = new Date();
   const owner = ownerMembership(client.uid, now.toISOString());
@@ -82,8 +111,13 @@ export async function seedDemoSession(client: DemoClient, demoId = newDemoId()):
     await batch.commit();
   } catch (error) {
     // A simultaneous first seed can win between the membership read and the create-only root write.
-    if ((error as { code?: string }).code !== 'permission-denied' || !await previouslySeeded(client, demoId)) throw error;
+    if ((error as { code?: string }).code !== 'permission-denied') throw error;
+    const winner = await previouslySeeded(client, demoId);
+    if (!winner) throw error;
+    await sendSeededClaims(client, demoId, winner);
+    return demoId;
   }
+  await sendSeededClaims(client, demoId, owner);
   return demoId;
 }
 
