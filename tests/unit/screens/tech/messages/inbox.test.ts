@@ -5,7 +5,7 @@ import { DEMO_SEED } from '../../../../../src/data/memory/seed';
 import { caseComposer, caseMessages, technicianCases } from '../../../../../src/screens/tech/messages/inbox';
 
 const actor = { role: 'technician', id: 'tech_01' } as const;
-const caseId = 'case_hp_0001';
+const caseId = 'C-2284';
 const createRepo = () => createMemoryRepository('inbox', DEMO_SEED);
 let repo: ReturnType<typeof createRepo>;
 const composer = (id = caseId, uid = 'uid') => caseComposer(repo, uid, id, actor);
@@ -25,13 +25,14 @@ it('lists only approved cases of this technician and follows network events for 
   const stopCases = technicianCases(repo, actor.id).subscribe(cases);
   const stopMessages = caseMessages(repo, caseId).subscribe(messages);
   await Promise.resolve();
-  expect(cases.mock.lastCall?.[0].map((c: { id: string }) => c.id)).toEqual([caseId]);
+  expect(cases.mock.lastCall?.[0].map((c: { id: string }) => c.id)).toEqual(['C-2290', 'C-2291', 'C-2288', caseId]);
   expect(get(technicianCases(repo, null))).toEqual([]);
   const event = { caseId, id: 'm_request', from: { role: 'net_support', id: 'support' }, kind: 'info_request',
     text: 'Attach the pressure reading.', at: '2026-11-27T18:00:00.100Z', draftOrigin: null } as const;
   await repo.put('messages', event);
   await repo.put('messages', { ...event, id: 'm_status', kind: 'status', at: '2026-11-27T18:00:00Z' });
-  expect(messages.mock.lastCall?.[0].map((m: { kind: string }) => m.kind)).toEqual(['status', 'info_request']);
+  const added = messages.mock.lastCall?.[0].filter((m: { id: string }) => m.id.startsWith('m_'));
+  expect(added.map((m: { kind: string }) => m.kind)).toEqual(['status', 'info_request']);
   messages.mockClear();
   await repo.put('messages', { ...event, id: 'm_other', caseId: 'other' });
   expect(messages).not.toHaveBeenCalled();
@@ -53,6 +54,7 @@ it.each(['tech@example.invalid', '+1 555 010 1234', '10 Example Street', ' ', 'x
 );
 
 it('keeps an offline draft after reopening and isolates it by case, author and sandbox', async () => {
+  const seeded = (await repo.list('messages', { caseId })).length;
   const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
   composer().edit('Recheck the inlet.');
   await composer().send();
@@ -65,11 +67,12 @@ it('keeps an offline draft after reopening and isolates it by case, author and s
   repo.close();
   repo = createRepo();
   expect(get(composer()).text).toBe('Recheck the inlet.');
-  expect(await repo.list('messages', { caseId })).toHaveLength(0);
+  expect(await repo.list('messages', { caseId })).toHaveLength(seeded);
   online.mockReturnValue(true);
   await composer().send();
   expect(get(composer()).phase).toBe('sent');
-  expect(await repo.list('messages', { caseId })).toMatchObject([{ text: 'Recheck the inlet.', from: actor, draftOrigin: 'manual' }]);
+  const sent = (await repo.list('messages', { caseId })).filter((message) => message.draftOrigin === 'manual');
+  expect(sent).toMatchObject([{ text: 'Recheck the inlet.', from: actor }]);
   expect(sessionStorage.length).toBe(0);
 });
 

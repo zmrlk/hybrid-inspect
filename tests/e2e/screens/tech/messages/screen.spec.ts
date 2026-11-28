@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { build } from 'vite';
 
-const firstCase = 'case_hp_0001';
+const firstCase = 'C-2284';
 const probe = new URL('../../../integration/two-roles/probe.ts', import.meta.url);
 let script: string;
 
@@ -46,8 +46,9 @@ test('a network reply and status reach the selected case without leaking into th
   await page.getByRole('button', { name: 'Send reply' }).click();
   await expect(peer.getByRole('list', { name: 'Replies' })).toContainText('Filter checked.');
   await page.getByRole('button', { name: new RegExp(firstCase) }).click();
-  await expect(page.getByText('No messages in this case.')).toBeVisible();
-  await expect(conversation).toHaveCount(0);
+  await expect(conversation).toContainText('Procedure FA-104 confirmed');
+  await expect(conversation).not.toContainText('Clean the heat exchanger first');
+  await expect(conversation).not.toContainText('Filter checked.');
 });
 
 test('the export contact check and connection loss leave the draft editable after navigation and reload', async ({ page, context }, testInfo) => {
@@ -55,10 +56,13 @@ test('the export contact check and connection loss leave the draft editable afte
   await page.goto(url);
   const reply = page.getByLabel('Reply', { exact: true });
   const send = page.getByRole('button', { name: 'Send reply' });
+  const messages = page.getByRole('list', { name: 'Conversation' }).getByRole('listitem');
+  await expect(messages.first()).toBeVisible();
+  const seeded = await messages.count();
   await reply.fill('Pressure stayed below the commissioning range after the inlet filter was replaced. Send the follow-up reading to bench@example.invalid.');
   await send.click();
   await expect(page.getByRole('alert')).toContainText('Remove the email');
-  await expect(page.getByText('No messages in this case.')).toBeVisible();
+  await expect(messages).toHaveCount(seeded);
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await send.scrollIntoViewIfNeeded();
@@ -78,6 +82,6 @@ test('the export contact check and connection loss leave the draft editable afte
   await page.reload();
   await expect(reply).toHaveValue('Pressure reading attached to the service card.');
   await send.click();
-  await expect(page.getByRole('list', { name: 'Conversation' }).getByRole('listitem')).toHaveCount(1);
+  await expect(messages).toHaveCount(seeded + 1);
   await expect(reply).toHaveValue('');
 });
