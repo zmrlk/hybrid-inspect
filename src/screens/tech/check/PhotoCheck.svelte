@@ -166,7 +166,7 @@
     {#if photoUrl}
       <figure>
         <span class="stage">
-        <img src={photoUrl} alt="Checked photo" onload={(e) => { const img = e.currentTarget as HTMLImageElement; natural = { width: img.naturalWidth, height: img.naturalHeight }; }} />
+        <img src={photoUrl} alt="Equipment captured during this visit" onload={(e) => { const img = e.currentTarget as HTMLImageElement; natural = { width: img.naturalWidth, height: img.naturalHeight }; }} />
         {#if natural.width}
           <span class="masks">
             {#each draft.review?.findings ?? [] as finding}
