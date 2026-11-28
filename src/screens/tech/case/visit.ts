@@ -34,7 +34,7 @@ export async function readVisitCase(app: AppContext): Promise<VisitCase | null> 
   return { id, visit, order, device, shared, draft };
 }
 
-export const stages = ['Arrival', 'Capture', 'Check', 'Export', 'Decision', 'Close'];
+export const stages = ['Arrive', 'Capture', 'Check', 'Leaves', 'Decision', 'Close'];
 
 const actions = {
   arrive: { index: 0, title: 'Confirm arrival', items: ['Match the serial number on the device.', 'Confirm the reported symptom with the site contact.'], label: 'Confirm arrival', route: '' },
@@ -49,8 +49,8 @@ const actions = {
 
 export function nextAction({ visit, order, shared, draft }: VisitCase) {
   if (visit.status === 'completed' || visit.status === 'cancelled' || order.status === 'cancelled') return null;
-  if (shared) return shared.decision ? actions.close : actions.decision;
   if (visit.status === 'planned' && !draft?.visitId) return actions.arrive;
+  if (shared) return shared.decision && shared.decision.kind !== 'stop' ? actions.close : actions.decision;
   if (!draft?.rawPhoto) return actions.capture;
   if (!draft.review) return actions.check;
   if (draft.review.photoCheck !== 'OK') return actions.retake;

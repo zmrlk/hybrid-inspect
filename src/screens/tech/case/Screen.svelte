@@ -30,10 +30,10 @@
     const { device } = current;
     const events = [...device.serviceHistory].sort((a, b) => b.date.localeCompare(a.date))
       .map((event) => ({ key: event.date + event.kind + (event.visitId ?? ''), title: date.format(new Date(event.date)) + ' · ' + kinds[event.kind] }));
-    if (!device.commissionedAt) events.push({ key: 'commissioning', title: 'Commissioning date not recorded' });
-    else if (!device.serviceHistory.some((event) => event.kind === 'commissioning')) {
-      events.push({ key: 'commissioning', title: date.format(new Date(device.commissionedAt)) + ' · Commissioned' });
-    }
+    if (!device.serviceHistory.some((event) => event.kind === 'commissioning')) events.push({
+      key: 'commissioning',
+      title: device.commissionedAt ? date.format(new Date(device.commissionedAt)) + ' · Commissioned' : 'Commissioning date not recorded',
+    });
     return events;
   });
 
@@ -111,7 +111,8 @@
     </div>
   {:else}
     <CaseCard caseId={caseCode({ id: current.id })} time={visitTime(current.visit.plannedStart)}
-      model={current.device.model} serial={current.device.serialNumber} symptom={current.order.reportedSymptom}
+      model={current.shared?.payload.card.equipment || current.device.model} serial={current.device.serialNumber}
+      symptom={current.shared?.payload.card.symptom ?? current.order.reportedSymptom}
       tone={current.shared?.decision?.kind === 'stop' ? 'stop' : 'success'} {steps} />
     {#if error}<Banner kind="stop" title={error} />{/if}
     {#if action}
@@ -134,7 +135,7 @@
     {/if}
     <section class="step">
       <Text as="h2" variant="eyebrow">Service history</Text>
-      <Card padding="none">
+      <Card>
         <ol aria-label="Service history">
           {#each history as event (event.key)}<li><ListRow compact title={event.title} /></li>{/each}
         </ol>
@@ -148,6 +149,5 @@
   .step { display: grid; gap: var(--rb-s-3); min-width: 0; }
   ul, ol { display: grid; margin: 0; padding: 0; list-style: none; }
   ul { gap: var(--rb-s-2); }
-  ol { padding-block: var(--rb-s-2); }
   .controls { display: flex; flex-wrap: wrap; gap: var(--rb-s-2); }
 </style>

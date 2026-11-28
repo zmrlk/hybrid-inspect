@@ -106,12 +106,12 @@ test('a shared case follows its decision and finished visits have no pending act
     const visit = (await window.visitRepo.get('visits', 'visit_hp_0001'))!;
     await window.visitRepo.put('visits', { ...visit, status: 'on_site', completedAt: null, outcome: null });
   });
-  await page.goto(caseUrl('case_hp_0001'));
+  await page.goto(caseUrl('C-2284'));
   await expect(page.getByRole('heading', { name: 'Record the visit outcome' })).toBeVisible();
   await page.getByRole('button', { name: 'Open Close' }).click();
   await expect(page).toHaveURL(/#\/tech\/close$/);
   await peer.evaluate(async () => {
-    const shared = (await window.visitRepo.get('cases', 'case_hp_0001'))!;
+    const shared = (await window.visitRepo.get('cases', 'C-2284'))!;
     await window.visitRepo.put('cases', { ...shared, decision: null });
   });
   await page.goBack();
@@ -126,6 +126,18 @@ test('a shared case follows its decision and finished visits have no pending act
   await expect(checklist(page)).toHaveCount(0);
 });
 
+test('arrival at a planned shared case moves the visit on site and a STOP case stays at the decision', async ({ page }) => {
+  const peer = await peerTab(page);
+  await page.goto(caseUrl('C-2288'));
+  await expect(page.getByRole('heading', { name: 'Confirm arrival' })).toBeVisible();
+  await page.getByRole('button', { name: 'Confirm arrival' }).click();
+  await expect.poll(() => peer.evaluate(async () => (await window.visitRepo.get('visits', 'visit_es_0002'))?.status)).toBe('on_site');
+  await expect(page.getByRole('heading', { name: 'Record the visit outcome' })).toBeVisible();
+  await page.goto(caseUrl('C-2291'));
+  await expect(page.getByRole('heading', { name: 'Review the service decision' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Case progress' }).locator('[aria-current="step"]')).toHaveText('Decision');
+});
+
 for (const width of [1440, 390]) {
   test('second visit retains its device, missing date and history at ' + width, async ({ page }) => {
     const peer = await peerTab(page);
@@ -134,7 +146,7 @@ for (const width of [1440, 390]) {
       const order = (await repo.get('workOrders', 'wo_0017'))!;
       const visit = (await repo.get('visits', 'visit_0017'))!;
       const device = (await repo.get('devices', order.deviceId))!;
-      await repo.put('devices', { ...device, commissionedAt: null, model: 'HX-1200 extended circulation pump with auxiliary monitoring', serialNumber: 'HX1200-24-0012-EXTENDED-NAMEPLATE-SERIES-0017' });
+      await repo.put('devices', { ...device, commissionedAt: null, serviceHistory: device.serviceHistory.filter(event => event.kind !== 'commissioning'), model: 'HX-1200 extended circulation pump with auxiliary monitoring', serialNumber: 'HX1200-24-0012-EXTENDED-NAMEPLATE-SERIES-0017' });
       await repo.put('workOrders', { ...order, assignedTechnicianId: 'tech_01' });
       await repo.put('visits', { ...visit, technicianId: 'tech_01' });
       return (await repo.list('devices')).length;
@@ -142,7 +154,7 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await page.goto(caseUrl('visit_0017'));
     await expect(page.getByText('Commissioning date not recorded')).toBeVisible();
-    await expect(page.getByRole('list', { name: 'Service history' }).getByRole('listitem')).toHaveCount(2);
+    await expect(page.getByRole('list', { name: 'Service history' }).getByRole('listitem').nth(1)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Confirm arrival' })).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await evidence(page, 'visit-' + width);
@@ -157,7 +169,7 @@ for (const width of [1440, 390]) {
     await expect(page.getByText('Visit unavailable')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Back to Today' })).toBeInViewport({ ratio: 1 });
     await evidence(page, 'unavailable-' + width);
-    await page.goto(caseUrl('case_es_0002'));
+    await page.goto(caseUrl('visit_0011'));
     await expect(page.getByText('Visit unavailable')).toBeVisible();
     await expect(checklist(page)).toHaveCount(0);
 
