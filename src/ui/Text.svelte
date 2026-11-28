@@ -3,8 +3,8 @@
 
   let { as = 'span', id, variant, tone = 'default', mono = false, children }: {
     id?: string;
-    as?: 'h1' | 'h2' | 'h3' | 'p' | 'span' | 'dt' | 'dd';
-    variant: 'lead' | 'hero' | 'display' | 'title' | 'eyebrow' | 'body' | 'caption';
+    as?: 'h1' | 'h2' | 'h3' | 'p' | 'span' | 'dt' | 'dd' | 'strong';
+    variant: 'bodyStrong' | 'lead' | 'hero' | 'display' | 'title' | 'eyebrow' | 'body' | 'caption';
     tone?: 'default' | 'muted' | 'stop' | 'attention' | 'success';
     mono?: boolean;
     children: Snippet;
@@ -20,6 +20,7 @@
   @media (max-width: 760px) { .hero { font: var(--rb-t-display); } }
   .display { font: var(--rb-t-display); letter-spacing: -.025em; }
   .title { font: var(--rb-t-title); }
+  .bodyStrong { font: var(--rb-t-body-strong); }
   .body { font: var(--rb-t-body); }
   .eyebrow, .caption { font: var(--rb-t-caption); }
   .eyebrow { text-transform: uppercase; }

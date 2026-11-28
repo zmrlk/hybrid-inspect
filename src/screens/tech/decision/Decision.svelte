@@ -185,5 +185,5 @@
   article, .stack { display: grid; gap: var(--rb-s-3); min-width: 0; }
   article { max-width: 40rem; margin-inline: auto; overflow-wrap: anywhere; }
   .top, .pair { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--rb-s-2); }
-  p { margin: 0; font: var(--rb-t-body); }
+  p { margin: 0; }
 </style>

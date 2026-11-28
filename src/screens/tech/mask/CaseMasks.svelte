@@ -131,7 +131,7 @@
         {/if}
         <div class="line"><Text as="h2" variant="lead">{previousFindings ? 'Last export findings' : 'Original findings'}</Text><Text variant="caption">{findings.length}</Text></div>
         {#if findings.length}
-          <ul>{#each findings as finding}<li><strong>{finding.kind.replaceAll('_', ' ')} · {finding.cell ?? 'note'}</strong><Text as="p" variant="body" tone="muted">{finding.description}</Text></li>{/each}</ul>
+          <ul>{#each findings as finding}<li><Text as="strong" variant="bodyStrong">{finding.kind.replaceAll('_', ' ')} · {finding.cell ?? 'note'}</Text><Text as="p" variant="body" tone="muted">{finding.description}</Text></li>{/each}</ul>
         {:else}<Text as="p" variant="body" tone="muted">{previousFindings ? 'No personal details reported in the last check.' : 'No private details flagged in the original.'}</Text>{/if}
         {#if result?.ok}
           <div><Badge origin={result.run.origin} /></div>
@@ -173,7 +173,7 @@
   aside { min-width: 0; align-self: start; }
   .summary { padding-top: var(--rb-s-3); border-top: 1px solid var(--rb-line); }
   ul { padding: 0; list-style: none; display: grid; gap: var(--rb-s-2); }
-  li strong { font: var(--rb-t-body-strong); text-transform: capitalize; }
+  li :global(strong) { text-transform: capitalize; }
   @media (max-width: 760px) {
     .workspace { grid-template-columns: minmax(0, 1fr); gap: var(--rb-s-4); }
   }

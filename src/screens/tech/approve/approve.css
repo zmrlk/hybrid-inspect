@@ -8,7 +8,6 @@
 .approval .zone { display: grid; gap: var(--rb-s-2); padding: var(--rb-s-4); min-width: 0; }
 .approval .chips { display: flex; flex-wrap: wrap; gap: var(--rb-s-2); }
 .approval .what { display: grid; min-width: 0; }
-.approval .what strong { font: var(--rb-t-body-strong); }
 .approval .severity { display: flex; justify-content: space-between; gap: var(--rb-s-3); }
 .approval .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rb-s-3); }
 .approval .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -31,7 +31,7 @@
       {#if claim}<Badge tone={rows.every(r => r.present) ? 'success' : 'attention'}>{rows.filter(r => r.present).length} of {rows.length}</Badge>{/if}
     </div>
     {#each rows as item}
-      <div class="evidence"><Icon name={item.present ? 'check' : 'alert'} label={item.present ? 'Present' : 'Missing'} size={16} />{item.label}</div>
+      <div class="evidence"><Icon name={item.present ? 'check' : 'alert'} label={item.present ? 'Present' : 'Missing'} size={16} /><Text variant="caption">{item.label}</Text></div>
     {:else}
       {#each missing as item}<p>{item.replaceAll('_', ' ')}</p>{/each}
     {/each}
@@ -41,5 +41,5 @@
 <style>
   .summary, .evidence { display: flex; align-items: center; gap: var(--rb-s-2); }
   .summary { justify-content: space-between; margin-bottom: var(--rb-s-2); }
-  .evidence { font: var(--rb-t-caption); padding-block: var(--rb-s-1); }
+  .evidence { padding-block: var(--rb-s-1); }
 </style>

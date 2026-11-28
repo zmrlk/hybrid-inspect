@@ -15,7 +15,8 @@
   .full { min-height: 100dvh; border-radius: 0; }
   .rail, .tools { grid-area: 1 / 1; }
   .full .rail { padding-bottom: var(--rb-nav-h); }
-  .tools { align-self: end; padding: var(--rb-s-4) var(--rb-s-5); color: var(--rb-on-frame); }
+  .tools { align-self: end; padding: var(--rb-s-4) var(--rb-s-5); font: var(--rb-t-caption); color: var(--rb-on-frame); }
+  .tools :global(summary) { min-height: var(--rb-hit-pointer); font: var(--rb-t-caption); }
   .tools :global(fieldset) { background: var(--rb-bg); color: var(--rb-ink); }
   .pane { grid-area: 1 / 2; min-width: 0; border-radius: var(--rb-r-lg) 0 0 var(--rb-r-lg); margin: var(--rb-s-2) var(--rb-s-2) var(--rb-s-2) 0; background: var(--rb-bg); }
   @media (max-width: 760px) {

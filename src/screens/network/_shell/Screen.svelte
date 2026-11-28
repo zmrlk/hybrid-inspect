@@ -98,8 +98,7 @@
 </Sheet>
 
 <style>
-  .role { position: relative; font: var(--rb-t-caption); }
-  .role :global(summary) { min-height: var(--rb-hit-pointer); font: var(--rb-t-caption); }
+  .role { position: relative; }
   .role :global(fieldset) { left: 0; right: auto; bottom: 100%; }
   .menu-button { display: none; }
   main { min-width: 0; padding: var(--rb-s-5); }

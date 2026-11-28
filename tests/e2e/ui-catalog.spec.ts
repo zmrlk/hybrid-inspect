@@ -24,10 +24,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const styles = await card.evaluate((element) => {
       const style = getComputedStyle(element);
       const panel = element.parentElement!;
+      let surface = panel.parentElement!;
+      while (getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)' && surface.parentElement) {
+        surface = surface.parentElement;
+      }
       return {
         background: style.backgroundColor,
         panelBackground: getComputedStyle(panel).backgroundColor,
-        pageBackground: getComputedStyle(panel.parentElement!).backgroundColor,
+        pageBackground: getComputedStyle(surface).backgroundColor,
         radius: style.borderTopLeftRadius,
         mediumRadius: style.getPropertyValue('--rb-r-md').trim(),
       };

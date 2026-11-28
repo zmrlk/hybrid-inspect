@@ -277,7 +277,7 @@
       <Banner kind="stop" title={decisionError} />
       <Button variant="primary" size="touch" block disabled={deciding} onclick={decide}>Retry decision</Button>
     {:else if deciding}
-      <p class="status" role="status">Getting decision…</p>
+      <span role="status"><Text variant="caption" tone="muted">Getting decision…</Text></span>
     {:else}
       <Button href="#/tech/decision" variant="primary" size="touch" block>Get decision</Button>
     {/if}
@@ -315,7 +315,7 @@
         <div class="zone">
           <Button variant="content" size="touch" href="#/tech/mask" aria-label="Edit masks">
             <Thumbnail src={imageUrl} alt="Masked JPEG for the service network" />
-            <span class="what"><strong>Masked JPEG · {masks(preview.masks)}</strong>
+            <span class="what"><Text as="strong" variant="bodyStrong">Masked JPEG · {masks(preview.masks)}</Text>
               <span title={preview.approved.imageSha256}><Text variant="caption" tone="muted" mono>{short(preview.approved.imageSha256)}</Text></span>
               <span class="visually-hidden">{preview.approved.imageSha256}</span></span>
           </Button>
