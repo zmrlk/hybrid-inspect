@@ -5,7 +5,7 @@
   import type { DraftStore } from '../../../lib/drafts/activeCaseDraft';
   import type { Recheck } from '../../../lib/privacy/decide';
   import { checkMaskedExport } from './exportCheck';
-  import { Badge, Banner, Button } from '../../../ui';
+  import { Badge, Banner, Button, Card, Photo, Text } from '../../../ui';
   import MaskEditor from './MaskEditor.svelte';
 
   const quality: Record<PhotoCheck, string> = {
@@ -103,19 +103,19 @@
     <Banner kind="stop" title="On-device check failed">Retry when the local model is available. Your draft stays here.</Banner>
   {/if}
   {#if loading}
-    <p role="status">Opening the local draft…</p>
+    <span role="status"><Text variant="body" tone="muted">Opening the local draft…</Text></span>
   {:else if !draft?.rawPhoto}
-    <p>Capture a photo to start masking.</p>
+    <Text as="p" variant="body" tone="muted">Capture a photo to start masking.</Text>
     <Button variant="primary" size="touch" href="#/tech/capture">Open capture</Button>
   {:else if !draft.review}
-    <p>Check the original photo before masking it.</p>
+    <Text as="p" variant="body" tone="muted">Check the original photo before masking it.</Text>
     <Button variant="primary" size="touch" href="#/tech/check">Check original</Button>
   {:else}
     <div class="workspace">
       <div class="editor">
         {#if result}
           <h2>Masked export</h2>
-          <div class="export"><img src={preview || undefined} alt="Masked JPEG for review" /></div>
+          {#if preview}<Photo fit="contain" src={preview} alt="Masked JPEG for review" />{/if}
           <Button size="touch" disabled={!!busy || conflict} onclick={() => edit(draft!.masks)}>Edit masks</Button>
         {:else}
           <h2>Mask personal data</h2>
@@ -123,7 +123,7 @@
             onchange={edit} onerror={() => { unreadable = true; error = 'This photo cannot be displayed. Capture another photo.'; }} />
         {/if}
       </div>
-      <aside>
+      <aside><Card><div class="stack">
         <div class="line"><h2>Original quality</h2><Badge tone={draft.review.photoCheck === 'OK' ? 'success' : 'danger'}>{quality[draft.review.photoCheck]}</Badge></div>
         {#if draft.review.photoCheck !== 'OK'}
           <Banner kind="stop" title="Retake the original photo">Capture a clear view of the device and its nameplate.</Banner>
@@ -131,8 +131,8 @@
         {/if}
         <div class="line"><h2>{previousFindings ? 'Last export findings' : 'Original findings'}</h2><span>{findings.length}</span></div>
         {#if findings.length}
-          <ul>{#each findings as finding}<li><strong>{finding.kind.replaceAll('_', ' ')} · {finding.cell ?? 'note'}</strong><p>{finding.description}</p></li>{/each}</ul>
-        {:else}<p>{previousFindings ? 'No personal details reported in the last check.' : 'No private details flagged in the original.'}</p>{/if}
+          <ul>{#each findings as finding}<li><strong>{finding.kind.replaceAll('_', ' ')} · {finding.cell ?? 'note'}</strong><Text as="p" variant="body" tone="muted">{finding.description}</Text></li>{/each}</ul>
+        {:else}<Text as="p" variant="body" tone="muted">{previousFindings ? 'No personal details reported in the last check.' : 'No private details flagged in the original.'}</Text>{/if}
         {#if result?.ok}
           <div><Badge origin={result.run.origin} /></div>
           {#if result.run.data.photoCheck === 'SUBJECT_NOT_VISIBLE'}
@@ -142,11 +142,11 @@
           {/if}
         {/if}
         {#if draft.review.findings.some((f) => f.cell === null)}
-          <a class="note" href="#/tech/check">Review private details in the note</a>
+          <Button variant="link" size="touch" href="#/tech/check">Review private details in the note</Button>
         {/if}
-        <div class="summary">{draft.masks.length} {draft.masks.length === 1 ? 'mask' : 'masks'} · Stays on this device</div>
+        <div class="summary"><Text variant="caption" tone="muted">{draft.masks.length} {draft.masks.length === 1 ? 'mask' : 'masks'} · Stays on this device</Text></div>
         {#if busy}<span role="status">{busy === 'saving' ? 'Saving masks…' : 'Reviewing the masked JPEG on this device…'}</span>{/if}
-      </aside>
+      </div></Card></aside>
     </div>
     <div class="action">
       {#if ready}
@@ -161,30 +161,22 @@
 </section>
 
 <style>
-  .screen { display: grid; gap: var(--rb-s-4); max-width: 72rem; margin: 0 auto; padding-block: var(--rb-s-4); font: var(--rb-t-body); color: var(--rb-ink); overflow-wrap: anywhere; }
+  .screen { display: grid; gap: var(--rb-s-4); max-width: 72rem; margin: 0 auto; padding-block: var(--rb-s-4); overflow-wrap: anywhere; }
   .top { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); }
   /* The bottom navigation is fixed, so the single action stays reachable above it on long screens. */
   .action { position: sticky; z-index: 1; bottom: calc(var(--rb-nav-h) + var(--rb-s-2)); }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  h2, p, ul { margin: 0; }
+  h2, ul { margin: 0; }
   h2 { font: var(--rb-t-lead); }
-  p, .summary { color: var(--rb-ink-muted); }
   .workspace { display: grid; width: 100%; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--rb-s-6); }
-  .editor, aside { min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: var(--rb-s-3); }
+  .editor, .stack { min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: var(--rb-s-3); }
   .line { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); }
-  .line span, .summary { font: var(--rb-t-caption); }
-  aside { padding: var(--rb-s-4); align-self: start; background: var(--rb-surface); border: 1px solid var(--rb-line); border-radius: var(--rb-r-xl); }
+  .line span { font: var(--rb-t-caption); }
+  aside { min-width: 0; align-self: start; }
   .summary { padding-top: var(--rb-s-3); border-top: 1px solid var(--rb-line); }
   ul { padding: 0; list-style: none; display: grid; gap: var(--rb-s-2); }
   li strong { font: var(--rb-t-body-strong); text-transform: capitalize; }
-  .note { display: inline-flex; align-items: center; min-height: var(--rb-hit); color: var(--rb-ink); text-underline-offset: var(--rb-s-1); border-radius: var(--rb-r-sm); transition: background-color var(--rb-dur-fast) var(--rb-ease); }
-  .note:active { background: var(--rb-surface-strong); }
-  .note:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { .note { transition: none; } }
-  .export { display: grid; place-items: center; background: var(--rb-surface); border-radius: var(--rb-r-md); overflow: hidden; }
-  .export img { max-width: 100%; max-height: 55vh; }
   @media (max-width: 760px) {
     .workspace { grid-template-columns: minmax(0, 1fr); gap: var(--rb-s-4); }
-    aside { padding: var(--rb-s-4); }
   }
 </style>

@@ -107,11 +107,11 @@ test('sends exactly the previewed card, separately selected site, version and JP
   await expect.poll(() => version(page)).not.toBe(siteVersion);
   await expect.poll(() => version(page)).toMatch(/^[0-9a-f]{32}$/);
   const expectedVersion = await version(page);
-  const hash = await page.locator('.photo img').evaluate(async (img: HTMLImageElement) => {
+  const hash = await page.getByRole('img', { name: 'Masked JPEG for the service network' }).evaluate(async (img: HTMLImageElement) => {
     const bytes = await (await fetch(img.src)).arrayBuffer();
     return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('');
   });
-  await expect(page.locator('.hash')).toHaveAttribute('title', hash);
+  await expect(page.getByRole('link', { name: 'Edit masks' }).getByTitle(hash, { exact: true })).toHaveAttribute('title', hash);
   await approve(page).click();
   await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
   const saved = await record(page);

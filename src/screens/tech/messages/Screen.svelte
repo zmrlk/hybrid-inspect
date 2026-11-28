@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Message, SharedCase } from '../../../domain';
   import { caseCode } from '../../../lib/format/caseCode';
-  import { ActiveCaseBar, Badge, Button, Card, EmptyState, Field, ListRow } from '../../../ui';
+  import { ActiveCaseBar, Badge, Button, Card, EmptyState, Field, ListRow, Text } from '../../../ui';
   import { previewLine } from './inbox';
   import { useMessages } from './useMessages.svelte';
 
@@ -36,7 +36,7 @@
     <ActiveCaseBar caseId={caseCode(inbox.selected)} model={model(inbox.selected)} href="#/tech/case" />
   {/if}
 
-  <h1>Messages</h1>
+  <Text as="h1" variant="display">Messages</Text>
 
   {#if inbox.cases && !inbox.cases.length}
     <EmptyState title="No shared cases for this technician." />
@@ -46,8 +46,7 @@
         {@const badge = verdict(item)}
         {@const summary = item.decision?.summary || item.payload.card.nextStep}
         {@const thumbnail = inbox.thumbnails.get(item.id)}
-        {#snippet photo()}<img class="thumb" src={thumbnail} alt="" />{/snippet}
-        <ListRow title={title(item)} meta={summary ? previewLine(summary) : undefined} leading={thumbnail ? photo : undefined} onclick={() => inbox.open(item.id)}>
+        <ListRow title={title(item)} meta={summary ? previewLine(summary) : undefined} image={thumbnail ? { src: thumbnail, alt: '' } : undefined} onclick={() => inbox.open(item.id)}>
           {#snippet trailing()}
             {#if badge}<Badge tone={badge.tone}>{badge.text}</Badge>{/if}
           {/snippet}
@@ -59,7 +58,7 @@
       <Card label="Conversation for {caseCode(inbox.selected)}">
         <div class="thread">
           <div class="head">
-            <span>{title(inbox.selected)}</span>
+            <Text variant="caption" tone="muted">{title(inbox.selected)}</Text>
             {#if inbox.canCapture}
               <Button variant="link" href="#/tech/capture" icon="camera">Photo</Button>
             {/if}
@@ -97,5 +96,4 @@
   .head { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); }
   ol { display: grid; gap: var(--rb-s-2); margin: 0; padding: 0; list-style: none; }
   li { overflow-wrap: anywhere; }
-  .thumb { display: block; width: var(--rb-s-7); height: var(--rb-visit-thumb-h); object-fit: cover; }
 </style>

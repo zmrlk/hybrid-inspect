@@ -2,7 +2,7 @@
   import {
     ActiveCaseBar, Badge, Banner, BottomBar, Button, Card, CaseCard, CheckItem, CitationCard, EmptyState,
     Field, Photo, Text, ListRow, LockedSteps, MaskOverlay, Redacted, SavedViews, SearchHeader, SegmentedControl,
-    Sheet, SideNav, Table, Tabs, Timeline, VerdictCard, VisitRow,
+    Sheet, SideNav, TechnicianFrame, WorkspaceFrame, Table, Tabs, Timeline, VerdictCard, VisitRow,
   } from '../../../ui';
   import { claims, events, nav, steps, tabs, visits } from './fixtures';
 
@@ -34,17 +34,17 @@
   let sheetOpen = $state(false);
 </script>
 
-<div class="catalog">
-  <h1>UI catalog</h1>
+<Card tone="page" padding="none"><div class="catalog">
+  <header><Text as="h1" variant="display">UI catalog</Text></header>
   <div class="showcase">
-    <div class="phone" aria-label="Technician example">
+    <TechnicianFrame embedded>
       <div class="phone-body">
         <SearchHeader searchHref="#/tech/customers" profileHref="#/tech/profile" initials="SR" />
-        <div class="heading"><h2>Today</h2><span>4 visits · Synced</span></div>
+        <div class="heading"><Text as="h2" variant="display">Today</Text><Text variant="eyebrow">4 visits · Synced</Text></div>
         <CaseCard caseId="C-2284" time="08:30" model="Aurel AW-9" serial="AW9-25-1182" symptom="E-HP stop after 20 min; fins blocked"
           {steps} next="Clean outdoor coil and check fan" href="#/tech/decision" />
         <Card label="Day brief">
-          <div class="brief"><span>Day brief</span><Badge origin="demo_fixture" /></div>
+          <div class="brief"><Text variant="caption" tone="muted">Day brief</Text><Badge origin="demo_fixture" /></div>
           <p>Gasket BRV-GSK-58 (2 in van) ready for 10:00.</p>
         </Card>
         <Card label="Visits" padding="none">
@@ -52,8 +52,8 @@
         </Card>
         <ActiveCaseBar caseId="C-2284" model="AW-9" href="?case=C-2284#/tech/decision" />
       </div>
-      <BottomBar label="Technician example" items={tabs} capture={{ href: '#/tech/capture', label: 'Capture' }} />
-    </div>
+      {#snippet navigation()}<BottomBar label="Technician example" items={tabs} capture={{ href: '#/tech/capture', label: 'Capture' }} />{/snippet}
+    </TechnicianFrame>
 
     <div class="decisions">
       <VerdictCard tone="success" label="Fix on site · Covered" code="FA-104" title="Clean outdoor coil and check fan" />
@@ -70,7 +70,7 @@
         {/snippet}
       </Tabs>
       <div class="group">
-        <h3>Safety checks</h3>
+        <Text as="h3" variant="caption" tone="muted">Safety checks</Text>
         <CheckItem label="Switch off main breaker" checked={safePower} onchange={v => safePower = v} />
         <CheckItem label="Wait 5 min for fan stop" checked={safeFan} onchange={v => safeFan = v} />
       </div>
@@ -83,19 +83,22 @@
   </div>
 
   <section class="network" aria-label="Network example">
+    <WorkspaceFrame>
+    {#snippet rail()}
     <SideNav brand="RedactBay Network" label="Network example" items={nav}>
       {#snippet footer()}Role: Warranty Officer{/snippet}
     </SideNav>
+    {/snippet}
     <div class="work">
-      <h2>Cases &amp; claims</h2>
+      <Text as="h2" variant="title">Cases &amp; claims</Text>
       <SavedViews label="Saved views" items={views} bind:value={view} />
       <Table caption="Cases &amp; claims" hideCaption compact rowKey="id" {rows} selected={record?.id}
         columns={[{key:'id',label:'Case'}, {key:'device',label:'Device & Reason'}, {key:'state',label:'State'}]}
         onselect={(row: Claim) => selected = row.id}>
         {#snippet cell(row: Claim, column)}
           {#if column.key === 'state'}<Badge tone={row.tone}>{row.state}</Badge>
-          {:else if column.key === 'device'}<strong>{row.device}</strong><small>{row.reason}</small>
-          {:else}{row.id}<small>{row.serial}</small>{/if}
+          {:else if column.key === 'device'}<strong>{row.device}</strong><Text as="p" variant="caption" tone="muted">{row.reason}</Text>
+          {:else}{row.id}<Text as="p" variant="caption" tone="muted">{row.serial}</Text>{/if}
         {/snippet}
       </Table>
       <Card>
@@ -104,11 +107,12 @@
         </Card>
       </Card>
     </div>
+    </WorkspaceFrame>
   </section>
 
   <section class="controls" aria-label="Privacy and offline states">
     <div class="group">
-      <h2>What leaves this phone</h2>
+      <Text as="h2" variant="title">What leaves this phone</Text>
       <Photo src="/demo/heat-pump/images/hp-01.png" alt="Aurel AW-9">
         <MaskOverlay label="Phone" box={{x:18,y:36,width:24,height:19}} imageWidth={100} imageHeight={100} />
         <MaskOverlay label="Face" box={{x:69,y:8,width:23,height:27}} imageWidth={100} imageHeight={100} />
@@ -129,7 +133,7 @@
       </Sheet>
     </div>
     <div class="group">
-      <h2>Case states</h2>
+      <Text as="h2" variant="title">Case states</Text>
       <CaseCard caseId="C-2291" time="10:15" model="Halvorn HX-1200 Mk II Variable-Speed Dual-Seal" serial="ID_REF_99887766554433221100" tone="stop"
         steps={steps.map((s,i) => ({...s,href:tabsForSteps[i],state:i < 4 ? 'done' : i === 4 ? 'current' : 'todo'}))}
         next="Isolate pump &amp; send claim" href="#/tech/case" />
@@ -151,30 +155,22 @@
       <div><Badge origin="manual" /></div>
     </div>
   </section>
-</div>
+</div></Card>
 
 <style>
-  .catalog { padding: var(--rb-s-5); background: var(--rb-bg); color: var(--rb-ink); font: var(--rb-t-body); border-radius: var(--rb-r-lg); }
-  h1, h2, h3, p { margin: 0; }
-  h1, .heading h2 { font: var(--rb-t-display); letter-spacing: -.025em; }
-  h1 { margin-bottom: var(--rb-s-5); }
-  h2 { font: var(--rb-t-title); }
-  h3, .brief { font: var(--rb-t-caption); color: var(--rb-ink-muted); }
+  .catalog { padding: var(--rb-s-5); }
+  header { margin-bottom: var(--rb-s-5); }
+  p { margin: 0; }
   .showcase, .controls { display: grid; grid-template-columns: minmax(0,390px) minmax(0,1fr); gap: var(--rb-s-6); align-items: start; }
-  .phone { min-width: 0; border: 1px solid var(--rb-line); border-radius: var(--rb-r-xl); overflow: hidden; }
-  .phone-body { display: grid; gap: var(--rb-s-3); padding: var(--rb-s-4); background: var(--rb-bg); }
+  .phone-body { display: grid; gap: var(--rb-s-3); }
   .heading, .brief { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); }
-  .heading span { text-transform: uppercase; color: var(--rb-ink-muted); font: var(--rb-t-caption); letter-spacing: .04em; }
   .brief { margin-bottom: var(--rb-s-1); }
   .decisions, .group, .work { display: grid; gap: var(--rb-s-3); min-width: 0; align-content: start; }
-  .network { display: grid; grid-template-columns: var(--rb-rail-width) minmax(0,1fr); border-radius: var(--rb-r-lg); overflow: hidden; background: var(--rb-frame); margin-block: var(--rb-s-6); }
-  .work { background: var(--rb-bg); padding: var(--rb-s-5); margin: var(--rb-s-2) var(--rb-s-2) var(--rb-s-2) 0; border-radius: var(--rb-r-lg) 0 0 var(--rb-r-lg); gap: var(--rb-s-5); }
-  small { display: block; color: var(--rb-ink-muted); font: var(--rb-t-caption); }
+  .network { margin-block: var(--rb-s-6); }
+  .work { padding: var(--rb-s-5); gap: var(--rb-s-5); }
   @media (max-width: 760px) {
     .catalog { padding: 0; }
-    .showcase, .network, .controls { grid-template-columns: minmax(0,1fr); }
-    .work { margin: 0; border-radius: 0; border: 1px solid var(--rb-line); padding: var(--rb-s-4); }
-    .phone { border: 0; border-radius: 0; }
-    .phone-body { padding-inline: 0; }
+    .showcase, .controls { grid-template-columns: minmax(0,1fr); }
+    .work { border: 1px solid var(--rb-line); padding: var(--rb-s-4); }
   }
 </style>

@@ -3,7 +3,7 @@
   import type { SharedCase } from '../../../domain';
   import { SharedCase as pumpCases } from '../../../../contracts/examples/case-3-industrial-pump-stop.json';
   import { PROTOTYPE_CASE_CODES } from '../../../data/memory/seed/prototype';
-  import { Card, Badge, Text, Thumbnail } from '../../../ui';
+  import { Card, Badge, NumberSafeText, Text, Thumbnail } from '../../../ui';
 
   let { record, repository, connected, manufacturer }: {
     record: SharedCase; repository: Repository; connected: boolean; manufacturer: string;
@@ -59,7 +59,7 @@
   {#if caption}
     <div class="export">
       {#if preview}<Thumbnail compact src={preview} alt="Approved export" />{/if}
-      <Text variant="caption" tone="muted">{caption}</Text>
+      <Text variant="caption" tone="muted"><NumberSafeText text={caption} /></Text>
     </div>
   {/if}
 </Card>

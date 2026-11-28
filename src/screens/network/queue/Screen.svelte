@@ -3,7 +3,7 @@
   import type { QueueTriage } from '../../../ai/queue-triage/triage';
   import type { FirestoreRepository } from '../../../data/firestore/repository';
   import type { Repository, Unsubscribe } from '../../../data/repository';
-  import { Badge, Banner, Button, Card, Field, Icon, SavedViews, Table, Timeline, VerdictCard } from '../../../ui';
+  import { Badge, Banner, Button, Card, Field, Icon, NumberSafeText, SavedViews, Table, Text, Timeline, VerdictCard } from '../../../ui';
   import { queueTriage } from './queue';
   import { useApp } from '../../../app/context.svelte';
   import CaseThumbnail from './CaseThumbnail.svelte';
@@ -128,16 +128,16 @@
 </script>
 
 {#snippet caseIdentity(row: PresentedCase)}
-  <a class="identity" href={caseLink(row.id)} aria-label={`Open ${row.number ?? 'case'} · ${row.model}`}
+  <Button variant="content" href={caseLink(row.id)} aria-label={`Open ${row.number ?? 'case'} · ${row.model}`}
     onclick={(event) => openCase(event, row.id)}>
     {#if row.c.payload.imageStored}
       <CaseThumbnail repository={app.repo} caseId={row.id} approvedHash={row.c.payload.imageSha256} />
     {/if}
-    <span>
-      <strong>{row.number ?? 'Case'}</strong>
-      <small>{row.serial ?? 'Unreadable'}</small>
+    <span class="case-number">
+      <Text variant="caption" mono><strong>{row.number ?? 'Case'}</strong></Text>
+      <Text variant="caption" tone="muted" mono><NumberSafeText text={row.serial ?? 'Unreadable'} /></Text>
     </span>
-  </a>
+  </Button>
 {/snippet}
 
 {#snippet device(row: PresentedCase)}
@@ -146,19 +146,19 @@
     <b>{row.model}</b>
     {#if row.triage?.origin}<Badge origin={row.triage.origin} />{/if}
   </div>
-  <small>{row.summary}{row.partner ? ` · ${row.partner}` : ''}</small>
+  <Text as="p" variant="caption" tone="muted">{row.summary}{row.partner ? ` · ${row.partner}` : ''}</Text>
 {/snippet}
 
 {#snippet state(row: PresentedCase)}
   <Badge tone={row.state === 'Unread' || row.state === 'Submitted' ? 'attention' : row.state.startsWith('Taken') ? 'success' : 'neutral'}>{row.state}</Badge>
-  {#if row.count}<small>{row.count}{row.slaHours !== undefined ? ` · ${row.slaHours} h` : ''}</small>{/if}
+  {#if row.count}<Text as="p" variant="caption" tone="muted">{row.count}{row.slaHours !== undefined ? ` · ${row.slaHours} h` : ''}</Text>{/if}
 {/snippet}
 
 <section class="queue" aria-labelledby="queue-heading">
   <header>
     <div class="title"><h1 id="queue-heading">Cases &amp; claims</h1>
       {#if selected?.triage?.origin}<Badge origin={selected.triage.origin} />{/if}
-      {#if modelFailed}<span class="model-status" role="status"><Icon name="chip" size={16} /> AI summary unavailable</span>{/if}
+      {#if modelFailed}<span class="model-status" role="status"><Icon name="chip" size={16} /><Text variant="caption" tone="muted">AI summary unavailable</Text></span>{/if}
     </div>
     {#if selected?.adjudicate && app.session.can('claim.decide')}
       <Button variant="primary" href={caseLink(selected.id, 'claim')} onclick={event => openCase(event, selected.id, 'claim')}>
@@ -202,7 +202,7 @@
         <Card label="Selected case">
           <div class="panel">
             <div class="panel-head">
-              <span class="eyebrow">{selected.number ?? 'Case'} · {selected.state}</span>
+              <Text variant="eyebrow">{selected.number ?? 'Case'} · {selected.state}</Text>
               <Button variant="link" href={caseLink(selected.id)} onclick={event => openCase(event, selected.id)}>Open case</Button>
             </div>
             <VerdictCard tone={selected.stop ? 'stop' : selected.fixed ? 'success' : 'attention'}
@@ -210,14 +210,14 @@
               detail={citation ? `${citation.pdfPage ? `p. ${citation.pdfPage}: ` : ''}“${citation.quote}”` : selected.summary} />
             <Card tone="inset">
               <div class="timeline">
-                <h2 class="eyebrow">Timeline</h2>
+                <Text as="h2" variant="eyebrow">Timeline</Text>
                 <Timeline events={caseEvents(selected)} />
               </div>
             </Card>
             {#if selected.triage?.origin && !selected.stop}
-              <small>{selected.urgent ? 'Urgent' : 'Normal priority'} · {selected.triage.reason}</small>
+              <Text as="p" variant="caption" tone="muted">{selected.urgent ? 'Urgent' : 'Normal priority'} · {selected.triage.reason}</Text>
             {/if}
-            {#if selected.suggested}<small>Suggested unjustified</small>{/if}
+            {#if selected.suggested}<Text as="p" variant="caption" tone="muted">Suggested unjustified</Text>{/if}
           </div>
         </Card>
       </div>
@@ -231,8 +231,8 @@
 
 <style>
   .queue, .panel, .results, .timeline { display: grid; min-width: 0; }
-  .queue { gap: var(--rb-s-5); color: var(--rb-ink); font: var(--rb-t-body); }
-  header, .toolbar, .panel-head, .views, .title, .device, .identity, .model-status { display: flex; align-items: center; gap: var(--rb-s-2); }
+  .queue { gap: var(--rb-s-5); }
+  header, .toolbar, .panel-head, .views, .title, .device, .model-status { display: flex; align-items: center; gap: var(--rb-s-2); }
   header, .toolbar, .panel-head { justify-content: space-between; flex-wrap: wrap; }
   header { padding-bottom: var(--rb-s-3); border-bottom: 1px solid var(--rb-line); }
   h1 { font: var(--rb-t-title); }
@@ -242,19 +242,9 @@
   .views, .device { flex-wrap: wrap; }
   .split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--rb-s-5); align-items: start; }
   .results, .panel, .timeline, .empty { gap: var(--rb-s-3); }
-  .identity { color: inherit; text-decoration: none; font: var(--rb-t-caption); font-family: var(--rb-font-mono); overflow-wrap: anywhere; }
-  .identity span { min-width: 0; }
-  small, .eyebrow, .model-status { color: var(--rb-ink-muted); font: var(--rb-t-caption); }
-  small { display: block; overflow-wrap: anywhere; }
-  .identity small { font-family: var(--rb-font-mono); }
+  .case-number { display: grid; min-width: 0; }
   .device { row-gap: var(--rb-s-1); margin-bottom: var(--rb-s-1); overflow-wrap: anywhere; }
-  .eyebrow { text-transform: uppercase; }
   .empty { display: grid; justify-items: start; }
-  a:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
-  .identity:active { background: var(--rb-surface-strong); }
-  @media (hover: hover) and (pointer: fine) {
-    .identity:hover { text-decoration: underline; }
-  }
   @media (min-width: 761px) {
     header { margin: calc(-1 * var(--rb-s-5)) calc(-1 * var(--rb-s-5)) 0; padding: var(--rb-s-3) var(--rb-s-5); min-height: var(--rb-s-8); }
     .search { width: min(100%, 26ch); }
@@ -262,8 +252,6 @@
   @media (max-width: 1100px) { .split { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 760px) {
     .search { width: 100%; }
-    .identity { min-height: var(--rb-hit); }
     .queue { gap: var(--rb-s-4); }
   }
-  @media (prefers-reduced-motion: reduce) { a { transition: none; } }
 </style>

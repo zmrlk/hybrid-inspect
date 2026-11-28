@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
 
   let { as = 'span', variant, tone = 'default', mono = false, children }: {
-    as?: 'h1' | 'h2' | 'p' | 'span' | 'dt' | 'dd';
+    as?: 'h1' | 'h2' | 'h3' | 'p' | 'span' | 'dt' | 'dd';
     variant: 'title' | 'eyebrow' | 'body' | 'caption';
     tone?: 'default' | 'muted';
     mono?: boolean;

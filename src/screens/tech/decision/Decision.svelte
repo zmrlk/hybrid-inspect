@@ -2,7 +2,7 @@
   import { onDestroy } from 'svelte';
   import type { Message, VisitOutcome } from '../../../domain';
   import { caseCode } from '../../../lib/format/caseCode';
-  import { Text, Badge, Button, Card, CaseCard, CheckItem, CitationCard, ListRow, LockedSteps, SegmentedControl, Tabs, VerdictCard } from '../../../ui';
+  import { NumberSafeText, Text, Badge, Button, Card, CaseCard, CheckItem, CitationCard, ListRow, LockedSteps, SegmentedControl, Tabs, VerdictCard } from '../../../ui';
   import { useDecision, type DecisionInput } from './controller.svelte';
   import { allOutcomeOptions, outcomeLabels, progress, repairOutcomes } from './presentation';
   import StopHandoff from './StopHandoff.svelte';
@@ -77,7 +77,7 @@
 
   {#snippet parts()}
     {#each decision.partsAvailability as part}
-      <p>{part.name} · {part.partNumber} · Van · {part.inVan} · Warehouse · {part.inWarehouse}</p>
+      <p>{part.name} · <NumberSafeText text={part.partNumber} /> · Van · {part.inVan} · Warehouse · {part.inWarehouse}</p>
     {/each}
   {/snippet}
 
@@ -130,7 +130,7 @@
           {:else}
             <Card label="Chat">
               {#if lastMessage}
-                <p><strong>{lastMessage.from.id === props.record.technicianId ? 'You' : 'Support'}</strong> {lastMessage.text}</p>
+                <p><strong>{lastMessage.from.id === props.record.technicianId ? 'You' : 'Support'}</strong> <NumberSafeText text={lastMessage.text} /></p>
               {/if}
               <Button variant="link" size="touch" href="#/tech/messages">Reply →</Button>
             </Card>
