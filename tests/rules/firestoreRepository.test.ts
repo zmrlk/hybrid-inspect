@@ -37,7 +37,7 @@ const hp = example('case-1-heat-pump-fix-on-site');
 const sharedCase = hp.SharedCase[0] as unknown as SharedCase;
 
 const approvalAudit: AuditEvent = {
-  id: `${CASE_ID}__approved`, networkId: 'net_tavmelby', action: 'payload.approved',
+  id: `${CASE_ID}__approved`, networkId: 'net_aurel', action: 'payload.approved',
   actor: { uid: UID, roleIds: ['net_admin', 'tech_owner'], technicianId: 'tech_01' },
   target: { kind: 'case', id: CASE_ID }, at: '2026-11-28T10:00:00Z', summary: 'Technician approved the shared case.',
   before: null, after: 'approved',
@@ -55,7 +55,7 @@ async function sandbox(db: Firestore): Promise<string> {
   b.set(doc(db, `demos/${demoId}`), { ...net.Demo[0], id: demoId, ownerUid: UID, expiresAt: Timestamp.fromMillis(Date.now() + 3_600_000) });
   b.set(at(`memberships/${UID}`), { ...net.Membership[0], uid: UID, permissions: permissionsFor(['net_admin', 'tech_owner']) });
   for (const role of DEFAULT_ROLES) b.set(at(`roles/${role.id}`), role);
-  b.set(at('networks/net_tavmelby'), net.Network[0]);
+  b.set(at('networks/net_aurel'), net.Network[0]);
   b.set(at('companies/co_tech_01'), net.Company[0]);
   for (const t of hp.Technician) b.set(at(`technicians/${t.id}`), t);
   b.set(at(`devices/${hp.Device[0].id}`), hp.Device[0]);

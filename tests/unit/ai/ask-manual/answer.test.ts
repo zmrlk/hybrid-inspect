@@ -8,7 +8,7 @@ const URL_ = 'https://hybrid-inspect-2026.web.app/demo/warranty-hx.pdf';
 const PAGES = splitPages(readFileSync('public/demo/warranty-hx.txt', 'utf8'));
 
 const entry: DocLibraryEntry = {
-  id: 'doc_halvorn_warranty', networkId: 'net_tavmelby', manufacturer: 'Halvorn Industrial Pumps',
+  id: 'doc_halvorn_warranty', networkId: 'net_aurel', manufacturer: 'Halvorn Industrial Pumps',
   models: ['HX-450', 'HX-850', 'HX-1200'], kind: 'warranty_terms', title: 'Limited Warranty, HX Series',
   url: URL_, language: 'en', version: '1', source: 'library', status: 'verified',
   proposedBy: { role: 'net_knowledge', id: 'net_kn_01', at: '2026-11-01T09:00:00Z' },
@@ -16,7 +16,7 @@ const entry: DocLibraryEntry = {
 };
 const input: AskManualInput = {
   question: 'Is damage from dry running covered?', entry,
-  target: { networkId: 'net_tavmelby', manufacturer: 'Halvorn Industrial Pumps', model: 'HX-450' },
+  target: { networkId: 'net_aurel', manufacturer: 'Halvorn Industrial Pumps', model: 'HX-450' },
 };
 const DRY = 'Damage caused by running the pump without liquid in the casing is excluded.';
 

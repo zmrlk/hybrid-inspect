@@ -154,7 +154,6 @@ test('AI request and shared case carry the same approved version; the old versio
   });
   for (const leaked of [rawNote, oldWork, raw]) expect(aiBodies[0]).not.toContain(leaked);
   expect(JSON.stringify(saved)).not.toContain(rawNote);
-  // Besides the AI request only config reads and the public manufacturer library may be requested.
-  expect(other.filter(r => !/firebase(installations|remoteconfig)\.googleapis\.com/.test(r)
-    && !/^GET hybrid-inspect-2026\.web\.app\/demo\//.test(r))).toEqual([]);
+  // Besides the AI request only config reads leave the app's origin; the manufacturer library is same-origin.
+  expect(other.filter(r => !/firebase(installations|remoteconfig)\.googleapis\.com/.test(r))).toEqual([]);
 });

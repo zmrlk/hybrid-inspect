@@ -57,7 +57,7 @@ describe('doc library', () => {
     parse(DocLibraryEntrySpec, verified, 'verified');
     expect(verified).toMatchObject({ status: 'verified', source: 'library', verifiedBy: { id: 'net_eng_01', at: '2026-11-28T12:00:00Z' } });
     for (const k of ['proposedBy', 'models', 'version', 'language', 'url', 'manufacturer'] as const) expect(verified[k]).toEqual(proposal[k]);
-    const hx = { networkId: 'net_tavmelby', manufacturer: 'Halvorn Industrial Pumps', model: 'HX-1200' };
+    const hx = { networkId: 'net_aurel', manufacturer: 'Halvorn Industrial Pumps', model: 'HX-1200' };
     expect(sourceRejection(proposal, hx)).toMatch('web_search');
     expect(sourceRejection(verified, hx)).toBeNull();
   });

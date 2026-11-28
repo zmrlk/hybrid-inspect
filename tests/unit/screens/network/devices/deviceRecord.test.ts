@@ -8,7 +8,7 @@ const closers: (() => void)[] = [];
 afterEach(() => { while (closers.length) closers.pop()!(); });
 
 const warranty = DEFAULT_ROLES.find(r => r.id === 'net_warranty')!;
-const viewer = { networkId: 'net_tavmelby', permissions: warranty.permissions, technicianId: null };
+const viewer = { networkId: 'net_aurel', permissions: warranty.permissions, technicianId: null };
 
 function setup() {
   const seed = buildExampleSeed();
@@ -51,18 +51,18 @@ describe('device record', () => {
   it('never adds a foreign network device or visit with the same serial number', async () => {
     const repo = setup();
     expect(await loadDeviceRecord(repo, viewer, 'dev_foreign')).toBeNull();
-    expect((await findDevices(repo, 'net_tavmelby', ' hx850-26-0186 ')).map(d => d.id)).toEqual(['dev_ip_0003']);
+    expect((await findDevices(repo, 'net_aurel', ' hx850-26-0186 ')).map(d => d.id)).toEqual(['dev_ip_0003']);
     const record = (await loadDeviceRecord(repo, viewer, 'dev_ip_0003'))!;
     expect(record.history.some(r => r.id === 'visit_foreign')).toBe(false);
   });
 
   it('shows an empty history for a device never serviced and nothing without network access', async () => {
     const repo = setup();
-    const planned = (await findDevices(repo, 'net_tavmelby', 'AW9-26-0003'))[0];
+    const planned = (await findDevices(repo, 'net_aurel', 'AW9-26-0003'))[0];
     expect((await loadDeviceRecord(repo, viewer, planned.id))!.history).toEqual([]);
     const outsider = { ...viewer, permissions: [] };
     expect((await loadDeviceRecord(repo, outsider, 'dev_ip_0003'))!.history).toEqual([]);
-    expect(await findDevices(repo, 'net_tavmelby', '   ')).toEqual([]);
+    expect(await findDevices(repo, 'net_aurel', '   ')).toEqual([]);
   });
 
   it('shows the approved case of a visit still under way and hides it from another technician', async () => {
@@ -71,7 +71,7 @@ describe('device record', () => {
     await repo.put('visits', { ...visit, status: 'on_site', completedAt: null, outcome: null });
     const rows = (await loadDeviceRecord(repo, viewer, 'dev_ip_0003'))!.history;
     expect(rows[0]).toMatchObject({ id: 'visit_ip_0003', status: 'STOP', caseLabel: 'C-2291' });
-    const technician = { networkId: 'net_tavmelby', permissions: ['case.read_own' as const], technicianId: 'tech_05' };
+    const technician = { networkId: 'net_aurel', permissions: ['case.read_own' as const], technicianId: 'tech_05' };
     expect((await loadDeviceRecord(repo, technician, 'dev_ip_0003'))!.history.map(r => r.id)).not.toContain('visit_ip_0003');
   });
 

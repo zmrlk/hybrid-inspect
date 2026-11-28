@@ -110,7 +110,7 @@ describe('demo seed', () => {
     expect(s.messages!.map(m => m.text)).not.toContain(PROTOTYPE_REPLY['C-2284']);
     expect(s.auditEvents!.filter(e => e.target.id === c.id).map(e => e.action)).toEqual(['payload.approved', 'decision.made', 'device.read']);
     const stock = (part: string, owner: string) => s.partStock!.find(p => p.partNumber === part && p.ownerId === owner)?.qty;
-    expect([stock('AW9-HC-01', 'tech_01'), stock('AW9-HC-01', 'net_tavmelby'), stock('BRV-GSK-58', 'tech_01')]).toEqual([1, 8, 2]);
+    expect([stock('AW9-HC-01', 'tech_01'), stock('AW9-HC-01', 'net_aurel'), stock('BRV-GSK-58', 'tech_01')]).toEqual([1, 8, 2]);
   });
 
   it('shares only the site address and contains no phone number in a shared case', () => {

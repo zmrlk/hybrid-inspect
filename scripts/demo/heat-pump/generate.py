@@ -32,14 +32,13 @@ def find_chrome() -> str:
 
 CHROME = find_chrome()
 
-HOSTING = 'https://hybrid-inspect-2026.web.app'
 MANUAL_FILE = 'aw9-service-manual.pdf'
-MANUAL_URL = f'{HOSTING}/demo/heat-pump/{MANUAL_FILE}'
+MANUAL_URL = f'/demo/heat-pump/{MANUAL_FILE}'
 DOC_ID = 'doc_aw9_manual'
 DOC_VERSION = '2026-01'
-PACK_ID = 'pack_tavmelby_aw'
+PACK_ID = 'pack_aurel_aw'
 PACK_VERSION = '1'
-NETWORK_ID = 'net_tavmelby'
+NETWORK_ID = 'net_aurel'
 BRAND = 'Tavmelby'
 MODEL = 'AW-9'
 TITLE = 'Tavmelby AW-9 air-to-water heat pump - Service manual (fictional)'

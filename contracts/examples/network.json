@@ -10,13 +10,13 @@
   ],
   "Network": [
     {
-      "id": "net_tavmelby",
+      "id": "net_aurel",
       "name": "Tavmelby Regional Service Centre",
       "manufacturer": "Tavmelby",
       "claimDeadlineHours": 48,
       "serviceIntervalMonths": 12,
       "packIds": [
-        "pack_tavmelby_aw",
+        "pack_aurel_aw",
         "pack_brevaro_duo",
         "pack_halvorn_hx"
       ]
@@ -27,7 +27,7 @@
       "id": "co_tech_01",
       "name": "AK Heat Service",
       "networkIds": [
-        "net_tavmelby"
+        "net_aurel"
       ],
       "ownerTechnicianId": "tech_01"
     }
@@ -71,7 +71,7 @@
       ],
       "technicianId": "tech_01",
       "companyId": "co_tech_01",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "grantedBy": null,
       "grantedAt": "2026-11-28T08:00:00Z",
       "joinCode": null
@@ -97,7 +97,7 @@
       ],
       "technicianId": "tech_01",
       "companyId": "co_tech_01",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "grantedBy": "uid_owner",
       "grantedAt": "2026-11-28T08:05:00Z",
       "joinCode": "K7Q2M9X4TZ"
@@ -130,7 +130,7 @@
   "Metric": [
     {
       "id": "metric_ftfr_w48",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "kind": "first_time_fix_rate",
       "period": {
         "from": "2026-11-23",
@@ -146,7 +146,7 @@
       "url": "https://example.com/manufacturer/hx-1200-bulletin-07.pdf",
       "source": "web_search",
       "id": "doc_hx1200_bulletin_07",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "manufacturer": "Halvorn Industrial Pumps",
       "models": [
         "HX-1200"

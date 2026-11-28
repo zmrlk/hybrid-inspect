@@ -28,12 +28,12 @@
       ]
     },
     {
-      "packId": "pack_tavmelby_aw",
+      "packId": "pack_aurel_aw",
       "packVersion": "1",
       "rules": [
         {
           "id": "stop_aw9_refrigerant_leak",
-          "packId": "pack_tavmelby_aw",
+          "packId": "pack_aurel_aw",
           "title": "Refrigerant leak signs",
           "when": {
             "symptomKeywords": [
@@ -55,7 +55,7 @@
         },
         {
           "id": "stop_aw9_compressor",
-          "packId": "pack_tavmelby_aw",
+          "packId": "pack_aurel_aw",
           "title": "Compressor protection",
           "when": {
             "symptomKeywords": [
@@ -75,7 +75,7 @@
         },
         {
           "id": "stop_aw9_refrigerant_work",
-          "packId": "pack_tavmelby_aw",
+          "packId": "pack_aurel_aw",
           "title": "Work on the refrigerant circuit",
           "when": {
             "symptomKeywords": [
@@ -102,7 +102,7 @@
         },
         {
           "id": "stop_aw9_safety_bypass",
-          "packId": "pack_tavmelby_aw",
+          "packId": "pack_aurel_aw",
           "title": "Bypassed safety switch",
           "when": {
             "symptomKeywords": [
@@ -123,7 +123,7 @@
         },
         {
           "id": "stop_aw9_high_pressure_returns",
-          "packId": "pack_tavmelby_aw",
+          "packId": "pack_aurel_aw",
           "title": "High pressure returns after cleaning",
           "when": {
             "symptomKeywords": [
@@ -143,6 +143,11 @@
           }
         }
       ]
+    },
+    {
+      "packId": "pack_brevaro_duo",
+      "packVersion": "1",
+      "rules": []
     }
   ]
 }

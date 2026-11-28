@@ -20,7 +20,7 @@ const readJson = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as { D
 
 /** Page texts the browser loader would fetch for `entry` (`loadPageTexts`: `x.pdf` next to `x.txt`). */
 const pagesOf = (entry: DocLibraryEntry) =>
-  splitPages(readFileSync(`public${new URL(entry.url).pathname.replace(/\.pdf$/i, '.txt')}`, 'utf8'));
+  splitPages(readFileSync(`public${new URL(entry.url, 'https://app.invalid').pathname.replace(/\.pdf$/i, '.txt')}`, 'utf8'));
 
 describe('prototype citations', () => {
   it.each(QUOTES)('$screens: "$quote" is in the prototype', ({ quote }) => {

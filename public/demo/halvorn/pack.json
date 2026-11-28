@@ -2,7 +2,7 @@
   "DocLibraryEntry": [
     {
       "id": "doc_halvorn_warranty",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "manufacturer": "Halvorn Industrial Pumps",
       "models": [
         "HX-450",
@@ -12,7 +12,7 @@
       ],
       "kind": "warranty_terms",
       "title": "Halvorn HX warranty terms and field actions (fictional)",
-      "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+      "url": "/demo/halvorn/warranty.pdf",
       "language": "en",
       "version": "2026-02",
       "source": "library",
@@ -75,7 +75,7 @@
       ],
       "source": {
         "docId": "doc_halvorn_warranty",
-        "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+        "url": "/demo/halvorn/warranty.pdf",
         "source": "library",
         "pdfPage": 5,
         "quote": "Replace a leaking mechanical seal with the seal kit for the model, then refill, vent and run a 10-minute leak check."
@@ -120,7 +120,7 @@
       ],
       "source": {
         "docId": "doc_halvorn_warranty",
-        "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+        "url": "/demo/halvorn/warranty.pdf",
         "source": "library",
         "pdfPage": 5,
         "quote": "Replace a leaking mechanical seal with the seal kit for the model, then refill, vent and run a 10-minute leak check."
@@ -167,7 +167,7 @@
   "Technician": [
     {
       "id": "tech_03",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "companyId": "co_tech_03",
       "displayName": "Cleo M.",
       "authorizations": [
@@ -201,7 +201,7 @@
   "Device": [
     {
       "id": "dev_ip_0001",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "packId": "pack_halvorn_hx",
       "family": "industrial_pump",
       "model": "HX-450",
@@ -221,7 +221,7 @@
     },
     {
       "id": "dev_ip_0003",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "packId": "pack_halvorn_hx",
       "family": "industrial_pump",
       "model": "HX-850",
@@ -241,7 +241,7 @@
     },
     {
       "id": "dev_ip_0004",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "packId": "pack_halvorn_hx",
       "family": "industrial_pump",
       "model": "HX-1200",
@@ -263,7 +263,7 @@
   "PartStock": [
     {
       "id": "stock_wh_main_hx_seal_450",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "HX-SEAL-450",
@@ -277,7 +277,7 @@
     },
     {
       "id": "stock_wh_main_hx_seal_850",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "HX-SEAL-850",
@@ -291,7 +291,7 @@
     },
     {
       "id": "stock_wh_main_hx_seal_1200",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "HX-SEAL-1200",
@@ -305,7 +305,7 @@
     },
     {
       "id": "stock_wh_main_hx_brg_450",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "HX-BRG-450",
@@ -319,7 +319,7 @@
     },
     {
       "id": "stock_wh_main_hx_brg_850",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "HX-BRG-850",
@@ -333,7 +333,7 @@
     },
     {
       "id": "stock_wh_main_hx_brg_1200",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "HX-BRG-1200",
@@ -347,7 +347,7 @@
     },
     {
       "id": "stock_wh_main_hx_imp_450",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "HX-IMP-450",
@@ -361,7 +361,7 @@
     },
     {
       "id": "stock_wh_main_hx_imp_850",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "HX-IMP-850",
@@ -375,7 +375,7 @@
     },
     {
       "id": "stock_wh_main_hx_imp_1200",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "HX-IMP-1200",
@@ -389,7 +389,7 @@
     },
     {
       "id": "stock_wh_main_hx_str_450",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "HX-STR-450",
@@ -403,7 +403,7 @@
     },
     {
       "id": "stock_wh_main_hx_str_850",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "HX-STR-850",
@@ -417,7 +417,7 @@
     },
     {
       "id": "stock_wh_main_hx_str_1200",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "HX-STR-1200",
@@ -431,7 +431,7 @@
     },
     {
       "id": "stock_wh_main_hx_cpl_450",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "HX-CPL-450",
@@ -445,7 +445,7 @@
     },
     {
       "id": "stock_wh_main_hx_cpl_850",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "HX-CPL-850",
@@ -459,7 +459,7 @@
     },
     {
       "id": "stock_wh_main_hx_cpl_1200",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "HX-CPL-1200",
@@ -473,7 +473,7 @@
     },
     {
       "id": "stock_wh_main_hx_fan_4585",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "HX-FAN-4585",

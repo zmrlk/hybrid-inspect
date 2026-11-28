@@ -116,7 +116,7 @@ const PROBES: Probe[] = [
   {
     name: 'ship part to tech_01', allowedIf: ['shipment.create'],
     run: (db, r) => setDoc(at(db, `partShipments/sh_${r}`), {
-      id: `sh_${r}`, networkId: 'net_tavmelby', caseId: 'case_hp_0001', workOrderId: 'wo_hp_0001', partNumber: 'P-0', qty: 1,
+      id: `sh_${r}`, networkId: 'net_aurel', caseId: 'case_hp_0001', workOrderId: 'wo_hp_0001', partNumber: 'P-0', qty: 1,
       fromStockId: 's0', toTechnicianId: 'tech_01', status: 'requested', createdAt: '2026-11-28T08:00:00Z', updatedAt: '2026-11-28T08:00:00Z',
     }),
   },
@@ -139,7 +139,7 @@ const PROBES: Probe[] = [
       return b.commit();
     },
   },
-  { name: 'edit network', allowedIf: ['partner.manage'], run: (db) => updateDoc(at(db, 'networks/net_tavmelby'), { claimDeadlineHours: 48 }) },
+  { name: 'edit network', allowedIf: ['partner.manage'], run: (db) => updateDoc(at(db, 'networks/net_aurel'), { claimDeadlineHours: 48 }) },
   {
     name: 'rename company', allowedIf: ['company.manage', 'partner.manage'],
     run: (db, r) => updateDoc(at(db, `companies/${companyOf(techOf(r)) ?? 'co_tech_01'}`), { name: `Renamed by ${r}` }),
@@ -152,7 +152,7 @@ const PROBES: Probe[] = [
 const NOT_IN_FIRESTORE: Permission[] = ['metrics.read', 'customer.local'];
 
 function stock(id: string) {
-  return { id, networkId: 'net_tavmelby', location: 'warehouse', ownerId: 'wh_main', partNumber: 'P-0', name: 'Part', qty: 1, priceEur: 1, fits: [], updatedAt: '2026-11-28T08:00:00Z' };
+  return { id, networkId: 'net_aurel', location: 'warehouse', ownerId: 'wh_main', partNumber: 'P-0', name: 'Part', qty: 1, priceEur: 1, fits: [], updatedAt: '2026-11-28T08:00:00Z' };
 }
 
 const users = new Map<RoleId, Firestore>();
@@ -164,7 +164,7 @@ beforeAll(async () => {
   b.set(doc(owner, `demos/${DEMO}`), { ...net.Demo[0], id: DEMO, ownerUid: OWNER, expiresAt: inMs(3_600_000) });
   b.set(at(owner, `memberships/${OWNER}`), membership(OWNER, OWNER_ROLES, 'tech_01', null));
   for (const role of DEFAULT_ROLES) b.set(at(owner, `roles/${role.id}`), role);
-  b.set(at(owner, 'networks/net_tavmelby'), net.Network[0]);
+  b.set(at(owner, 'networks/net_aurel'), net.Network[0]);
   b.set(at(owner, 'networks/net_other'), { ...net.Network[0], id: 'net_other' });
   b.set(at(owner, 'companies/co_tech_01'), net.Company[0]);
   b.set(at(owner, 'companies/co_tech_03'), { ...net.Company[0], id: 'co_tech_03', ownerTechnicianId: 'tech_03' });
@@ -295,12 +295,12 @@ describe('other sandbox', () => {
     b.set(doc(other, 'demos/demo_roles_other'), { ...net.Demo[0], id: 'demo_roles_other', ownerUid: 'uid-r-other-owner', expiresAt: inMs(3_600_000) });
     b.set(doc(other, 'demos/demo_roles_other/memberships/uid-r-other-owner'), { ...membership('uid-r-other-owner', ['net_admin'], null, null) });
     for (const role of DEFAULT_ROLES) b.set(doc(other, `demos/demo_roles_other/roles/${role.id}`), role);
-    b.set(doc(other, 'demos/demo_roles_other/networks/net_tavmelby'), net.Network[0]);
+    b.set(doc(other, 'demos/demo_roles_other/networks/net_aurel'), net.Network[0]);
     b.set(doc(other, 'demos/demo_roles_other/partStock/s0'), stock('s0'));
     await b.commit();
     for (const r of ROLE_IDS) {
       const db = users.get(r)!;
-      await denied(getDoc(doc(db, 'demos/demo_roles_other/networks/net_tavmelby')));
+      await denied(getDoc(doc(db, 'demos/demo_roles_other/networks/net_aurel')));
       await denied(getDoc(doc(db, 'demos/demo_roles_other/partStock/s0')));
       await denied(getDocs(collection(db, 'demos/demo_roles_other/memberships')));
     }

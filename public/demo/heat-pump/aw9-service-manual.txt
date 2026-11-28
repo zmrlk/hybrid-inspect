@@ -278,5 +278,5 @@ Page 31 of 32
 === Page 32 ===
 Tavmelby AW-9 air-to-water heat pump - Service manual (fictional)
 Document information
-Tavmelby service network (fictional). Contact: service@tavmelby.example. Document doc_aw9_manual, version 2026-01, pack pack_tavmelby_aw version 1.
+Tavmelby service network (fictional). Contact: service@tavmelby.example. Document doc_aw9_manual, version 2026-01, pack pack_aurel_aw version 1.
 Page 32 of 32
