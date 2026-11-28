@@ -1,0 +1,15 @@
+{
+  "format": "RB-HP-1",
+  "effects": [
+    {
+      "actionId": "fa_aw9_clean_hx",
+      "label": "Outdoor exchanger cleaned",
+      "readings": {
+        "sensor.evaporator_delta_k": "5.1",
+        "sensor.hp_bar": "21.5",
+        "sensor.lp_bar": "6.4",
+        "sensor.fan_rpm": "780"
+      }
+    }
+  ]
+}

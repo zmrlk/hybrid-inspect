@@ -48,6 +48,8 @@ for (const width of [390, 1440]) {
     await openProfile(page, width, 'available');
     await expect(page.getByRole('heading', { name: 'Sam Rivera' })).toBeVisible();
     await expect(page.getByText('Rivera Service')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Role', exact: true })).toHaveCount(1);
+    await expect(page.locator('summary').filter({ hasText: 'Role:' })).toHaveCount(0);
 
     const certificates = card(page, 'Certificates');
     await expect(certificates.getByRole('listitem').filter({ hasText: 'SEP E' })).toContainText('2030');

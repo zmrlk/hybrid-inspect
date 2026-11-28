@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { createSimulator, startDemoSimulator, SIMULATED_SOURCE } from '../../../src/device/simulator';
+import { createSimulator, parseServiceEffects, startDemoSimulator, SIMULATED_SOURCE } from '../../../src/device/simulator';
 import { matchesProfile, parseDeviceProfile, readExport, readings } from '../../../src/domain/device-profile';
 
 const DIR = 'public/demo/devices';
@@ -102,5 +102,34 @@ describe('RB-HP-1 simulator', () => {
     sim.write('fault.reset', '1');
     expect(sim.journal.map((j) => [j.op, j.ok])).toEqual([['identify', true], ['read', true], ['write', false], ['write', true]]);
     expect(sim.journal[2].reason).toBe('Counters are warranty evidence and are never written.');
+  });
+});
+
+describe('RB-HP-1 simulator after physical work', () => {
+  const effects = parseServiceEffects(JSON.parse(readFileSync(`${DIR}/rb-hp-1.service.json`, 'utf8')), profile);
+  const cleaned = effects.find((e) => e.actionId === 'fa_aw9_clean_hx')!;
+
+  it('before and after: a confirmed cleaning and the reset end where the after-repair export is', () => {
+    const sim = fresh();
+    expect(sim.read()['sensor.evaporator_delta_k']).toBe('11.2');
+    expect(sim.service(cleaned, 'tech_01')).toEqual({ ok: true });
+    expect(sim.read()['fault.active']).toBe('E-HP');
+    expect(sim.write('fault.reset', '1')).toEqual({ ok: true });
+    expect(sim.write('state.mode', 'heating')).toEqual({ ok: true });
+    const r = sim.read();
+    for (const k of ['fault.active', 'state.mode', 'sensor.evaporator_delta_k', 'sensor.hp_bar', 'sensor.lp_bar', 'sensor.fan_rpm']) {
+      expect(r[k]).toBe(after[k]);
+    }
+    expect(sim.journal.find((e) => e.op === 'service')).toMatchObject({ key: 'fa_aw9_clean_hx', value: 'tech_01', ok: true });
+  });
+
+  it('without a person, or with a reading that is not a sensor, nothing changes', () => {
+    const sim = fresh();
+    const start = sim.exportText();
+    expect(sim.service(cleaned, ' ').ok).toBe(false);
+    expect(sim.service({ ...cleaned, readings: { 'fault.active': 'none' } }, 'tech_01').ok).toBe(false);
+    expect(sim.service({ ...cleaned, readings: { 'counter.compressor_hours': '0' } }, 'tech_01').ok).toBe(false);
+    expect(sim.exportText()).toBe(start);
+    expect(() => parseServiceEffects({ format: 'RB-HP-1', effects: [{ ...cleaned, readings: { 'sensor.hp_bar': 'low' } }] }, profile)).toThrow();
   });
 });

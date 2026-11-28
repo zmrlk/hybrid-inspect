@@ -25,7 +25,7 @@ const version = (page: Page) => page.locator('article.approval').getAttribute('d
 const shareSite = (page: Page) => page.getByText('Share site address', { exact: true }).click();
 
 async function seed(page: Page, options: { note?: string; id?: string; detached?: boolean; workDone?: string; serial?: string } = {}) {
-  const { note = 'Synthetic local-only service observation', id = caseId, detached = false, workDone = 'Visual inspection', serial = 'AW9-SYN-441' } = options;
+  const { note = 'Synthetic local-only service observation', id = caseId, detached = false, workDone = 'Visual inspection', serial = 'AW9-25-1182' } = options;
   const address = url + '?demo=fixture&case=' + id;
   if (page.url().split('#')[0] !== address) await page.goto(address);
   await page.evaluate(async ({ id, equipment, symptom, note, detached, workDone, serial, contextModule, maskModule }) => {
@@ -113,12 +113,12 @@ test('sends exactly the previewed card, separately selected site, version and JP
   });
   await expect(page.locator('.hash')).toHaveAttribute('title', hash);
   await approve(page).click();
-  await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/#\/tech\/decision$/);
   const saved = await record(page);
   expect(saved?.payload).toMatchObject({
     version: expectedVersion, imageSha256: hash, imageStored: true, maskCount: 2, privacyCheck: 'model_clean',
-    card: { equipment, symptom, serialNumber: 'AW9-SYN-441', workDone: 'Visual inspection', nextStep: null, severity: 'LOW' },
-    device: { model: 'AW-9', serialNumber: 'AW9-SYN-441' },
+    card: { equipment, symptom, serialNumber: 'AW9-25-1182', workDone: 'Visual inspection', nextStep: null, severity: 'LOW' },
+    device: { model: 'AW-9', serialNumber: 'AW9-25-1182' },
     site: { addressLine: '12 Synthetic Lane', postalCode: '00000', city: 'Demo City', contactName: 'Service desk', contactPhone: '555-010-0200', accessNotes: null },
   });
   expect(JSON.stringify(saved)).not.toContain('Synthetic local-only');
@@ -170,7 +170,7 @@ for (const change of ['card', 'mask', 'bytes', 'site'] as const) {
 test('a retry preserves the first approval and a later export cannot overwrite it', async ({ page }) => {
   await seed(page);
   await approve(page).click();
-  await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/#\/tech\/decision$/);
   const first = await record(page);
   const draftAfterSending = await page.evaluate(async ({ contextModule, caseId }) => {
     const { useApp } = await import(contextModule);
@@ -184,7 +184,7 @@ test('a retry preserves the first approval and a later export cannot overwrite i
   };
   await reopen();
   await approve(page).click();
-  await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/#\/tech\/decision$/);
   expect(await record(page)).toEqual(first);
 
   await reopen('A later, different repair');
@@ -210,7 +210,7 @@ test('a serial that differs from the device record can be replaced before approv
   await page.getByRole('button', { name: 'Use ' + device.serialNumber }).click();
   await expect(page.getByRole('button', { name: 'Re-approve & get decision' })).toBeVisible();
   await approve(page).click();
-  await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/#\/tech\/decision$/);
   expect((await record(page))?.payload.card.serialNumber).toBe(device.serialNumber);
 });
 
@@ -224,7 +224,7 @@ for (const width of [1440, 390]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await screenshot(page, info, 'approve-' + width);
     await approve(page).click();
-    await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/#\/tech\/decision$/);
     expect((await record(page))?.payload.site).toBeNull();
 
     const privateNoteCase = caseId + '_private_note';
