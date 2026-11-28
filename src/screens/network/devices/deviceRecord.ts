@@ -5,7 +5,7 @@
  */
 import { deviceChronology, type HistoryViewer } from '../../../ai/device-history/summarize';
 import type { Repository } from '../../../data/repository';
-import type { Device, DevicePack, PartStock, SharedCase, Visit, VisitOutcome } from '../../../domain';
+import type { Device, DevicePack, PartStock, SharedCase, VisitOutcome } from '../../../domain';
 import { caseCode } from '../../../lib/format/caseCode';
 
 export type Tone = 'neutral' | 'success' | 'attention' | 'danger';
@@ -87,37 +87,46 @@ export async function loadDeviceRecord(repo: Repository, viewer: HistoryViewer, 
   const events = deviceChronology({ device, workOrders: orders, visits, cases }, viewer);
 
   const visitById = new Map(visits.map((v) => [v.id, v]));
+  const ordersById = new Map(orders.map((w) => [w.id, w]));
   const caseByVisit = new Map<string, SharedCase>();
   for (const e of events) {
     const c = e.caseId ? cases.find((x) => x.id === e.caseId) : undefined;
     if (c && e.visitId) caseByVisit.set(e.visitId, c);
   }
-  const shown = events.flatMap((e): Visit[] => (e.kind === 'visit' && e.visitId ? [visitById.get(e.visitId)!] : []));
-  const partners = await companiesOf(repo, shown.map((v) => v.technicianId));
+  const done = events.flatMap((e) => (e.kind === 'visit' && e.visitId ? [{ visit: visitById.get(e.visitId)!, at: e.at }] : []));
+  // deviceChronology keeps completed visits only; an approved case of a visit still under way is shown too.
+  const wholeNetwork = viewer.permissions.includes('case.read_network');
+  const open = cases.flatMap((c) => {
+    const visit = visitById.get(c.visitId);
+    if (!c.decision || c.deviceId !== device.id || !visit || visit.status === 'completed' || visit.status === 'cancelled'
+      || visit.workOrderId !== c.workOrderId || !ordersById.has(c.workOrderId)
+      || !(wholeNetwork || (viewer.permissions.includes('case.read_own') && visit.technicianId === viewer.technicianId))) return [];
+    caseByVisit.set(visit.id, c);
+    return [{ visit, at: c.decision.decidedAt }];
+  });
+  const shown = [...done, ...open];
+  const partners = await companiesOf(repo, shown.map((s) => s.visit.technicianId));
   const shipments = (await Promise.all([...caseByVisit.values()].map((c) => repo.list('partShipments', { caseId: c.id })))).flat();
 
-  const history = events.filter((e) => e.kind !== 'decision').map((e): HistoryRow => {
-    const visit = e.kind === 'visit' && e.visitId ? visitById.get(e.visitId) : undefined;
-    if (!visit) {
-      const kind = e.kind as keyof typeof ENTRY_KINDS;
-      return { id: e.ref, at: e.at, who: ENTRY_KINDS[kind], status: 'OK', tone: 'neutral', text: '', caseId: null, caseLabel: null };
-    }
+  const visitRows = shown.map(({ visit, at }): HistoryRow => {
     const c = caseByVisit.get(visit.id);
     const result = c?.decision?.kind === 'stop' ? { status: 'STOP', tone: 'danger' as const }
-      : OUTCOMES[visit.outcome ?? 'fixed'];
-    const order = orders.find((w) => w.id === visit.workOrderId)!;
-    const symptom = c?.payload.card.symptom ?? order.reportedSymptom;
+      : visit.outcome ? OUTCOMES[visit.outcome] : { status: 'Open', tone: 'attention' as const };
+    const symptom = c?.payload.card.symptom ?? ordersById.get(visit.workOrderId)!.reportedSymptom;
     const parts = [
       ...visit.partsUsed.map((p) => `${p.partNumber} used`),
       ...shipments.filter((s) => s.caseId === c?.id && s.status !== 'cancelled').map((s) => `${s.partNumber} ${s.status}`),
     ];
-    const work = c?.payload.card.workDone;
     return {
-      id: visit.id, at: e.at, who: partners.get(visit.technicianId) ?? 'Partner', ...result,
-      text: [symptom, work, parts.join(', ')].filter(Boolean).join('. ') + '.',
+      id: visit.id, at, who: partners.get(visit.technicianId) ?? 'Partner', ...result,
+      text: [symptom, c?.payload.card.workDone, parts.join(', ')].filter(Boolean).join('. ') + '.',
       caseId: c?.id ?? null, caseLabel: c ? caseCode(c) : null,
     };
-  }).reverse();
+  });
+  const entryRows = events.filter((e) => e.visitId === null && e.kind !== 'visit' && e.kind !== 'decision').map((e): HistoryRow => ({
+    id: e.ref, at: e.at, who: ENTRY_KINDS[e.kind as keyof typeof ENTRY_KINDS], status: 'OK', tone: 'neutral', text: '', caseId: null, caseLabel: null,
+  }));
+  const history = [...visitRows, ...entryRows].sort((a, b) => b.at.localeCompare(a.at) || a.id.localeCompare(b.id));
 
   const stock = warehouse.filter((s) => s.networkId === device.networkId && s.location === 'warehouse' && s.fits.includes(device.model))
     .sort((a, b) => a.partNumber.localeCompare(b.partNumber));

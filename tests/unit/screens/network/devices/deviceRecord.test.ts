@@ -63,6 +63,16 @@ describe('device record', () => {
     expect(await findDevices(repo, 'net_aurel', '   ')).toEqual([]);
   });
 
+  it('shows the approved case of a visit still under way and hides it from another technician', async () => {
+    const repo = setup();
+    const visit = (await repo.get('visits', 'visit_ip_0003'))!;
+    await repo.put('visits', { ...visit, status: 'on_site', completedAt: null, outcome: null });
+    const rows = (await loadDeviceRecord(repo, viewer, 'dev_ip_0003'))!.history;
+    expect(rows[0]).toMatchObject({ id: 'visit_ip_0003', status: 'STOP', caseLabel: 'C-2291' });
+    const technician = { networkId: 'net_aurel', permissions: ['case.read_own' as const], technicianId: 'tech_05' };
+    expect((await loadDeviceRecord(repo, technician, 'dev_ip_0003'))!.history.map(r => r.id)).not.toContain('visit_ip_0003');
+  });
+
   it('resolves the device from an approved case only', async () => {
     const repo = setup();
     expect(await deviceOfCase(repo, 'case_ip_0003')).toBe('dev_ip_0003');

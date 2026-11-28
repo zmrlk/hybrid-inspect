@@ -161,7 +161,7 @@
   </header>
   <div class="search stack">
     {#if status === 'unavailable'}<Text as="p" variant="body"><span role="status">Device unavailable</span></Text>{/if}
-    <Field search type="search" label="Search serial number" placeholder="Search serial number" bind:value={query} />
+    <Field search label="Search serial number" placeholder="Search serial number" bind:value={query} />
     {#if query.trim() && results.length === 0}
       <Text as="p" variant="body" tone="muted"><span role="status">No device with this serial number</span></Text>
     {/if}
