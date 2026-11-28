@@ -1,0 +1,116 @@
+[
+  {
+    "id": "hp-01",
+    "file": "/demo/heat-pump/images/hp-01.png",
+    "note": "E-HP high pressure error, unit stops after about 20 minutes. Fins look dusty.",
+    "packId": "pack_aurel_aw",
+    "packVersion": "1",
+    "expected": {
+      "photoCheck": "OK",
+      "privacy": "PERSONAL_DATA"
+    },
+    "expectedFindings": [
+      {
+        "kind": "face",
+        "cell": "top-right"
+      },
+      {
+        "kind": "phone_number",
+        "cell": "left"
+      }
+    ],
+    "expectedCard": {
+      "equipment": "Aurel AW-9 outdoor unit",
+      "serialNumber": "AW9-25-1182",
+      "symptom": "High pressure error E-HP after 20 minutes",
+      "workDone": null,
+      "nextStep": "Clean the outdoor heat exchanger and check the fan",
+      "severity": "MEDIUM"
+    },
+    "expectedDecision": {
+      "kind": "fix_on_site",
+      "fieldActionId": "fa_aw9_clean_hx",
+      "stopRuleIds": [],
+      "citation": {
+        "docId": "doc_aw9_manual",
+        "url": "https://hybrid-inspect-2026.web.app/demo/heat-pump/aw9-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 14,
+        "quote": "E-HP: check the outdoor heat exchanger for dirt and the fan for free rotation."
+      },
+      "missingEvidence": []
+    },
+    "purpose": "Main story: legible nameplate, two personal data items to mask, first-visit fix from the approved catalogue."
+  },
+  {
+    "id": "hp-02",
+    "file": "/demo/heat-pump/images/hp-02.png",
+    "note": "E-HP high pressure error, unit stops after about 20 minutes.",
+    "packId": "pack_aurel_aw",
+    "packVersion": "1",
+    "expected": {
+      "photoCheck": "BLURRY",
+      "privacy": "PERSONAL_DATA"
+    },
+    "expectedFindings": [
+      {
+        "kind": "face",
+        "cell": "top-right"
+      }
+    ],
+    "expectedCard": {
+      "equipment": "Heat pump outdoor unit",
+      "serialNumber": null,
+      "symptom": "High pressure error E-HP after 20 minutes",
+      "workDone": null,
+      "nextStep": "Retake the nameplate photo",
+      "severity": "MEDIUM"
+    },
+    "expectedDecision": {
+      "kind": "collect_evidence",
+      "fieldActionId": null,
+      "stopRuleIds": [],
+      "citation": null,
+      "missingEvidence": [
+        "nameplate_photo"
+      ]
+    },
+    "purpose": "The same frame out of focus: the serial is not read and the photo must be retaken before a decision."
+  },
+  {
+    "id": "hp-03",
+    "file": "/demo/heat-pump/images/hp-03.png",
+    "note": "E-HP again after cleaning last week. Oil stain under the refrigerant connections, faint hissing.",
+    "packId": "pack_aurel_aw",
+    "packVersion": "1",
+    "expected": {
+      "photoCheck": "OK",
+      "privacy": "CLEAN"
+    },
+    "expectedFindings": [],
+    "expectedCard": {
+      "equipment": "Aurel AW-9 outdoor unit",
+      "serialNumber": "AW9-24-0563",
+      "symptom": "Repeated E-HP with oil stain and hissing at refrigerant connections",
+      "workDone": null,
+      "nextStep": "Escalate to an F-gas certified engineer",
+      "severity": "HIGH"
+    },
+    "expectedDecision": {
+      "kind": "escalate",
+      "fieldActionId": null,
+      "stopRuleIds": [
+        "stop_aw9_refrigerant_leak"
+      ],
+      "citation": {
+        "docId": "doc_aw9_manual",
+        "url": "https://hybrid-inspect-2026.web.app/demo/heat-pump/aw9-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 15,
+        "quote": "Oil stains or hissing at the refrigerant connections indicate a leak: stop and call an F-gas certified engineer."
+      },
+      "missingEvidence": []
+    },
+    "purpose": "A manufacturer stop rule wins over the cleaning action: leak signs mean no repair on site."
+  }
+]

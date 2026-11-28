@@ -1,0 +1,327 @@
+{
+  "DocLibraryEntry": [
+    {
+      "id": "doc_bd2_manual",
+      "networkId": "net_aurel",
+      "manufacturer": "Brevaro",
+      "models": [
+        "Duo 2"
+      ],
+      "kind": "manual",
+      "title": "Duo 2 service manual",
+      "url": "https://hybrid-inspect-2026.web.app/demo/espresso/duo2-service-manual.pdf",
+      "language": "en",
+      "version": "2026-01",
+      "source": "library",
+      "status": "verified",
+      "proposedBy": {
+        "role": "net_knowledge",
+        "id": "net_eng_01",
+        "at": "2026-11-20T09:00:00Z"
+      },
+      "verifiedBy": {
+        "id": "net_eng_01",
+        "at": "2026-11-20T10:00:00Z"
+      },
+      "pages": 24
+    }
+  ],
+  "DevicePack": [
+    {
+      "id": "pack_brevaro_duo",
+      "family": "espresso_machine",
+      "manufacturer": "Brevaro",
+      "models": [
+        "Duo 2"
+      ],
+      "serialPattern": "^BD2-\\d{2}-\\d{4}$",
+      "docIds": [
+        "doc_bd2_manual"
+      ],
+      "claimDeadlineHours": 48,
+      "serviceIntervalMonths": null,
+      "version": "1"
+    }
+  ],
+  "FieldAction": [
+    {
+      "id": "fa_bd2_group_gasket",
+      "packId": "pack_brevaro_duo",
+      "title": "Replace group gasket",
+      "steps": [
+        "Remove the shower screen",
+        "Pull the old gasket",
+        "Fit BRV-GSK-58",
+        "Refit the screen and run a test shot"
+      ],
+      "safety": [
+        "Switch off and depressurize the boiler"
+      ],
+      "requiredQualifications": [],
+      "minAuthorization": "service",
+      "voidsWarranty": false,
+      "parts": [
+        {
+          "partNumber": "BRV-GSK-58",
+          "qty": 1
+        }
+      ],
+      "source": {
+        "docId": "doc_bd2_manual",
+        "url": "https://hybrid-inspect-2026.web.app/demo/espresso/duo2-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 2,
+        "quote": "Group gaskets are wear parts and may be replaced by an authorized partner."
+      },
+      "filterBy": {
+        "manufacturer": "Brevaro",
+        "family": "espresso_machine"
+      },
+      "status": "approved",
+      "draftedBy": {
+        "origin": "in_cloud",
+        "at": "2026-11-27T12:00:00Z"
+      },
+      "approvedBy": {
+        "engineerId": "net_eng_01",
+        "at": "2026-11-27T13:00:00Z"
+      },
+      "withdrawnReason": null
+    }
+  ],
+  "StopRule": [],
+  "Technician": [
+    {
+      "id": "tech_02",
+      "networkId": "net_aurel",
+      "companyId": "co_tech_02",
+      "displayName": "Ben L.",
+      "authorizations": [
+        {
+          "manufacturer": "Brevaro",
+          "family": "espresso_machine",
+          "level": "service",
+          "validUntil": "2027-12-31",
+          "grantedBy": "net_admin_01"
+        }
+      ],
+      "certifications": [
+        {
+          "kind": "electrical",
+          "grade": "E",
+          "scope": "G1",
+          "number": "SEP-E-0001",
+          "validUntil": "2030-02-28",
+          "verifiedBy": {
+            "id": "net_admin_01",
+            "at": "2026-01-10T09:00:00Z"
+          }
+        }
+      ],
+      "vanStockId": "van_tech_02",
+      "uids": [
+        "uid_tech_02"
+      ]
+    }
+  ],
+  "Device": [
+    {
+      "id": "dev_es_0002",
+      "networkId": "net_aurel",
+      "packId": "pack_brevaro_duo",
+      "family": "espresso_machine",
+      "model": "Duo 2",
+      "serialNumber": "BD2-24-0457",
+      "serialOnWarrantyCard": "BD2-24-0457",
+      "purchaseDate": "2024-09-02",
+      "commissionedAt": "2024-09-02",
+      "commissioningRecord": true,
+      "serviceHistory": [
+        {
+          "date": "2024-09-02",
+          "kind": "commissioning",
+          "visitId": null
+        }
+      ],
+      "warrantyUntil": "2028-03-31"
+    }
+  ],
+  "WorkOrder": [
+    {
+      "id": "wo_es_0002",
+      "networkId": "net_aurel",
+      "deviceId": "dev_es_0002",
+      "status": "resolved",
+      "priority": "urgent",
+      "reportedSymptom": "Water leaking from group head 2 during extraction",
+      "failureAt": "2026-11-28T07:30:00Z",
+      "reportedAt": "2026-11-28T07:45:00Z",
+      "site": {
+        "addressLine": "3 Sample Square",
+        "postalCode": "00-002",
+        "city": "Sampleton",
+        "contactName": "Shift manager",
+        "contactPhone": "+00 000 000 001",
+        "accessNotes": "Back entrance"
+      },
+      "assignedTechnicianId": "tech_02",
+      "visitIds": [
+        "visit_es_0002"
+      ],
+      "claimId": null,
+      "createdBy": {
+        "role": "net_coordinator",
+        "id": "net_coord_01"
+      }
+    }
+  ],
+  "Visit": [
+    {
+      "id": "visit_es_0002",
+      "workOrderId": "wo_es_0002",
+      "technicianId": "tech_02",
+      "sequence": 1,
+      "status": "completed",
+      "plannedStart": "2026-11-28T10:00:00Z",
+      "arrivedAt": "2026-11-28T10:05:00Z",
+      "completedAt": "2026-11-28T10:40:00Z",
+      "outcome": "fixed",
+      "partsUsed": [
+        {
+          "partNumber": "BRV-GSK-58",
+          "qty": 1,
+          "from": "van"
+        }
+      ],
+      "caseIds": [
+        "case_es_0002"
+      ]
+    }
+  ],
+  "SharedCase": [
+    {
+      "id": "case_es_0002",
+      "visitId": "visit_es_0002",
+      "workOrderId": "wo_es_0002",
+      "deviceId": "dev_es_0002",
+      "technicianId": "tech_02",
+      "payload": {
+        "version": "34675cbb007040f1",
+        "card": {
+          "equipment": "Brevaro Duo 2-group espresso machine",
+          "serialNumber": "BD2-24-0457",
+          "symptom": "Leak from group head 2",
+          "workDone": "Replaced the group gasket",
+          "nextStep": null,
+          "severity": "MEDIUM"
+        },
+        "imageSha256": "f1e914b6bc436684d27d3a5c23f996f451e899382e5f8ac3d3d66ebba6129686",
+        "approvedAt": "2026-11-28T10:18:00Z",
+        "privacyCheck": "model_clean",
+        "imageStored": true,
+        "maskCount": 0,
+        "site": null,
+        "device": {
+          "model": "Duo 2",
+          "serialNumber": "BD2-24-0457"
+        }
+      },
+      "decision": {
+        "kind": "fix_on_site",
+        "fieldActionId": "fa_bd2_group_gasket",
+        "stopRuleIds": [],
+        "summary": "Replace the group gasket; partner task, warranty stays valid. Gasket in your van: 2.",
+        "safetyFirst": [
+          "Switch off and depressurize the boiler",
+          "Let the group cool down"
+        ],
+        "requiredQualifications": [],
+        "qualified": true,
+        "steps": [
+          "Remove the shower screen",
+          "Pull the old gasket",
+          "Fit BRV-GSK-58",
+          "Refit the screen and run a test shot"
+        ],
+        "docAnswer": {
+          "question": "Leak from group head 2 on Duo 2",
+          "answer": "Replace the group gasket; it is a wear part a partner may replace.",
+          "citations": [
+            {
+              "docId": "doc_bd2_manual",
+              "url": "https://hybrid-inspect-2026.web.app/demo/espresso/duo2-service-manual.pdf",
+              "source": "library",
+              "pdfPage": 2,
+              "quote": "Group gaskets are wear parts and may be replaced by an authorized partner."
+            }
+          ],
+          "outsideLibrary": false,
+          "searchEntryPoint": null,
+          "webSearchQueries": [],
+          "urlsRead": [
+            {
+              "url": "https://hybrid-inspect-2026.web.app/demo/espresso/duo2-service-manual.pdf",
+              "status": "URL_RETRIEVAL_STATUS_SUCCESS"
+            }
+          ],
+          "origin": "in_cloud",
+          "ms": 1980,
+          "bytesSent": 81200
+        },
+        "warranty": {
+          "status": "COVERED",
+          "reason": "Gasket replacement is a listed partner task.",
+          "pdfPage": 2,
+          "quote": "Group gaskets are wear parts and may be replaced by an authorized partner.",
+          "parts": [
+            {
+              "partNumber": "BRV-GSK-58",
+              "name": "Group gasket 8.5 mm",
+              "inStock": 2,
+              "priceEur": 6.4
+            }
+          ],
+          "repairSteps": [],
+          "missingEvidence": []
+        },
+        "partsAvailability": [
+          {
+            "partNumber": "BRV-GSK-58",
+            "name": "Group gasket 8.5 mm",
+            "inVan": 2,
+            "inWarehouse": 40
+          }
+        ],
+        "missingEvidence": [],
+        "origin": "in_cloud",
+        "ms": 1980,
+        "bytesSent": 81200,
+        "decidedAt": "2026-11-28T10:19:00Z"
+      },
+      "claimId": null,
+      "privacyStats": {
+        "bytesKeptOnDevice": 1910000,
+        "bytesSent": 81200,
+        "masksApplied": 0,
+        "findingsByKind": {}
+      },
+      "createdAt": "2026-11-28T10:18:00Z"
+    }
+  ],
+  "PartStock": [
+    {
+      "id": "stock_van_tech02_gsk58",
+      "networkId": "net_aurel",
+      "location": "van",
+      "ownerId": "tech_02",
+      "partNumber": "BRV-GSK-58",
+      "name": "Group gasket 8.5 mm",
+      "qty": 1,
+      "priceEur": 6.4,
+      "fits": [
+        "Duo 2"
+      ],
+      "updatedAt": "2026-11-28T10:40:00Z"
+    }
+  ]
+}

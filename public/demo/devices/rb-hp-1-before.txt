@@ -1,0 +1,29 @@
+RB-HP-1 EXPORT 1
+# Simulated export of a fictional controller. Exported before repair.
+identify.manufacturer=Aurel
+identify.model=AW-9
+identify.serial=AW9-25-1182
+identify.firmware=2.4.1
+
+read.state.mode=standby
+read.state.compressor=off
+read.fault.active=E-HP
+read.fault.history=E-HP@2026-11-28T07:41:00Z;E-HP@2026-11-27T22:15:00Z
+read.sensor.outdoor_c=3.5
+read.sensor.flow_c=29.0
+read.sensor.return_c=27.5
+read.sensor.hp_bar=24.0
+read.sensor.lp_bar=6.1
+read.sensor.evaporator_delta_k=11.2
+read.sensor.fan_rpm=420
+read.counter.compressor_hours=3120
+read.counter.starts=4810
+read.counter.dry_run_minutes=0
+read.setting.flow_setpoint_c=35.0
+read.setting.pump_speed_pct=70
+
+# Site data written by the installer; must be removed before anything leaves the laptop.
+config.wifi.ssid=HALDEN-HOME-5G
+config.wifi.password=river-corn-4417
+config.site.gps=52.10000,21.00000
+note.installer=Owner Mira Halden asks for a call at 555-0142 before visits; spare key in the meter box.

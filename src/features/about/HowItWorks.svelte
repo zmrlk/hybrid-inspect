@@ -38,7 +38,7 @@
 
 <article class="how" aria-labelledby="how-title">
   <header class="intro">
-    <h2 id="how-title">How Hybrid Inspect works</h2>
+    <h2 id="how-title">How RedactBay works</h2>
     <p>
       A pump technician photographs the pump, its nameplate or the damage and adds a short note. The raw photo is
       checked on this laptop. The cloud only sees what the technician approved, after any personal data is masked.

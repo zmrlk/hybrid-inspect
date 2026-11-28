@@ -1,0 +1,173 @@
+{
+  "FieldAction": [],
+  "StopRule": [],
+  "ServiceDecision": [
+    {
+      "kind": "file_warranty_claim",
+      "fieldActionId": null,
+      "stopRuleIds": [],
+      "summary": "Leaking mechanical seal is a covered defect: file a warranty claim; seal kit in the warehouse.",
+      "safetyFirst": [],
+      "requiredQualifications": [],
+      "qualified": true,
+      "steps": [],
+      "docAnswer": {
+        "question": "Seal leak on HX-1200",
+        "answer": "A leaking mechanical seal is covered; the repair is a warranty claim.",
+        "citations": [
+          {
+            "docId": "doc_halvorn_warranty",
+            "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+            "source": "library",
+            "pdfPage": 1,
+            "quote": "A leaking mechanical seal is a covered defect."
+          }
+        ],
+        "outsideLibrary": false,
+        "searchEntryPoint": null,
+        "webSearchQueries": [],
+        "urlsRead": [
+          {
+            "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+            "status": "URL_RETRIEVAL_STATUS_SUCCESS"
+          }
+        ],
+        "origin": "in_cloud",
+        "ms": 2100,
+        "bytesSent": 90000
+      },
+      "warranty": {
+        "status": "COVERED",
+        "reason": "Seal leak within 24 months is covered.",
+        "pdfPage": 1,
+        "quote": "A leaking mechanical seal is a covered defect.",
+        "parts": [
+          {
+            "partNumber": "HX-SEAL-1200",
+            "name": "Mechanical seal kit",
+            "inStock": 4,
+            "priceEur": 134.0
+          }
+        ],
+        "repairSteps": [],
+        "missingEvidence": []
+      },
+      "partsAvailability": [
+        {
+          "partNumber": "HX-SEAL-1200",
+          "name": "Mechanical seal kit",
+          "inVan": 0,
+          "inWarehouse": 4
+        }
+      ],
+      "missingEvidence": [],
+      "origin": "in_cloud",
+      "ms": 2300,
+      "bytesSent": 96400,
+      "decidedAt": "2026-11-28T11:10:00Z"
+    },
+    {
+      "kind": "escalate",
+      "fieldActionId": null,
+      "stopRuleIds": [],
+      "summary": "Error code not in the library; a manufacturer bulletin outside the library matches. Ask network support before replacing parts.",
+      "safetyFirst": [],
+      "requiredQualifications": [],
+      "qualified": true,
+      "steps": [],
+      "docAnswer": {
+        "question": "Error E-77 on HX-1200",
+        "answer": "A manufacturer bulletin found by search mentions E-77 on early units; it is not in the network library yet.",
+        "citations": [
+          {
+            "docId": null,
+            "url": "https://example.com/manufacturer/hx-1200-bulletin-07.pdf",
+            "source": "web_search",
+            "pdfPage": null,
+            "quote": "Bulletin 07: replace the seal kit HX-SEAL-1200 on units built before 2026-06."
+          }
+        ],
+        "outsideLibrary": true,
+        "searchEntryPoint": null,
+        "webSearchQueries": [],
+        "urlsRead": [
+          {
+            "url": "https://example.com/manufacturer/hx-1200-bulletin-07.pdf",
+            "status": "URL_RETRIEVAL_STATUS_SUCCESS"
+          }
+        ],
+        "origin": "in_cloud",
+        "ms": 2100,
+        "bytesSent": 90000
+      },
+      "warranty": {
+        "status": "NEEDS_REVIEW",
+        "reason": "The cited bulletin is outside the network library.",
+        "pdfPage": null,
+        "quote": null,
+        "parts": [],
+        "repairSteps": [],
+        "missingEvidence": []
+      },
+      "partsAvailability": [],
+      "missingEvidence": [],
+      "origin": "in_cloud",
+      "ms": 2300,
+      "bytesSent": 96400,
+      "decidedAt": "2026-11-28T11:20:00Z"
+    },
+    {
+      "kind": "collect_evidence",
+      "fieldActionId": null,
+      "stopRuleIds": [],
+      "summary": "Nameplate unreadable and the failed part is missing: retake the plate photo and keep the part before filing.",
+      "safetyFirst": [],
+      "requiredQualifications": [],
+      "qualified": true,
+      "steps": [],
+      "docAnswer": {
+        "question": "Warranty evidence for HX-450",
+        "answer": "The warranty requires the serial number and the failed part.",
+        "citations": [
+          {
+            "docId": "doc_halvorn_warranty",
+            "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+            "source": "library",
+            "pdfPage": 2,
+            "quote": "Claims require a legible serial number and the returned failed part."
+          }
+        ],
+        "outsideLibrary": false,
+        "searchEntryPoint": null,
+        "webSearchQueries": [],
+        "urlsRead": [
+          {
+            "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+            "status": "URL_RETRIEVAL_STATUS_SUCCESS"
+          }
+        ],
+        "origin": "in_cloud",
+        "ms": 2100,
+        "bytesSent": 90000
+      },
+      "warranty": {
+        "status": "INSUFFICIENT_EVIDENCE",
+        "reason": "Serial number unreadable; failed part not kept.",
+        "pdfPage": 2,
+        "quote": "Claims require a legible serial number and the returned failed part.",
+        "parts": [],
+        "repairSteps": [],
+        "missingEvidence": []
+      },
+      "partsAvailability": [],
+      "missingEvidence": [
+        "nameplate_photo",
+        "failed_part_kept"
+      ],
+      "origin": "in_cloud",
+      "ms": 2300,
+      "bytesSent": 96400,
+      "decidedAt": "2026-11-28T11:30:00Z"
+    }
+  ]
+}

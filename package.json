@@ -1,5 +1,5 @@
 {
-  "name": "hybrid-inspect",
+  "name": "redactbay",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -11,8 +11,9 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
-    "test:rules": "firebase emulators:exec --only firestore --project carnet-c6be0 \"vitest run --config tests/rules/vitest.config.ts\"",
-    "deploy": "firebase deploy --only hosting:hybrid-inspect-2026 --project carnet-c6be0"
+    "test:rules": "JAVA_TOOL_OPTIONS=\"$JAVA_TOOL_OPTIONS -Duser.language=en -Duser.country=US\" firebase emulators:exec --only firestore --project carnet-c6be0 \"vitest run --config tests/rules/vitest.config.ts\"",
+    "deploy": "firebase deploy --only hosting --project carnet-c6be0",
+    "contracts:schemas": "UPDATE_SCHEMAS=1 vitest run tests/unit/domain/schemas.test.ts"
   },
   "dependencies": {
     "firebase": "13.4.0"
@@ -28,5 +29,8 @@
     "typescript": "^6.0.3",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.13.7"
   }
 }
