@@ -130,7 +130,11 @@ export interface ReviewOptions {
   parallel?: boolean;
   /** `when-unsure` (default) asks the presence question only when the review identified no equipment. */
   presence?: 'always' | 'when-unsure';
+  /** Called when each model call starts and ends, so a screen can show which step is running. */
+  onCall?: (call: LocalCall, done: boolean) => void;
 }
+
+export type LocalCall = 'review' | 'presence' | 'privacy';
 
 /** Where each part of the final result came from, for the evaluation report. */
 export interface PhotoCheckSources {
@@ -154,6 +158,7 @@ export async function reviewLocallyDetailed(
     modelImageMaxSide = IMAGE_MAX_SIDE,
     parallel = false,
     presence: presenceMode = 'when-unsure',
+    onCall,
   }: ReviewOptions = {},
 ): Promise<{ run: AiRun<LocalReview>; sources: PhotoCheckSources }> {
   const started = performance.now();
@@ -166,30 +171,35 @@ export async function reviewLocallyDetailed(
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new LocalReviewTimeoutError(timeoutMs)), timeoutMs);
   });
-  const ask = (model: typeof reviewModel, text: string) => toUnavailable(() => generateOnDevice(model, [imagePart, { type: 'text', text }]));
+  const ask = async (call: LocalCall, model: typeof reviewModel, text: string) => {
+    onCall?.(call, false);
+    const result = await toUnavailable(() => generateOnDevice(model, [imagePart, { type: 'text', text }]));
+    onCall?.(call, true);
+    return result;
+  };
   const SKIPPED = { text: JSON.stringify({ equipment: 'EQUIPMENT_VISIBLE' }), ms: 0 };
   const askPresence = (reviewText: string | null) => {
-    if (presenceMode === 'always' || reviewText === null) return ask(presenceModel, PRESENCE_PROMPT);
+    if (presenceMode === 'always' || reviewText === null) return ask('presence', presenceModel, PRESENCE_PROMPT);
     const card = normalize(parseLocalReview(reviewText)).card;
-    return card.equipment === null && card.serialNumber === null ? ask(presenceModel, PRESENCE_PROMPT) : Promise.resolve(SKIPPED);
+    return card.equipment === null && card.serialNumber === null ? ask('presence', presenceModel, PRESENCE_PROMPT) : Promise.resolve(SKIPPED);
   };
   const work = async () => {
     const measures = await measurePhoto(small);
     if (parallel && presenceMode === 'always') {
       const [review, presence, privacy] = await Promise.all([
-        ask(reviewModel, localReviewPrompt(note, masked)),
-        ask(presenceModel, PRESENCE_PROMPT),
-        ask(privacyModel, privacyPrompt(masked)),
+        ask('review', reviewModel, localReviewPrompt(note, masked)),
+        ask('presence', presenceModel, PRESENCE_PROMPT),
+        ask('privacy', privacyModel, privacyPrompt(masked)),
       ]);
       return { measures, review, presence, privacy };
     }
     if (parallel) {
-      const [review, privacy] = await Promise.all([ask(reviewModel, localReviewPrompt(note, masked)), ask(privacyModel, privacyPrompt(masked))]);
+      const [review, privacy] = await Promise.all([ask('review', reviewModel, localReviewPrompt(note, masked)), ask('privacy', privacyModel, privacyPrompt(masked))]);
       return { measures, review, presence: await askPresence(review.text), privacy };
     }
-    const review = await ask(reviewModel, localReviewPrompt(note, masked));
+    const review = await ask('review', reviewModel, localReviewPrompt(note, masked));
     const presence = await askPresence(review.text);
-    const privacy = await ask(privacyModel, privacyPrompt(masked));
+    const privacy = await ask('privacy', privacyModel, privacyPrompt(masked));
     return { measures, review, presence, privacy };
   };
   try {

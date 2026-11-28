@@ -9,10 +9,10 @@
   import { downscale, localStatus, prepareLocalModel } from '../../../lib/ai/local';
   import { measurePhoto, measuredPhotoCheck, worstPhotoCheck } from '../../../lib/ai/photoQuality';
   import { cellToBox, suggestedMaskBox } from '../../../lib/redaction/geometry';
-  import { Badge, Banner, Button, Card, CaseCard, ListRow, MaskOverlay, Photo } from '../../../ui';
+  import { Badge, Banner, Button, Card, CaseCard, CheckItem, ListRow, LockedSteps, MaskOverlay, Photo } from '../../../ui';
   import { caseHeader, type CaseHeader } from '../capture/caseHeader';
   import CardEditor from './CardEditor.svelte';
-  import { checkOriginal, findingLabel, packHint, qualityLabel } from './review';
+  import { checkOriginal, findingLabel, packHint, qualityLabel, type CheckStep } from './review';
 
   let { repository, store, caseId }: { repository: Repository; store: DraftStore; caseId: string | null } = $props();
   let mounted = false;
@@ -34,6 +34,10 @@
   let natural = $state({ width: 0, height: 0 });
   const readAreas = $derived(plateCell && natural.width ? [cellToBox(plateCell, natural)] : []);
   let nameplateNote = $state('');
+  const stepNames: Record<CheckStep, string> = { review: 'Review', privacy: 'Privacy', nameplate: 'Nameplate' };
+  // null: waiting; a start time: running; a duration: done.
+  let steps = $state<Record<CheckStep, { started: number; ms: number | null } | null>>({ review: null, privacy: null, nameplate: null });
+  const stepsDone = $derived(Object.values(steps).filter(step => step?.ms != null).length);
   let saved = $state('');
   let editedByHand = $state(false);
   const quality = $derived(measured ? worstPhotoCheck(measured, draft?.review?.photoCheck ?? 'OK') : null);
@@ -122,7 +126,11 @@
       }
       if (!mounted) return;
       busy = 'Checking photo, privacy and nameplate…';
-      const result = await checkOriginal(previous, previous.rawPhoto);
+      steps = { review: null, privacy: null, nameplate: null };
+      const result = await checkOriginal(previous, previous.rawPhoto, (step, done) => {
+        const now = performance.now();
+        steps[step] = done ? { started: steps[step]?.started ?? now, ms: now - (steps[step]?.started ?? now) } : { started: now, ms: null };
+      });
       if (!mounted) return;
       await persist(previous, { review: result.review, card: result.card });
       origin = result.origin;
@@ -173,6 +181,7 @@
   {#if header}<CaseCard {...header} tone={retake ? 'attention' : 'success'} />{/if}
   {#if error}<Banner kind="stop" title={error} />{/if}
   {#if loading}
+    {#if photoUrl}<Photo stage ratio="16/10" src={photoUrl} alt="Equipment captured during this visit" />{/if}
     <Banner kind="info" title="Opening the local draft…" />
   {:else if !draft}
     <Banner kind="attention" title="No active draft" />
@@ -202,7 +211,15 @@
         {:else if !draft.review && model === 'unavailable'}
           <Banner kind="no-model" title="Manual mode · No local model" />
         {/if}
-        {#if busy}<Banner kind="info" title={busy} />{/if}
+        {#if busy && !Object.values(steps).some(Boolean)}<Banner kind="info" title={busy} />{/if}
+        {#if busy && Object.values(steps).some(Boolean)}
+          <LockedSteps label="Check" locked={false} progress={stepsDone + ' of 3'}>
+            {#each Object.keys(stepNames) as CheckStep[] as step, i (step)}
+              <CheckItem label={stepNames[step]} number={i + 1} checked={steps[step]?.ms != null} disabled={steps[step]?.ms !== null}
+                detail={steps[step]?.ms != null ? formatDuration(steps[step]!.ms!) : undefined} onchange={() => {}} />
+            {/each}
+          </LockedSteps>
+        {/if}
         <Card padding="md" label="Check results">
           {#if draft.review}
             {#each draft.review.findings as finding}
