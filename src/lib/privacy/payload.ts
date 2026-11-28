@@ -19,12 +19,19 @@ export class PayloadRejectedError extends Error {
 
 // Holds only blobs produced by maskForCloud, with their mask count, so a raw photo cannot be approved by mistake.
 const masked = new WeakMap<Blob, number>();
+const sources = new WeakMap<Blob, Blob>();
 
 /** Masks the photo for the cloud. Only the returned blob is accepted by {@link buildApprovedPayload}. */
 export async function maskForCloud(image: Blob, boxes: MaskBox[]): Promise<Blob> {
   const jpeg = await applyMasks(image, boxes);
   masked.set(jpeg, boxes.filter((b) => b.width !== 0 && b.height !== 0).length);
+  sources.set(jpeg, image);
   return jpeg;
+}
+
+/** The photo a {@link maskForCloud} export was made from, so consent given for it covers the export. */
+export function maskSource(image: Blob): Blob | undefined {
+  return sources.get(image);
 }
 
 /** True only for blobs returned by {@link maskForCloud}. */

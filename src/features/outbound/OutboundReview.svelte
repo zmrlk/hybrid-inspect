@@ -2,8 +2,10 @@
   import type { ServiceCard } from '../../lib/contracts';
 
   /** `version` is null until the card is approved; the image is always the export from maskForCloud. */
-  let { image, card, version, bytes, privacyCheck }: {
+  let { image, card, version, bytes, privacyCheck, photoSentWithConsent = false }: {
     image: Blob; card: ServiceCard; version: string | null; bytes: number; privacyCheck: string;
+    /** The original photo already went to the cloud for the photo review, with the user's consent. */
+    photoSentWithConsent?: boolean;
   } = $props();
 
   const LABELS: Record<keyof ServiceCard, string> = {
@@ -34,7 +36,11 @@
       <dd>{privacyCheck}</dd>
     </dl>
   </div>
-  <p class="stays"><strong>Stays on this device:</strong> the original photo, your raw note and the local review.</p>
+  {#if photoSentWithConsent}
+    <p class="stays"><strong>Already in the cloud:</strong> the original photo and your note, sent for the photo review with your consent. This step sends only the card and the masked copy above.</p>
+  {:else}
+    <p class="stays"><strong>Stays on this device:</strong> the original photo, your raw note and the local review.</p>
+  {/if}
 </section>
 
 <style>
