@@ -3,7 +3,7 @@ import type { ScreenRoute } from '../../../app/router';
 
 const caseRoutes = new Set([
   '/tech/case', '/tech/docs', '/tech/capture', '/tech/check', '/tech/mask', '/tech/approve',
-  '/tech/decision', '/tech/close', '/tech/device', '/tech/legacy-intake',
+  '/tech/decision', '/tech/close', '/tech/device',
 ]);
 
 const sections = [

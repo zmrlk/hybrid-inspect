@@ -19,29 +19,42 @@
   });
   let menuOpen = $state(false);
 
-  const sections: { path: string; icon: IconName }[] = [
-    { path: '/network/queue', icon: 'doc' },
-    { path: '/network/devices', icon: 'chip' },
-    { path: '/network/partners', icon: 'customers' },
-    { path: '/network/library', icon: 'doc' },
-    { path: '/network/parts', icon: 'box' },
-    { path: '/network/metrics', icon: 'chart' },
-    { path: '/network/admin', icon: 'gear' },
-  ];
-  const casesGroup = ['/network/case', '/network/claim', '/network/dispatch'];
-  const section = $derived(casesGroup.includes(path) ? '/network/queue' : path);
+  // Detail pages belong to the queue. Other implemented network destinations get their own link.
+  const caseDetails = new Set(['/network/case', '/network/claim']);
+  const icons = new Map<string, IconName>([
+    ['/network/queue', 'doc'], ['/network/devices', 'chip'], ['/network/partners', 'customers'],
+    ['/network/library', 'doc'], ['/network/parts', 'box'], ['/network/metrics', 'chart'], ['/network/admin', 'gear'],
+  ]);
+  const sections = [...new Set([...icons.keys(), ...menuRoutes.keys()])]
+    .map(path => menuRoutes.get(path))
+    .filter(entry => entry !== undefined)
+    .filter(entry => entry.side === 'network' && !caseDetails.has(entry.path));
+  const section = $derived(caseDetails.has(path) ? '/network/queue' : path);
   const route = $derived(routes.get(path));
   const networkRole = $derived(memberHere && session.role.side === 'network' && session.sides.includes('network'));
   const allowed = $derived(networkRole && route?.side === 'network' && session.can(route.permission));
-  const items: NavItem[] = $derived.by(() => {
-    if (!networkRole) return [];
-    return sections.flatMap(({ path, icon }) => {
-      const entry = menuRoutes.get(path);
-      return entry && session.can(entry.permission)
-        ? [{ href: '#' + path, label: path === '/network/queue' ? 'Cases & claims' : entry.title, icon, current: section === path }]
-        : [];
+  const visible = $derived(networkRole ? sections.filter(entry => session.can(entry.permission)) : []);
+  let counts = $state.raw<Record<string, number>>({});
+
+  $effect(() => {
+    const totals = $state<Record<string, number>>({});
+    counts = totals;
+    const repo = app.repo;
+    const networkId = session.membership.networkId;
+    const subscriptions = visible.map(({ path }) => {
+      if (path === '/network/queue') return repo.subscribe('cases', {}, cases => { totals[path] = cases.length; });
+      if (path === '/network/devices') return repo.subscribe('devices', { networkId }, devices => { totals[path] = devices.length; });
+      if (path === '/network/library') return repo.subscribe('docLibrary', { networkId }, docs => {
+        totals[path] = docs.filter(doc => doc.status === 'verified').length;
+      });
     });
+    return () => subscriptions.forEach(stop => stop?.());
   });
+
+  const items: NavItem[] = $derived(visible.map(entry => ({
+    href: '#' + entry.path, label: entry.title, icon: icons.get(entry.path) ?? 'doc',
+    count: counts[entry.path], current: section === entry.path,
+  })));
 
   $effect(() => {
     const closeMenu = () => { menuOpen = false; };

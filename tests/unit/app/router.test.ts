@@ -8,7 +8,7 @@ const stub = (path: string) => ({ route: { path, side: 'tech' as const, title: '
 describe('router', () => {
   it('finds every screen folder with a route.ts', () => {
     expect(routes.size).toBeGreaterThanOrEqual(26);
-    for (const path of ['/', '/how', '/tech/legacy-intake', '/tech/today', '/tech/device', '/network/queue', '/network/admin']) {
+    for (const path of ['/', '/how', '/tech/today', '/tech/device', '/network/queue', '/network/admin']) {
       expect(routes.has(path), path).toBe(true);
     }
   });

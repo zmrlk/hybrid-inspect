@@ -7,8 +7,7 @@ export const screens = readdirSync('src/screens', { recursive: true, encoding: '
     const src = readFileSync(join('src/screens', f), 'utf8');
     const field = (name: string) => src.match(new RegExp(`${name}: '([^']+)'`))![1];
     return { path: field('path'), side: field('side'), title: field('title'), placeholder: /component:\s*Placeholder\b/.test(src) };
-  })
-  .filter((s) => s.path !== '/tech/legacy-intake');
+  });
 
 export function implementedTitles(side: 'tech' | 'network', paths: string[]) {
   return paths.flatMap(path => screens.filter(screen => screen.path === '/' + side + '/' + path && !screen.placeholder).map(screen => screen.title));
