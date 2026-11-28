@@ -240,7 +240,7 @@
   <h1 class="visually-hidden">What leaves</h1>
 
   {#if draft}
-    <CaseCard caseId={draft.id} {time} model={device?.model ?? draft.card.equipment ?? 'Unassigned device'}
+    <CaseCard caseId={draft.id} {time} model={value('equipment') || device?.model || 'Unassigned device'}
       serial={mismatch ? 'S/N MISMATCH' : device?.serialNumber ?? draft.card.serialNumber ?? ''} {steps} />
   {/if}
 
@@ -307,9 +307,11 @@
         </div>
       </Card>
       {#if include && !siteValid}<p class="status" role="status">Enter the street address, postal code and city.</p>{/if}
-      <Button variant="primary" size="touch" block disabled={busy || (!dirty && !version) || !siteValid} onclick={approve}>
-        {busy && preview ? 'Sending…' : reset ? 'Re-approve & get decision' : 'Approve & get decision'}
-      </Button>
+      <div class="action">
+        <Button variant="primary" size="touch" block disabled={busy || (!dirty && !version) || !siteValid} onclick={approve}>
+          {busy && preview ? 'Sending…' : reset ? 'Re-approve & get decision' : 'Approve & get decision'}
+        </Button>
+      </div>
     {/if}
   {/if}
 </article>
