@@ -272,10 +272,15 @@ test('live model: collect evidence on a new visit photo (case-05) with an unread
   const missing = EVIDENCE_KINDS.map(kind => kind.replaceAll('_', ' '));
   const listed = await main.locator('p').allInnerTexts();
   expect(listed.map(t => t.trim()).filter(t => missing.includes(t)).length).toBeGreaterThan(0);
-  // The warranty position is either quoted with its page from the pack documentation or says it has no citation.
+  // A warranty position is quoted with its page; without a confirmed clause the decision files no claim and
+  // its summary, written by code, never calls the repair covered.
   const terms = main.getByText('Warranty terms', { exact: true });
-  if (await terms.count()) await expect(terms.first().locator('xpath=..')).toContainText(/p\. \d+/);
-  else await expect(main.getByText(/^No citation:/).first()).toBeVisible();
+  if (await terms.count()) {
+    await expect(terms.first().locator('xpath=..')).toContainText(/p\. \d+/);
+  } else {
+    await expect(main.getByText(headings.file_warranty_claim, { exact: true })).toHaveCount(0);
+    await expect(main.locator('section b.title').first()).not.toHaveText(/covered|file a claim/i);
+  }
 });
 
 test('a device outside the sandbox and a technician on network screens are refused', async ({ browser, baseURL }) => {

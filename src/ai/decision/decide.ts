@@ -224,8 +224,10 @@ export function dispatchStockCall(call: FunctionCall, input: DecisionInput): Rec
 // ---- Citations.
 
 /**
- * Returns the citation with the page where the quote really is. A quote found on no page rejects
- * the decision; without page text only a quote the network already verified is kept.
+ * Returns the citation with the page where the quote really is; without page text only a quote the
+ * network already verified is kept, otherwise null.
+ * @throws DecisionRejectedError for a quote found on no page or a document outside the pack; callers
+ *   treat that as a dropped quote, never as a rejected decision.
  */
 function checkCitation(
   c: { docId: unknown; pdfPage: unknown; quote: unknown },
@@ -248,6 +250,15 @@ function checkCitation(
   const actual = doc.pages.findIndex((p) => norm(p).includes(quote));
   if (actual < 0) return reject(`quote is not in ${doc.entry.id}: "${c.quote}"`, c);
   return { ...base, pdfPage: actual + 1 };
+}
+
+/** {@link checkCitation} for a quote that comes from approved data: a quote that fails is not shown. */
+function citeOrDrop(c: { docId: unknown; pdfPage: unknown; quote: unknown }, docs: readonly PackDocument[], verified: readonly DocCitation[]): DocCitation | null {
+  try {
+    return checkCitation(c, docs, verified);
+  } catch {
+    return null;
+  }
 }
 
 // ---- Model calls.
@@ -400,16 +411,15 @@ function build(
   const add = (c: DocCitation | null) => {
     if (c && !citations.some((x) => x.docId === c.docId && x.pdfPage === c.pdfPage && norm(x.quote) === norm(c.quote))) citations.push(c);
   };
-  if (action) add(action.source);
+  // The action source goes through the same check, so its page comes from the page text and a quote
+  // that is no longer in the document is not shown.
+  const actionCitation = action ? citeOrDrop(action.source, docs, verified) : null;
+  add(actionCitation);
   // A threshold is compared only when its quote is confirmed in the manual; it never blocks the decision.
   const findings = (action ? checkThresholds(action, input.readings ?? []) : []).filter(({ threshold }) => {
-    try {
-      const cited = checkCitation({ docId: action!.source.docId, pdfPage: threshold.source.pdfPage, quote: threshold.source.quote }, docs, verified);
-      add(cited);
-      return cited !== null;
-    } catch {
-      return false;
-    }
+    const cited = citeOrDrop({ docId: action!.source.docId, pdfPage: threshold.source.pdfPage, quote: threshold.source.quote }, docs, verified);
+    add(cited);
+    return cited !== null;
   });
   screened.citations.forEach(add);
 
@@ -442,7 +452,7 @@ function build(
   const stopped = stop.hits.length > 0 || stop.unchecked;
   // Under a stop rule every text the technician reads leads to the stop, never to the replaced repair.
   const finalSummary = `${offline ? `${OFFLINE_NOTICE}. ` : ''}${stopped ? stop.nextStep! : summary}`;
-  const shownCitations = stopped && action ? citations.filter((c) => c !== action.source) : citations;
+  const shownCitations = stopped && actionCitation ? citations.filter((c) => c !== actionCitation) : citations;
 
   const partNumbers = new Set([...proposal.checkedParts, ...(action?.parts.map((p) => p.partNumber) ?? [])]);
   const availability = [...partNumbers].map((pn) => stockOf(input, pn));
@@ -476,7 +486,7 @@ function build(
 /** NEEDS_REVIEW is the absence of a warranty position; every other status needs the clause that supports it. */
 const takesPosition = (status: unknown) => WARRANTY_STATUSES.includes(status as WarrantyVerdict['status']) && status !== 'NEEDS_REVIEW';
 
-/** Shorter quotes match some page by chance, so they do not count as a clause. */
+/** Shorter quotes match some page by chance, so they do not count as a clause; counted in code points. */
 const MIN_CLAUSE_CHARS = 20;
 /**
  * A page that never names warranty or coverage cannot hold the clause; this does not judge what the clause
@@ -503,7 +513,7 @@ function warrantyClause(w: NonNullable<Proposal['warranty']>, docs: readonly Pac
   const doc = docs.find((d) => d.entry.id === w.docId);
   if (!doc?.pages || typeof w.quote !== 'string') return null;
   const quote = norm(w.quote);
-  if (quote.length < MIN_CLAUSE_CHARS) return null;
+  if ([...quote].length < MIN_CLAUSE_CHARS) return null;
   const holds = (page: string) => norm(page).includes(quote) && WARRANTY_WORD.test(page);
   const stated = typeof w.pdfPage === 'number' && Number.isInteger(w.pdfPage) ? w.pdfPage : 0;
   const index = stated >= 1 && stated <= doc.pages.length && holds(doc.pages[stated - 1])

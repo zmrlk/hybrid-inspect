@@ -322,6 +322,26 @@ describe('decideOnSite gate', () => {
   });
 });
 
+describe('decideOnSite action source', () => {
+  const repair = () => cloudAnswer({
+    kind: 'fix_on_site', fieldActionId: hxSealAction.id, citations: [],
+    warranty: { status: 'NEEDS_REVIEW', reason: 'Not assessed.', docId: null, pdfPage: null, quote: null },
+  });
+
+  it('the page of the approved action source comes from the page text', async () => {
+    const input = { ...hxBase(), documents: [{ ...hxBase().documents[0], pages: ['Cover page of the terms.', ...pages] }] };
+    const { decision } = await decideOnSite(input, deps([{ text: repair() }]));
+    expect(decision.docAnswer.citations[0]).toMatchObject({ quote: hxSealAction.source.quote, pdfPage: 2 });
+  });
+
+  it('an action source whose quote is no longer in the document is not shown', async () => {
+    const input = { ...hxBase(), documents: [{ ...hxBase().documents[0], pages: pages.map((p) => p.replace(hxSealAction.source.quote, '')) }] };
+    const { decision } = await decideOnSite(input, deps([{ text: repair() }]));
+    expect(decision.docAnswer.citations.map((c) => c.quote)).not.toContain(hxSealAction.source.quote);
+    expect(decision.steps).toEqual(hxSealAction.steps);
+  });
+});
+
 describe('decideOnSite warranty clause', () => {
   const serialClause = { docId: hxDoc.id, pdfPage: 2, quote: 'A legible serial number is required for any claim.' };
   const position = (status: string, clause: Record<string, unknown> = { docId: null, pdfPage: null, quote: null }) => cloudAnswer({
@@ -385,6 +405,15 @@ describe('decideOnSite warranty clause', () => {
     expectNoCitation(decision, 'INSUFFICIENT_EVIDENCE');
   });
 
+  it('the minimum length counts characters, not UTF-16 units: ten astral letters are not a clause', async () => {
+    const astral = '\u{10400}'.repeat(10);
+    const input = { ...hxBase(), documents: [{ ...hxBase().documents[0], pages: [...pages, `Warranty ${astral}`] }] };
+    const clause = { docId: hxDoc.id, pdfPage: pages.length + 1, quote: astral };
+    expect(astral.length).toBe(20);
+    const { decision } = await decideOnSite(input, deps([{ text: position('COVERED', clause) }, { text: position('COVERED', clause) }]));
+    expectNoCitation(decision, 'COVERED');
+  });
+
   it('NEEDS_REVIEW with nothing invented needs no retry, and the summary is written by code', async () => {
     const log: unknown[] = [];
     const { decision } = await decideOnSite(hxBase(), deps([{ text: { ...position('NEEDS_REVIEW'), summary: 'Covered: file a claim now.' } }], [], log));
@@ -418,7 +447,10 @@ describe('decideOnSite warranty clause', () => {
     const statuses = ['COVERED', 'NOT_COVERED', 'INSUFFICIENT_EVIDENCE', 'NEEDS_REVIEW'];
     const kinds = ['fix_on_site', 'file_warranty_claim', 'collect_evidence', 'escalate'];
     const variants = statuses.flatMap((status) => kinds.flatMap((kind) => Object.keys(clauses).flatMap((clause) =>
-      citationSets.map((cites) => ({ status, kind, clause, cites })))));
+      citationSets.flatMap((cites) => [false, true].map((stockFirst) => ({ status, kind, clause, cites, stockFirst }))))));
+    const stockTurn: Turn = { calls: [{ id: 'stock', name: 'checkPartStock', args: { partNumber: 'HX-SEAL-850' } }] };
+    // A stock round is an ordinary model call; only the turns with the JSON answer count as answers.
+    const turnsOf = (v: (typeof variants)[number]): Turn[] => [...(v.stockFirst ? [stockTurn] : []), { text: answer(v) }];
     const answer = (v: (typeof variants)[number]) => ({
       kind: v.kind, fieldActionId: v.kind === 'fix_on_site' ? hxSealAction.id : null,
       summary: 'Covered by warranty: file a claim now.', missingEvidence: ['nameplate_photo'],
@@ -433,10 +465,12 @@ describe('decideOnSite warranty clause', () => {
     for (const [i, first] of variants.entries()) {
       const second = variants[(i * 97 + 13) % variants.length];
       const label = `${JSON.stringify(first)} then ${JSON.stringify(second)}`;
-      const log: unknown[] = [];
+      const turns = [...turnsOf(first), ...turnsOf(second)];
+      const answers = turns.filter((t) => t.text !== undefined).length;
       try {
-        const { decision: d } = await decideOnSite(input, deps([{ text: answer(first) }, { text: answer(second) }], [], log));
-        if (log.length > 2) problems.push(`${label}: ${log.length} model calls`);
+        const { decision: d } = await decideOnSite(input, deps(turns));
+        const answered = answers - turns.filter((t) => t.text !== undefined).length;
+        if (answered < 1 || answered > 2) problems.push(`${label}: ${answered} final answers, at most one retry allowed`);
         if (d.warranty.quote === null) {
           if (d.kind === 'file_warranty_claim') problems.push(`${label}: claim without a confirmed clause`);
           if (/covered|file a claim/i.test(d.summary) || /covered|file a claim/i.test(d.docAnswer.answer)) problems.push(`${label}: model text without a clause`);
