@@ -7,7 +7,8 @@
       "models": [
         "HX-450",
         "HX-850",
-        "HX-1200"
+        "HX-1200",
+        "HX-1200 Mk II"
       ],
       "kind": "warranty_terms",
       "title": "Halvorn HX warranty terms and field actions (fictional)",
@@ -36,7 +37,8 @@
       "models": [
         "HX-450",
         "HX-850",
-        "HX-1200"
+        "HX-1200",
+        "HX-1200 Mk II"
       ],
       "serialPattern": "^HX\\d{3,4}-\\d{2}-\\d{4}$",
       "docIds": [

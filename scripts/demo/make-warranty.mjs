@@ -16,7 +16,7 @@ const pages = [
     blocks: [
       '1.1 Mechanical seals, bearings and the motor are covered for 24 months from the production year on the serial plate. A leaking mechanical seal is a covered defect.',
       '1.2 Impellers are covered for 12 months from the production year on the serial plate. The exclusions on page 3 apply throughout this term.',
-      '1.3 This warranty applies to the HX-450, HX-850 and HX-1200. Use the serial-year table on page 2 to determine eligibility for a 2026 claim.',
+      '1.3 This warranty applies to the HX-450, HX-850, HX-1200 and HX-1200 Mk II. Use the serial-year table on page 2 to determine eligibility for a 2026 claim.',
       '1.4 A claim must identify a defect in a covered component. A routine inspection with no defect, or a symptom with no identified faulty component, is insufficient evidence.',
     ],
   },
