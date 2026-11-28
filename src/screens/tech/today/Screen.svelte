@@ -72,9 +72,12 @@
   {:else}
     <div class="schedule" data-today-cases>
       {#if retake && today.canCapture}
-        <Banner kind="attention" title={retake.caseId + ' · Missing photo'}>
-          {#snippet action()}<Button variant="link" size="touch" href={caseHref(retake.row, 'capture')}>Retake →</Button>{/snippet}
-        </Banner>
+        <Card padding="none" label={retake.caseId + ' · Missing photo'}>
+          <div class="retake attention">
+            <span>{retake.caseId} · Missing photo</span>
+            <Button variant="link" size="touch" href={caseHref(retake.row, 'capture')}>Retake →</Button>
+          </div>
+        </Card>
       {/if}
       {#if current}
         <CaseCard caseId={current.caseId} time={current.time} model={current.row.sharedCase?.payload.card.equipment || current.title}
@@ -123,6 +126,8 @@
   h1 { font: var(--rb-t-display); }
   .summary, .brief-heading { font: var(--rb-t-caption); color: var(--rb-ink-muted); }
   .summary { min-height: var(--rb-hit); min-width: var(--rb-hit); border: 0; padding: 0; background: transparent; text-transform: uppercase; cursor: pointer; }
+  .retake { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); padding: var(--rb-s-1) var(--rb-s-4) var(--rb-s-1) var(--rb-s-5); font: var(--rb-t-caption); }
+  .retake.attention { background: var(--rb-warn-bg); color: var(--rb-warn); box-shadow: inset var(--rb-s-1) 0 0 var(--rb-warn); border-radius: var(--rb-r-lg); }
   .brief-heading { margin-bottom: var(--rb-s-2); }
   .visits { list-style: none; margin: 0; padding: 0; background: var(--rb-surface); border-radius: var(--rb-r-lg); overflow: clip; }
   .visits > li + li { border-top: 1px solid var(--rb-line); }

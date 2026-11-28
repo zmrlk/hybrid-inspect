@@ -207,6 +207,13 @@ for (const variant of ['T01', 'W01', 'D01']) {
     await page.setViewportSize({ width: 390, height: variant === 'W01' ? 1052 : 950 });
     await page.emulateMedia({ colorScheme: variant === 'D01' ? 'dark' : 'light', reducedMotion: 'reduce' });
     await page.clock.setFixedTime(new Date(fixtureDay + 'T08:41:00Z'));
+    // A new local tab confirms a sync only after receiving another tab's snapshot.
+    const peer = variant === 'W01' ? null : await context.newPage();
+    if (peer) {
+      await peer.clock.setFixedTime(new Date(fixtureDay + 'T08:41:00Z'));
+      await peer.goto('/?demo=fixture#/tech/today');
+      await expect(summary(peer)).toHaveText('4 visits');
+    }
     await page.goto('/?demo=fixture#/tech/today');
     if (variant === 'W01') await addSerialMismatch(page);
     await expect(schedule(page)).toHaveCount(4);
@@ -219,9 +226,21 @@ for (const variant of ['T01', 'W01', 'D01']) {
       await expect(current.getByText('S/N MISMATCH')).toBeVisible();
       await expect(schedule(page).first()).toContainText('Aurel AW-9');
       await expect(brief).toContainText('needs a readable serial photo.');
-      await expect(page.getByText('C-2290 · Missing photo')).toBeVisible();
+      const alert = page.getByRole('region', { name: 'C-2290 · Missing photo' });
+      const label = alert.getByText('C-2290 · Missing photo');
+      const action = alert.getByRole('link', { name: 'Retake →' });
+      await expect(label).toBeVisible();
+      await expect(alert.locator('svg')).toHaveCount(0);
+      const row = (await alert.boundingBox())!;
+      const text = (await label.boundingBox())!;
+      const link = (await action.boundingBox())!;
+      expect(row.height).toBeLessThanOrEqual(68);
+      expect(link.height).toBeGreaterThanOrEqual(56);
+      expect(text.x + text.width).toBeLessThan(link.x);
+      expect(Math.abs(text.y + text.height / 2 - link.y - link.height / 2)).toBeLessThan(1);
     } else {
-      await expect(summary(page)).toHaveText('4 visits');
+      await expect(summary(page)).toHaveText('4 visits · Synced');
+      await peer?.close();
       await expect(current.getByText('Clean outdoor coil and check fan', { exact: false })).toBeVisible();
       await expect(brief).toContainText('Gasket BRV-GSK-58 (2 in van) ready for 10:00.');
       await expect(page.getByText('C-2290 · Missing photo')).toHaveCount(0);
