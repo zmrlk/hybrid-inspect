@@ -5,7 +5,7 @@
   import { localStatus } from '../../../lib/ai/local';
   import type { LocalModelStatus } from '../../../lib/contracts';
   import { caseCode } from '../../../lib/format/caseCode';
-  import { ActiveCaseBar, Badge, Banner, Button, Card, EmptyState, ListRow, SegmentedControl, Sheet } from '../../../ui';
+  import { ActiveCaseBar, Badge, Banner, Button, Card, EmptyState, ListRow, SegmentedControl, Sheet, Text } from '../../../ui';
   import { caseHref, visitView } from '../today/presentation';
   import { readSchedule } from '../today/schedule';
   import { authorizationLabel, certificateLabel, initials, localDay, modelState, validity } from './presentation';
@@ -101,8 +101,8 @@
   {:else}
     <header class="who">
       <div>
-        {#if company}<p class="eyebrow">{company.name}</p>{/if}
-        <h2>{technician.displayName}</h2>
+        {#if company}<Text as="p" variant="eyebrow">{company.name}</Text>{/if}
+        <Text as="h2" variant="title">{technician.displayName}</Text>
       </div>
       <span aria-hidden="true"><Badge tone="neutral">{initials(technician.displayName)}</Badge></span>
     </header>
@@ -113,7 +113,8 @@
     {/if}
 
     <Card label="Certificates">
-      <p class="eyebrow">Certificates</p>
+      <div class="section">
+      <Text as="p" variant="eyebrow">Certificates</Text>
       <ul>
         {#each credentials as c (c.key)}
           <li data-expired={c.expired || undefined}>
@@ -125,10 +126,12 @@
           <li><ListRow compact title="No certificates on file" /></li>
         {/each}
       </ul>
+      </div>
     </Card>
 
     <Card label="Van stock">
-      <p class="eyebrow">Van stock</p>
+      <div class="section">
+      <Text as="p" variant="eyebrow">Van stock</Text>
       {#if stock === null}
         <p role="status">Loading stock…</p>
       {:else if !stock.length}
@@ -144,6 +147,7 @@
           {/each}
         </ul>
       {/if}
+      </div>
     </Card>
 
     <Card label="This device">
@@ -154,7 +158,7 @@
     </Card>
 
     {#if canManage}
-      <Button variant="primary" size="touch" block onclick={pair}>Pair laptop</Button>
+      <Button variant="primary" size="touch" block onclick={pair}>{pairing.code ? 'Pair laptop · ' + pairing.code : 'Pair laptop'}</Button>
     {/if}
   {/if}
 </div>
@@ -179,10 +183,8 @@
   .profile { display: grid; align-content: start; min-width: 0; gap: var(--rb-s-3); max-width: 64ch; margin-inline: auto; }
   .who { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); }
   .who > div { min-width: 0; }
-  h2 { font: var(--rb-t-display); overflow-wrap: anywhere; }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .eyebrow { margin: 0 0 var(--rb-s-2); font: var(--rb-t-caption); color: var(--rb-ink-muted); text-transform: uppercase; }
-  .who .eyebrow { margin: 0; }
+  .section { display: grid; gap: var(--rb-s-2); }
   ul { display: grid; margin: 0; padding: 0; list-style: none; }
   .code { white-space: nowrap; user-select: all; }
   @media (prefers-reduced-motion: reduce) { .profile * { transition: none; } }

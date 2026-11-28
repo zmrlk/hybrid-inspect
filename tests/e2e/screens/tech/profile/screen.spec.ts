@@ -51,12 +51,14 @@ for (const width of [390, 1440]) {
 
     const certificates = card(page, 'Certificates');
     await expect(certificates.getByRole('listitem').filter({ hasText: 'SEP E' })).toContainText('2030');
-    await expect(certificates.getByRole('listitem').filter({ hasText: 'F-gas' })).toContainText('2029');
+    await expect(certificates.getByRole('listitem').filter({ hasText: 'F-gas' })).toContainText('UDT-FG-4419');
+    await expect(certificates.getByRole('listitem').filter({ hasText: 'F-gas' })).toContainText('14 d left');
     await expect(certificates.getByRole('listitem').filter({ hasText: 'Aurel heat pump · Service' })).toContainText('2027');
 
     const van = card(page, 'Van stock').getByRole('listitem');
     await expect(van.filter({ hasText: 'AW9-HC-01' })).toContainText('1');
     await expect(van.filter({ hasText: 'BRV-GSK-58' })).toContainText('2');
+    await expect(van.filter({ hasText: 'HX-SEAL-1200' })).toContainText('0');
 
     const device = card(page, 'This device');
     await expect(device.getByRole('listitem').filter({ hasText: 'Gemini Nano' })).toContainText('Available');
@@ -85,6 +87,7 @@ for (const width of [390, 1440]) {
       } },
       { t: 'remove', c: 'partStock', key: 'stock_van_tech01_aw9hc' },
       { t: 'remove', c: 'partStock', key: 'stock_van_tech01_gsk58' },
+      { t: 'remove', c: 'partStock', key: 'stock_van_tech01_seal1200' },
     ]);
 
     await expect(page.getByRole('heading', { name: longName })).toBeVisible();
