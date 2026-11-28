@@ -49,6 +49,18 @@ describe('checkDecision', () => {
   const decision = (ex.SharedCase as SharedCase[])[0].decision!;
   const actions = ex.FieldAction as FieldAction[];
 
+  it('accepts legacy actions without a display code and validates it when present', () => {
+    const { displayCode, ...legacy } = actions[0];
+    expect(parse(RECORD_SPECS.FieldAction, legacy)).toEqual(legacy);
+    expect(displayCode).toBe('FA-104');
+    expect(() => checkDecision({ ...decision, fieldActionId: 'FA-104' }, actions, [])).toThrow(DomainReferenceError);
+    const longest = 'A'.repeat(16);
+    expect(parse(RECORD_SPECS.FieldAction, { ...legacy, displayCode: longest }).displayCode).toBe(longest);
+    for (const invalid of [longest + 'A', 104, null]) {
+      expect(() => parse(RECORD_SPECS.FieldAction, { ...legacy, displayCode: invalid })).toThrow('displayCode');
+    }
+  });
+
   it('rejects an unknown fieldActionId', () => {
     expect(() => checkDecision({ ...decision, fieldActionId: 'fa_missing' }, actions, [])).toThrow(DomainReferenceError);
   });

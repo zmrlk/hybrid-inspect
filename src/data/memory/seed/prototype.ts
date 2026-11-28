@@ -1,5 +1,9 @@
 import type { SharedCase, WarrantyClaim } from '../../../domain';
 
+export const PROTOTYPE_CASE_CODES = {
+  case_hp_0001: 'C-2284', case_es_0002: 'C-2288', case_ip_0003: 'C-2291',
+} as const;
+
 /** The dispatcher's saved queue at handover. Visit status belongs to the technician's earlier itinerary. */
 export const PROTOTYPE_QUEUE = {
   'C-2291': { state: 'Unread', badge: 'STOP · SR-04', partner: 'Rivera Service', evidence: '5/5', slaHours: 46, reason: 'Dry-running · Pump locked out' },

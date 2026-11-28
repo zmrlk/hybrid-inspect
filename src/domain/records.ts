@@ -183,20 +183,20 @@ export const DevicePackSpec = obj({
 });
 
 export const FieldActionSpec = obj({
-  id: id(), packId: id(), title: str(1), steps: arr(str(1)), safety: arr(str(1)),
+  id: id(), displayCode: str(0, 16), packId: id(), title: str(1), steps: arr(str(1)), safety: arr(str(1)),
   requiredQualifications: arr(oneOf(QUALIFICATION_KINDS)), minAuthorization: oneOf(AUTHORIZATION_LEVELS),
   voidsWarranty: bool(), parts: arr(obj({ partNumber: str(1), qty: int(1) })), source: DocCitationSpec,
   filterBy: obj({ manufacturer: str(1), family: oneOf(DEVICE_FAMILIES) }),
   status: oneOf(FIELD_ACTION_STATUSES),
   draftedBy: obj({ origin: oneOf(['on_device', 'in_cloud', 'manual', 'demo_fixture'] as const), at: isoDate() }),
   approvedBy: nullable(obj({ engineerId: id(), at: isoDate() })), withdrawnReason: nullable(str()),
-});
+}, ['displayCode']);
 
 export const StopRuleSpec = obj({
-  id: id(), packId: id(), title: str(1), when: StopConditionSpec, message: str(1),
+  id: id(), displayCode: str(0, 16), packId: id(), title: str(1), when: StopConditionSpec, message: str(1),
   decision: oneOf(['escalate', 'file_warranty_claim', 'stop'] as const),
   source: obj({ pdfPage: int(1), quote: str(1) }),
-});
+}, ['displayCode']);
 
 export const MessageSpec = obj({
   id: id(), caseId: id(), from: actor, text: str(1),
