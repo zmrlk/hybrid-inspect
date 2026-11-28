@@ -82,3 +82,23 @@ it('a technician gets and stores the decision within the Firestore rules', async
   expect(decision).toMatchObject({ kind: 'fix_on_site', fieldActionId: hp.FieldAction[0].id, origin: 'demo_fixture' });
   expect((await repo.get('cases', shared.id))?.decision).toEqual(decision);
 });
+
+it('the gateway compares a device reading with the threshold the technician reads from Firestore', async () => {
+  vi.stubGlobal('location', { hostname: 'emulator', search: '', hash: '' });
+  vi.stubEnv('VITE_RECAPTCHA_ENTERPRISE_SITE_KEY', '');
+  const { decisionInput } = await import('../../src/screens/tech/approve/decision');
+  const { decideOnSite } = await import('../../src/ai/decision/decide');
+  const input = await decisionInput(repo, shared, null, false);
+  const [threshold] = input.actions[0].thresholds!;
+  const answer = {
+    kind: 'fix_on_site', fieldActionId: input.actions[0].id, summary: 'Clean the heat exchanger.', citations: [], missingEvidence: [],
+    warranty: { status: 'NEEDS_REVIEW', reason: 'Not assessed.', docId: null, pdfPage: null, quote: null },
+  };
+  const response = { inferenceSource: 'in_cloud', functionCalls: () => undefined, text: () => JSON.stringify(answer) };
+  const { decision } = await decideOnSite({ ...input, readings: [{ key: threshold.reading, value: 11.2, unit: threshold.unit }] }, {
+    online: () => true, localModel: () => { throw new Error('unused'); },
+    cloudModel: async () => ({ generateContent: async () => ({ response }) as never }),
+  });
+  expect(decision.summary).toContain(`${threshold.reading} reads 11.2 K; the manual requires below 8 K (p. ${threshold.source.pdfPage}).`);
+  expect(decision.docAnswer.citations.map(c => c.quote)).toContain(threshold.source.quote);
+});
