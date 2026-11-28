@@ -8,8 +8,7 @@
 
   let { path, children }: { path: string; children: Snippet } = $props();
   const app = useApp();
-  let online = $state(navigator.onLine);
-  const shell = $derived(shellState(app, routes, path, online));
+  const shell = $derived(shellState(app, routes, path));
   const icons: Record<string, IconName> = {
     Today: 'home', Customers: 'customers', Messages: 'messages', Profile: 'profile',
   };
@@ -33,13 +32,8 @@
   }
 </script>
 
-<svelte:window bind:online />
-
 <div class="shell">
   <main>
-    {#if path === '/tech/today' && app.pendingCaseCount && app.pendingCaseCount > 0 && shell.queueStatus}
-      <p role="status">{shell.queueStatus}</p>
-    {/if}
     {@render children()}
     {#if path === '/tech/profile'}
       <div class="role">
@@ -59,7 +53,6 @@
   .shell { min-height: 100dvh; background: var(--rb-bg); color: var(--rb-ink); font: var(--rb-t-body); }
   main { max-width: 1280px; margin: 0 auto; padding-inline: var(--rb-s-4); }
   main { padding-block: var(--rb-s-4) calc(var(--rb-nav-h) + var(--rb-s-5) + env(safe-area-inset-bottom)); }
-  p { margin: 0 0 var(--rb-s-3); font: var(--rb-t-caption); color: var(--rb-ink-muted); }
   .dock { position: fixed; z-index: 100; inset: auto 0 0; padding-bottom: env(safe-area-inset-bottom); background: var(--rb-surface); }
   .dock :global(nav) { max-width: 640px; margin: auto; }
   .role { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); }

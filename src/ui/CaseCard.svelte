@@ -11,7 +11,7 @@
   let { caseId, time, model, serial, symptom, steps, tone = 'success', next, href }: Props = $props();
 </script>
 
-<section class="pass {tone}" aria-label={'Current case ' + caseId}>
+<section class="pass {tone}" style:--step-count={steps.length} aria-label={'Current case ' + caseId}>
   <div class="meta"><span>{time} · {caseId}</span><span class="serial">{serial}</span></div>
   <strong class="model">{model}</strong>
   {#if symptom}<div class="symptom">{symptom}</div>{/if}
@@ -23,11 +23,19 @@
 </section>
 
 <style>
-  .pass { position: relative; display: grid; gap: var(--rb-s-2); min-width: 0; padding: var(--rb-s-4) var(--rb-s-5); border-radius: var(--rb-r-xl); background: var(--rb-card-dark); color: var(--rb-on-dark); }
+  .pass { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--rb-s-2); min-width: 0; padding: var(--rb-s-4) var(--rb-s-5); border-radius: var(--rb-r-xl); background: var(--rb-card-dark); color: var(--rb-on-dark); }
   .meta, .next { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); }
   .meta, .symptom { font: var(--rb-t-caption); color: var(--rb-on-dark-muted); }
   .meta { flex-wrap: wrap; }
   .serial, .symptom { font-family: var(--rb-font-mono); }
+  .meta > span, .symptom, .next > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  .serial { margin-inline-start: auto; }
+  .next :global(svg) { flex: none; }
+  @media (max-width: 760px) {
+    .pass:has(.track :global(a)) {
+      padding-inline: clamp(var(--rb-s-2), calc((100% - var(--step-count) * var(--rb-hit)) / 2), var(--rb-s-5));
+    }
+  }
   .model { font: var(--rb-t-title); letter-spacing: -.015em; overflow-wrap: anywhere; }
   .track { margin-top: var(--rb-s-2); }
   .track :global(a) { position: relative; z-index: 1; }

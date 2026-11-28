@@ -9,10 +9,11 @@
 </script>
 
 {#snippet tab(item: TabItem)}
+  {@const unread = item.badge ?? item.count ?? 0}
   <a class="tab" href={item.href} aria-current={item.current ? 'page' : undefined}>
     <span class="pill"><Icon name={item.icon} /></span>
     <span>{item.label}</span>
-    {#if item.count}<span class="dot" aria-label="{item.count} unread">{item.count}</span>{/if}
+    {#if unread > 0}<span class="dot" aria-label="{unread} unread">{unread}</span>{/if}
   </a>
 {/snippet}
 
