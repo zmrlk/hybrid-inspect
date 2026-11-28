@@ -14,6 +14,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { build } from 'vite';
+import heatPump from '../../../contracts/examples/case-1-heat-pump-fix-on-site.json' with { type: 'json' };
 
 const hostedUrl = process.env.REDACTBAY_URL;
 const authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
@@ -21,6 +22,17 @@ const firestoreHost = process.env.FIRESTORE_EMULATOR_HOST;
 const PREFIX = '/__hosted-probe/';
 const LOOPBACK = new Set(['localhost', '127.0.0.1']);
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript' };
+const FA_104 = heatPump.FieldAction.find((a) => a.id === 'fa_aw9_clean_hx')!;
+
+/** The service card the probe stores with the D1 draft; the on-device stand-in reads the same card back. */
+const HEAT_PUMP_CARD = {
+  equipment: 'Aurel AW-9 outdoor heat pump', serialNumber: 'AW9-25-1182', severity: 'LOW',
+  symptom: 'E-HP stop after 20 min; outdoor fins blocked by leaves, delta T 11.2 K.', workDone: null, nextStep: null,
+};
+const STUB_DECISION = {
+  kind: 'fix_on_site', fieldActionId: 'fa_aw9_clean_hx', summary: 'Clean the outdoor heat exchanger.', citations: [], missingEvidence: [],
+  warranty: { status: 'NEEDS_REVIEW', reason: 'Seasonal cleaning is maintenance.', docId: null, pdfPage: null, quote: null },
+};
 const outDir = mkdtempSync(join(tmpdir(), 'hosted-probe-'));
 
 test.skip(!hostedUrl && !(authHost && firestoreHost), 'Set REDACTBAY_URL, or run inside `firebase emulators:exec --only auth,firestore`.');
@@ -40,6 +52,22 @@ test.beforeAll(async () => {
 /** One device: its own storage and anonymous identity, with the probe page served on the app's origin. */
 async function device(browser: Browser, origin: string, width = 1440): Promise<BrowserContext> {
   const context = await browser.newContext({ serviceWorkers: 'block', baseURL: origin, viewport: { width, height: width < 600 ? 844 : 900 } });
+  // Playwright's Chromium has no Gemini Nano: the on-device re-check before export answers "clean" here.
+  // The cloud decision is what this file checks; the on-device model has its own Chrome run.
+  await context.addInitScript((card) => {
+    Object.defineProperty(window, 'LanguageModel', { configurable: true, value: {
+      availability: async () => 'available',
+      create: async () => ({
+        destroy() {},
+        async prompt(_: unknown, options: { responseConstraint: { properties: Record<string, unknown> } }) {
+          const fields = options.responseConstraint.properties;
+          if ('personalData' in fields) return JSON.stringify({ personalData: 'NONE', items: [] });
+          if ('equipment' in fields && !('photoCheck' in fields)) return JSON.stringify({ equipment: 'EQUIPMENT_VISIBLE' });
+          return JSON.stringify({ photoCheck: 'OK', privacy: 'CLEAN', findings: [], card });
+        },
+      }),
+    } });
+  }, HEAT_PUMP_CARD);
   if (!hostedUrl) {
     await context.addInitScript(([auth, firestore]) => {
       // Debug mode keeps App Check from loading reCAPTCHA; its token exchange is refused below and the emulators ignore App Check.
@@ -49,6 +77,11 @@ async function device(browser: Browser, origin: string, width = 1440): Promise<B
     }, [authHost!, firestoreHost!].map((host) => host.replace('127.0.0.1', 'localhost')));
     // Nothing may reach the real project. Loopback is left unrouted: intercepting it breaks the emulators' CORS.
     await context.route((url) => !LOOPBACK.has(url.hostname), (route) => route.abort());
+    // Without the real project the cloud model answers at the HTTP boundary, in the Gemini REST shape.
+    await context.route(/firebasevertexai\.googleapis\.com\/.*:generateContent/, (route) => route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: JSON.stringify(STUB_DECISION) }] }, finishReason: 'STOP' }] }),
+    }));
   }
   await context.route(`**${PREFIX}**`, (route) => {
     const file = normalize(new URL(route.request().url()).pathname.slice(PREFIX.length));
@@ -62,7 +95,7 @@ async function device(browser: Browser, origin: string, width = 1440): Promise<B
   return context;
 }
 
-async function probe<T>(page: Page, call: 'seed' | 'join', arg?: string): Promise<T> {
+async function probe<T>(page: Page, call: 'seed' | 'join' | 'draft', arg?: string): Promise<T> {
   await page.goto(`${PREFIX}probe.html`);
   await expect(page).toHaveTitle('ready');
   return page.evaluate(([name, value]) => (globalThis as any).probe[name](value), [call, arg] as const);
@@ -93,7 +126,7 @@ const queueRow = (page: Page, code: string) =>
   page.getByRole('table').getByRole('row').filter({ has: page.getByRole('cell', { name: new RegExp('^' + code) }) });
 
 test('three cases pass between the technician and the network on one Firestore sandbox', async ({ browser, baseURL }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const { network, tech, open } = await demo(browser, baseURL);
 
   await test.step('both roles open their own screens on the shared sandbox', async () => {
@@ -105,27 +138,6 @@ test('three cases pass between the technician and the network on one Firestore s
     await expect(tech.getByText('4 visits', { exact: false })).toBeVisible();
   });
 
-  await test.step('D1 heat pump C-2284: repair steps, outcome and the part used from the van', async () => {
-    await open(tech, 'tech/decision', 'C-2284');
-    await expect(tech.getByText('FA-104')).toBeVisible();
-    await tech.getByRole('checkbox', { name: 'Switch off the unit and the main breaker' }).check();
-    await tech.getByRole('checkbox', { name: 'Wait 5 minutes for the fan to stop' }).check();
-    const steps = tech.getByRole('checkbox', { name: /^(Remove the side panel|Brush and rinse|Check the fan|Restore power)/ });
-    await expect(steps).toHaveCount(4);
-    for (let i = 0; i < 4; i++) await steps.nth(i).check();
-    await tech.getByRole('button', { name: 'Save: Fixed on first visit' }).click();
-    await expect(tech.getByRole('heading', { name: 'Close visit', level: 1 })).toBeVisible();
-    await expect(tech.getByText('1 from van · Restock')).toBeVisible();
-    await tech.getByRole('button', { name: 'Close visit' }).click();
-    await expect(tech.getByRole('heading', { name: 'Visit closed', level: 1 })).toBeVisible();
-    // A reload reads the closed visit back from Firestore, not from the screen's memory.
-    await tech.reload();
-    await expect(tech.getByRole('heading', { name: 'Visit closed', level: 1 })).toBeVisible();
-    await expect(tech.getByText('AW9-HC-01')).toBeVisible();
-    await expect(tech.getByText('Fixed on first visit')).toBeVisible();
-    await evidence(tech, 'd1-tech-visit-closed-390');
-  });
-
   await test.step('D2 espresso C-2288: no partner authorization, so the technician asks the network', async () => {
     await open(tech, 'tech/decision', 'C-2288');
     await expect(tech.getByText('No Brevaro authorization for espresso machine.')).toBeVisible();
@@ -135,10 +147,23 @@ test('three cases pass between the technician and the network on one Firestore s
     await open(tech, 'tech/messages', 'C-2288');
     await expect(tech.getByRole('list', { name: 'Conversation' }))
       .toContainText('Please review the service decision and confirm the next step for this case.');
-    await evidence(tech, 'd2-tech-messages-request-390');
+
+    // The network answers in the case and the reply returns to the technician's conversation.
+    const reply = 'Gasket BRV-GSK-58 is approved for this machine; replace it on site.';
+    await open(network, 'network/case', 'C-2288');
+    const field = network.getByLabel(/^Reply to .* \(C-2288\)$/);
+    await field.pressSequentially(reply);
+    await expect(field).toHaveValue(reply);
+    await network.getByRole('button', { name: 'Send reply →' }).click();
+    await expect(network.getByRole('list', { name: 'Conversation' })).toContainText(reply);
+    await expect(tech.getByRole('list', { name: 'Conversation' })).toContainText(reply);
+    await evidence(tech, 'd2-tech-messages-reply-390');
+
   });
 
   await test.step('D3 Halvorn C-2291: STOP, claim sent, and the network queue shows it submitted', async () => {
+    await open(network, 'network/queue');
+    await expect(queueRow(network, 'C-2291')).toContainText('STOP');
     await open(tech, 'tech/decision', 'C-2291');
     await expect(tech.getByText('STOP · Rule SR-04', { exact: false })).toBeVisible();
     await expect(tech.getByText('Keep the pump isolated and locked out')).toBeVisible();
@@ -157,6 +182,17 @@ test('three cases pass between the technician and the network on one Firestore s
     await expect(network.getByRole('link', { name: 'Adjudicate C-2291 →' })).toBeVisible();
     await evidence(tech, 'd3-tech-claim-submitted-390');
     await evidence(network, 'd3-network-queue-submitted-1440');
+
+    // A person at the warranty desk decides; the status returns to the technician's open close screen.
+    await network.getByRole('link', { name: 'Adjudicate C-2291 →' }).click();
+    await expect(network.getByRole('heading', { name: 'Claim · C-2291', level: 1 })).toBeVisible();
+    await network.getByRole('button', { name: 'Reject & send quote' }).click();
+    await expect(network.getByRole('region', { name: 'Warranty claim' })).toContainText('Unjustified');
+    // The close screen reads the claim once; a fresh load shows the desk's decision from Firestore.
+    await tech.reload();
+    await expect(tech.getByLabel('Warranty claim')).toContainText('unjustified');
+    await evidence(network, 'd3-network-claim-decided-1440');
+    await evidence(tech, 'd3-tech-claim-decided-390');
   });
 
   await test.step('missing evidence C-2290: the technician sees what to collect, the network sees the case returned', async () => {
@@ -164,8 +200,38 @@ test('three cases pass between the technician and the network on one Firestore s
     await expect(tech.getByText('Collect missing evidence')).toBeVisible();
     await expect(tech.getByText('nameplate photo')).toBeVisible();
     await expect(tech.getByText('commissioning record')).toBeVisible();
+    await open(network, 'network/queue');
     await expect(queueRow(network, 'C-2290')).toContainText('Missing photo');
   });
+});
+
+test('D1 heat pump: a new masked photo is approved, decided in the cloud and repaired on site', async ({ browser, baseURL }) => {
+  test.setTimeout(180_000);
+  const { tech, open } = await demo(browser, baseURL);
+  const caseId = 'case_d1_' + Date.now().toString(36);
+  await probe(tech, 'draft', caseId);
+  await open(tech, 'tech/approve', caseId);
+  await tech.getByRole('button', { name: /^(Re-)?approve & get decision$/i }).click();
+  await expect(tech).toHaveURL(/#\/tech\/decision$/, { timeout: 60_000 });
+  // The badge names the model that answered, with its time and the bytes sent; a demo fixture would say so.
+  // The badge sits next to other text, so the pattern is not anchored.
+  const source = tech.locator('main').getByText(/(Cloud|On device)\s*· \d+\.\d s · \d+ KB/).first();
+  await expect(source).toBeVisible({ timeout: 60_000 });
+  await test.info().attach('d1-decision-source', { body: (await source.textContent())! + (hostedUrl ? ' (live model)' : ' (emulators, model answered at the HTTP boundary)'), contentType: 'text/plain' });
+  await expect(tech.getByText('FA-104')).toBeVisible();
+
+  // Safety checks and steps come from the approved catalogue action, as the screen shows them.
+  for (const item of FA_104.safety) await tech.getByRole('checkbox', { name: item }).check();
+  for (const step of FA_104.steps) await tech.getByRole('checkbox', { name: step }).check();
+  await tech.getByRole('button', { name: 'Save: Fixed on first visit' }).click();
+  await expect(tech.getByRole('heading', { name: 'Close visit', level: 1 })).toBeVisible();
+  await tech.getByRole('button', { name: 'Close visit' }).click();
+  await expect(tech.getByRole('heading', { name: 'Visit closed', level: 1 })).toBeVisible();
+  // A reload reads the closed visit back from Firestore, not from the screen's memory.
+  await tech.reload();
+  await expect(tech.getByRole('heading', { name: 'Visit closed', level: 1 })).toBeVisible();
+  await expect(tech.getByText('Fixed on first visit')).toBeVisible();
+  await evidence(tech, 'd1-tech-visit-closed-390');
 });
 
 test('a device outside the sandbox and a technician on network screens are refused', async ({ browser, baseURL }) => {
@@ -193,9 +259,21 @@ test('without signal the technician keeps the decision but cannot ask the networ
   await expect(tech.getByRole('button', { name: 'Ask network' })).toBeEnabled();
 });
 
-// Steps of D1–D3 whose screens are not in MOJE-114-next yet; each becomes a step above when its screen lands.
-test.fixme('D1 starts from a new photo: capture, check, mask and approval produce the case (T4, MOJE-316)', () => {});
-test.fixme('D1–D3 decisions come from a live model with a recorded source, time and bytes (decision call after approval)', () => {});
-test.fixme('D2 the network answers the espresso review and the reply returns to the case (N2 MOJE-305)', () => {});
-test.fixme('D2 the espresso visit goes on site and the gasket is used from the van (no arrival action on any screen)', () => {});
-test.fixme('D3 the warranty desk decides the Halvorn claim and the status returns to the technician (N3 MOJE-306)', () => {});
+test('D2 espresso C-2288: the technician arrives, repairs, and books the gasket from the van', async ({ browser, baseURL }) => {
+  test.setTimeout(120_000);
+  const { tech, open } = await demo(browser, baseURL);
+  await open(tech, 'tech/case', 'C-2288');
+  for (const item of ['Match the serial number on the device.', 'Confirm the reported symptom with the site contact.']) {
+    await tech.getByRole('checkbox', { name: item }).check();
+  }
+  await tech.getByRole('button', { name: 'Confirm arrival' }).click();
+  await open(tech, 'tech/close', 'C-2288');
+  await tech.getByRole('checkbox', { name: 'Fixed on first visit' }).check();
+  // "Fixed" pre-selects one of each van part the decision called for; tapping the row would untap it.
+  await expect(tech.getByRole('button', { name: /\(BRV-GSK-58\) 1 from van · Restock/ })).toBeVisible();
+  await tech.getByRole('button', { name: 'Close visit' }).click();
+  await expect(tech.getByRole('heading', { name: 'Visit closed', level: 1 })).toBeVisible();
+  await tech.reload();
+  await expect(tech.getByText('BRV-GSK-58')).toBeVisible();
+  await evidence(tech, 'd2-tech-visit-closed-390');
+});
