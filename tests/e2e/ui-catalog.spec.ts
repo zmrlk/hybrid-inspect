@@ -167,6 +167,20 @@ test('the tab bar renders the supplied unread count and hides zero', async ({ pa
   await expect(bar.getByRole('link', { name: 'Profile', exact: true })).toHaveText('Profile');
 });
 
+test('the jury headline uses the phone and desktop type sizes and marks its privacy phrase', async ({ page }) => {
+  await page.goto('/#/public/ui-catalog');
+  const hero = page.getByRole('heading', { name: 'Keep the customer on the device. Send the network a complete case.' });
+  for (const [width, size] of [[390, 30], [1440, 44]]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(hero).toHaveCSS('font-size', size + 'px');
+    await expect(hero.locator('mark')).toHaveText('on the device');
+    const heading = page.getByRole('heading', { name: 'Today', exact: true });
+    await expect(heading).toHaveCSS('font-size', '30px');
+    await expect(heading).toHaveCSS('line-height', '36px');
+    await hero.screenshot({ path: 'test-results/jury-hero-' + width + '.png' });
+  }
+});
+
 test('the multiline model fits its value and the address detail shares the check target', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/public/ui-catalog');
@@ -220,4 +234,35 @@ test('activity time moves below the title only in a timeline narrower than 360 p
   const stamp = (await time.boundingBox())!;
   expect(stamp.x).toBeGreaterThanOrEqual(heading.x + heading.width);
   expect(stamp.y).toBeLessThan(heading.y + heading.height);
+});
+
+test('the cropped stage keeps masks aligned with the centered source image', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/public/ui-catalog');
+  const photo = page.getByRole('img', { name: 'Aurel AW-9', exact: true }).locator('..').filter({ hasText: 'Phone' });
+  await expect(photo.locator('img')).toHaveCSS('object-fit', 'cover');
+  await expect(photo.locator('img')).toHaveCSS('object-position', '50% 50%');
+  const frame = (await photo.boundingBox())!;
+  expect(frame.height).toBeCloseTo(frame.width * 10 / 16, 0);
+  const source = await photo.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth / image.naturalHeight);
+  const plane = (await photo.locator('.overlays').boundingBox())!;
+  expect(plane.width).toBeCloseTo(Math.max(frame.width, frame.height * source), 0);
+  expect(plane.y + plane.height / 2).toBeCloseTo(frame.y + frame.height / 2, 0);
+  await photo.screenshot({ path: 'test-results/photo-stage-390.png' });
+});
+
+test('long status notes wrap while keeping their serial on one line', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/public/ui-catalog');
+  const badge = page.getByText(/^Procedure FA-104 confirmed for AW9-25-1182\. Rinse/);
+  const serial = badge.getByText('AW9-25-1182.', { exact: true });
+  await expect(serial).toBeVisible();
+  const layout = await serial.evaluate(el => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rect = el.getBoundingClientRect();
+    const box = el.parentElement!.getBoundingClientRect();
+    return { lines: range.getClientRects().length, wraps: box.height > rect.height * 1.5, fits: rect.right <= innerWidth };
+  });
+  expect(layout).toEqual({ lines: 1, wraps: true, fits: true });
 });

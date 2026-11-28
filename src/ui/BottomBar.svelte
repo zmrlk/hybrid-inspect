@@ -5,15 +5,16 @@
   type Capture = { href: string; label: string; current?: boolean; onclick?: (event: MouseEvent) => void };
   let { label, items, capture }: { label: string; items: TabItem[]; capture?: Capture } = $props();
   const half = $derived(Math.ceil(items.length / 2));
-  const columns = $derived(items.length + (capture ? 1 : 0));
+  const columns = $derived(capture ? half * 2 + 1 : items.length);
 </script>
 
 {#snippet tab(item: TabItem)}
   {@const unread = item.badge ?? item.count ?? 0}
-  <a class="tab" href={item.href} aria-current={item.current ? 'page' : undefined}>
+  <a class="tab" href={item.href} aria-current={item.current ? 'page' : undefined}
+    aria-label={unread > 0 ? item.label + ' ' + unread + ' unread' : undefined}>
     <span class="pill"><Icon name={item.icon} /></span>
     <span>{item.label}</span>
-    {#if unread > 0}<span class="dot" aria-label="{unread} unread">{unread}</span>{/if}
+    {#if unread > 0}<span class="dot" aria-hidden="true">{unread}</span>{/if}
   </a>
 {/snippet}
 

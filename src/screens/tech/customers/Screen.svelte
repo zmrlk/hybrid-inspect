@@ -1,7 +1,7 @@
 <script lang="ts">
   import { useApp } from '../../../app/context.svelte';
   import { caseCode } from '../../../lib/format/caseCode';
-  import { ActiveCaseBar, Badge, Banner, Button, EmptyState, Field, Icon, ListRow } from '../../../ui';
+  import { ActiveCaseBar, Badge, Banner, Button, Card, EmptyState, Field, Icon, ListRow, Text } from '../../../ui';
   import { createCustomerScreen } from './customerScreen.svelte';
 
   const app = useApp();
@@ -22,7 +22,7 @@
   {/await}
 
   <div class="heading">
-    <h1>Customers</h1>
+    <Text as="h1" variant="title">Customers</Text>
     <Badge tone="solid"><Icon name="shield" size={16} />On phone only</Badge>
   </div>
 
@@ -32,14 +32,14 @@
     {@const customer = list.customer}
     {#if customer}
       <div class="back"><Button variant="link" icon="back" onclick={() => list.showList()}>All customers</Button></div>
-      <h2>{customer.name}</h2>
-      <dl>
-        <dt>Address</dt><dd>{customer.address ?? 'No address recorded'}</dd>
-        <dt>Phone</dt><dd>{customer.phone ?? 'No phone recorded'}</dd>
-        <dt>Email</dt><dd>{customer.email ?? 'No email recorded'}</dd>
-      </dl>
-      <h3>Devices</h3>
-      <div class="rows">
+      <Text as="h2" variant="title">{customer.name}</Text>
+      <Card padding="none" label="Contact">
+        <ListRow title={customer.address ?? 'No address recorded'} meta="Address" />
+        <ListRow title={customer.phone ?? 'No phone recorded'} meta="Phone" />
+        <ListRow title={customer.email ?? 'No email recorded'} meta="Email" />
+      </Card>
+      <Text as="h2" variant="caption" tone="muted">Devices</Text>
+      <Card padding="none">
         {#each list.devices as { id, details: device } (id)}
           {#if device}
             <ListRow title={device.model} meta={device.serialNumber}>
@@ -51,18 +51,18 @@
         {:else}
           <p class="empty">No devices recorded.</p>
         {/each}
-      </div>
-      <h3>Visit history</h3>
-      <div class="rows">
+      </Card>
+      <Text as="h2" variant="caption" tone="muted">Visit history</Text>
+      <Card padding="none">
         {#each customer.history as visit (visit.visitId)}
           <ListRow title={visit.summary} meta={visit.date} />
         {:else}
           <p class="empty">No visits recorded.</p>
         {/each}
-      </div>
+      </Card>
     {:else if !list.empty}
       <Field label="Search customers" placeholder="Search customers" type="search" search bind:value={list.query} />
-      <div class="rows">
+      <Card padding="none">
         {#each list.matches as row (row.id)}
           <ListRow title={row.name} meta={row.meta} onclick={() => list.select(row.id)}>
             {#snippet trailing()}{#if row.tag}<Badge tone={row.tag.tone}>{row.tag.text}</Badge>{/if}{/snippet}
@@ -70,7 +70,7 @@
         {:else}
           <p class="empty">No matching customers.</p>
         {/each}
-      </div>
+      </Card>
     {:else}
       <EmptyState title="No customer files on this device." />
     {/if}
@@ -85,12 +85,5 @@
   .customers { display: grid; align-content: start; min-width: 0; gap: var(--rb-s-4); max-width: 64ch; margin-inline: auto; }
   .heading { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); }
   .back { justify-self: start; }
-  h1 { font: var(--rb-t-display); }
-  h2 { font: var(--rb-t-title); overflow-wrap: break-word; }
-  h3 { font: var(--rb-t-caption); color: var(--rb-ink-muted); }
-  dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--rb-s-2) var(--rb-s-4); margin: 0; }
-  dt { font: var(--rb-t-caption); color: var(--rb-ink-muted); align-self: center; }
-  dd { margin: 0; overflow-wrap: break-word; }
-  .rows { background: var(--rb-surface); border-radius: var(--rb-r-lg); overflow: clip; }
-  .empty { padding: var(--rb-s-3) var(--rb-s-4); color: var(--rb-ink-muted); }
+  .empty { padding: var(--rb-s-3) var(--rb-s-4); }
 </style>

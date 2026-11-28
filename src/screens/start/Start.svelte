@@ -5,7 +5,7 @@
   import { localStatus } from '../../lib/ai/local';
   import type { SharedCase } from '../../domain';
   import type { DemoClient } from '../../data/demo-session/join';
-  import { Badge, Banner, Button, Card, Field, Icon, ListRow, Text } from '../../ui';
+  import { Badge, Banner, Button, Card, Field, Highlight, Icon, ListRow, Text } from '../../ui';
 
   const app = useApp();
   const DEMO_CASES: readonly string[] = Object.values(PROTOTYPE_CASE_CODES);
@@ -114,7 +114,7 @@
   </header>
 
   <div class="intro">
-    <Text as="h2" variant="title">Keep the customer on the device. Send the network a complete case.</Text>
+    <Text as="h2" variant="hero">Keep the customer <Highlight>on the device</Highlight>. Send the network a complete case.</Text>
     <Text as="p" variant="body" tone="muted">On-device AI masks personal data on photos, voice notes, and USB logs before cloud Gemini cites the manual page or files a 5/5 warranty claim.</Text>
     <div class="entries">
       {#if !shared}
