@@ -8,13 +8,6 @@ export const savedViews = ['Needs decision', 'STOP', 'Missing evidence', 'Fixed'
 export const extraViews = ['Urgent', 'Complete', 'Suggested unjustified'] as const;
 type View = (typeof savedViews)[number] | QueueFilter;
 
-const thumbnails: Record<string, string> = {
-  'C-2291': '/demo/images/case-10.png',
-  'C-2290': '/demo/images/case-05.png',
-  'C-2288': '/demo/espresso/images/leak.png',
-  'C-2284': '/demo/heat-pump/images/hp-01.png',
-};
-
 const claimLabels = {
   draft: 'Draft', submitted: 'Submitted', needs_info: 'Returned',
   accepted: 'Accepted', rejected: 'Rejected', unjustified: 'Unjustified',
@@ -55,7 +48,6 @@ export function presentCase(
     adjudicate: Boolean(claim && (fixture || claim.status === 'submitted')),
     count: fixture?.evidence ?? count, initialEvidence: fixture?.evidence, slaHours: fixture?.slaHours,
     technician: technician?.displayName, partner: fixture?.partner ?? company?.name,
-    image: fixture && number ? thumbnails[number] : undefined,
     summary: triage?.summary || fixture?.reason || c.payload.card.symptom?.trim() || 'No symptom recorded.',
   };
 }
