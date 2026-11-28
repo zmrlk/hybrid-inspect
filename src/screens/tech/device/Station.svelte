@@ -9,7 +9,7 @@
   import type { SharedCase } from '../../../domain';
   import { caseCode } from '../../../lib/format/caseCode';
   import {
-    Badge, Banner, Button, Card, CheckItem, CitationCard, Redacted, SideNav, Table, Text, VerdictCard, type IconName, type NavItem,
+    Badge, Banner, Button, Card, CheckItem, EmptyState, CitationCard, Redacted, SideNav, Table, Text, VerdictCard, type IconName, type NavItem,
   } from '../../../ui';
   import { useAssignedCase } from '../decision/case.svelte';
   import { watchRecord } from '../decision/record.svelte';
@@ -32,7 +32,7 @@
 
   $effect(() => { void connect(); });
 
-  // A step opened without the result of the one before it starts the station from the read.
+  // A step opened without the result of the one before it keeps its address and title and points back to the read.
   const ready: Record<StepPath, () => boolean> = {
     '/tech/device': () => true,
     '/tech/device/sanitize': () => !!station.card,
@@ -40,7 +40,7 @@
     '/tech/device/write': () => station.proposals.length > 0,
     '/tech/device/verify': () => !!station.after,
   };
-  $effect(() => { if (!ready[step]()) location.replace('#/tech/device'); });
+  const missing = $derived(!ready[step]());
 
   const go = (path: StepPath) => { location.hash = path; };
   const nav: NavItem[] = $derived([
@@ -163,9 +163,9 @@
       </div>
       <div class="row">
         <Text variant="caption" tone="muted">{code}</Text>
-        {#if step === '/tech/device/verify'}
+        {#if step === '/tech/device/verify' && !missing}
           <Button variant="primary" href="#/tech/close">{head[step].button}</Button>
-        {:else}
+        {:else if !missing}
           <Button variant="primary" disabled={blocked} onclick={primary}>{head[step].button}</Button>
         {/if}
       </div>
@@ -173,6 +173,11 @@
 
     {#if station.error}<Banner kind="stop" title="The station stopped">{station.error}</Banner>{/if}
 
+    {#if missing}
+      <EmptyState title="Read the controller first.">
+        {#snippet action()}<Button variant="primary" href="#/tech/device">Read & Identify</Button>{/snippet}
+      </EmptyState>
+    {:else}
     <div class="split">
       {#if step === '/tech/device'}
         <Card label="Controller readings">
@@ -315,6 +320,7 @@
         </Card>
       {/if}
     </div>
+    {/if}
   </div>
 </div>
 
