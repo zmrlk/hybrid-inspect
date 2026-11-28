@@ -17,7 +17,7 @@ import { DEFAULT_WARRANTY_MODEL } from '../../lib/cloud/warranty';
 import {
   ApprovedPayloadRecordSpec, DECISION_KINDS, EVIDENCE_KINDS, ServiceDecisionSpec, checkDecision, eligibilityGaps, parse,
   type ApprovedPayloadRecord, type DecisionKind, type DevicePack, type DocCitation, type DocLibraryEntry, type EvidenceKind,
-  type FieldAction, type PartStock, type ServiceDecision, type Technician,
+  type FieldAction, type FieldActionThreshold, type PartStock, type ServiceDecision, type Technician,
 } from '../../domain';
 import { checkActionSource, sourceRejection, type DocTarget } from '../../domain/docs/library';
 import { STOP_RULE_PACKS, evaluateStopRules, type StopRulePack } from '../../rules/stop';
@@ -42,8 +42,35 @@ export interface DecisionInput {
   errorCodes?: readonly string[];
   /** ISO 8601 UTC; also the day on which qualifications must be valid. */
   now: string;
+  /** Approved numeric device readings, compared with the chosen action's thresholds; never shown to the model. */
+  readings?: readonly DeviceReading[];
   stopRulePacks?: readonly StopRulePack[];
 }
+
+/** One numeric reading of the device, keyed as in the device profile. */
+export interface DeviceReading { key: string; value: number; unit: string | null }
+
+export interface ThresholdFinding { threshold: FieldActionThreshold; reading: DeviceReading; holds: boolean }
+
+/**
+ * Compares readings with the action's thresholds from the pack data. A threshold holds after a successful
+ * repair; a broken one supports the action. Without the threshold, the reading or a matching unit nothing
+ * is compared, and there is no default limit.
+ */
+export function checkThresholds(action: FieldAction, readings: readonly DeviceReading[]): ThresholdFinding[] {
+  return (action.thresholds ?? []).flatMap((threshold) => {
+    const reading = readings.find((r) => r.key === threshold.reading);
+    if (!reading || reading.unit !== threshold.unit || !Number.isFinite(reading.value)) return [];
+    const holds = threshold.op === 'lt' ? reading.value < threshold.value : reading.value > threshold.value;
+    return [{ threshold, reading, holds }];
+  });
+}
+
+const describeFinding = ({ threshold: t, reading: r, holds }: ThresholdFinding) => {
+  const unit = (n: number) => `${n}${t.unit ? ` ${t.unit}` : ''}`;
+  const limit = `${t.op === 'lt' ? 'below' : 'above'} ${unit(t.value)} (p. ${t.source.pdfPage})`;
+  return `${r.key} reads ${unit(r.value)}; the manual requires ${limit}${holds ? ', already met' : ''}.`;
+};
 
 /** `notice` is {@link OFFLINE_NOTICE} when the decision was made on the device without documents. */
 export interface OnSiteDecision { decision: ServiceDecision; offline: boolean; notice: string | null }
@@ -340,19 +367,30 @@ function build(proposal: Proposal, payload: ApprovedPayloadRecord, input: Decisi
   }
   if (kind === 'fix_on_site' && !action) reject('fix_on_site without a catalogue action', proposal);
 
-  const verified = catalogue.map((a) => a.source);
+  // Threshold quotes are part of approved actions, so they count as verified like the action source.
+  const verified = catalogue.flatMap((a) => [a.source, ...(a.thresholds ?? []).map((t) => ({ ...a.source, ...t.source }))]);
   const citations: DocCitation[] = [];
   const add = (c: DocCitation | null) => {
     if (c && !citations.some((x) => x.docId === c.docId && x.pdfPage === c.pdfPage && norm(x.quote) === norm(c.quote))) citations.push(c);
   };
   if (action) add(action.source);
+  // A threshold is compared only when its quote is confirmed in the manual; it never blocks the decision.
+  const findings = (action ? checkThresholds(action, input.readings ?? []) : []).filter(({ threshold }) => {
+    try {
+      const cited = checkCitation({ docId: action!.source.docId, pdfPage: threshold.source.pdfPage, quote: threshold.source.quote }, docs, verified);
+      add(cited);
+      return cited !== null;
+    } catch {
+      return false;
+    }
+  });
   for (const c of proposal.citations) add(checkCitation(c, docs, verified));
 
   const missingEvidence = proposal.missingEvidence.map((m) =>
     EVIDENCE_KINDS.includes(m as EvidenceKind) ? (m as EvidenceKind) : reject(`unknown evidence kind ${String(m)}`, proposal));
 
   const warranty = warrantyOf(proposal, docs, verified, offline);
-  let summary = proposal.summary;
+  let summary = [proposal.summary, ...findings.map(describeFinding)].join(' ');
   let qualified = true;
   if (action) {
     const gaps = eligibilityGaps(input.technician, action, input.now.slice(0, 10));

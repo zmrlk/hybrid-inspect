@@ -1,8 +1,15 @@
-/**
- * Splits text so that every word containing a digit (serial numbers, codes, times, amounts)
- * can be rendered unbreakable: when space runs out the whole word moves to the next line
- * instead of breaking at a hyphen.
- */
+/** Keep short numeric tokens together while leaving prose and oversized identifiers free to wrap. */
 export function unbreakableParts(text: string): { text: string; keep: boolean }[] {
-  return text.split(/(\S*\d\S*)/).filter(Boolean).map((part) => ({ text: part, keep: /\d/.test(part) && !/\s/.test(part) }));
+  const parts = [];
+  let start = 0;
+  for (const match of text.matchAll(/[^\s“”"«»]+/gu)) {
+    const word = match[0];
+    if (!/\p{Nd}/u.test(word) || [...word].length > 24) continue;
+
+    if (start < match.index) parts.push({ text: text.slice(start, match.index), keep: false });
+    parts.push({ text: word, keep: true });
+    start = match.index + word.length;
+  }
+  if (start < text.length) parts.push({ text: text.slice(start), keep: false });
+  return parts;
 }

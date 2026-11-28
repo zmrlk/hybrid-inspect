@@ -3,8 +3,11 @@
  * profile, the import and the control results already hold; limits are enforced in
  * `src/device/control`, never here.
  */
+import type { Certification, FieldAction, FieldActionThreshold } from '../../../domain';
 import type { DeviceProfile } from '../../../domain/device-profile';
+import type { QualificationKind } from '../../../domain/vocab';
 import type { Proposal } from '../../../device/control';
+import { certificateLabel } from '../profile/presentation';
 
 export type Tone = 'neutral' | 'success' | 'attention' | 'danger';
 
@@ -96,3 +99,67 @@ export function removalLabel(reasons: readonly string[]): [string, Tone] {
   if (reasons.includes('note_fragment')) return ['Trimmed', 'attention'];
   return reasons.length ? ['Stripped', 'success'] : ['Kept', 'danger'];
 }
+
+const DT = 'sensor.evaporator_delta_k';
+const SIGN = { lt: '<', gt: '>' } as const;
+
+/** `< 8.0 K`: a catalogue threshold as the action states it. */
+export const thresholdLabel = (t: Pick<FieldActionThreshold, 'op' | 'value' | 'unit'>, digits = 1) =>
+  `${SIGN[t.op]} ${t.value.toFixed(digits)}${t.unit ? ` ${t.unit}` : ''}`;
+
+/**
+ * Why the readings support the catalogue action: the exchanger ΔT against the action's own
+ * threshold from the manual, the active fault and the fan speed, and what the approved profile
+ * says the excess points to, e.g.
+ * `ΔT 11.2 K (> 8.0 K) with E-HP and 420 rpm points to a blocked exchanger.`
+ * Null when the action has no ΔT threshold or the reading meets it: the screen then claims nothing.
+ */
+export function diagnosisReason(
+  profile: DeviceProfile, read: Record<string, string>, thresholds: readonly FieldActionThreshold[] = [],
+): string | null {
+  const t = thresholds.find((x) => x.reading === DT);
+  const dt = Number(read[DT]);
+  if (!t || read[DT] === undefined || !(t.op === 'lt' ? dt > t.value : dt < t.value)) return null;
+  const exceeded = thresholdLabel({ ...t, op: t.op === 'lt' ? 'gt' : 'lt' }, decimals(read[DT]));
+  const also = [read['fault.active'], read['sensor.fan_rpm'] && withUnit(profile, 'sensor.fan_rpm', read['sensor.fan_rpm'])]
+    .filter((x): x is string => !!x && x !== 'none');
+  const meaning = /(points to [^.]+)/.exec(profile.readings.find((r) => r.key === DT)?.description ?? '')?.[1];
+  return `ΔT ${withUnit(profile, DT, read[DT])} (${exceeded})${also.length ? ` with ${also.join(' and ')}` : ''}${meaning ? ` ${meaning}` : ''}.`;
+}
+
+export interface ActionStep { label: string; state: 'done' | 'current' | 'todo'; safety: boolean }
+
+/**
+ * Safety steps first, then the catalogue steps. Until the technician confirms the physical work
+ * the first step is current; after it only the last (restore power, clear the fault) is left,
+ * and the verified write completes it.
+ */
+export function actionSteps(action: Pick<FieldAction, 'safety' | 'steps'>, serviced: boolean, written: boolean): ActionStep[] {
+  const all = [...action.safety.map((label) => ({ label, safety: true })), ...action.steps.map((label) => ({ label, safety: false }))];
+  const current = written ? all.length : serviced ? all.length - 1 : 0;
+  return all.map((s, i) => ({ ...s, state: i < current ? 'done' : i === current ? 'current' : 'todo' }));
+}
+
+/**
+ * The technician's valid certificates for what the action requires, e.g. `SEP E · No F-gas`;
+ * "No F-gas" says the action does not touch the refrigerant circuit. `met` is false when a
+ * required certificate is missing or expired on `today` (ISO day).
+ */
+export function qualificationBadge(
+  required: readonly QualificationKind[], certifications: readonly Certification[], today: string,
+): { text: string; met: boolean } {
+  const parts = required.map((kind) => {
+    const valid = certifications.find((c) => c.kind === kind && (c.validUntil === null || c.validUntil >= today));
+    return valid ? certificateLabel(valid) : `No valid ${certificateLabel({ kind, grade: null })}`;
+  });
+  const met = parts.every((p) => !p.startsWith('No valid'));
+  return { text: [...parts, ...(required.includes('f_gas') ? [] : ['No F-gas'])].join(' · '), met };
+}
+
+/** Short screen labels of the read-only key prefixes; the reason stays in the profile data. */
+const PREFIX_LABELS: Record<string, string> = {
+  'identify.': 'Factory serial & model', 'counter.': 'Hours & dry-run evidence', 'safety.': 'Cut-out thresholds',
+  'refrigerant.': 'F-gas loop', 'config.': 'Customer Wi-Fi & GPS',
+};
+
+export const prefixLabel = (f: { prefix: string; why: string }) => PREFIX_LABELS[f.prefix] ?? f.why;
