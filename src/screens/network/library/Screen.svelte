@@ -71,7 +71,7 @@
         <Text as="h2" variant="eyebrow">Manuals &amp; warranty PDFs</Text>
         <ul class="stack">
           {#each view.docs as d (d.id)}
-            <li><Card tone="inset" padding="none" accent={d.id === pickedId ? 'info' : 'none'}>
+            <li><Card tone="inset" padding="none" selected={d.id === pickedId}>
               <ListRow title={d.title} onclick={() => (selectedId = d.id)}>
                 {#snippet below()}
                   {#if d.status === 'verified'}
@@ -95,7 +95,7 @@
           {#each view.actions as a (a.id)}
             {@const models = packModels(a, view.packs)}
             {@const quals = qualifications(a)}
-            <li><Card tone="inset" padding="none" accent={a.id === pickedId ? 'info' : 'none'}>
+            <li><Card tone="inset" padding="none" selected={a.id === pickedId}>
               <ListRow title="{actionCode(a)} · {a.title}" onclick={() => (selectedId = a.id)}>
                 {#snippet below()}
                   {#if a.status === 'ai_draft'}
