@@ -1,4 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import fixture from '../../../../../contracts/examples/case-1-heat-pump-fix-on-site.json';
+import { parse, SharedCaseSpec, VisitSpec } from '../../../../../src/domain';
 import { localSandbox, createAppContext } from '../../../../../src/app/context.svelte';
 import { recordVisitOutcome, requestDecisionReview } from '../../../../../src/screens/tech/decision/actions';
 import { reviewAction } from '../../../../../src/screens/tech/decision/review';
@@ -7,7 +9,9 @@ async function setup() {
   const sandbox = localSandbox();
   const { session } = createAppContext(sandbox);
   const repo = sandbox.repo;
-  const record = (await repo.get('cases', 'case_hp_0001'))!;
+  const record = parse(SharedCaseSpec, fixture.SharedCase[0]);
+  await repo.put('cases', record);
+  await repo.put('visits', parse(VisitSpec, fixture.Visit[0]));
   const decision = record.decision!;
   return { repo, session, record, decision };
 }

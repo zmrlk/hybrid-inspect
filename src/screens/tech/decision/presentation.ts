@@ -2,18 +2,17 @@ import { VISIT_OUTCOMES, type VisitOutcome } from '../../../domain';
 import type { StepState } from '../../../ui';
 
 const fixtureCodes: Record<string, string> = {
-  case_hp_0001: 'C-2284', case_es_0002: 'C-2288', case_ip_0003: 'C-2291',
   fa_aw9_clean_hx: 'FA-104', fa_bd2_group_gasket: 'FA-208', stop_dry_run: 'SR-04',
 };
 
-/** Only the published demo records have short display codes. Routing keeps the repository ID. */
+/** Manufacturer codes identify catalog actions and stop rules; unknown IDs are shown verbatim. */
 export function displayCode(id: string): string {
   return Object.hasOwn(fixtureCodes, id) ? fixtureCodes[id] : id;
 }
 
-export const progress: { label: string; state: StepState }[] = [
-  { label: 'Arrive', state: 'done' }, { label: 'Capture', state: 'done' },
-  { label: 'Check', state: 'done' }, { label: 'Leaves', state: 'done' },
+export const progress: { label: string; state: StepState; href?: string }[] = [
+  { label: 'Arrive', state: 'done', href: '#/tech/today' }, { label: 'Capture', state: 'done', href: '#/tech/capture' },
+  { label: 'Check', state: 'done', href: '#/tech/check' }, { label: 'Leaves', state: 'done', href: '#/tech/approve' },
   { label: 'Decision', state: 'current' }, { label: 'Close', state: 'todo' },
 ];
 

@@ -13,8 +13,7 @@
   const decision = $derived(props.decision);
   const payload = $derived(props.record.payload);
   const serial = $derived(payload.device.serialNumber ?? payload.card.serialNumber ?? '');
-  const equipment = $derived(model.manufacturer && payload.device.model
-    ? model.manufacturer + ' ' + payload.device.model : payload.card.equipment);
+  const equipment = $derived(payload.card.equipment || payload.device.model || 'Device');
   const time = $derived(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
     .format(new Date(model.visit?.plannedStart ?? props.record.createdAt)));
   const warranty = $derived(decision.warranty);
@@ -48,7 +47,7 @@
     <Button variant="link" size="touch" href="#/tech/approve" icon="back">Leaves</Button>
     <Badge origin={decision.origin} {detail} />
   </header>
-  <CaseCard caseId={displayCode(props.record.id)} {time} model={equipment} {serial} steps={progress} {tone} />
+  <CaseCard caseId={props.record.id} {time} model={equipment} {serial} steps={progress} {tone} />
   <div role={model.halted ? 'alert' : undefined}>
     <VerdictCard {label} {title} {tone} code={model.halted ? '0 STEPS' : showAction && model.action ? displayCode(model.action.id) : undefined}
       detail={model.halted ? (decision.kind === 'stop' ? decision.summary : 'A stop rule applies to this case.') : undefined} />

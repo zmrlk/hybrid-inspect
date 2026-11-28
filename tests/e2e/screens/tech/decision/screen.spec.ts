@@ -18,8 +18,11 @@ function fixture<T>(name: string): T {
 const example = fixture<Example>('case-1-heat-pump-fix-on-site');
 const stopped = fixture<Example>('case-3-industrial-pump-stop');
 const otherKinds = fixture<{ ServiceDecision: ServiceDecision[] }>('decisions-other-kinds');
-const heat = example.SharedCase[0];
-const decision = { ...heat.decision!, origin: 'demo_fixture' as const };
+const exampleHeat = example.SharedCase[0];
+const heat = { ...exampleHeat, id: 'C-2284', payload: { ...exampleHeat.payload,
+  card: { ...exampleHeat.payload.card, equipment: 'Aurel AW-9' } } };
+const decision = { ...heat.decision!, origin: 'demo_fixture' as const, ms: 0, bytesSent: 0,
+  partsAvailability: [{ partNumber: 'AW9-HC-01', name: 'Drain heater cable', inVan: 1, inWarehouse: 8 }] };
 const approve = (page: Page) => page.getByRole('checkbox', { name: decision.safetyFirst[0], exact: true });
 const second = (page: Page) => page.getByRole('checkbox', { name: decision.safetyFirst[1], exact: true });
 const steps = (page: Page) => page.getByRole('checkbox', { name: decision.steps[0], exact: true });
@@ -41,7 +44,9 @@ async function put<C extends CollectionName>(page: Page, collection: C, doc: Doc
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-28T12:00:00Z'));
-  await page.goto('/?case=case_hp_0001#/tech/decision');
+  await page.goto('/?case=C-2284#/tech/decision');
+  await expect(page.getByRole('heading', { name: 'Decision', level: 1 })).toBeAttached();
+  await put(page, 'cases', { ...heat, decision });
   await expect(approve(page)).toBeEnabled();
 });
 
@@ -86,6 +91,8 @@ test('reveals only the approved procedure and closes it when its source or autho
 
 test('keeps another technician’s approved case private', async ({ page }) => {
   await page.goto('/?case=case_ip_0003#/tech/decision');
+  await expect(page.getByRole('heading', { name: 'Decision', level: 1 })).toBeAttached();
+  await put(page, 'cases', stopped.SharedCase[0]);
   await expect(page.getByText('Case unavailable', { exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: /STOP · Rule/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Ask network' })).toHaveCount(0);
@@ -112,8 +119,8 @@ test('persists the selected outcome for an open visit', async ({ page }) => {
   await put(page, 'visits', { ...visit, status: 'on_site', outcome: null, completedAt: null });
   await page.getByRole('radio', { name: 'Parts needed' }).check();
   await page.getByRole('button', { name: 'Save: Parts needed' }).click();
-  await expect(page).toHaveURL(/case=case_hp_0001#\/tech\/close$/);
-  await page.goto('/?case=case_hp_0001#/tech/decision');
+  await expect(page).toHaveURL(/case=C-2284#\/tech\/close$/);
+  await page.goto('/?case=C-2284#/tech/decision');
   await expect(page.getByRole('radio', { name: 'Parts needed' })).toBeChecked();
 });
 
@@ -185,12 +192,14 @@ for (const width of [390, 1440]) {
     await expect(page.getByText('Review before repair')).toBeVisible();
     await capture(page, info, 'authorization-' + width);
 
-    const pump = stopped.SharedCase[0];
+    const examplePump = stopped.SharedCase[0];
+    const pump = { ...examplePump, id: 'C-2291', payload: { ...examplePump.payload,
+      card: { ...examplePump.payload.card, equipment: 'Halvorn HX-850' } } };
     await page.goto('/?case=' + pump.id + '#/tech/decision');
-    await expect(page.getByText('Case unavailable', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Decision', level: 1 })).toBeAttached();
     await put(page, 'cases', { ...pump, technicianId: heat.technicianId,
       decision: { ...pump.decision!, origin: 'demo_fixture', ms: 0, bytesSent: 0 } });
-    await put(page, 'claims', { ...stopped.WarrantyClaim[0], technicianId: heat.technicianId });
+    await put(page, 'claims', { ...stopped.WarrantyClaim[0], caseIds: [pump.id], technicianId: heat.technicianId });
     await expect(page.getByRole('region', { name: /STOP · Rule/ })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Claim evidence' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ask network' })).toBeEnabled();

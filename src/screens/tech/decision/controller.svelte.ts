@@ -102,7 +102,6 @@ export function useDecision(input: () => DecisionInput) {
   }
 
   return {
-    get manufacturer() { return pack.current?.manufacturer; },
     get title() { return inspectionTitle; }, get reason() { return issue; }, get loading() { return loading; },
     get repair() { return repair; }, get halted() { return halted; }, get safety() { return repair ? safety : decision.safetyFirst; },
     get action() { return action.current; }, get manual() { return manual.current; },
