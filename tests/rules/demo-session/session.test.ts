@@ -6,6 +6,7 @@ import {
 import { afterAll, describe, expect, it } from 'vitest';
 import { createFirestoreRepository } from '../../../src/data/firestore/repository';
 import { issueJoinCode, joinDemoSession, newDemoId, type DemoClient } from '../../../src/data/demo-session/join';
+import { prototypeQueueEntry } from '../../../src/data/memory/seed/prototype';
 import { resetDemoSession, seedDemoSession } from '../../../src/data/demo-session/seed';
 
 const apps: FirebaseApp[] = [];
@@ -35,7 +36,15 @@ describe('demo sessions on Firestore', () => {
     const laptop = createFirestoreRepository(owner.db, demoId, owner.uid);
     try {
       const cases = await laptop.list('cases');
-      expect(cases).toHaveLength(3);
+      expect(cases.map(c => c.id).sort()).toEqual(['C-2284', 'C-2288', 'C-2290', 'C-2291']);
+      for (const c of cases) {
+        const claim = c.claimId ? await laptop.get('claims', c.claimId) : null;
+        expect(prototypeQueueEntry(c, claim ?? undefined), c.id).toBeDefined();
+      }
+      expect(await laptop.list('messages', { caseId: 'C-2284' })).toHaveLength(2);
+      expect((await laptop.list('auditEvents')).filter(e => e.target.id === 'C-2284')).toHaveLength(3);
+      expect(await laptop.get('partStock', 'stock_wh_main_aw9hc')).toMatchObject({ qty: 8 });
+      expect(await laptop.list('visits', { technicianId: 'tech_01' })).toHaveLength(4);
       expect(cases.every(c => c.decision?.origin === 'demo_fixture' && !c.payload.imageStored)).toBe(true);
       for (const phone of [device(), device()]) {
         expect(await joinDemoSession(phone, code.toLowerCase())).toBe(demoId);
@@ -83,7 +92,7 @@ describe('demo sessions on Firestore', () => {
     await updateDoc(part(owner, id), { qty: 42 });
     await seedDemoSession(owner, id);
     expect((await getDocFromServer(part(owner, id))).data()?.qty).toBe(42);
-    expect((await getDocsFromServer(collection(owner.db, 'demos', id, 'cases'))).size).toBe(3);
+    expect((await getDocsFromServer(collection(owner.db, 'demos', id, 'cases'))).size).toBe(4);
     expect((await getDocsFromServer(collection(owner.db, 'demos', id, 'memberships'))).size).toBe(1);
     const other = device();
     const otherId = await seedDemoSession(other);

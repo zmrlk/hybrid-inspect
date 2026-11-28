@@ -1,30 +1,36 @@
 <!--
   @component
-  Surface for one independent block. `accent` draws a 4 px edge that carries meaning:
-  `danger` for a hard stop, `info` for a request from the network or an AI answer.
-  `padding="none"` is for cards made of rows (ListRow), which pad themselves.
+  Surface for one independent block.
+  - `tone="default"`: tonal grey surface on the white page.
+  - `tone="dark"`: the current case as a dark card with the step track (boarding pass).
+  - `tone="stop"`: a hard stop answer on the stop background.
+  `accent` draws a 4 px edge that carries meaning: `danger` for a stop, `info` for a request
+  from the network or an AI note. `padding="none"` is for cards made of rows (ListRow).
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
   type Props = {
+    tone?: 'default' | 'dark' | 'stop';
     padding?: 'none' | 'md' | 'lg';
     accent?: 'none' | 'danger' | 'info';
     label?: string;
     children: Snippet;
   };
 
-  let { padding = 'md', accent = 'none', label, children }: Props = $props();
+  let { tone = 'default', padding = 'md', accent = 'none', label, children }: Props = $props();
 </script>
 
-<section class="card pad-{padding} accent-{accent}" aria-label={label}>
+<section class="card tone-{tone} pad-{padding} accent-{accent}" aria-label={label}>
   {@render children()}
 </section>
 
 <style>
-  .card { background: var(--rb-surface); border-radius: var(--rb-r-md); box-shadow: var(--rb-sh-card); overflow: hidden; min-width: 0; }
+  .card { font: var(--rb-t-body); background: var(--rb-surface); color: var(--rb-ink); border-radius: var(--rb-r-lg); overflow: hidden; min-width: 0; }
+  .tone-dark { background: var(--rb-card-dark); color: var(--rb-on-dark); box-shadow: var(--rb-sh-card); }
+  .tone-stop { background: var(--rb-stop-bg); }
   .pad-md { padding: var(--rb-s-4); }
   .pad-lg { padding: var(--rb-s-5); }
-  .accent-danger { box-shadow: inset 4px 0 0 var(--rb-stop), var(--rb-sh-card); }
-  .accent-info { box-shadow: inset 4px 0 0 var(--rb-ai), var(--rb-sh-card); }
+  .accent-danger { border-radius: var(--rb-r-sm); box-shadow: inset 4px 0 0 var(--rb-stop); }
+  .accent-info { border-radius: var(--rb-r-sm); box-shadow: inset 4px 0 0 var(--rb-ai); }
 </style>

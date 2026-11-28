@@ -21,7 +21,7 @@ test('every catalog screen opens at its address', async ({ page }) => {
   for (const side of ['tech', 'network', 'public'] as const) {
     const role = roleFor[side];
     if (role) {
-      await page.goto(`/#${screens.find((s) => s.side === side)!.path}`);
+      await page.goto(side === 'tech' ? '/#/tech/profile' : '/#/network/queue');
       await page.getByText(/^Role: /).click();
       await page.getByRole('radio', { name: new RegExp(`^${role}`) }).check();
       await page.getByText(/^Role: /).click();
@@ -63,8 +63,8 @@ test('technician bottom bar has Capture in the middle', async ({ page }) => {
 
 test('the active case in ?case= survives navigation between screens', async ({ page }) => {
   await page.goto('/?case=case_e2e_1#/tech/today');
-  await page.getByRole('navigation', { name: 'Technician' }).getByRole('link', { name: 'Capture' }).click();
-  await expect(page).toHaveURL(/\?case=case_e2e_1#\/tech\/capture$/);
+  await page.getByRole('navigation', { name: 'Technician' }).getByRole('link', { name: 'Messages' }).click();
+  await expect(page).toHaveURL(/\?case=case_e2e_1#\/tech\/messages$/);
   await page.goto('/#/tech/today');
   await expect(page).toHaveURL(/\?case=[0-9a-f-]{36}#\/tech\/today$/);
 });
