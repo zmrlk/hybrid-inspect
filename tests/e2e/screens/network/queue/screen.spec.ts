@@ -22,6 +22,14 @@ async function publish(page: Page, collection: string, docs: unknown[]) {
   }, { collection, docs });
 }
 
+function submittedClaim(caseId: string) {
+  const claim = structuredClone(pump.WarrantyClaim[0]);
+  claim.id = `claim_${caseId}`;
+  claim.caseIds = [caseId];
+  claim.status = 'submitted';
+  return { ...claim, decision: null, history: claim.history.filter(entry => ['draft', 'submitted'].includes(entry.status)) };
+}
+
 for (const width of [1440, 390]) {
   test(`urgent STOP opens its case without a model at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
@@ -29,6 +37,9 @@ for (const width of [1440, 390]) {
     const stop = structuredClone(pump.SharedCase[0]);
     stop.id = 'C-9901';
     stop.payload.card.equipment = longName;
+    const claim = submittedClaim(stop.id);
+    stop.claimId = claim.id;
+    await publish(page, 'claims', [claim]);
     await publish(page, 'cases', [stop]);
     await page.getByRole('searchbox').fill(stop.id);
     await page.getByRole('button', { name: /^Missing evidence/ }).click();
@@ -36,6 +47,8 @@ for (const width of [1440, 390]) {
     await page.getByRole('button', { name: /^STOP/ }).click();
     const table = page.getByRole('table', { name: 'Case queue' });
     await expect(table.getByText('STOP', { exact: true })).toBeVisible();
+    const action = page.getByRole('link', { name: 'Adjudicate C-9901' });
+    await expect(action).toBeInViewport({ ratio: 1 });
     await expect(page.getByText('AI summary unavailable', { exact: true })).toBeVisible();
     await expect(table).not.toContainText(/On device|Cloud/);
     const link = table.getByRole('link', { name: new RegExp(longName) });
@@ -72,11 +85,10 @@ test('long queues, missing evidence and empty searches keep network navigation a
   await page.getByRole('button', { name: /^Complete/ }).click();
   await expect(table.locator('a[href*="case=case_extra_0#"]')).toHaveCount(0);
   await expect(table.getByRole('link')).toHaveCount(20);
-  const claim = structuredClone(pump.WarrantyClaim[0]);
   const stop = structuredClone(pump.SharedCase[0]);
-  stop.claimId = claim.id = 'claim_extra_stop';
   stop.id = 'case_extra_stop';
-  claim.caseIds = [stop.id];
+  const claim = submittedClaim(stop.id);
+  stop.claimId = claim.id;
   await publish(page, 'claims', [claim]);
   await publish(page, 'cases', [stop]);
   await page.getByRole('button', { name: /^Suggested unjustified/ }).click();
@@ -98,10 +110,8 @@ test('selection updates the verdict, timeline and adjudication destination', asy
   const c = structuredClone(pump.SharedCase[0]);
   c.id = 'C-9902';
   c.payload.card.equipment = 'Northgate sample pump';
-  const claim = structuredClone(pump.WarrantyClaim[0]);
-  c.claimId = claim.id = 'claim_9902';
-  claim.status = 'submitted';
-  claim.caseIds = [c.id];
+  const claim = submittedClaim(c.id);
+  c.claimId = claim.id;
   await publish(page, 'claims', [claim]);
   await publish(page, 'cases', [c]);
   const row = page.getByRole('row').filter({ hasText: c.id });
