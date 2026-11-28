@@ -32,7 +32,7 @@ function setup() {
 }
 
 describe('device record', () => {
-  it('lists visits of two partners newest first with the source case and the warehouse parts that fit', async () => {
+  it('lists visits of two partners newest first with the source case, and warehouse parts only with parts.read', async () => {
     const repo = setup();
     const record = (await loadDeviceRecord(repo, viewer, 'dev_ip_0003'))!;
     expect(record.history.map(r => [day(r.at), r.who, r.status, r.caseLabel])).toEqual([
@@ -42,7 +42,9 @@ describe('device record', () => {
     ]);
     expect(record.history[0].text).toContain('HX-IMP-850 shipped');
     expect(record.history[1].text).toContain('HX-SEAL-850 used');
-    expect(record.stock.map(s => s.partNumber)).toEqual(['HX-IMP-850']);
+    expect(record.stock).toEqual([]);
+    const warehouse = { ...viewer, permissions: DEFAULT_ROLES.find(r => r.id === 'net_warehouse')!.permissions };
+    expect((await loadDeviceRecord(repo, warehouse, 'dev_ip_0003'))!.stock.map(s => s.partNumber)).toEqual(['HX-IMP-850']);
     expect(record.pack?.version).toBe('1');
   });
 

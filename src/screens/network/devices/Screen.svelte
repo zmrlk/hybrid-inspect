@@ -68,6 +68,7 @@
   }
 
   const canCreate = $derived(app.session.can('workorder.create'));
+  const canStock = $derived(app.session.can('parts.read'));
 </script>
 
 {#if status === 'loading'}
@@ -140,7 +141,7 @@
             </div>
           </Card>
         {/if}
-        <Card tone="inset">
+        {#if canStock}<Card tone="inset">
           <div class="stack">
             <Text as="h2" variant="eyebrow">Warehouse stock</Text>
             {#if stock.length === 0}<Text as="p" variant="caption" tone="muted">None in warehouse</Text>{/if}
@@ -150,7 +151,7 @@
               </ListRow>
             {/each}
           </div>
-        </Card>
+        </Card>{/if}
       </div>
     </Card>
   </div>

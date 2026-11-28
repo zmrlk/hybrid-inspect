@@ -80,7 +80,9 @@ export async function loadDeviceRecord(repo: Repository, viewer: HistoryViewer, 
     repo.list('workOrders', { deviceId }),
     repo.list('cases', { deviceId }),
     repo.get('devicePacks', device.packId),
-    repo.list('partStock', { networkId: device.networkId, location: 'warehouse' }),
+    // Firestore rules open part stock only to parts.read; roles without it get an empty stock card.
+    viewer.permissions.includes('parts.read')
+      ? repo.list('partStock', { networkId: device.networkId, location: 'warehouse' }) : Promise.resolve([]),
   ]);
   const orders = workOrders.filter((w) => w.networkId === device.networkId);
   const visits = (await Promise.all(orders.map((w) => repo.list('visits', { workOrderId: w.id })))).flat();
