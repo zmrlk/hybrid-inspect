@@ -185,27 +185,27 @@
       <Banner kind="no-model" title="Manual mode · No local model" />
     {/if}
     {#if busy}<p role="status">{busy}</p>{/if}
-    <Card padding="none" label="Check results">
+    <Card padding="md" label="Check results">
       {#if draft.review}
         {#each draft.review.findings as finding}
-          <ListRow title={finding.cell ? findingLabel[finding.kind] + ' · photo ' + finding.cell : 'Voice: ' + findingLabel[finding.kind]}>
+          <ListRow compact title={finding.cell ? findingLabel[finding.kind] + ' · photo ' + finding.cell : 'Voice: ' + findingLabel[finding.kind]}>
             {#snippet trailing()}<Badge tone={draft?.masks.length ? 'success' : 'attention'}>{draft?.masks.length ? 'Masked' : 'To mask'}</Badge>{/snippet}
           </ListRow>
         {:else}
-          <ListRow title="No personal data detected" />
+          <ListRow compact title="No personal data detected" />
         {/each}
       {:else}
-        <ListRow title="Privacy unchecked" />
+        <ListRow compact title="Privacy unchecked" />
       {/if}
-      <ListRow title={(draft.card.equipment || 'Model missing') + ' · ' + (draft.card.serialNumber || 'Serial number missing')} meta={plateMeta}>
+      <ListRow compact title={(draft.card.equipment || 'Model missing') + ' · ' + (draft.card.serialNumber || 'Serial number missing')} meta={plateMeta}>
         {#snippet trailing()}
           {#if editedByHand}<Badge origin="manual" />
           {:else}<Badge tone={match.status === 'matched' ? 'success' : 'attention'}>{match.status === 'matched' ? 'Read' : 'Check S/N'}</Badge>{/if}
         {/snippet}
       </ListRow>
       {#if rawSize}
-        <ListRow title={'Raw photo (' + rawSize + ')'}>
-          {#snippet trailing()}<Badge tone="neutral">On phone</Badge>{/snippet}
+        <ListRow compact title={'Raw photo (' + rawSize + ')'}>
+          {#snippet trailing()}<Badge tone="solid">On phone</Badge>{/snippet}
         </ListRow>
       {/if}
     </Card>
@@ -235,6 +235,6 @@
   figure { display: grid; place-items: center; margin: 0; overflow: hidden; border-radius: var(--rb-r-xl); background: var(--rb-card-dark); }
   .stage { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
   img { display: block; max-width: 100%; max-height: 48vh; }
-  @media (max-width: 760px) { img { max-height: 168px; } }
+  @media (max-width: 760px) { img { max-height: 224px; } }
   .masks { position: absolute; inset: 0; }
 </style>
