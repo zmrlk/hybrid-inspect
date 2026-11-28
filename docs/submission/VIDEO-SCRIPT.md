@@ -1,29 +1,55 @@
-Draft on MOJE-114-next cb4898fd20a168e6a175990c721ad17fb47cdb51; final version after feature freeze (G5, Sun 12:00 CET)
+Final script after feature freeze (G5), checked against MOJE-114-next f608da251640d509c9ee6ea3b79f2c394a54c513
 
 # RedactBay | Devpost recording script
 
-English narration. Cut to 2:50. Record the running application with synthetic data. Screen IDs refer to the frames in `design/gemini/screenshots/`. In the evidence column, **Hosted** means `tests/e2e/integration/hosted.spec.ts`. Keep the actual SDK badge in frame. Nano timing for the recording log is [TBD-NANO]. The measured cloud examples are 2.0 s / 64 KB and 3.6 s / 565 KB. Use those captions only over their matching takes.
+English narration, 360 words (about 2.2 words per second). The cut runs 2:55 and the last caption ends at 2:55 ([`video.en.srt`](video.en.srt)). Judges may score from the video and the description alone, so every claim below is shown on screen in the running application with synthetic data.
+
+Screen IDs refer to the frames in `design/gemini/screenshots/`. In the evidence column, **Hosted** means `tests/e2e/integration/hosted.spec.ts`. Keep the SDK source badge in frame whenever a model answers. The heat pump brand is **Tavmelby**: record the D1 and laptop takes on a build that already shows it.
+
+Timing marks:
+
+- **[CUT]**: the real wait is longer than the shot and is shortened in the edit. A caption states the real duration.
+- Gemini Nano on a warm model takes 15–19 s for the full Check (review, privacy, nameplate). The cold start took 36 s. Both were measured in Chrome 158 for MOJE-540 (PR #171).
+- Use the cloud time and bytes only as they appear on the badge in that take.
 
 | Time | Screen | Picture and action | Voice-over | What the shot establishes |
 |---|---|---|---|---|
-| 0:00–0:12 | S01 → T01 | Open the technician workspace. Cut to the visit list. | Service photos and controller logs can expose customer details. RedactBay lets technicians review them on the device and choose what the cloud receives. | Separate entry points and roles. `tests/e2e/screens/start/screen.spec.ts:20`, Hosted:132. |
-| 0:12–0:32 | T02 → T03 | Capture the synthetic nameplate. Inspect the local read and apply masks. Hold the On device badge and 0 B sent. | At the heat pump, the technician takes a photo of the nameplate and adds a service note. Gemini Nano reads the plate here in Chrome through Firebase AI Logic. The technician checks the reading and masks identifying details on the device. The local model has sent zero bytes. | Local capture and correction. `tests/e2e/screens/tech/capture/screen.spec.ts`, `tests/e2e/screens/tech/check/screen.spec.ts:52`. |
-| 0:32–0:48 | T04 | Hold What leaves. Inspect the masked preview, then approve. | Before sharing anything, the technician opens What leaves. Look at the image the warranty desk can receive. The mask is already in place. The technician reviews the service card beside it and approves this version for a cloud decision. | Preview matches approved payload. `tests/e2e/screens/tech/approve/screen.spec.ts:86`. |
-| 0:48–1:08 | T05 → T07 | Hold cloud badge, warranty citation and FA-104. Complete checks and close. | The cloud response points to the warranty text behind the decision. Its badge shows where the answer came from, how long it took and how much data went out. The technician follows the approved action, checks off the work and closes the heat pump visit as fixed. | Source, catalogue action and durable closure. Hosted:216–233, `tests/e2e/screens/tech/decision/screen.spec.ts:52`. |
-| 1:08–1:31 | L01 → L02 → L03 → L04 → L05 | Read controller export, sanitize, approve, diagnose, confirm simulator write, compare readings. | On the laptop, the technician opens a controller export. We can see the readings before any changes. The next screen cleans the log and shows the card for approval. Diagnosis leads to a catalogue action. After checking the prerequisites, the technician runs the reset in the simulator and compares the readings before and after. | Separate read, approval, controlled write and verification. `src/screens/tech/device/Station.svelte:107–135,305`. |
-| 1:31–1:50 | T05 → N02 → T08 | Ask network. Send gasket approval on desktop. Hold the same reply on phone. | At the espresso machine the partner lacks authorization. The technician asks the network to review this case. At the desk, a reviewer approves a replacement gasket for this machine. The technician can read that same reply in the case conversation on the phone. | Reply crosses devices. Hosted:141–160. |
-| 1:50–2:06 | T01 → case detail → T07 | Open C-2288, confirm arrival, close and show gasket line. | On arrival, the technician matches the serial number and confirms the symptom with the site contact. At close, the repair uses a gasket from the van. Reopening the visit shows exactly which part was booked against this job. | Arrival and persisted van part. Hosted:262–278. |
-| 2:06–2:28 | T06 → T07 / N01 | Hold SR-04. Request review, select second visit, close and submit. Keep queue open alongside. | The last pump carries a stop instruction. The technician keeps it isolated and locked out, requests review and records that a second visit is needed. Watch the pump row on the desk screen while the technician sends the warranty claim. Its status changes to submitted without anyone refreshing the queue. | Safety stop and live Firestore queue. Hosted:164–184. |
-| 2:28–2:50 | N03 → T07 | Reject & send quote. Keep the phone open alongside the desk. Hold the returned claim status. | A person at the warranty desk now opens the claim and chooses to reject it and send a quote. The desk shows the claim as unjustified. Watch the phone beside it. Warranty claim changes to unjustified while the technician is still looking at the closed visit for that pump. | The decision reaches the open visit live. Record after #166 lands. [Hosted:186–194 at #166](https://github.com/zmrlk/hybrid-inspect/blob/c0aba21bca9ec52f6074aae90761db56d02371be/tests/e2e/integration/hosted.spec.ts#L186-L194). |
+| 0:00–0:10 | S01 → T01 | Open the jury start page and click **Technician · Phone 390**. Hold the visit list. | Service photos and controller logs can expose customer details. RedactBay checks them on the device. The visit list works offline and sends nothing. | Separate entry points per role. App Check starts only on the first cloud call, so local screens make no request. `tests/e2e/screens/start/screen.spec.ts:20`, `src/lib/firebase/app.ts:50`, `tests/e2e/screens/tech/customers/screen.spec.ts:5` (requests outside the page: none). |
+| 0:10–0:34 | T02 → T03 | Photograph the synthetic Tavmelby nameplate and type a note. On Check, hold the steps Review, Privacy and Nameplate as they tick off with **x of 3**. **[CUT]** the wait, then hold **On device · NN s · 0 B**. Caption: *Full check 15–19 s, shortened*. | At a Tavmelby heat pump, the technician photographs the nameplate and adds a note. Gemini Nano runs in Chrome through Firebase AI Logic. It reviews the photo, checks privacy and reads the plate, step by step. On a warm model that takes fifteen to nineteen seconds. The badge comes from the SDK: on device, zero bytes sent. | Local capture, step progress and the full-time badge. `tests/e2e/screens/tech/capture/screen.spec.ts:11`, `src/screens/tech/check/PhotoCheck.svelte:221`, `src/screens/tech/check/review.ts:72`. |
+| 0:34–0:50 | Mask → T04 | Mask the areas Nano flagged. Open **What leaves**, hold the masked preview and card, then approve. | The technician masks what Nano flagged. What leaves shows the exact image and card the warranty desk would receive. The technician approves this version for a cloud decision. | The preview matches the approved payload. `tests/e2e/screens/tech/mask/screen.spec.ts:92`, `tests/e2e/screens/tech/approve/screen.spec.ts:86`. |
+| 0:50–1:08 | T05 → T07 | Hold the **Cloud** badge with its time and KB, the warranty citation and **FA-104**. Tick the safety checks and steps, then close. | The cloud answer cites the warranty text behind it. Its badge shows the source, the time and the data sent. The technician follows catalogue action FA-104 and closes the visit as fixed on the first visit. | Source badge, catalogue action and durable closure. Hosted:211–237, `tests/e2e/screens/tech/decision/screen.spec.ts:52`. |
+| 1:08–1:26 | L01 → L02 → L03 → L04 → L05 | Read the controller export, sanitize, approve, diagnose, confirm the interlocks, write the reset in the simulator and compare readings. | On the laptop, a controller export is read, cleaned and approved before diagnosis. The catalogue action unlocks a reset in the simulator only after its interlocks are confirmed. Then the readings are compared before and after. | Separate read, approval, controlled write and verification. `src/screens/tech/device/Station.svelte:113–132`, `:303`, `tests/unit/screens/tech/device/station.test.ts:17`, `:28`. |
+| 1:26–1:46 | T03 → Mask → T04 → T05 | In a Chrome profile without Gemini Nano: hold **Manual mode · No local model**, fill the card, draw two masks, **Check masked export**, tick the confirmation and hold **Checked without on-device model · confirmed by you**. Approve and hold **FA-104**. | Without Gemini Nano, the visit still works. The technician fills in the card and draws the masks by hand, then confirms they cover all personal data. What leaves says: checked without on-device model, confirmed by you. Only the masked export goes to the cloud. | Path without the local model reaches a cloud decision, and the raw photo is never in the model request. Hosted:284–338, `tests/e2e/screens/tech/check/screen.spec.ts:99`, `tests/e2e/screens/tech/mask/screen.spec.ts:191`, `src/screens/tech/approve/Screen.svelte:359`. |
+| 1:46–1:54 | S01 → N01 | Enter **Service network · 1440** from the start page. Switch **Role:** from Administrator to Coordinator and watch the menu shrink. | On the network side, the menu follows the role. A coordinator sees cases and devices. An administrator sees everything. | Role-dependent menu and a working switcher after entry from the start page. `tests/e2e/screens/network/_shell/screen.spec.ts:83`. |
+| 1:54–2:10 | T05 → N02 → T08 | C-2288: **Ask network** on the phone. Send the gasket reply on the desk. Hold the same reply on the phone. | At an espresso machine, the partner has no authorization, so the technician asks the network. A reviewer approves a replacement gasket, and the reply appears in the case conversation on the phone. | The reply crosses devices. Hosted:145–164. |
+| 2:10–2:20 | Case detail → T07 | C-2288: tick both arrival checks, **Confirm arrival**, close as fixed and hold the **BRV-GSK-58** van line. | On arrival, the technician matches the serial number and confirms the symptom. At close, the gasket is booked from the van. | Arrival and the persisted van part. Hosted:265–282. |
+| 2:20–2:36 | T06 → T07 / N01 | C-2291: hold **STOP · Rule SR-04**, **Send STOP claim**, tick the second visit, close and **Send warranty claim**. Keep the desk queue open alongside. | An industrial pump carries stop rule SR-04. The technician keeps it locked out, sends the claim and records a second visit. On the desk, the queue row turns to submitted without a refresh. | Safety stop and the live Firestore queue. Hosted:168–186. |
+| 2:36–2:52 | N03 → T07 | **Adjudicate C-2291**, **Reject & send quote**. Keep the phone on the closed visit and hold **Warranty claim: unjustified**. | At the warranty desk, a person rejects the claim and sends a quote. On the phone, the closed visit shows the claim as unjustified, live. The model drafts. People decide. | The desk decision reaches the open Close screen without a reload (PR #166). Hosted:188–196. |
+| 2:52–2:55 | Title | RedactBay over a still of the two windows. | RedactBay. | — |
+
+The cut leaves 5 s of the 3:00 limit for the YouTube fade. The end card has no repository or demo address until both are public (`docs/evidence/name.md`). MOJE-124 adds them before publishing.
+
+## Before recording
+
+- Record on the build that will be submitted. Write its SHA and date in the MOJE-216 recording log.
+- Phone takes at 390×844, desk and laptop takes at 1440×900. Hide personal tabs, bookmarks and notifications.
+- The Nano profile has Gemini Nano downloaded and warmed with one Check before the take. The second profile has no local model.
+- Reset the sandbox before each paired take (MOJE-335). Two windows share one sandbox: the desk opens it, the phone joins with the code.
+- If a shot does not match the screen, change its voice-over line and its caption together, or drop the shot.
 
 ## MOJE-216 capture list
 
-| Case | Screens in recording order | Viewport width (px) |
-|---|---|---|
-| Jury entry | S01 | 1440 |
-| D1 heat pump | T01, T02, T03, T04, T05, T07 | 390 |
-| Controller simulator | L01, L02, L03, L04, L05 | 1440 |
-| D2 espresso | T05, T08, T01 with case detail, T07 | 390 |
-| D2 espresso | N02 | 1440 |
-| D3 pump | T06, T07 before submission and on live return | 390 |
-| D3 pump | N01 live queue, N03 adjudication | 1440 |
+Takes are grouped by setup. Edit in the time order above.
+
+| Take | Case | Screen | Width (px) | Used at |
+|---|---|---|---|---|
+| 1 | Jury entry | S01 → T01 | 1440, then 390 | 0:00 |
+| 2 | D1 Tavmelby heat pump, Nano profile | T02, T03, Mask, T04, T05, T07 | 390 | 0:10–1:08 |
+| 3 | Controller simulator, Tavmelby | L01, L02, L03, L04, L05 | 1440 | 1:08 |
+| 4 | D1 heat pump, profile without Nano | T02, T03, Mask, T04, T05 | 390 | 1:26 |
+| 5 | Network roles | S01 → N01 with the role switcher | 1440 | 1:46 |
+| 6 | D2 espresso C-2288, paired | T05 and T08 | 390 | 1:54 |
+| 6 | D2 espresso C-2288, paired | N02 | 1440 | 1:54 |
+| 7 | D2 espresso C-2288 | Case detail, T07 | 390 | 2:10 |
+| 8 | D3 Halvorn pump C-2291, paired | T06, T07 before submission and on live return | 390 | 2:20–2:52 |
+| 8 | D3 Halvorn pump C-2291, paired | N01 live queue, N03 adjudication | 1440 | 2:20–2:52 |
