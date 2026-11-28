@@ -54,7 +54,7 @@
   <SearchHeader searchHref="#/tech/customers" profileHref="#/tech/profile" {initials} />
   <header class="heading">
     <h1>Today</h1>
-    <button class="summary" onclick={() => details = true} aria-haspopup="dialog" aria-label={'Sync status: ' + summary}>{summary}</button>
+    <Button variant="caption" size="touch" onclick={() => details = true} aria-haspopup="dialog" aria-label={'Sync status: ' + summary}>{summary}</Button>
   </header>
   {#if today.pendingCount === null}
     <Banner kind="attention" title="Pending case count unavailable" />
@@ -124,8 +124,7 @@
   .today { max-width: 64ch; margin-inline: auto; }
   .heading, .brief-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); }
   h1 { font: var(--rb-t-display); }
-  .summary, .brief-heading { font: var(--rb-t-caption); color: var(--rb-ink-muted); }
-  .summary { min-height: var(--rb-hit); min-width: var(--rb-hit); border: 0; padding: 0; background: transparent; text-transform: uppercase; cursor: pointer; }
+  .brief-heading { font: var(--rb-t-caption); color: var(--rb-ink-muted); }
   .retake { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); padding: var(--rb-s-1) var(--rb-s-4) var(--rb-s-1) var(--rb-s-5); font: var(--rb-t-caption); }
   .retake.attention { background: var(--rb-warn-bg); color: var(--rb-warn); box-shadow: inset var(--rb-s-1) 0 0 var(--rb-warn); border-radius: var(--rb-r-lg); }
   .brief-heading { margin-bottom: var(--rb-s-2); }
@@ -135,7 +134,7 @@
   dd { margin: 0; font-variant-numeric: tabular-nums; }
   .stop { display: grid; gap: var(--rb-s-1); overflow-wrap: anywhere; }
   .map { display: inline-flex; align-items: center; min-height: var(--rb-hit); color: var(--rb-ink); }
-  .summary:active, .map:active { background: var(--rb-surface-strong); }
-  .summary:focus-visible, .map:focus-visible { outline: 2px solid var(--rb-focus); }
-  @media (prefers-reduced-motion: reduce) { .summary, .map { transition: none; } }
+  .map:active { background: var(--rb-surface-strong); }
+  .map:focus-visible { outline: 2px solid var(--rb-focus); }
+  @media (prefers-reduced-motion: reduce) { .map { transition: none; } }
 </style>
