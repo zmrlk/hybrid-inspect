@@ -5,6 +5,7 @@
   technician confirms each interlock, and compare the readings before and after.
 -->
 <script lang="ts">
+  import { formatDuration } from '../../../lib/components/aiSource';
   import type { ScreenRoute } from '../../../app/router';
   import type { SharedCase } from '../../../domain';
   import { caseCode } from '../../../lib/format/caseCode';
@@ -157,7 +158,7 @@
         {:else if step === '/tech/device/sanitize'}
           {#if onDevice}<Badge origin="on_device" detail="0 B sent" />{:else}<Badge tone="neutral">Rules only · 0 B sent</Badge>{/if}
         {:else if step === '/tech/device/diagnose' && decision}
-          <Badge origin={decision.origin} detail={decision.origin === 'in_cloud' ? `${(decision.ms / 1000).toFixed(1)} s` : undefined} />
+          <Badge origin={decision.origin} detail={decision.origin === 'in_cloud' ? formatDuration(decision.ms) : undefined} />
         {:else if step === '/tech/device/write'}<Badge tone="neutral">Simulator · RB-HP-1</Badge>
         {:else if result}<Badge tone={result.cleared ? 'success' : 'attention'}>{result.cleared ? 'Verified' : 'Not verified'}</Badge>{/if}
       </div>
