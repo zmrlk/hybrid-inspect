@@ -5,8 +5,8 @@ import {
 import { downscale } from '../../../lib/ai/local';
 import type { AiRun, LocalReview } from '../../../lib/contracts';
 import { materialHash } from '../../../lib/drafts/activeCaseDraft';
-import { canEscalate, recheckMaskedExport } from '../../../lib/privacy/decide';
-import { buildApprovedPayload, findContactData, maskCount, maskForCloud } from '../../../lib/privacy/payload';
+import { canEscalate, recheckMaskedExport, reviewWithoutModel } from '../../../lib/privacy/decide';
+import { buildApprovedPayload, findContactData, maskCount, maskForCloud, resizedExport } from '../../../lib/privacy/payload';
 
 async function sha256(bytes: BufferSource): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
@@ -29,7 +29,7 @@ async function finalImage(masked: Blob) {
   if (side === longest && image.size > CASE_IMAGE_MAX_BYTES) side = Math.max(1, Math.floor(side * 0.75));
   while (side < longest) {
     // Resize only the already masked pixels. The final encoding is checked and previewed as-is.
-    image = await maskForCloud(await downscale(masked, side), []);
+    image = await resizedExport(masked, await downscale(masked, side));
     if (image.size <= CASE_IMAGE_MAX_BYTES) break;
     side = Math.max(1, Math.floor(side * 0.75));
   }
@@ -41,8 +41,14 @@ async function finalImage(masked: Blob) {
 
 export class PrivateNoteError extends Error {}
 
+/**
+ * `confirmedWithoutModel`: the device has no on-device model and the technician confirmed that the masks
+ * cover all personal data. Only code then checks the export (re-encoded JPEG without metadata, masks drawn),
+ * and the payload is marked `technician_confirmed`.
+ */
 export async function preparePreview(
   draft: ActiveCaseDraft, deviceModel: string, review?: (image: Blob, note: string) => Promise<AiRun<LocalReview>>,
+  confirmedWithoutModel = false,
 ) {
   if (!draft.rawPhoto || !draft.maskedExport || draft.review?.photoCheck !== 'OK') {
     throw new Error('Check the original photo and its masks before approval.');
@@ -59,9 +65,10 @@ export async function preparePreview(
     throw new Error('The photo or masks changed. Check the masked photo again.');
   }
   const { image, width, height } = await finalImage(masked);
-  const approved = await buildApprovedPayload(draft.card, image);
-  const recheck = await recheckMaskedExport(image, approved.card, review);
-  const gate = canEscalate(recheck, approved, { originalReview: draft.review });
+  const approved = await buildApprovedPayload(draft.card, image, new Date(), confirmedWithoutModel ? 'technician_confirmed' : 'model_clean');
+  const recheck = await recheckMaskedExport(image, approved.card,
+    confirmedWithoutModel ? reviewWithoutModel(draft.review.photoCheck, approved.card) : review);
+  const gate = canEscalate(recheck, approved, { originalReview: draft.review, technicianConfirmed: confirmedWithoutModel });
   if (!gate.allowed || !recheck.ok) throw new Error(gate.reasons.map(r => r.message).join(' '));
   const findingsByKind: SharedCase['privacyStats']['findingsByKind'] = {};
   for (const { kind } of draft.review.findings) findingsByKind[kind] = (findingsByKind[kind] ?? 0) + 1;

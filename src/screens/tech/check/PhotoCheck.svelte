@@ -151,8 +151,13 @@
     busy = 'Saving card…';
     editorError = '';
     try {
-      if (JSON.stringify(previous.card) !== JSON.stringify(card)) {
-        const { approvalRevoked } = await persist(previous, { review: previous.review, card });
+      // Without an on-device model only the pixel measurement has looked at the photo; personal data is
+      // assumed present, so the export later needs masks and the technician's confirmation. The review keeps
+      // the card as it was before typing, so the typed values still count as entered by hand.
+      const review = previous.review ?? (model === 'unavailable' && measured
+        ? { photoCheck: measured, privacy: 'PERSONAL_DATA' as const, findings: [], card: previous.card } : null);
+      if (JSON.stringify(previous.card) !== JSON.stringify(card) || review !== previous.review) {
+        const { approvalRevoked } = await persist(previous, { review, card });
         editedByHand = true;
         saved = approvalRevoked
           ? 'Card saved on this device. Previous approval withdrawn.'
@@ -227,7 +232,7 @@
                 {#snippet trailing()}<Badge tone={draft?.masks.length ? 'success' : 'attention'}>{draft?.masks.length ? 'Masked' : 'To mask'}</Badge>{/snippet}
               </ListRow>
             {:else}
-              <ListRow compact title="No personal data detected" />
+              <ListRow compact title={draft.review.privacy === 'CLEAN' ? 'No personal data detected' : 'Checked without on-device model · Mask any personal data'} />
             {/each}
           {:else}
             <ListRow compact title="Privacy unchecked" />

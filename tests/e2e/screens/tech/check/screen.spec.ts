@@ -115,9 +115,10 @@ test('missing local model permits manual entry without sending the photo or serv
   await page.getByLabel('Serial number', { exact: true }).fill('AW9-26-0007');
   await page.getByRole('button', { name: 'Save card on this device' }).click();
   await expect(page.getByText('Aurel · AW-9 · v1')).toBeVisible();
-  await expect(page.getByText('Privacy unchecked')).toBeVisible();
+  // Without a model the pixel check stands in for the review; personal data is assumed, so masking comes next.
+  await expect(page.getByText('Checked without on-device model · Mask any personal data')).toBeVisible();
   await expect(page.getByText('Manual', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Review what leaves →' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Review what leaves →' })).toBeVisible();
   expect(unexpected).toEqual([]);
 });
 
