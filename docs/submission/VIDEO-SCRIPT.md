@@ -4,7 +4,7 @@ Final script after feature freeze (G5), checked against MOJE-114-next f608da2516
 
 English narration, 360 words (about 2.2 words per second). The cut runs 2:55 and the last caption ends at 2:55 ([`video.en.srt`](video.en.srt)). Judges may score from the video and the description alone, so every claim below is shown on screen in the running application with synthetic data.
 
-Screen IDs refer to the frames in `design/gemini/zrzuty/`. In the evidence column, **Hosted** means `tests/e2e/integration/hosted.spec.ts`. Keep the SDK source badge in frame whenever a model answers. The heat pump brand is **Tavmelby**: record the D1 and laptop takes on a build that already shows it.
+Screen IDs refer to the frames in `design/gemini/screenshots/`. In the evidence column, **Hosted** means `tests/e2e/integration/hosted.spec.ts`. Keep the SDK source badge in frame whenever a model answers. The heat pump brand is **Tavmelby**: record the D1 and laptop takes on a build that already shows it.
 
 Timing marks:
 
