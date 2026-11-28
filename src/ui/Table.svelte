@@ -9,7 +9,7 @@
 -->
 <script lang="ts" generics="Row extends Record<string, unknown>">
   import type { Snippet } from 'svelte';
-  import { unbreakableParts } from './unbreakable';
+  import NumberSafeText from './NumberSafeText.svelte';
 
   type Column = { key: keyof Row & string; label: string; numeric?: boolean; nowrap?: boolean };
   type Props = {
@@ -42,7 +42,7 @@
           {#each columns as col, i (col.key)}
             <td class:num={col.numeric} class:nowrap={col.nowrap}>
               {#if onselect && i === 0}<button class="select-row" type="button" aria-pressed={selected === row[rowKey]} aria-label={String(row[rowKey])} onclick={() => onselect?.(row)}></button>{/if}
-              {#if cell}{@render cell(row, col)}{:else}{#each unbreakableParts(String(row[col.key] ?? '')) as part, i (i)}{#if part.keep}<span class="nowrap">{part.text}</span>{:else}{part.text}{/if}{/each}{/if}</td>
+              {#if cell}{@render cell(row, col)}{:else}<NumberSafeText text={String(row[col.key] ?? '')} />{/if}</td>
           {/each}
         </tr>
       {:else}

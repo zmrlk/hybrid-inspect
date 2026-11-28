@@ -1,7 +1,7 @@
 <script lang="ts">
   import { useApp } from '../../../app/context.svelte';
   import { caseCode } from '../../../lib/format/caseCode';
-  import { Badge, Button, Card, Field, Photo, Text, Timeline } from '../../../ui';
+  import { NumberSafeText, Badge, Button, Card, Field, Photo, Text, Timeline } from '../../../ui';
   import { openNetworkCase } from './networkCase';
   import { formatBytes, keptOnPhone, outcome, received, shortHash, timeline, clock } from './caseView';
 
@@ -108,7 +108,7 @@
         {:else}
           <ol class="stack" aria-label="Conversation">
             {#each $review.messages as message (message.id)}
-              <li><Card tone="inset"><Text as="p" variant="body">{message.from.id === shared.technicianId ? (tech ?? 'Technician') : 'Network'} ({clock(message.at)}): {message.text}</Text></Card></li>
+              <li><Card tone="inset"><Text as="p" variant="body">{message.from.id === shared.technicianId ? (tech ?? 'Technician') : 'Network'} ({clock(message.at)}): <NumberSafeText text={message.text} /></Text></Card></li>
             {/each}
           </ol>
         {/if}

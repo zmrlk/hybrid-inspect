@@ -9,6 +9,20 @@ import { implementedTitles } from '../../../routeCatalog';
 const tabs = implementedTitles('tech', ['today', 'customers', 'capture', 'messages', 'profile']);
 const caseId = 'field-visit-303';
 const note = 'The circulation pump stops after a long defrost cycle.';
+
+test('Messages counts incoming unread replies and remembers when the technician reads a case', async ({ page }) => {
+  await page.goto('/?case=C-2284#/tech/today');
+  const messages = page.getByRole('navigation', { name: 'Technician' }).getByRole('link', { name: /^Messages/ });
+  await expect(messages).toHaveAccessibleName('Messages 1 unread');
+  await expect(messages.getByText('1', { exact: true })).toBeVisible();
+  await messages.click();
+  await expect(page.getByRole('list', { name: 'Conversation' })).toContainText('Procedure FA-104 confirmed');
+  await expect(messages).toHaveText('Messages');
+  await page.goto('/?case=C-2284#/tech/today');
+  await page.reload();
+  await expect(messages).toHaveText('Messages');
+  await expect(messages).toHaveAccessibleName('Messages');
+});
 let server: ViteDevServer;
 let origin: string;
 let cacheDir: string;
@@ -103,10 +117,21 @@ for (const width of [390, 1440]) {
 }
 
 test('the shell respects role permissions after switching roles', async ({ page }) => {
-  await page.goto('/#/tech/profile');
+  await page.goto('/#/network/queue');
   await page.getByText(/^Role: /).click();
   await page.getByRole('radio', { name: /^Warehouse/ }).check();
+  await page.evaluate(() => { location.hash = '/tech/profile'; });
   const nav = page.getByRole('navigation', { name: 'Technician' });
   await expect(nav.getByRole('link', { name: 'Capture' })).toHaveCount(0);
   await expect(nav.locator('[aria-current]')).toHaveCount(implementedTitles('tech', ['profile']).length);
+});
+
+test('device station uses the full desktop area and keeps phone navigation at 390px', async ({ page }) => {
+  await page.goto('/#/tech/device');
+  const dock = page.getByRole('navigation', { name: 'Technician' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(dock).toBeHidden();
+  expect(await page.getByRole('main').evaluate(el => el.clientWidth)).toBe(1440);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(dock.getByRole('link', { name: 'Capture' })).toBeInViewport();
 });
