@@ -38,7 +38,7 @@ for (const width of [1440, 390]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`device-${width}.png`), fullPage: true });
 
-    await history(page).nth(0).getByRole('link', { name: 'C-2291' }).click();
+    await history(page).nth(0).getByRole('link', { name: 'C-2291 →' }).click();
     await expect(page).toHaveURL(/[?&]case=C-2291#\/network\/case$/);
   });
 

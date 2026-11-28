@@ -1,7 +1,7 @@
 <script lang="ts">
   import { useApp } from '../../../app/context.svelte';
   import type { Device } from '../../../domain';
-  import { Avatar, Badge, Button, Card, Field, ListRow, Text } from '../../../ui';
+  import { Avatar, Badge, Button, Card, Field, ListRow, NumberSafeText, Text } from '../../../ui';
   import { day, deviceOfCase, findDevices, loadDeviceRecord, type DeviceRecord } from './deviceRecord';
 
   const app = useApp();
@@ -116,10 +116,9 @@
                         <Text as="p" variant="body"><strong>{day(row.at)} · {row.who}</strong></Text>
                         <Badge tone={row.tone}>{row.status}</Badge>
                       </div>
-                      {#if row.text}
-                        <Text as="p" variant="body">{#if row.caseId}<Button variant="link" href={caseLink(row.caseId)}
-                          onclick={event => openCase(event, row.caseId!)}>{row.caseLabel}</Button>: {/if}{row.text}</Text>
-                      {/if}
+                      {#if row.text}<Text as="p" variant="body"><NumberSafeText text={row.text} /></Text>{/if}
+                      {#if row.caseId}<span class="start"><Button variant="link" href={caseLink(row.caseId)}
+                        onclick={event => openCase(event, row.caseId!)}>{row.caseLabel} →</Button></span>{/if}
                     </div>
                   </Card>
                 </div>
@@ -137,7 +136,7 @@
             <div class="stack">
               <Text as="h2" variant="eyebrow">Pack</Text>
               <Text as="p" variant="body"><strong>{pack.manufacturer} Pack v{pack.version}</strong></Text>
-              <Button variant="link" href="#/network/library">Open Library →</Button>
+              <span class="start"><Button variant="link" href="#/network/library">Open Library →</Button></span>
             </div>
           </Card>
         {/if}
@@ -184,5 +183,6 @@
   .entry { display: flex; align-items: flex-start; gap: var(--rb-s-3); }
   .grow { flex: 1 1 auto; min-width: 0; }
   .search { max-width: 560px; }
+  .start { justify-self: start; }
   @media (max-width: 1100px) { .columns { grid-template-columns: minmax(0, 1fr); } }
 </style>
