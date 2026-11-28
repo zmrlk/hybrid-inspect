@@ -263,6 +263,8 @@ interface Proposal {
   origin: 'on_device' | 'in_cloud';
   ms: number;
   bytesSent: number;
+  /** The warranty status of an earlier answer that came without a valid clause; set only after the retry. */
+  unsupportedPosition?: string;
 }
 
 function readProposal(raw: Record<string, unknown>): Pick<Proposal, 'kind' | 'fieldActionId' | 'summary'> {
@@ -357,9 +359,10 @@ function isOffline(e: unknown): boolean {
 }
 
 /**
- * Asks the cloud model once more after it took a warranty position without a checkable clause. The
- * badge counts both calls. When the second call does not come from the cloud, the first answer stays
- * and its position becomes NEEDS_REVIEW in {@link warrantyOf}.
+ * Asks the cloud model once more after it took a warranty position without a valid clause. The badge
+ * counts both calls. The result remembers the first position, so {@link warrantyOf} still says
+ * "No citation" when the second answer has no clause either, drops the position, or does not come
+ * from the cloud.
  */
 async function retryForClause(
   model: ModelHandle, first: Proposal, payload: ApprovedPayloadRecord, input: DecisionInput, catalogue: FieldAction[], docs: PackDocument[],
@@ -371,20 +374,16 @@ async function retryForClause(
     if (!isOffline(e)) throw e;
     second = 'not_in_cloud';
   }
-  if (second === 'not_in_cloud') return first;
+  const unsupportedPosition = String(first.warranty?.status);
+  if (second === 'not_in_cloud') return { ...first, unsupportedPosition };
   return {
-    ...second,
+    ...second, unsupportedPosition,
     checkedParts: [...new Set([...first.checkedParts, ...second.checkedParts])],
     ms: first.ms + second.ms, bytesSent: first.bytesSent + second.bytesSent,
   };
 }
 
 // ---- Turning a checked proposal into the decision.
-
-/** Threshold quotes are part of approved actions, so they count as verified like the action source. */
-function verifiedQuotes(catalogue: readonly FieldAction[]): DocCitation[] {
-  return catalogue.flatMap((a) => [a.source, ...(a.thresholds ?? []).map((t) => ({ ...a.source, ...t.source }))]);
-}
 
 function build(proposal: Proposal, payload: ApprovedPayloadRecord, input: DecisionInput, target: DocTarget, catalogue: FieldAction[], docs: PackDocument[], offline: boolean): ServiceDecision {
   let { kind } = proposal;
@@ -399,7 +398,8 @@ function build(proposal: Proposal, payload: ApprovedPayloadRecord, input: Decisi
   }
   if (kind === 'fix_on_site' && !action) reject('fix_on_site without a catalogue action', proposal);
 
-  const verified = verifiedQuotes(catalogue);
+  // Threshold quotes are part of approved actions, so they count as verified like the action source.
+  const verified = catalogue.flatMap((a) => [a.source, ...(a.thresholds ?? []).map((t) => ({ ...a.source, ...t.source }))]);
   const citations: DocCitation[] = [];
   const add = (c: DocCitation | null) => {
     if (c && !citations.some((x) => x.docId === c.docId && x.pdfPage === c.pdfPage && norm(x.quote) === norm(c.quote))) citations.push(c);
@@ -420,7 +420,7 @@ function build(proposal: Proposal, payload: ApprovedPayloadRecord, input: Decisi
   const missingEvidence = proposal.missingEvidence.map((m) =>
     EVIDENCE_KINDS.includes(m as EvidenceKind) ? (m as EvidenceKind) : reject(`unknown evidence kind ${String(m)}`, proposal));
 
-  const warranty = warrantyOf(proposal, docs, verified, offline);
+  const warranty = warrantyOf(proposal, docs, offline);
   let summary = [proposal.summary, ...findings.map(describeFinding)].join(' ');
   let qualified = true;
   if (action) {
@@ -475,32 +475,50 @@ function build(proposal: Proposal, payload: ApprovedPayloadRecord, input: Decisi
 /** NEEDS_REVIEW is the absence of a warranty position; every other status needs the clause that supports it. */
 const takesPosition = (status: unknown) => WARRANTY_STATUSES.includes(status as WarrantyVerdict['status']) && status !== 'NEEDS_REVIEW';
 
+/** Shorter quotes match some page by chance, so they do not count as a clause. */
+const MIN_CLAUSE_CHARS = 20;
+
 /**
- * True when the proposal takes a warranty position without a clause the code can confirm.
- * A quote found on no page is not this case: it rejects the decision in {@link checkCitation}.
+ * The clause behind a warranty position: a quote of at least {@link MIN_CLAUSE_CHARS} characters found in
+ * the page text of a pack document, on the stated page or else on the page where it is. Any document kind
+ * counts, because some manuals carry the warranty terms as a section. A document without page text never
+ * counts, not even with a quote the network verified. Never throws: a bad clause is just missing.
  */
-function lacksWarrantyClause(proposal: Proposal, docs: PackDocument[], verified: DocCitation[]): boolean {
+function warrantyClause(w: NonNullable<Proposal['warranty']>, docs: readonly PackDocument[]): { pdfPage: number; quote: string } | null {
+  const doc = docs.find((d) => d.entry.id === w.docId);
+  if (!doc?.pages || typeof w.quote !== 'string') return null;
+  const quote = norm(w.quote);
+  if (quote.length < MIN_CLAUSE_CHARS) return null;
+  const stated = typeof w.pdfPage === 'number' && Number.isInteger(w.pdfPage) ? w.pdfPage : 0;
+  const index = stated >= 1 && stated <= doc.pages.length && norm(doc.pages[stated - 1]).includes(quote)
+    ? stated - 1
+    : doc.pages.findIndex((p) => norm(p).includes(quote));
+  return index < 0 ? null : { pdfPage: index + 1, quote: w.quote.trim() };
+}
+
+function lacksWarrantyClause(proposal: Proposal, docs: readonly PackDocument[]): boolean {
   const w = proposal.warranty;
-  if (!w || !takesPosition(w.status)) return false;
-  return w.quote === null || checkCitation({ docId: w.docId, pdfPage: w.pdfPage, quote: w.quote }, docs, verified) === null;
+  return !!w && takesPosition(w.status) && warrantyClause(w, docs) === null;
 }
 
 const CLAUSE_CORRECTION = `Your previous answer took the warranty status without a clause from the warranty terms. Answer again: give docId, pdfPage and a quote copied verbatim from that page for the status, or use NEEDS_REVIEW.`;
 
 /** A warranty position only with a checked clause; without one the claim is left for review and says so. */
-function warrantyOf(proposal: Proposal, docs: PackDocument[], verified: DocCitation[], offline: boolean): WarrantyVerdict {
+function warrantyOf(proposal: Proposal, docs: PackDocument[], offline: boolean): WarrantyVerdict {
   const review = (reason: string): WarrantyVerdict =>
     ({ status: 'NEEDS_REVIEW', reason, pdfPage: null, quote: null, parts: [], repairSteps: [], missingEvidence: [] });
+  const noCitation = (position: string, reason: string) =>
+    review(`${NO_CITATION}: the model gave ${position} without a clause found in the warranty terms. ${reason}`.trim());
   if (offline) return review(OFFLINE_NOTICE);
   const w = proposal.warranty;
+  const reason = typeof w?.reason === 'string' ? w.reason : '';
+  if (w && !WARRANTY_STATUSES.includes(w.status as WarrantyVerdict['status'])) reject(`unknown warranty status ${String(w.status)}`, w);
+  const clause = w && takesPosition(w.status) ? warrantyClause(w, docs) : null;
+  // A retry that drops the position must not hide that the first answer took it without a clause.
+  if (proposal.unsupportedPosition && !clause) return noCitation(proposal.unsupportedPosition, reason);
   if (!w) return review('The model gave no warranty assessment.');
-  if (!WARRANTY_STATUSES.includes(w.status as WarrantyVerdict['status'])) reject(`unknown warranty status ${String(w.status)}`, w);
-  const reason = typeof w.reason === 'string' ? w.reason : '';
-  const clause = w.quote === null ? null : checkCitation({ docId: w.docId, pdfPage: w.pdfPage, quote: w.quote }, docs, verified);
   const status = w.status as WarrantyVerdict['status'];
-  if (takesPosition(status) && !clause) {
-    return review(`${NO_CITATION}: the model gave ${status} without a clause found in the warranty terms. ${reason}`.trim());
-  }
+  if (takesPosition(status) && !clause) return noCitation(status, reason);
   return {
     status, reason, pdfPage: clause?.pdfPage ?? null, quote: clause?.quote ?? null,
     parts: [], repairSteps: [], missingEvidence: proposal.missingEvidence.map(String),
@@ -527,7 +545,7 @@ export async function decideOnSite(input: DecisionInput, deps: DecisionDeps = de
     try {
       const model = await deps.cloudModel();
       proposal = await proposeInCloud(model, payload, input, catalogue, docs);
-      if (proposal !== 'not_in_cloud' && lacksWarrantyClause(proposal, docs, verifiedQuotes(catalogue))) {
+      if (proposal !== 'not_in_cloud' && lacksWarrantyClause(proposal, docs)) {
         proposal = await retryForClause(model, proposal, payload, input, catalogue, docs);
       }
     } catch (e) {

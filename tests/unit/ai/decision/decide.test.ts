@@ -349,11 +349,50 @@ describe('decideOnSite warranty clause', () => {
     expect(decision.warranty.reason).toContain(status);
   });
 
-  it('a retried clause that is on no page blocks the decision, as any invented quote does', async () => {
-    await expect(decideOnSite(hxBase(), deps([
-      { text: position('INSUFFICIENT_EVIDENCE') },
-      { text: position('INSUFFICIENT_EVIDENCE', { ...serialClause, quote: 'Any serial is fine.' }) },
-    ]))).rejects.toThrow(DecisionRejectedError);
+  const expectNoCitation = (decision: { warranty: { status: string; reason: string; quote: string | null } }, status: string) => {
+    expect(decision.warranty).toMatchObject({ status: 'NEEDS_REVIEW', quote: null });
+    expect(decision.warranty.reason.startsWith(`${NO_CITATION}: the model gave ${status}`)).toBe(true);
+  };
+
+  it.each([
+    ['empty', { ...serialClause, quote: '' }],
+    ['blank', { ...serialClause, quote: '   ' }],
+    ['on no page', { ...serialClause, quote: 'Any serial number is accepted for a claim.' }],
+    ['a single character', { ...serialClause, quote: 'A' }],
+    ['a short fragment', { ...serialClause, quote: 'serial number' }],
+    ['in a document outside the pack', { ...serialClause, docId: 'doc_aw9_manual' }],
+  ])('a clause %s is asked once more and then left with no citation, never thrown', async (_, clause) => {
+    const log: unknown[] = [];
+    const { decision } = await decideOnSite(hxBase(), deps([
+      { text: position('INSUFFICIENT_EVIDENCE', clause) }, { text: position('INSUFFICIENT_EVIDENCE', clause) },
+    ], [], log));
+    expect(log).toHaveLength(2);
+    expectNoCitation(decision, 'INSUFFICIENT_EVIDENCE');
+  });
+
+  it('warranty terms kept as a section of a manual count when the quote is in its page text', async () => {
+    const manual = { ...hxDoc, kind: 'manual' } as DocLibraryEntry;
+    const input = { ...hxBase(), library: [manual], documents: [{ ...hxBase().documents[0], entry: manual }] };
+    const log: unknown[] = [];
+    const { decision } = await decideOnSite(input, deps([{ text: position('COVERED', serialClause) }], [], log));
+    expect(log).toHaveLength(1);
+    expect(decision.warranty).toMatchObject({ status: 'COVERED', pdfPage: 2, quote: serialClause.quote });
+  });
+
+  it('without page text even a quote the network verified is not a warranty clause', async () => {
+    const verifiedQuote = { docId: 'doc_aw9_manual', pdfPage: hpAction.source.pdfPage, quote: hpAction.source.quote };
+    const { decision } = await decideOnSite(hpBase(), deps([{ text: position('COVERED', verifiedQuote) }, { text: position('COVERED', verifiedQuote) }]));
+    expectNoCitation(decision, 'COVERED');
+  });
+
+  it('a retry that drops the position to NEEDS_REVIEW keeps the cause: no citation for the first position', async () => {
+    const { decision } = await decideOnSite(hxBase(), deps([{ text: position('INSUFFICIENT_EVIDENCE') }, { text: position('NEEDS_REVIEW') }]));
+    expectNoCitation(decision, 'INSUFFICIENT_EVIDENCE');
+  });
+
+  it('a retry with no warranty assessment at all keeps the cause too', async () => {
+    const { decision } = await decideOnSite(hxBase(), deps([{ text: position('NOT_COVERED') }, { text: { ...position('NOT_COVERED'), warranty: undefined } }]));
+    expectNoCitation(decision, 'NOT_COVERED');
   });
 
   it('NEEDS_REVIEW takes no position and needs no clause and no retry', async () => {
