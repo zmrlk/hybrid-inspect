@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { useApp } from '../../../app/context.svelte';
-  import { routes } from '../../../app/router';
+  import { menuRoutes, routes } from '../../../app/router';
   import RoleSwitcher from '../../../app/RoleSwitcher.svelte';
   import { Banner, Button, Icon, Sheet, SideNav, type IconName, type NavItem } from '../../../ui';
 
@@ -36,7 +36,7 @@
   const items: NavItem[] = $derived.by(() => {
     if (!networkRole) return [];
     return sections.flatMap(({ path, icon }) => {
-      const entry = routes.get(path);
+      const entry = menuRoutes.get(path);
       return entry && session.can(entry.permission)
         ? [{ href: '#' + path, label: path === '/network/queue' ? 'Cases & claims' : entry.title, icon, current: section === path }]
         : [];
