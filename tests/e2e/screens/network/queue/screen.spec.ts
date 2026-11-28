@@ -3,13 +3,9 @@ import pump from '../../../../../contracts/examples/case-3-industrial-pump-stop.
 import heat from '../../../../../contracts/examples/case-1-heat-pump-fix-on-site.json' with { type: 'json' };
 
 const longName = 'Halvorn HX-1200 Mk II variable-speed industrial pump with dual mechanical seals';
-
 async function enterQueue(page: Page) {
-  await page.addInitScript(() => {
-    Object.defineProperty(window, 'LanguageModel', { configurable: true, value: undefined });
-  });
   await page.route(/^https:\/\//, route => route.abort());
-  await page.goto('/');
+  await page.goto('/?demo=fixture&model=unavailable');
   await page.getByRole('link', { name: 'Service network', exact: true }).click();
   await expect(page.getByRole('table', { name: 'Case queue' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Needs decision/ })).toHaveAttribute('aria-pressed', 'true');
@@ -135,6 +131,49 @@ test('selection updates the verdict, timeline and adjudication destination', asy
   await expect(panel.getByRole('list', { name: 'Case activity' })).toBeVisible();
   await page.getByRole('link', { name: 'Adjudicate C-9902' }).click();
   await expect(page).toHaveURL(url => url.hash === '#/network/claim' && url.searchParams.get('case') === c.id);
+});
+
+test('the queue only displays the JPEG approved for that case', async ({ page }) => {
+  const rawPhotos: string[] = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith('/demo/heat-pump/images/')) rawPhotos.push(path);
+  });
+  await enterQueue(page);
+  await page.getByRole('button', { name: /^All/ }).click();
+  const table = page.getByRole('table', { name: 'Case queue' });
+  await expect(table.getByRole('link', { name: /C-2284/ })).toBeVisible();
+  await expect(table.locator('img[src*="/demo/"]')).toHaveCount(0);
+
+  const record = structuredClone(heat.SharedCase[0]);
+  record.id = 'C-9910';
+  record.payload.imageStored = true;
+  record.payload.imageSha256 = await page.evaluate(async id => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const blob = await new Promise<Blob>(resolve => canvas.toBlob(value => resolve(value!), 'image/jpeg'));
+    const jpeg = new Uint8Array(await blob.arrayBuffer());
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', jpeg));
+    const sha256 = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+    const peer = new BroadcastChannel('redactbay-demo:local');
+    peer.postMessage({ t: 'image', caseId: id, image: { jpeg, sha256, width: 1, height: 1 } });
+    peer.close();
+    return sha256;
+  }, record.id);
+  await publish(page, 'cases', [record]);
+  const image = table.getByRole('link', { name: /C-9910/ }).locator('img');
+  await expect(image).toHaveAttribute('src', /^blob:/);
+  await expect.poll(() => image.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBe(1);
+
+  record.payload.imageSha256 = '0'.repeat(64);
+  await publish(page, 'cases', [record]);
+  await expect(image).toHaveCount(0);
+  const missing = { ...record, id: 'C-9911' };
+  await publish(page, 'cases', [missing]);
+  const link = table.getByRole('link', { name: /C-9911/ });
+  await expect(link).toBeVisible();
+  await expect(link.locator('img')).toHaveCount(0);
+  expect(rawPhotos).toEqual([]);
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {

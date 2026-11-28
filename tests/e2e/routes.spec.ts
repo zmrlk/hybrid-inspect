@@ -42,7 +42,7 @@ test('role decides what the menu offers and which screens open', async ({ page }
   const menu = page.getByRole('navigation', { name: 'Service network' });
   await expect(menu.getByRole('link', { name: 'Parts' })).toBeVisible();
   await expect(menu.getByRole('link', { name: 'Admin' })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Cases and claims' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Cases & claims' })).toBeVisible();
   await expect(page.getByText('cannot open this screen')).toHaveCount(0);
 });
 

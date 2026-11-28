@@ -61,9 +61,7 @@
   </div>
   <div class="tools">
     {#if items.length}
-      <button class="menu-button" type="button" aria-haspopup="dialog" onclick={() => (menuOpen = true)}>
-        <Icon name="cases" size={20} />Menu
-      </button>
+      <div class="menu-button"><Button variant="quiet" icon="cases" aria-haspopup="dialog" onclick={() => (menuOpen = true)}>Menu</Button></div>
     {/if}
     <div class="role" onchange={() => {
       if (session.role.side === 'technician') location.hash = '/tech/today';
@@ -117,20 +115,20 @@
   .role :global(fieldset) { left: 0; right: auto; bottom: 100%; color: var(--rb-ink); background: var(--rb-bg); }
   .pane { grid-area: 1 / 2; min-width: 0; border-radius: var(--rb-r-lg) 0 0 var(--rb-r-lg); margin: var(--rb-s-2) var(--rb-s-2) var(--rb-s-2) 0; background: var(--rb-bg); }
   .area { margin: 0; color: var(--rb-ink-muted); overflow-wrap: anywhere; }
-  .menu-button, nav a { display: flex; align-items: center; gap: var(--rb-s-2); font: var(--rb-t-body-strong); }
-  .menu-button { display: none; min-height: var(--rb-hit); border: none; background: transparent; color: inherit; cursor: pointer; padding: 0 var(--rb-s-2); }
+  nav a { display: flex; align-items: center; gap: var(--rb-s-2); font: var(--rb-t-body-strong); }
+  .menu-button { display: none; }
   main { min-width: 0; padding: var(--rb-s-5); }
   .denied { display: grid; gap: var(--rb-s-4); max-width: 42rem; justify-items: start; }
   h1 { font: var(--rb-t-display); }
   nav { display: grid; gap: var(--rb-s-1); }
   nav a { min-height: var(--rb-hit); padding: var(--rb-s-3); border-radius: var(--rb-r-sm); text-decoration: none; color: var(--rb-ink); }
-  nav a[aria-current='page'], nav a:active, .menu-button:active { background: var(--rb-surface-strong); }
-  :is(nav a, .menu-button):focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
+  nav a[aria-current='page'], nav a:active { background: var(--rb-surface-strong); }
+  nav a:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) {
-    nav a:hover, .menu-button:hover { background: var(--rb-surface); }
+    nav a:hover { background: var(--rb-surface); }
   }
   @media (prefers-reduced-motion: no-preference) {
-    nav a, .menu-button { transition: background-color var(--rb-dur-fast) var(--rb-ease); }
+    nav a { transition: background-color var(--rb-dur-fast) var(--rb-ease); }
   }
   @media (max-width: 760px) {
     .workspace { grid-template-columns: minmax(0,1fr); grid-template-rows: auto 1fr; }
