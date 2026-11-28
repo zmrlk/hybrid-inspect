@@ -1,21 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createAppContext, type Sandbox } from '../../../../../src/app/context.svelte';
 import { createMemoryRepository } from '../../../../../src/data/memory/memoryRepository';
-import { buildSeed } from '../../../../../src/data/memory/seed';
+import type { DevicePack, Device, PartStock, SharedCase, Visit, WorkOrder } from '../../../../../src/domain';
+import { DEFAULT_ROLES } from '../../../../../src/domain/permissions';
+import example from '../../../../../contracts/examples/case-2-espresso-fix-on-site.json';
 import { openDraftStore } from '../../../../../src/lib/drafts/activeCaseDraft';
 import { createVisitFlow } from '../../../../../src/screens/tech/close/flow.svelte';
 import { loadVisit } from '../../../../../src/screens/tech/close/visit';
 import { fakeIndexedDb } from '../../../drafts/fakeIndexedDb';
 
 async function setup() {
-  const seed = buildSeed();
-  const shared = seed.cases!.find((c) => c.id === 'C-2288')!;
-  const visit = seed.visits!.find((v) => v.id === shared.visitId)!;
-  Object.assign(visit, { status: 'on_site', outcome: null, completedAt: null, partsUsed: [] });
-  const order = seed.workOrders!.find((o) => o.id === shared.workOrderId)!;
-  order.status = 'in_progress';
-  const stock = seed.partStock!.find((s) => s.ownerId === shared.technicianId && s.partNumber === 'BRV-GSK-58')!;
-  stock.qty = 2;
+  // The case is built from the contract example only, so demo seed changes cannot move it.
+  const records = structuredClone(example) as unknown as { SharedCase: SharedCase[]; Visit: Visit[]; WorkOrder: WorkOrder[];
+    Device: Device[]; DevicePack: DevicePack[]; PartStock: PartStock[] };
+  const [shared] = records.SharedCase;
+  const visit = { ...records.Visit[0], status: 'on_site', outcome: null, completedAt: null, partsUsed: [] } as Visit;
+  const order = { ...records.WorkOrder[0], status: 'in_progress' } as WorkOrder;
+  const stock = { ...records.PartStock[0], qty: 2 };
+  const seed = { roles: [...DEFAULT_ROLES], cases: [shared], visits: [visit], workOrders: [order],
+    devices: records.Device, devicePacks: records.DevicePack, partStock: [stock] };
   const repo = createMemoryRepository('close-test', seed);
   const local: Sandbox = { uid: 'uid_tech', demoId: repo.demoId, ownerUid: 'owner', repo,
     membership: { uid: 'uid_tech', sides: ['technician'], roleIds: ['technician'], permissions: ['case.capture', 'case.read_own', 'claim.submit', 'parts.read'],
