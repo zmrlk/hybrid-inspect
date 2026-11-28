@@ -207,7 +207,10 @@ export async function reviewLocallyDetailed(
       .map((item) => ({ kind: item.kind, description: 'found by the privacy check', cell: item.cell }));
     // A blurred photo cannot be cleared of personal data, so it never counts as CLEAN.
     const blurred: PrivacyFinding[] = measured === 'BLURRY' ? [{ kind: 'other', description: 'photo too blurry to rule out personal data', cell: null }] : [];
-    const findings = [...data.findings, ...extra, ...blurred];
+    // Gemini Nano lists nameplate text as `other` findings, so `other` alone blocks only when the
+    // narrow privacy question also finds something; concrete kinds always block.
+    const reviewFindings = privacyItems.length ? data.findings : data.findings.filter((f) => f.kind !== 'other');
+    const findings = [...reviewFindings, ...extra, ...blurred];
     const sources: PhotoCheckSources = {
       model: data.photoCheck, measured, equipmentVisible, measures,
       reviewPrivacy: data.privacy, privacyCheck: privacyItems.length ? 'PRESENT' : 'NONE',
@@ -215,7 +218,7 @@ export async function reviewLocallyDetailed(
     };
     return {
       run: {
-        data: { photoCheck, privacy: findings.length ? 'PERSONAL_DATA' : data.privacy, findings, card },
+        data: { photoCheck, privacy: findings.length ? 'PERSONAL_DATA' : 'CLEAN', findings, card },
         origin: 'on_device',
         ms: Math.round(performance.now() - started),
       },
@@ -228,8 +231,9 @@ export async function reviewLocallyDetailed(
 
 /**
  * ONLY_ON_DEVICE review. `photoCheck` is the worst of the model's rating, the measured sharpness
- * and glare, and a separate equipment-presence question; `privacy` is PERSONAL_DATA when either
- * the review or a separate privacy question finds personal data. With `masked`, black rectangles
+ * and glare, and a separate equipment-presence question; `privacy` is PERSONAL_DATA when the
+ * review reports a concrete kind of personal data, a separate privacy question finds any, or the
+ * photo is blurred. The model's own `privacy` value is not used. With `masked`, black rectangles
  * are treated as deliberate masks. Errors: `OnDeviceUnavailableError` (no local model),
  * `LocalReviewTimeoutError`, `InvalidModelOutputError` (keeps the raw model text).
  * Never returns a partial review.
@@ -274,10 +278,8 @@ function normalize(review: LocalReview): LocalReview {
   for (const key of ['equipment', 'serialNumber', 'symptom', 'workDone', 'nextStep'] as const) {
     if (card[key] !== null && EMPTY.has(card[key]!.trim().toLowerCase())) card[key] = null;
   }
-  // Fail closed: any finding means personal data, whatever the model put in `privacy`.
-  const privacy = review.findings.length > 0 ? 'PERSONAL_DATA' : review.privacy;
   const findings = review.findings.map((f) => ({ ...f, description: redactDescription(f.description) }));
-  return { ...review, privacy, findings, card };
+  return { ...review, findings, card };
 }
 
 async function toUnavailable<T>(run: () => Promise<T>): Promise<T> {

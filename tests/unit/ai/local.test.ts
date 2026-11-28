@@ -119,7 +119,23 @@ describe('reviewLocally', () => {
     expect(data.card.equipment).toBe(FIXTURE_REVIEWS.clean.card.equipment);
   });
 
-  it('treats any finding as personal data even when the model says CLEAN', async () => {
+  it('ignores an `other` finding of the review when the privacy question finds nothing', async () => {
+    const reply = { ...FIXTURE_REVIEWS.clean, privacy: 'PERSONAL_DATA', findings: [{ kind: 'other', description: 'Model HX-450 nameplate', cell: 'right' }] };
+    stubLanguageModel(async () => JSON.stringify(reply));
+    const { data } = await reviewLocally(image, '');
+    expect(data.privacy).toBe('CLEAN');
+    expect(data.findings).toEqual([]);
+  });
+
+  it('keeps an `other` finding when the privacy question confirms personal data', async () => {
+    const reply = { ...FIXTURE_REVIEWS.clean, findings: [{ kind: 'other', description: 'sticky note', cell: 'bottom-left' }] };
+    stubLanguageModel(async () => JSON.stringify(reply), 'available', 'EQUIPMENT_VISIBLE', { personalData: 'PRESENT', items: [{ kind: 'phone_number', cell: 'bottom-left' }] });
+    const { data } = await reviewLocally(image, '');
+    expect(data.privacy).toBe('PERSONAL_DATA');
+    expect(data.findings.map((f) => f.kind)).toEqual(['other', 'phone_number']);
+  });
+
+  it('treats a concrete finding as personal data even when the model says CLEAN', async () => {
     stubLanguageModel(async () => JSON.stringify({ ...FIXTURE_REVIEWS.badge, privacy: 'CLEAN' }));
     expect((await reviewLocally(image, '')).data.privacy).toBe('PERSONAL_DATA');
   });
