@@ -45,7 +45,7 @@
       if (path === '/network/queue') return repo.subscribe('cases', {}, cases => { totals[path] = cases.length; });
       if (path === '/network/devices') return repo.subscribe('devices', { networkId }, devices => { totals[path] = devices.length; });
       if (path === '/network/library') return repo.subscribe('docLibrary', { networkId }, docs => {
-        totals[path] = docs.filter(doc => doc.status !== 'retired').length;
+        totals[path] = docs.filter(doc => doc.status === 'verified').length;
       });
     });
     return () => subscriptions.forEach(stop => stop?.());

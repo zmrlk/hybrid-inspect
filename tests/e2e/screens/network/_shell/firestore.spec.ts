@@ -32,7 +32,7 @@ test('the sandbox owner sees rail counts read through the Firestore rules', asyn
   const networkId = seed.networks![0].id;
   const cases = seed.cases!.length;
   const devices = seed.devices!.filter(d => d.networkId === networkId).length;
-  const library = seed.docLibrary!.filter(d => d.networkId === networkId && d.status !== 'retired').length;
+  const library = seed.docLibrary!.filter(d => d.networkId === networkId && d.status === 'verified').length;
 
   const page = await device(browser);
   const errors: string[] = [];

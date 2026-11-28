@@ -47,7 +47,7 @@ test('N04 rail follows the active network role and counts visible records', asyn
   const networkId = seed.networks![0].id;
   const cases = seed.cases!.length;
   const devices = seed.devices!.filter(d => d.networkId === networkId).length;
-  const library = seed.docLibrary!.filter(d => d.networkId === networkId && d.status !== 'retired').length;
+  const library = seed.docLibrary!.filter(d => d.networkId === networkId && d.status === 'verified').length;
   await page.setViewportSize({ width: 1440, height: 900 });
   // Opened directly: after the start page entry the role switcher does not change the active role.
   await page.goto('/?case=C-2291#/network/queue');
@@ -137,7 +137,7 @@ test.describe('sandbox membership', () => {
     const docs = await page.evaluate(async modulePath => {
       const { useApp }: typeof import('../../../../../src/app/context.svelte') = await import(modulePath);
       const { session, repo } = useApp();
-      return (await repo.list('docLibrary', { networkId: session.membership.networkId })).filter(d => d.status !== 'retired');
+      return (await repo.list('docLibrary', { networkId: session.membership.networkId })).filter(d => d.status === 'verified');
     }, '/src/app/context.svelte.ts');
     await expect(library).toHaveAccessibleName('Library ' + docs.length);
     await page.evaluate(async ({ modulePath, doc }) => {
