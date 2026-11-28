@@ -7,6 +7,7 @@ RB-HP-1 is a fictional heat pump controller. The files here are simulated; no re
 | `rb-hp-1-before.txt` | Export before repair: active fault `E-HP`, blocked outdoor exchanger |
 | `rb-hp-1-after.txt` | Export of the same controller after cleaning and reset: no active fault |
 | `rb-hp-1.profile.json` | Device profile: what can be read, what the simulator may change, limits and forbidden writes |
+| `rb-hp-1.service.json` | What the simulator reads after a person confirms the physical work of a field action (cleaned exchanger: ΔT 5.1 K); only `sensor.*` readings, never faults, modes or counters |
 
 ## Export format
 
