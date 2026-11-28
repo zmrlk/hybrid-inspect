@@ -243,6 +243,14 @@ describe('second device and other technicians', () => {
     expect(own.size).toBe(0);
   });
 
+  it('lets a technician read the visit, work order, device and packs shown on Check, but not another technician', async () => {
+    const own = ['visits/' + hp.Visit[0].id, 'workOrders/' + hp.WorkOrder[0].id, 'devices/' + hp.Device[0].id];
+    for (const path of own) expect((await getDoc(doc(phone, `demos/demo_a/${path}`))).exists()).toBe(true);
+    expect((await getDocs(collection(phone, 'demos/demo_a/devicePacks'))).size).toBeGreaterThan(0);
+    await denied(getDoc(doc(tech2, `demos/demo_a/visits/${hp.Visit[0].id}`)));
+    await denied(getDoc(doc(tech2, `demos/demo_a/workOrders/${hp.WorkOrder[0].id}`)));
+  });
+
   it('does not let a technician mint a code for more than their own role', async () => {
     const code = { technicianId: 'tech_03', expiresAt: inMs(600_000), createdBy: 'uid-tech2-a' };
     await denied(setDoc(doc(tech2, 'demos/demo_a/joinCodes/ESCALATE01'), { ...code, roleIds: ['net_admin'] }));
