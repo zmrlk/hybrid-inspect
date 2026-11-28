@@ -5,8 +5,8 @@ import { EVIDENCE_KINDS, type EvidenceKind, type RoleId, type Visit, type VisitO
 import type { Repository } from '../../../data/repository';
 
 export const outcomeLabels: Record<VisitOutcome, string> = {
-  fixed: 'Fixed on this visit', parts_needed: 'Return for parts', escalated: 'Escalated to support',
-  not_covered_quoted: 'Out-of-warranty quote', customer_action: 'Customer action needed', no_access: 'No access to device',
+  fixed: 'Fixed on first visit', parts_needed: 'Parts needed · Second visit', escalated: 'Escalated to support',
+  not_covered_quoted: 'Not covered · Paid quote', customer_action: 'Customer action needed', no_access: 'No access to device',
 };
 
 /** Resolve the approved case and only records belonging to its technician and work order. */
@@ -29,6 +29,9 @@ export async function loadVisit(repo: Repository, caseId: string, technicianId: 
   return { shared, visit, order, device, pack, claim, van: van.filter((s) => s.fits.includes(device.model)),
     deliveries: deliveries.filter((d) => d.networkId === networkId && (d.status === 'requested' || d.status === 'shipped')) };
 }
+
+/** Outcomes offered when closing a visit. The others are recorded from the decision screen. */
+export const closeOutcomes = ['fixed', 'not_covered_quoted', 'parts_needed'] as const satisfies readonly VisitOutcome[];
 
 export type VisitData = NonNullable<Awaited<ReturnType<typeof loadVisit>>>;
 export type FailedPart = 'unrecorded' | 'discarded' | 'van' | 'site' | 'returned';

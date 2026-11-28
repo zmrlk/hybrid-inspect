@@ -74,7 +74,7 @@ async function prepare(page: Page) {
     store.close();
   }, { url: peerModule, seed, privateContact });
   await page.goto('/?case=' + caseId + '#/tech/close');
-  await expect(page.getByRole('heading', { name: 'Complete visit' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Close visit' })).toBeVisible();
   return peer;
 }
 
@@ -88,11 +88,11 @@ async function readRecords(peer: Page) {
 
 test('the A8 report joins a device-only contact to the selected outcome and used part', async ({ page }) => {
   await prepare(page);
-  await page.getByRole('radio', { name: 'Fixed on this visit' }).check();
-  await page.getByRole('button', { name: 'Use one more ' + partName }).click();
+  await page.getByRole('checkbox', { name: 'Fixed on first visit' }).check();
+  await page.getByRole('button', { name: new RegExp('^' + partName) }).click();
   const outbound: string[] = [];
   page.on('request', (r) => outbound.push(r.url(), r.postData() ?? ''));
-  await page.getByRole('button', { name: 'Preview' }).click();
+  await page.getByRole('button', { name: /^Customer PDF/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Customer report' });
   await expect(sheet.getByText(privateContact)).toBeVisible();
   await expect(sheet.getByText('1 × Group gasket 8.5 mm · BRV-GSK-58', { exact: true })).toBeVisible();
@@ -102,15 +102,15 @@ test('the A8 report joins a device-only contact to the selected outcome and used
 
 test('one gasket is charged once and incomplete submission needs consent', async ({ page }) => {
   const peer = await prepare(page);
-  await page.getByRole('radio', { name: 'Fixed on this visit' }).check();
-  await page.getByRole('button', { name: 'Use one more ' + partName }).click();
+  await page.getByRole('checkbox', { name: 'Fixed on first visit' }).check();
+  await page.getByRole('button', { name: new RegExp('^' + partName) }).click();
   await expect(page.getByText('BRV-GSK-58 × 3 · shipped')).toBeVisible();
   await page.getByRole('checkbox', { name: 'Prepare a claim draft' }).check();
   await page.getByRole('radio', { name: 'Discarded' }).check();
   await expect(page.getByText('Failed part discarded.')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Complete visit' }).evaluate((b: HTMLButtonElement) => { b.click(); b.click(); });
-  await expect(page.getByRole('heading', { name: 'Visit completed' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close visit' }).evaluate((b: HTMLButtonElement) => { b.click(); b.click(); });
+  await expect(page.getByRole('heading', { name: 'Visit closed' })).toBeVisible();
   const records = await readRecords(peer);
   const saved = records.visits!.find((v) => v.id === visit.id)!;
   expect(saved).toMatchObject({ outcome: 'fixed', status: 'completed', partsUsed: [{ partNumber: stock.partNumber, qty: 1, from: 'van' }] });
@@ -125,10 +125,10 @@ test('one gasket is charged once and incomplete submission needs consent', async
   }), { visitId: visit.id, used: saved.partsUsed, claimDraft: claim });
   expect(replayed).toBe(false);
 
-  await page.getByRole('link', { name: 'Back to case' }).click();
+  await page.getByRole('link', { name: 'Back' }).click();
   await page.evaluate(() => { location.hash = '/tech/close'; });
-  await expect(page.getByRole('heading', { name: 'Visit completed' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Complete visit' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Visit closed' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Close visit' })).toHaveCount(0);
   const submit = page.getByRole('button', { name: 'Send warranty claim' });
   await expect(submit).toBeDisabled();
   await page.getByRole('checkbox', { name: /Send this claim with/ }).check();
@@ -143,9 +143,9 @@ test('one gasket is charged once and incomplete submission needs consent', async
 
 test('a follow-up leaves the order open without consuming a part or creating a claim', async ({ page }) => {
   const peer = await prepare(page);
-  await page.getByRole('radio', { name: 'Return for parts' }).check();
-  await page.getByRole('button', { name: 'Complete visit' }).click();
-  await expect(page.getByRole('heading', { name: 'Visit completed' })).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Parts needed · Second visit' }).check();
+  await page.getByRole('button', { name: 'Close visit' }).click();
+  await expect(page.getByRole('heading', { name: 'Visit closed' })).toBeVisible();
   await expect(page.getByText('No claim attached.')).toBeVisible();
   const records = await readRecords(peer);
   expect(records.visits.find((v) => v.id === visit.id)).toMatchObject({ outcome: 'parts_needed', partsUsed: [] });
@@ -158,7 +158,7 @@ for (const width of [1440, 390]) {
   test('outcome validation and primary action at ' + width + ' px', async ({ page }, info) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await prepare(page);
-    const submit = page.getByRole('button', { name: 'Complete visit' });
+    const submit = page.getByRole('button', { name: 'Close visit' });
     if (process.env.CLOSE_SCREENSHOTS) {
       await page.screenshot({ path: join(process.env.CLOSE_SCREENSHOTS, 'close-form-' + width + '.png') });
     }
@@ -175,5 +175,5 @@ for (const width of [1440, 390]) {
 test('unassigned cases cannot be closed by the active technician', async ({ page }) => {
   await page.goto('/?case=case_es_0002#/tech/close');
   await expect(page.getByText('No approved case for this visit')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Complete visit' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Close visit' })).toHaveCount(0);
 });

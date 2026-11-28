@@ -33,7 +33,7 @@ function removedPart(data: VisitData): FailedPart {
 export function createVisitFlow(data: VisitData, repo: Repository, session: AppSession, drafts: DraftStore) {
   let current = $state.raw(data);
   const form = $state({
-    outcome: null as VisitOutcome | null, quantities: {} as Record<string, number>,
+    outcome: data.visit.outcome as VisitOutcome | null, quantities: {} as Record<string, number>,
     withClaim: !!data.claim || data.shared.decision?.kind === 'file_warranty_claim',
     disposition: removedPart(data), partNumber: data.claim?.failedPartKept?.partNumber ?? '',
     editingEvidence: false, consent: false,
