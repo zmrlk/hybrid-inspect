@@ -62,6 +62,7 @@
     try {
       await applyAction(app.repo, claim.id, {
         uid: session.uid, role: session.role.id, roleIds: [session.role.id], networkId: claim.networkId,
+        technicianId: session.membership.technicianId,
         permissions: session.membership.permissions.filter(p => session.can(p)),
       }, action);
     } catch (e) {
