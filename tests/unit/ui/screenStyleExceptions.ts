@@ -11,7 +11,6 @@ export const screenStyleExceptions: Record<string, Record<string, number>> = {
   "tech/capture/Photo.svelte": { "border-radius": 1, "background": 1, "color": 1, "hidden-file-input": 1 },
   "tech/close/VisitForm.svelte": { "color": 1 },
   // TODO(MOJE-521): MOJE-302 maintains the directory introduced before the guard.
-  "tech/customers/Screen.svelte": { "background": 1, "border-radius": 1, "color": 3 },
   "tech/decision/Decision.svelte": { "color": 3 },
   "tech/decision/StopEvidence.svelte": { "color": 1 },
   "tech/decision/StopHandoff.svelte": { "color": 1, "border-radius": 1 },
