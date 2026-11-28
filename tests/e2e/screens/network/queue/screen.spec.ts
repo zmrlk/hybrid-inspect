@@ -66,7 +66,7 @@ for (const width of [1440, 390]) {
     await link.focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(url => url.hash === '#/network/case' && url.searchParams.get('case') === stop.id);
-    await expect(page.getByRole('heading', { name: 'Case', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: stop.id + ' · ' + longName, exact: true })).toBeVisible();
   });
 }
 
