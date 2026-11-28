@@ -2,7 +2,7 @@
   "DocLibraryEntry": [
     {
       "id": "doc_bd2_manual",
-      "networkId": "net_aurel",
+      "networkId": "net_tavmelby",
       "manufacturer": "Brevaro",
       "models": [
         "Duo 2"
@@ -94,7 +94,7 @@
   "Technician": [
     {
       "id": "tech_02",
-      "networkId": "net_aurel",
+      "networkId": "net_tavmelby",
       "companyId": "co_tech_02",
       "displayName": "Ben L.",
       "authorizations": [
@@ -128,7 +128,7 @@
   "Device": [
     {
       "id": "dev_es_0002",
-      "networkId": "net_aurel",
+      "networkId": "net_tavmelby",
       "packId": "pack_brevaro_duo",
       "family": "espresso_machine",
       "model": "Duo 2",
@@ -150,7 +150,7 @@
   "WorkOrder": [
     {
       "id": "wo_es_0002",
-      "networkId": "net_aurel",
+      "networkId": "net_tavmelby",
       "deviceId": "dev_es_0002",
       "status": "resolved",
       "priority": "urgent",
@@ -312,7 +312,7 @@
   "PartStock": [
     {
       "id": "stock_van_tech02_gsk58",
-      "networkId": "net_aurel",
+      "networkId": "net_tavmelby",
       "location": "van",
       "ownerId": "tech_02",
       "partNumber": "BRV-GSK-58",

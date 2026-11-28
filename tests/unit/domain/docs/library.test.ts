@@ -22,7 +22,7 @@ const library = [...DOC_KINDS.map(kindDoc), proposal];
 describe('doc library', () => {
   it('returns every verified document kind for the matching model, ignoring case and spacing', () => {
     expect(docsForModel(library, target).map((d) => d.kind)).toEqual([...DOC_KINDS]);
-    expect(docsForModel(library, { ...target, model: ' aw-9 ', manufacturer: 'AUREL' })).toHaveLength(DOC_KINDS.length);
+    expect(docsForModel(library, { ...target, model: ' aw-9 ', manufacturer: 'TAVMELBY' })).toHaveLength(DOC_KINDS.length);
     expect(docsForModel(library, target, ['warranty_terms', 'error_codes']).map((d) => d.id)).toEqual(['doc_aw9_warranty_terms', 'doc_aw9_error_codes']);
   });
 
@@ -40,7 +40,7 @@ describe('doc library', () => {
     ['retired document', { ...manual, status: 'retired' as const }, 'is retired'],
     ['proposal outside the library', { ...manual, source: 'web_search' as const, status: 'proposed' as const, verifiedBy: null }, 'not the network library'],
     ['proposed library document', { ...manual, status: 'proposed' as const, verifiedBy: null }, 'is proposed'],
-    ['foreign model', { ...manual, models: ['AW-12'] }, 'does not cover Aurel AW-9'],
+    ['foreign model', { ...manual, models: ['AW-12'] }, 'does not cover Tavmelby AW-9'],
   ])('rejects a %s as an action source', (_, entry, reason) => {
     expect(() => checkActionSource(action, [entry], target)).toThrow(DomainReferenceError);
     expect(() => checkActionSource(action, [entry], target)).toThrow(reason);
@@ -57,7 +57,7 @@ describe('doc library', () => {
     parse(DocLibraryEntrySpec, verified, 'verified');
     expect(verified).toMatchObject({ status: 'verified', source: 'library', verifiedBy: { id: 'net_eng_01', at: '2026-11-28T12:00:00Z' } });
     for (const k of ['proposedBy', 'models', 'version', 'language', 'url', 'manufacturer'] as const) expect(verified[k]).toEqual(proposal[k]);
-    const hx = { networkId: 'net_aurel', manufacturer: 'Halvorn Industrial Pumps', model: 'HX-1200' };
+    const hx = { networkId: 'net_tavmelby', manufacturer: 'Halvorn Industrial Pumps', model: 'HX-1200' };
     expect(sourceRejection(proposal, hx)).toMatch('web_search');
     expect(sourceRejection(verified, hx)).toBeNull();
   });

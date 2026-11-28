@@ -51,7 +51,7 @@ describe('evaluateStopRules', () => {
   });
 
   it('does not apply rules of another pack', () => {
-    const v = evaluateStopRules({ ...halvorn({ symptom: 'scorch marks on the fan', severity: 'CRITICAL' }), packId: 'pack_aurel_aw' }, repair);
+    const v = evaluateStopRules({ ...halvorn({ symptom: 'scorch marks on the fan', severity: 'CRITICAL' }), packId: 'pack_tavmelby_aw' }, repair);
     expect(v.stopRuleIds).toEqual([]);
     expect(v.kind).toBe('fix_on_site');
   });

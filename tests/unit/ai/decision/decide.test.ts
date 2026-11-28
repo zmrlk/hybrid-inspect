@@ -41,8 +41,8 @@ const hxSealAction: FieldAction = {
   filterBy: { manufacturer: 'Halvorn Industrial Pumps', family: 'industrial_pump' },
 };
 const stock: PartStock[] = [
-  { id: 's1', networkId: 'net_aurel', location: 'warehouse', ownerId: 'wh_main', partNumber: 'HX-SEAL-850', name: 'Mechanical seal kit', qty: 5, priceEur: 108, fits: ['HX-850'], updatedAt: NOW },
-  { id: 's2', networkId: 'net_aurel', location: 'van', ownerId: 'van_tech_03', partNumber: 'HX-SEAL-850', name: 'Mechanical seal kit', qty: 1, priceEur: 108, fits: ['HX-850'], updatedAt: NOW },
+  { id: 's1', networkId: 'net_tavmelby', location: 'warehouse', ownerId: 'wh_main', partNumber: 'HX-SEAL-850', name: 'Mechanical seal kit', qty: 5, priceEur: 108, fits: ['HX-850'], updatedAt: NOW },
+  { id: 's2', networkId: 'net_tavmelby', location: 'van', ownerId: 'van_tech_03', partNumber: 'HX-SEAL-850', name: 'Mechanical seal kit', qty: 1, priceEur: 108, fits: ['HX-850'], updatedAt: NOW },
   { id: 's3', networkId: 'net_other', location: 'warehouse', ownerId: 'wh_x', partNumber: 'HX-SEAL-850', name: 'Mechanical seal kit', qty: 50, priceEur: 108, fits: ['HX-850'], updatedAt: NOW },
 ];
 const hxPayload = (card: Partial<ApprovedPayloadRecord['card']> = {}): ApprovedPayloadRecord => {
@@ -269,7 +269,7 @@ describe('decideOnSite gate', () => {
   it('an action of a foreign pack blocks the steps', async () => {
     const input = { ...hxBase(), actions: [hxSealAction, hpAction] };
     await expect(decideOnSite(input, deps([{ text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: hpAction.id }) }])))
-      .rejects.toThrow(/belongs to pack pack_aurel_aw/);
+      .rejects.toThrow(/belongs to pack pack_tavmelby_aw/);
   });
 
   it('a withdrawn action blocks the steps, online and offline', async () => {

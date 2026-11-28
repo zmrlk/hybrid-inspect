@@ -25,7 +25,7 @@ const heatPump = example('case-1-heat-pump-fix-on-site');
 const template = stop.WarrantyClaim[0] as unknown as WarrantyClaim;
 
 const officer = (technicianId: string | null): Officer => ({
-  uid: UID, role: 'net_admin', roleIds: ['net_admin'], networkId: 'net_aurel', permissions: permissionsFor(ROLES), technicianId,
+  uid: UID, role: 'net_admin', roleIds: ['net_admin'], networkId: 'net_tavmelby', permissions: permissionsFor(ROLES), technicianId,
 });
 const unjustified = { kind: 'decide', status: 'unjustified', reason: 'Dry running exclusion (p. 3).', pdfPage: 3, quote: 'Scorch marks.' } as const;
 
@@ -50,7 +50,7 @@ beforeAll(async () => {
     technicianId: 'tech_01', companyId: 'co_tech_01', grantedBy: UID, joinCode: null,
   });
   for (const role of DEFAULT_ROLES) b.set(doc(db, `demos/${demoId}/roles/${role.id}`), role);
-  b.set(doc(db, `demos/${demoId}/networks/net_aurel`), net.Network[0]);
+  b.set(doc(db, `demos/${demoId}/networks/net_tavmelby`), net.Network[0]);
   b.set(doc(db, `demos/${demoId}/companies/co_tech_01`), net.Company[0]);
   b.set(doc(db, `demos/${demoId}/technicians/tech_01`), { ...heatPump.Technician[0], uids: [UID] });
   await b.commit();

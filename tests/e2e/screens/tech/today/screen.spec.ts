@@ -5,7 +5,7 @@ import seed from '../../../../../contracts/examples/case-1-heat-pump-fix-on-site
 import { materialHash } from '../../../../../src/lib/drafts/activeCaseDraft';
 
 test.use({ timezoneId: 'Europe/Warsaw' });
-const longModel = 'Aurel AW-9 Variable-Speed Heat Pump with Extended Outdoor Heat Exchanger';
+const longModel = 'Tavmelby AW-9 Variable-Speed Heat Pump with Extended Outdoor Heat Exchanger';
 const day = '2026-11-30';
 const visit = seed.Visit[0] as Visit;
 const order = seed.WorkOrder[0] as WorkOrder;
@@ -224,7 +224,7 @@ for (const variant of ['T01', 'W01', 'D01']) {
       await context.setOffline(true);
       await expect(summary(page)).toContainText('Offline · 2 waiting');
       await expect(current.getByText('S/N MISMATCH')).toBeVisible();
-      await expect(schedule(page).first()).toContainText('Aurel AW-9');
+      await expect(schedule(page).first()).toContainText('Tavmelby AW-9');
       await expect(brief).toContainText('needs a readable serial photo.');
       const alert = page.getByRole('region', { name: 'C-2290 · Missing photo' });
       const label = alert.getByText('C-2290 · Missing photo');

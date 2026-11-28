@@ -35,7 +35,7 @@ const twoArrivals: DeviceHistorySource = {
     caseOf(firstVisit, '2026-11-28T08:42:00Z', 'Fan motor needs a new part'),
   ],
 };
-const network: HistoryViewer = { networkId: 'net_aurel', permissions: ['case.read_network'], technicianId: null };
+const network: HistoryViewer = { networkId: 'net_tavmelby', permissions: ['case.read_network'], technicianId: null };
 
 function fakeModel(answer: object, inferenceSource: string) {
   const generateContent = vi.fn(async () => ({ response: { inferenceSource, text: () => JSON.stringify(answer) } }));
@@ -85,7 +85,7 @@ describe('deviceChronology', () => {
   it('shows a technician only their own visits and cases', () => {
     const own = { ...secondVisit, technicianId: 'tech_04' };
     const source = { ...twoArrivals, visits: [firstVisit, own], cases: [...twoArrivals.cases] };
-    const tech: HistoryViewer = { networkId: 'net_aurel', permissions: ['case.read_own'], technicianId: 'tech_04' };
+    const tech: HistoryViewer = { networkId: 'net_tavmelby', permissions: ['case.read_own'], technicianId: 'tech_04' };
     expect(deviceChronology(source, tech).map((e) => [e.kind, e.visitId])).toEqual([
       ['commissioning', null], ['visit', 'visit_hp_0001b'], ['decision', 'visit_hp_0001b'],
     ]);

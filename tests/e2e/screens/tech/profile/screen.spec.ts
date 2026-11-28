@@ -55,7 +55,7 @@ for (const width of [390, 1440]) {
     await expect(certificates.getByRole('listitem').filter({ hasText: 'SEP E' })).toContainText('2030');
     await expect(certificates.getByRole('listitem').filter({ hasText: 'F-gas' })).toContainText('UDT-FG-4419');
     await expect(certificates.getByRole('listitem').filter({ hasText: 'F-gas' })).toContainText('14 d left');
-    await expect(certificates.getByRole('listitem').filter({ hasText: 'Aurel heat pump · Service' })).toContainText('2027');
+    await expect(certificates.getByRole('listitem').filter({ hasText: 'Tavmelby heat pump · Service' })).toContainText('2027');
 
     const van = card(page, 'Van stock').getByRole('listitem');
     await expect(van.filter({ hasText: 'AW9-HC-01' })).toContainText('1');

@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 const CASES = [
-  ['C-2284', 'Aurel AW-9'],
+  ['C-2284', 'Tavmelby AW-9'],
   ['C-2288', 'Brevaro Duo 2'],
   ['C-2291', 'Halvorn HX-850'],
 ] as const;

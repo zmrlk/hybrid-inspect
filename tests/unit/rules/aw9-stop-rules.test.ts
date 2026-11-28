@@ -6,13 +6,13 @@ import { pdfPages } from './helpers/pdf';
 
 const DIR = 'public/demo/heat-pump';
 const pages = pdfPages(`${DIR}/aw9-service-manual.pdf`);
-const aw9 = STOP_RULE_PACKS.find((p) => p.packId === 'pack_aurel_aw' && p.packVersion === '1')!;
+const aw9 = STOP_RULE_PACKS.find((p) => p.packId === 'pack_tavmelby_aw' && p.packVersion === '1')!;
 const cases = JSON.parse(readFileSync(`${DIR}/cases.json`, 'utf8')) as {
   id: string; expectedCard: { symptom: string; severity: Severity }; expectedDecision: { stopRuleIds: string[] };
 }[];
 
 const input = (over: Partial<StopInput>): StopInput => ({
-  packId: 'pack_aurel_aw', packVersion: '1', symptom: null, errorCodes: [], severity: null, ...over,
+  packId: 'pack_tavmelby_aw', packVersion: '1', symptom: null, errorCodes: [], severity: null, ...over,
 });
 const cleaning: Proposal = { kind: 'fix_on_site', fieldActionId: 'fa_aw9_clean_hx', steps: ['Remove the side panel'] };
 

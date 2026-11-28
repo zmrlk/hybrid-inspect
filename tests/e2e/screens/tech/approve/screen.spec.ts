@@ -18,7 +18,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => { await server?.close(); });
 
 const caseId = 'case_approval_test';
-const equipment = 'Aurel AW-9 outdoor heat pump · hydraulic distribution assembly for the north workshop';
+const equipment = 'Tavmelby AW-9 outdoor heat pump · hydraulic distribution assembly for the north workshop';
 const symptom = 'During the morning inspection the pressure reading dropped after the circulation cycle.';
 const approve = (page: Page) => page.getByRole('button', { name: /^(Re-)?approve & get decision$/i });
 const version = (page: Page) => page.locator('article.approval').getAttribute('data-version');
@@ -249,7 +249,7 @@ for (const width of [390, 1440]) {
       const device = await app.repo.get('devices', order.deviceId);
       const rawPhoto = await (await fetch('/demo/heat-pump/images/hp-01.png')).blob();
       const masks = [{ x: 774, y: 86, width: 114, height: 176 }, { x: 200, y: 288, width: 215, height: 123 }];
-      const card = { equipment: 'Aurel AW-9', serialNumber: device.serialNumber, symptom: 'E-HP stop after 20 min; fins blocked', workDone: null, nextStep: null, severity: null };
+      const card = { equipment: 'Tavmelby AW-9', serialNumber: device.serialNumber, symptom: 'E-HP stop after 20 min; fins blocked', workDone: null, nextStep: null, severity: null };
       const now = new Date().toISOString();
       await app.drafts.save({
         id: 'C-2284', visitId: 'visit_hp_0001', workOrderId: order.id, deviceId: device.id,

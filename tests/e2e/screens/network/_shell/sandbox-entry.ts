@@ -17,7 +17,7 @@ const membership = await repo.get('memberships', uid);
 if (!membership) throw new Error('Missing sandbox membership.');
 const network = await repo.get('networks', membership.networkId);
 if (!network) throw new Error('Missing service network.');
-await repo.put('networks', { ...network, name: 'Aurel Regional Service Centre for Heat Pumps, Espresso Systems and Industrial Pump Maintenance' });
+await repo.put('networks', { ...network, name: 'Tavmelby Regional Service Centre for Heat Pumps, Espresso Systems and Industrial Pump Maintenance' });
 
 useApp().connect({ uid, demoId: demo.id, ownerUid: demo.ownerUid, membership, repo });
 await import('../../../../../src/main');

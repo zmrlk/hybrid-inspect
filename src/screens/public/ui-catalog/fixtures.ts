@@ -5,7 +5,7 @@ export const steps = ['Arrive', 'Capture', 'Check', 'Leaves', 'Decision', 'Close
 }));
 
 export const visits = [
-  { time: '08:30', title: 'Aurel AW-9', status: 'In progress · Leaves', serial: 'AW9-25-1182', tone: 'attention', image: '/demo/heat-pump/images/hp-01.png', href: '#/tech/approve' },
+  { time: '08:30', title: 'Tavmelby AW-9', status: 'In progress · Leaves', serial: 'AW9-25-1182', tone: 'attention', image: '/demo/heat-pump/images/hp-01.png', href: '#/tech/approve' },
   { time: '10:00', title: 'Brevaro Duo 2', status: 'Scheduled', serial: 'BD2-24-0457', tone: 'neutral', image: '/demo/espresso/images/leak.png', href: '#/tech/decision' },
   { time: '10:15', title: 'Halvorn HX-850', status: 'STOP · Claim ready', serial: 'HX850-26-0186', tone: 'stop', image: '/demo/images/case-10.png', href: '#/tech/case' },
   { time: '12:00', title: 'Halvorn HX-1200 Mk II', status: 'Serial unreadable', tone: 'attention', image: '/demo/images/case-05.png', href: '#/tech/check' },
@@ -30,7 +30,7 @@ export const claims = [
   { id: 'C-2291', device: 'Halvorn HX-850', serial: 'HX850-26-0186', state: 'STOP · SR-04', reason: 'Dry-running · Pump locked out', tone: 'danger' },
   { id: 'C-2290', device: 'Halvorn HX-1200 Mk II', serial: 'Unreadable', state: 'Missing photo', reason: 'Glare on nameplate', tone: 'attention' },
   { id: 'C-2288', device: 'Brevaro Duo 2', serial: 'BD2-24-0457', state: 'Fixed', reason: 'Gasket BRV-GSK-58 restock', tone: 'success' },
-  { id: 'C-2284', device: 'Aurel AW-9', serial: 'AW9-25-1182', state: 'Fixed', reason: 'Coil cleaned · ΔT 5.1 K', tone: 'success' },
+  { id: 'C-2284', device: 'Tavmelby AW-9', serial: 'AW9-25-1182', state: 'Fixed', reason: 'Coil cleaned · ΔT 5.1 K', tone: 'success' },
 ] as const;
 
 export const events = [

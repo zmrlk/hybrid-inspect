@@ -70,7 +70,7 @@ async function intercept(page: Page) {
 async function seed(page: Page) {
   await page.goto(url + '?case=' + caseId);
   await page.evaluate(async ({ caseId, contextModule, maskModule, rawNote, oldWork, symptom }) => {
-    const card = { equipment: 'Aurel AW-9 outdoor heat pump', symptom, serialNumber: 'AW9-25-1182', workDone: oldWork, nextStep: null, severity: 'LOW' as const };
+    const card = { equipment: 'Tavmelby AW-9 outdoor heat pump', symptom, serialNumber: 'AW9-25-1182', workDone: oldWork, nextStep: null, severity: 'LOW' as const };
     Object.defineProperty(window, 'LanguageModel', { configurable: true, value: {
       availability: async () => 'available',
       create: async () => ({

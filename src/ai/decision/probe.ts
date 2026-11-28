@@ -8,7 +8,7 @@ const offlineRun = new URLSearchParams(location.search).get('offline') === '1';
 
 const NOW = '2026-11-28T10:00:00Z';
 const doc: DocLibraryEntry = {
-  id: 'doc_halvorn_warranty', networkId: 'net_aurel', manufacturer: 'Halvorn Industrial Pumps', models: ['HX-450', 'HX-850', 'HX-1200'],
+  id: 'doc_halvorn_warranty', networkId: 'net_tavmelby', manufacturer: 'Halvorn Industrial Pumps', models: ['HX-450', 'HX-850', 'HX-1200'],
   kind: 'warranty_terms', title: 'Halvorn pump warranty terms', url: '/demo/warranty-hx.pdf', language: 'en', version: '2026-01',
   source: 'library', status: 'verified', proposedBy: { role: 'net_knowledge', id: 'net_eng_01', at: NOW },
   verifiedBy: { id: 'net_eng_01', at: NOW }, pages: 4,
@@ -26,14 +26,14 @@ const action: FieldAction = {
   draftedBy: { origin: 'in_cloud', at: NOW }, approvedBy: { engineerId: 'net_eng_01', at: NOW }, withdrawnReason: null,
 };
 const technician: Technician = {
-  id: 'tech_03', networkId: 'net_aurel', companyId: 'co_tech_03', displayName: 'Cleo M.',
+  id: 'tech_03', networkId: 'net_tavmelby', companyId: 'co_tech_03', displayName: 'Cleo M.',
   authorizations: [{ manufacturer: pack.manufacturer, family: 'industrial_pump', level: 'service', validUntil: '2027-12-31', grantedBy: 'net_admin_01' }],
   certifications: [{ kind: 'electrical', grade: 'E', scope: 'G1', number: 'SEP-E-0001', validUntil: '2030-02-28', verifiedBy: { id: 'net_admin_01', at: NOW } }],
   vanStockId: 'van_tech_03', uids: [],
 };
 const stock: PartStock[] = [
-  { id: 's1', networkId: 'net_aurel', location: 'warehouse', ownerId: 'wh_main', partNumber: 'HX-SEAL-850', name: 'Mechanical seal kit', qty: 5, priceEur: 108, fits: ['HX-850'], updatedAt: NOW },
-  { id: 's2', networkId: 'net_aurel', location: 'van', ownerId: 'van_tech_03', partNumber: 'HX-SEAL-850', name: 'Mechanical seal kit', qty: 1, priceEur: 108, fits: ['HX-850'], updatedAt: NOW },
+  { id: 's1', networkId: 'net_tavmelby', location: 'warehouse', ownerId: 'wh_main', partNumber: 'HX-SEAL-850', name: 'Mechanical seal kit', qty: 5, priceEur: 108, fits: ['HX-850'], updatedAt: NOW },
+  { id: 's2', networkId: 'net_tavmelby', location: 'van', ownerId: 'van_tech_03', partNumber: 'HX-SEAL-850', name: 'Mechanical seal kit', qty: 1, priceEur: 108, fits: ['HX-850'], updatedAt: NOW },
 ];
 const payload = (symptom: string, serial: string | null): ApprovedPayloadRecord => ({
   version: 'probe', imageSha256: '0'.repeat(64), approvedAt: NOW, privacyCheck: 'model_clean', imageStored: false, maskCount: 0, site: null,

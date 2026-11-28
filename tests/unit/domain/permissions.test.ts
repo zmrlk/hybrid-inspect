@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { actionsFor, can, eligibilityGaps, permissionsFor, type FieldAction, type Technician } from '../../../src/domain';
 
 const tech: Pick<Technician, 'authorizations' | 'certifications'> = {
-  authorizations: [{ manufacturer: 'Aurel', family: 'heat_pump', level: 'installer_service', validUntil: '2027-12-31', grantedBy: 'net_admin_01' }],
+  authorizations: [{ manufacturer: 'Tavmelby', family: 'heat_pump', level: 'installer_service', validUntil: '2027-12-31', grantedBy: 'net_admin_01' }],
   certifications: [
     { kind: 'f_gas', grade: null, scope: null, number: 'FG-1', validUntil: '2026-06-30', verifiedBy: { id: 'net_admin_01', at: '2026-01-10T09:00:00Z' } },
     { kind: 'electrical', grade: 'E', scope: 'G1', number: 'SEP-1', validUntil: null, verifiedBy: { id: 'net_admin_01', at: '2026-01-10T09:00:00Z' } },
@@ -11,7 +11,7 @@ const tech: Pick<Technician, 'authorizations' | 'certifications'> = {
 };
 const action = (over: Partial<FieldAction> = {}) => ({
   requiredQualifications: ['electrical'] as FieldAction['requiredQualifications'],
-  minAuthorization: 'service' as const, filterBy: { manufacturer: 'Aurel', family: 'heat_pump' as const }, status: 'approved' as const, ...over,
+  minAuthorization: 'service' as const, filterBy: { manufacturer: 'Tavmelby', family: 'heat_pump' as const }, status: 'approved' as const, ...over,
 });
 
 describe('permissions', () => {

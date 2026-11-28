@@ -1,8 +1,8 @@
 {
   "id": "profile_rb_hp_1_aw9",
   "format": "RB-HP-1",
-  "packId": "pack_aurel_aw",
-  "identify": { "manufacturer": "Aurel", "models": ["AW-9"], "firmware": ["2.4.1"] },
+  "packId": "pack_tavmelby_aw",
+  "identify": { "manufacturer": "Tavmelby", "models": ["AW-9"], "firmware": ["2.4.1"] },
   "readings": [
     { "key": "state.mode", "unit": null, "description": "Operating mode: off, standby or heating." },
     { "key": "state.compressor", "unit": null, "description": "Compressor running (on) or stopped (off)." },
