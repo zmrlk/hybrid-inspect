@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DomainValidationError, parse, AuditEventSpec } from '../../../../src/domain';
 import { createMemoryRepository, type MemoryRepository } from '../../../../src/data/memory/memoryRepository';
-import { DEMO_SEED } from '../../../../src/data/memory/seed';
+import { buildExampleSeed } from '../../../../src/data/memory/seed';
 import {
   AuditContentError, approveExport, buildAuditEvent, decideClaim, type AuditContext,
 } from '../../../../src/data/audit/events';
 
 const open: MemoryRepository[] = [];
 const sandbox = (id: string) => {
-  const repo = createMemoryRepository(id, DEMO_SEED);
+  const repo = createMemoryRepository(id, buildExampleSeed());
   open.push(repo);
   return repo;
 };
