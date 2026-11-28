@@ -1,19 +1,21 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
-  let { as = 'span', variant, tone = 'default', mono = false, children }: {
+  let { as = 'span', id, variant, tone = 'default', mono = false, children }: {
+    id?: string;
     as?: 'h1' | 'h2' | 'h3' | 'p' | 'span' | 'dt' | 'dd';
-    variant: 'title' | 'eyebrow' | 'body' | 'caption';
+    variant: 'lead' | 'title' | 'eyebrow' | 'body' | 'caption';
     tone?: 'default' | 'muted';
     mono?: boolean;
     children: Snippet;
   } = $props();
 </script>
 
-<svelte:element this={as} class="text {variant}" class:muted={tone === 'muted'} class:mono>{@render children()}</svelte:element>
+<svelte:element this={as} {id} class="text {variant}" class:muted={tone === 'muted'} class:mono>{@render children()}</svelte:element>
 
 <style>
   .text { margin: 0; color: inherit; overflow-wrap: anywhere; }
+  .lead { font: var(--rb-t-lead); }
   .title { font: var(--rb-t-title); }
   .body { font: var(--rb-t-body); }
   .eyebrow, .caption { font: var(--rb-t-caption); }

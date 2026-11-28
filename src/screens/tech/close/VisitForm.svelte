@@ -41,7 +41,7 @@
   <CaseCard caseId={caseCode(shared)} {time} model={shared.payload.card.equipment ?? data.device.model}
     serial={flow.data.device.serialNumber} {steps} />
 
-  <h1>{flow.completed ? 'Visit closed' : 'Close visit'}</h1>
+  <div class="title"><Text as="h1" variant="title">{flow.completed ? 'Visit closed' : 'Close visit'}</Text></div>
 
   {#if flow.editable || flow.completed}
     {#each outcomes as outcome (outcome)}
@@ -122,6 +122,6 @@
 <style>
   article { display: grid; gap: var(--rb-s-3); min-width: 0; }
   .top, .pair { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); }
-  h1 { font: var(--rb-t-title); margin-top: var(--rb-s-2); }
+  .title { margin-top: var(--rb-s-2); }
   ul { margin: var(--rb-s-2) 0 0; padding-left: var(--rb-s-5); display: grid; gap: var(--rb-s-1); }
 </style>

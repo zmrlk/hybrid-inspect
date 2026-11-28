@@ -156,7 +156,7 @@
 
 <section class="queue" aria-labelledby="queue-heading">
   <header>
-    <div class="title"><h1 id="queue-heading">Cases &amp; claims</h1>
+    <div class="title"><Text as="h1" id="queue-heading" variant="title">Cases &amp; claims</Text>
       {#if selected?.triage?.origin}<Badge origin={selected.triage.origin} />{/if}
       {#if modelFailed}<span class="model-status" role="status"><Icon name="chip" size={16} /><Text variant="caption" tone="muted">AI summary unavailable</Text></span>{/if}
     </div>
@@ -222,9 +222,9 @@
         </Card>
       </div>
     {:else if cases.length}
-      <div class="empty"><h2>No matching cases</h2><Button size="touch" onclick={clearFilters}>Clear filters</Button></div>
+      <div class="empty"><Text as="h2" variant="lead">No matching cases</Text><Button size="touch" onclick={clearFilters}>Clear filters</Button></div>
     {:else}
-      <h2>No shared cases yet</h2>
+      <Text as="h2" variant="lead">No shared cases yet</Text>
     {/if}
   {/if}
 </section>
@@ -235,8 +235,6 @@
   header, .toolbar, .panel-head, .views, .title, .device, .model-status { display: flex; align-items: center; gap: var(--rb-s-2); }
   header, .toolbar, .panel-head { justify-content: space-between; flex-wrap: wrap; }
   header { padding-bottom: var(--rb-s-3); border-bottom: 1px solid var(--rb-line); }
-  h1 { font: var(--rb-t-title); }
-  h2 { font: var(--rb-t-lead); }
   .title { flex-wrap: wrap; }
   .toolbar, .title { gap: var(--rb-s-4); }
   .views, .device { flex-wrap: wrap; }

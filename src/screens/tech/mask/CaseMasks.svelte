@@ -114,22 +114,22 @@
     <div class="workspace">
       <div class="editor">
         {#if result}
-          <h2>Masked export</h2>
+          <Text as="h2" variant="lead">Masked export</Text>
           {#if preview}<Photo fit="contain" src={preview} alt="Masked JPEG for review" />{/if}
           <Button size="touch" disabled={!!busy || conflict} onclick={() => edit(draft!.masks)}>Edit masks</Button>
         {:else}
-          <h2>Mask personal data</h2>
+          <Text as="h2" variant="lead">Mask personal data</Text>
           <MaskEditor image={draft.rawPhoto} boxes={draft.masks} {hints} {names} disabled={!!busy || conflict}
             onchange={edit} onerror={() => { unreadable = true; error = 'This photo cannot be displayed. Capture another photo.'; }} />
         {/if}
       </div>
       <aside><Card><div class="stack">
-        <div class="line"><h2>Original quality</h2><Badge tone={draft.review.photoCheck === 'OK' ? 'success' : 'danger'}>{quality[draft.review.photoCheck]}</Badge></div>
+        <div class="line"><Text as="h2" variant="lead">Original quality</Text><Badge tone={draft.review.photoCheck === 'OK' ? 'success' : 'danger'}>{quality[draft.review.photoCheck]}</Badge></div>
         {#if draft.review.photoCheck !== 'OK'}
           <Banner kind="stop" title="Retake the original photo">Capture a clear view of the device and its nameplate.</Banner>
           <Button href="#/tech/capture" size="touch">Retake photo</Button>
         {/if}
-        <div class="line"><h2>{previousFindings ? 'Last export findings' : 'Original findings'}</h2><span>{findings.length}</span></div>
+        <div class="line"><Text as="h2" variant="lead">{previousFindings ? 'Last export findings' : 'Original findings'}</Text><Text variant="caption">{findings.length}</Text></div>
         {#if findings.length}
           <ul>{#each findings as finding}<li><strong>{finding.kind.replaceAll('_', ' ')} · {finding.cell ?? 'note'}</strong><Text as="p" variant="body" tone="muted">{finding.description}</Text></li>{/each}</ul>
         {:else}<Text as="p" variant="body" tone="muted">{previousFindings ? 'No personal details reported in the last check.' : 'No private details flagged in the original.'}</Text>{/if}
@@ -166,12 +166,10 @@
   /* The bottom navigation is fixed, so the single action stays reachable above it on long screens. */
   .action { position: sticky; z-index: 1; bottom: calc(var(--rb-nav-h) + var(--rb-s-2)); }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  h2, ul { margin: 0; }
-  h2 { font: var(--rb-t-lead); }
+  ul { margin: 0; }
   .workspace { display: grid; width: 100%; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--rb-s-6); }
   .editor, .stack { min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: var(--rb-s-3); }
   .line { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); }
-  .line span { font: var(--rb-t-caption); }
   aside { min-width: 0; align-self: start; }
   .summary { padding-top: var(--rb-s-3); border-top: 1px solid var(--rb-line); }
   ul { padding: 0; list-style: none; display: grid; gap: var(--rb-s-2); }
