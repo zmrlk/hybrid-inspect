@@ -1,5 +1,6 @@
 import type { AppContext } from '../../../app/context.svelte';
 import type { ActiveCaseDraft, Device, SharedCase, Visit, WorkOrder } from '../../../domain';
+import { assertTransition } from '../../../domain';
 
 export interface VisitCase {
   id: string;
@@ -82,6 +83,7 @@ export async function continueVisit(app: AppContext, displayed: VisitCase) {
   const action = nextAction(current);
   if (!action || action !== nextAction(displayed)) return '';
   if (action === actions.arrive) {
+    assertTransition('visit', current.visit.status, 'on_site', app.session.membership.permissions);
     await repo.put('visits', { ...current.visit, status: 'on_site', arrivedAt: new Date().toISOString() });
   }
   if (!current.shared) await bindDraft(app, current);

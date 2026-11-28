@@ -51,7 +51,7 @@ async function peerTab(page: Page) {
   return peer;
 }
 
-const checklist = (page: Page) => page.getByRole('button', { name: 'Open checklist' });
+const checklist = (page: Page) => page.getByRole('list', { name: 'Checklist' });
 const caseUrl = (id: string) => '/?case=' + id + '#/tech/case';
 async function evidence(page: Page, name: string) {
   if (process.env.CASE_SCREENSHOTS) {
@@ -63,7 +63,6 @@ test('arrival and the local photo, review and export restore the correct checkli
   const peer = await peerTab(page);
   const id = 'visit_0010';
   await page.goto(caseUrl(id));
-  await checklist(page).click();
   const serialCheck = page.getByRole('checkbox', { name: 'Match the serial number on the device.' });
   await serialCheck.focus();
   await page.keyboard.press('Space');
@@ -75,7 +74,6 @@ test('arrival and the local photo, review and export restore the correct checkli
     const d = await window.visitDrafts.load(id);
     return [d?.id, d?.visitId, d?.workOrderId, d?.deviceId];
   }, id)).toEqual([id, id, 'wo_0010', 'dev_0010']);
-  await checklist(page).click();
   await page.getByRole('button', { name: 'Open Capture' }).click();
   await expect(page).toHaveURL(/\?case=visit_0010#\/tech\/capture$/);
   await peer.evaluate(async id => {
@@ -91,7 +89,6 @@ test('arrival and the local photo, review and export restore the correct checkli
     const d = (await window.visitDrafts.load(id))!;
     await window.visitDrafts.save({ ...d, review: { photoCheck: 'OK', privacy: 'CLEAN', findings: [], card: d.card } });
   }, id);
-  await checklist(page).click();
   await page.getByRole('button', { name: 'Review masks' }).click();
   await expect(page).toHaveURL(/#\/tech\/mask$/);
   await peer.evaluate(async id => {
@@ -99,7 +96,6 @@ test('arrival and the local photo, review and export restore the correct checkli
     await window.visitDrafts.save({ ...d, maskedExport: d.rawPhoto });
   }, id);
   await page.goBack();
-  await checklist(page).click();
   await page.getByRole('button', { name: 'Review export' }).click();
   await expect(page).toHaveURL(/\?case=visit_0010#\/tech\/approve$/);
 });
@@ -112,7 +108,6 @@ test('a shared case follows its decision and finished visits have no pending act
   });
   await page.goto(caseUrl('case_hp_0001'));
   await expect(page.getByRole('heading', { name: 'Record the visit outcome' })).toBeVisible();
-  await checklist(page).click();
   await page.getByRole('button', { name: 'Open Close' }).click();
   await expect(page).toHaveURL(/#\/tech\/close$/);
   await peer.evaluate(async () => {
@@ -120,7 +115,6 @@ test('a shared case follows its decision and finished visits have no pending act
     await window.visitRepo.put('cases', { ...shared, decision: null });
   });
   await page.goBack();
-  await checklist(page).click();
   await page.getByRole('button', { name: 'Open Decision' }).click();
   await expect(page).toHaveURL(/#\/tech\/decision$/);
   await peer.evaluate(async () => {
@@ -147,14 +141,12 @@ for (const width of [1440, 390]) {
     });
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await page.goto(caseUrl('visit_0017'));
-    await expect(page.getByText('Work order wo_0017 · Visit 2')).toBeVisible();
-    await expect(page.getByText('Date not recorded')).toBeVisible();
-    await expect(page.getByText('visit_0017_1', { exact: true })).toBeVisible();
-    await expect(checklist(page)).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText('Commissioning date not recorded')).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Service history' }).getByRole('listitem')).toHaveCount(2);
+    await expect(page.getByRole('button', { name: 'Confirm arrival' })).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await evidence(page, 'visit-' + width);
-    await checklist(page).click();
-    await page.getByRole('button', { name: 'Confirm arrival' }).click();
+      await page.getByRole('button', { name: 'Confirm arrival' }).click();
     await expect(page.getByRole('heading', { name: 'Capture the device' })).toBeVisible();
     expect(await peer.evaluate(async () => ({
       count: (await window.visitRepo.list('devices')).length,
