@@ -37,3 +37,16 @@ export function cellToBox(cell: GridCell, naturalSize: Size): MaskBox {
   const height = naturalSize.height / 3;
   return { x: (index % 3) * width, y: Math.floor(index / 3) * height, width, height };
 }
+
+/**
+ * A model hint names only a ninth of the image, while the data it flags can cross the cell edge.
+ * The suggested mask therefore reaches half a cell into each neighbour, clipped to the image.
+ */
+export function suggestedMaskBox(cell: GridCell, naturalSize: Size): MaskBox {
+  const box = cellToBox(cell, naturalSize);
+  const left = Math.max(0, box.x - box.width / 2);
+  const top = Math.max(0, box.y - box.height / 2);
+  const right = Math.min(naturalSize.width, box.x + box.width * 1.5);
+  const bottom = Math.min(naturalSize.height, box.y + box.height * 1.5);
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
