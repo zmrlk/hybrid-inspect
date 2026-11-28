@@ -1,6 +1,5 @@
 // TODO(MOJE-521): migrate existing screen styles. Reduce each count when its screen is updated.
 export const screenStyleExceptions: Record<string, Record<string, number>> = {
-  "start/Start.svelte": { "color": 3, "border-radius": 1, "background": 4 },
   "tech/capture/Capture.svelte": { "color": 2, "background": 1, "border-radius": 1 },
   // TODO(MOJE-521): MOJE-316 replaces the hidden Choose file input with FilePicker.
   "tech/capture/Photo.svelte": { "border-radius": 1, "background": 1, "color": 1, "hidden-file-input": 1 },
