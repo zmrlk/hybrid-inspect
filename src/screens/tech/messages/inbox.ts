@@ -49,13 +49,16 @@ export function caseThumbnails(repo: Repository, caseIds: readonly string[]) {
   });
 }
 
-/** Short codes of catalog field actions and stop rules by ID; a record without a code is left out. */
+/**
+ * Short codes of approved catalog field actions and stop rules by ID; a record without a code is left out.
+ * The `approved` filter is required: Firestore lets a technician list only approved field actions.
+ */
 export function catalogCodes(repo: Repository) {
   return readable<ReadonlyMap<string, string>>(new Map(), (set) => {
     let actions: [string, string][] = [];
     let rules: [string, string][] = [];
     const publish = () => set(new Map([...actions, ...rules].filter(([, code]) => code)));
-    const stopActions = repo.subscribe('fieldActions', {}, (docs) => {
+    const stopActions = repo.subscribe('fieldActions', { status: 'approved' }, (docs) => {
       actions = docs.map((doc) => [doc.id, doc.displayCode ?? '']);
       publish();
     });

@@ -1,9 +1,9 @@
 import { evidenceNotes } from '../../../ai/claim-check/check';
 import { buildAuditEvent, withAudit, type AuditContext } from '../../../data/audit/events';
-import type { Repository } from '../../../data/repository';
+import type { Repository, Unsubscribe } from '../../../data/repository';
 import {
   assertTransition, type ClaimStatus, type Device, type DevicePack, type EvidenceKind,
-  type Permission, type RoleId, type SharedCase, type WarrantyClaim,
+  type PartStock, type Permission, type RoleId, type SharedCase, type WarrantyClaim,
 } from '../../../domain';
 
 type Pack = Pick<DevicePack, 'claimDeadlineHours' | 'serviceIntervalMonths' | 'serialPattern'>;
@@ -95,6 +95,20 @@ export function verdict(claim: WarrantyClaim, shared: SharedCase | null, rows: E
   if (suggested === 'rejected') return { tone: 'stop', label: `Not covered${page}`, title: warranty?.reason ?? 'Outside warranty terms', quote, pdfPage, suggested };
   if (suggested === 'accepted') return { tone: 'success', label: `Covered${page}`, title: 'Covered by warranty', quote, pdfPage, suggested };
   return { tone: 'attention', label: 'Needs review', title: 'Request more evidence', quote, pdfPage, suggested };
+}
+
+/**
+ * Watches the warehouse line of the part the technician kept. Without `parts.read` nothing is queried,
+ * because the rules deny that role every part stock read and the card shows no stock.
+ */
+export function watchKeptPartStock(
+  repo: Repository, claim: Pick<WarrantyClaim, 'networkId' | 'failedPartKept'> | null, canReadParts: boolean,
+  onStock: (stock: PartStock | null) => void,
+): Unsubscribe {
+  const partNumber = claim?.failedPartKept?.partNumber;
+  const networkId = claim?.networkId;
+  if (!canReadParts || !partNumber || !networkId) return () => {};
+  return repo.subscribe('partStock', { partNumber, location: 'warehouse', networkId }, docs => onStock(docs[0] ?? null));
 }
 
 export const statusLabels: Record<ClaimStatus, string> = {
