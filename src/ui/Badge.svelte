@@ -34,6 +34,6 @@
   .success { background: var(--rb-ok-bg); color: var(--rb-ok); }
   .attention { background: var(--rb-warn-bg); color: var(--rb-warn); }
   .danger { background: var(--rb-stop-bg); color: var(--rb-stop); }
-  .ai { padding-left: var(--rb-s-1); background: var(--rb-ai-bg); color: var(--rb-ai); }
+  .ai { padding: var(--rb-s-1) var(--rb-s-2); border: 1px solid var(--rb-line-strong); font-weight: 600; background: var(--rb-ai-bg); color: var(--rb-ai); }
   .detail { font-variant-numeric: tabular-nums; }
 </style>

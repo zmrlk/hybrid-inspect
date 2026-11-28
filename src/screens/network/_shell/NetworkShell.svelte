@@ -1,48 +1,43 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import RoleSwitcher from '../../../app/RoleSwitcher.svelte';
-  import { can, type Permission } from '../../../app/session.svelte';
+  import { useApp } from '../../../app/context.svelte';
+  import type { Permission } from '../../../domain';
+  import { SideNav, type IconName } from '../../../ui';
 
   let { path, children }: { path: string; children: Snippet } = $props();
-
-  const items: { path: string; label: string; permission: Permission }[] = [
-    { path: '/network/queue', label: 'Cases and claims', permission: 'case.read_network' },
-    { path: '/network/devices', label: 'Devices', permission: 'case.read_network' },
-    { path: '/network/partners', label: 'Partners', permission: 'partner.manage' },
-    { path: '/network/library', label: 'Library', permission: 'library.read' },
-    { path: '/network/parts', label: 'Parts', permission: 'parts.read' },
-    { path: '/network/metrics', label: 'Results', permission: 'metrics.read' },
-    { path: '/network/admin', label: 'Admin', permission: 'membership.manage' },
+  const { session } = useApp();
+  const sections: { path: string; label: string; icon: IconName; permission: Permission }[] = [
+    { path: '/network/queue', label: 'Cases & claims', icon: 'doc', permission: 'case.read_network' },
+    { path: '/network/devices', label: 'Devices', icon: 'chip', permission: 'case.read_network' },
+    { path: '/network/partners', label: 'Partners', icon: 'customers', permission: 'partner.manage' },
+    { path: '/network/library', label: 'Library', icon: 'doc', permission: 'library.read' },
+    { path: '/network/parts', label: 'Parts', icon: 'box', permission: 'parts.read' },
+    { path: '/network/metrics', label: 'Results', icon: 'chart', permission: 'metrics.read' },
+    { path: '/network/admin', label: 'Admin', icon: 'gear', permission: 'membership.manage' },
   ];
+  const section = $derived(['/network/case', '/network/claim'].includes(path) ? '/network/queue' : path);
+  const items = $derived(sections.filter(item => session.can(item.permission)).map(item => ({
+    ...item, href: '#' + item.path, current: section === item.path,
+  })));
 </script>
 
 <div class="layout">
-  <nav class="menu" aria-label="Service network">
-    <a class="brand" href="#/">RedactBay</a>
-    {#each items.filter((i) => can(i.permission)) as item (item.path)}
-      <a href={`#${item.path}`} aria-current={path.startsWith(item.path) ? 'page' : undefined}>{item.label}</a>
-    {/each}
-  </nav>
-  <div class="main">
-    <header class="bar"><RoleSwitcher /></header>
-    <main class="content">{@render children()}</main>
-  </div>
+  <SideNav brand="RedactBay Network" label="Service network" {items}>
+    {#snippet footer()}<RoleSwitcher />{/snippet}
+  </SideNav>
+  <main>{@render children()}</main>
 </div>
 
 <style>
-  .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
-  .menu { display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; border-right: 1px solid var(--k-lineSubtle); background: var(--k-surface); }
-  .menu a { display: flex; align-items: center; min-height: var(--hit); padding: 0 12px; border-radius: 12px; font: var(--t-ui); color: var(--k-textMuted); text-decoration: none; }
-  .menu .brand { font: var(--t-section); color: var(--k-text); }
-  .menu a[aria-current='page'] { background: var(--k-tabActive); color: var(--k-text); }
-  .menu a:active { background: var(--k-surfacePressed); }
-  a:focus-visible { outline: 2px solid var(--k-focus); outline-offset: 2px; }
-  .bar { display: flex; justify-content: flex-end; padding: 8px clamp(16px, 3.25vw, 48px); border-bottom: 1px solid var(--k-lineSubtle); }
-  .content { padding: 24px clamp(16px, 3.25vw, 48px) 64px; }
+  .layout { min-height: 100dvh; display: grid; grid-template-columns: var(--rb-rail-width) minmax(0, 1fr); background: var(--rb-frame); font: var(--rb-t-body); }
+  main { min-width: 0; margin: var(--rb-s-2) var(--rb-s-2) var(--rb-s-2) 0; padding: var(--rb-s-5); border-radius: var(--rb-r-lg) 0 0 var(--rb-r-lg); background: var(--rb-bg); color: var(--rb-ink); }
+  .layout :global(.roles summary) { font: var(--rb-t-caption); color: var(--rb-on-frame); }
+  .layout :global(.roles fieldset) { left: 0; right: auto; bottom: 100%; background: var(--rb-bg); color: var(--rb-ink); }
   @media (max-width: 760px) {
-    .layout { grid-template-columns: 1fr; min-height: 0; }
-    .menu { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--k-lineSubtle); }
-    .menu a { flex: none; }
+    .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    main { margin: 0; padding: var(--rb-s-4); border-radius: 0; }
+    .layout :global(.roles fieldset) { bottom: auto; }
+    .layout :global(.roles summary), .layout :global(.roles label) { min-height: var(--rb-hit); }
   }
-  @media (prefers-reduced-motion: reduce) { * { transition: none; } }
 </style>

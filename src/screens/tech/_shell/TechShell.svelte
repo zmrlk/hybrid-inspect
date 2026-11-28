@@ -3,41 +3,44 @@
   import RoleSwitcher from '../../../app/RoleSwitcher.svelte';
   import { useApp } from '../../../app/context.svelte';
   import { routes } from '../../../app/router';
+  import { BottomBar, type IconName } from '../../../ui';
   import { shellState } from './shellState';
 
   let { path, children }: { path: string; children: Snippet } = $props();
-
   const app = useApp();
   let online = $state(navigator.onLine);
   const shell = $derived(shellState(app, routes, path, online));
+  const icons: Record<string, IconName> = {
+    Today: 'today', Customers: 'customers', Messages: 'messages', Profile: 'profile',
+  };
+  const items = $derived(shell.tabs.filter(tab => tab.label !== 'Capture').map(tab => ({ ...tab, icon: icons[tab.label] })));
+  const capture = $derived(shell.tabs.find(tab => tab.label === 'Capture'));
 </script>
 
 <svelte:window bind:online />
 
-<header class="bar">
-  <a class="brand" href="#/">RedactBay</a>
-  <RoleSwitcher />
-</header>
-<main class="content">
-  {#if shell.queueStatus}<p role="status">{shell.queueStatus}</p>{/if}
-  {@render children()}
-</main>
-<nav class="tabs" aria-label="Technician">
-  {#each shell.tabs as item (item.href)}
-    <a href={item.href} class:primary={item.href === '#/tech/capture'} aria-current={item.current ? 'page' : undefined}>{item.label}</a>
-  {/each}
-</nav>
+<div class="shell">
+  <header>
+    <a href="#/">RedactBay</a>
+    <RoleSwitcher />
+  </header>
+  <main>
+    {#if shell.queueStatus}<p role="status">{shell.queueStatus}</p>{/if}
+    {@render children()}
+  </main>
+  <div class="dock"><BottomBar label="Technician" {items} {capture} /></div>
+</div>
 
 <style>
-  .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px clamp(16px, 3.25vw, 48px); border-bottom: 1px solid var(--k-lineSubtle); background: var(--k-surface); }
-  .brand { font: var(--t-section); color: var(--k-text); text-decoration: none; min-height: var(--hit); display: inline-flex; align-items: center; }
-  .content { max-width: 1280px; margin: 0 auto; padding: 24px clamp(16px, 3.25vw, 48px) 96px; }
-  .tabs { position: fixed; inset: auto 0 0 0; z-index: 100; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); border-top: 1px solid var(--k-line); background: var(--k-surface); }
-  .tabs a { display: flex; align-items: center; justify-content: center; min-height: 56px; font: var(--t-ui); color: var(--k-textMuted); text-decoration: none; }
-  .tabs a[aria-current='page'] { color: var(--k-text); font-weight: 600; }
-  .tabs a.primary { margin: 4px; border-radius: 999px; background: var(--k-action); color: var(--k-actionText); }
-  .tabs a:active { background: var(--k-surfacePressed); }
-  .tabs a.primary:active { background: var(--k-actionPressed); }
-  a:focus-visible { outline: 2px solid var(--k-focus); outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { * { transition: none; } }
+  .shell { min-height: 100dvh; background: var(--rb-bg); color: var(--rb-ink); font: var(--rb-t-body); }
+  header, main { max-width: 1280px; margin: 0 auto; padding-inline: var(--rb-s-4); }
+  header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--rb-line); }
+  header a { display: inline-flex; align-items: center; min-height: var(--rb-hit); color: inherit; font: var(--rb-t-lead); text-decoration: none; }
+  header a:active { color: var(--rb-ink-muted); }
+  header a:focus-visible { outline: 2px solid var(--rb-focus); }
+  main { padding-block: var(--rb-s-4) calc(var(--rb-nav-h) + var(--rb-s-5) + env(safe-area-inset-bottom)); }
+  p { margin: 0 0 var(--rb-s-3); font: var(--rb-t-caption); color: var(--rb-ink-muted); }
+  .dock { position: fixed; z-index: 100; inset: auto 0 0; padding-bottom: env(safe-area-inset-bottom); background: var(--rb-surface); }
+  .dock :global(nav) { max-width: 640px; margin: auto; }
+  header :global(summary) { min-height: var(--rb-hit-pointer); font: var(--rb-t-body); }
 </style>
