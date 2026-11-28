@@ -70,10 +70,11 @@ test('N04 rail follows the active network role and counts visible records', asyn
   await expect(page.getByText('Access restricted', { exact: true })).toBeVisible();
   await expect(menu.getByRole('link')).toHaveCount(1);
   await expect(link('library')).toHaveAccessibleName('Library ' + library);
-  await page.screenshot({ path: info.outputPath('N04-knowledge-engineer-1440.png') });
+  await expect(link('devices')).toHaveCount(0);
   await link('library').click();
   await expect(page.getByRole('heading', { name: 'Library', exact: true })).toBeVisible();
   await expect(link('library')).toHaveAttribute('aria-current', 'page');
+  await page.screenshot({ path: info.outputPath('N05-knowledge-engineer-1440.png') });
 });
 
 test.describe('sandbox membership', () => {
