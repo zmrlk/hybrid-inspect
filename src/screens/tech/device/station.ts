@@ -3,8 +3,11 @@
  * profile, the import and the control results already hold; limits are enforced in
  * `src/device/control`, never here.
  */
+import type { Certification, FieldAction } from '../../../domain';
 import type { DeviceProfile } from '../../../domain/device-profile';
+import type { QualificationKind } from '../../../domain/vocab';
 import type { Proposal } from '../../../device/control';
+import { certificateLabel } from '../profile/presentation';
 
 export type Tone = 'neutral' | 'success' | 'attention' | 'danger';
 
@@ -95,4 +98,61 @@ export function removalLabel(reasons: readonly string[]): [string, Tone] {
   if (reasons.includes('note_withheld')) return ['Withheld', 'attention'];
   if (reasons.includes('note_fragment')) return ['Trimmed', 'attention'];
   return reasons.length ? ['Stripped', 'success'] : ['Kept', 'danger'];
+}
+
+const DT = 'sensor.evaporator_delta_k';
+
+/**
+ * Exchanger ΔT limit and what exceeding it means, from the approved profile's reading description
+ * ("above 8 K points to a blocked exchanger"). Null when the profile states no limit.
+ */
+// TODO(MOJE-223): read the limit from its pack data field once the pack carries it.
+export function deltaLimit(profile: DeviceProfile): { limit: number; meaning: string } | null {
+  const text = profile.readings.find((r) => r.key === DT)?.description ?? '';
+  const m = /above (\d+(?:\.\d+)?) K (points to [^.]+)/.exec(text);
+  return m ? { limit: Number(m[1]), meaning: m[2] } : null;
+}
+
+/**
+ * Why the readings support the catalogue action, built only from the approved readings and the
+ * profile limit, e.g. `ΔT 11.2 K (> 8.0 K) with E-HP and 420 rpm points to a blocked exchanger.`
+ * Null when ΔT is missing or within the limit: the screen then claims nothing.
+ */
+export function diagnosisReason(profile: DeviceProfile, read: Record<string, string>): string | null {
+  const known = deltaLimit(profile);
+  const dt = read[DT];
+  if (!known || dt === undefined || !(Number(dt) > known.limit)) return null;
+  const limit = known.limit.toFixed(decimals(dt));
+  const also = [read['fault.active'], read['sensor.fan_rpm'] && withUnit(profile, 'sensor.fan_rpm', read['sensor.fan_rpm'])]
+    .filter((x): x is string => !!x && x !== 'none');
+  return `ΔT ${withUnit(profile, DT, dt)} (> ${limit} K)${also.length ? ` with ${also.join(' and ')}` : ''} ${known.meaning}.`;
+}
+
+export interface ActionStep { label: string; state: 'done' | 'current' | 'todo'; safety: boolean }
+
+/**
+ * Safety steps first, then the catalogue steps. Until the technician confirms the physical work
+ * the first step is current; after it only the last (restore power, clear the fault) is left,
+ * and the verified write completes it.
+ */
+export function actionSteps(action: Pick<FieldAction, 'safety' | 'steps'>, serviced: boolean, written: boolean): ActionStep[] {
+  const all = [...action.safety.map((label) => ({ label, safety: true })), ...action.steps.map((label) => ({ label, safety: false }))];
+  const current = written ? all.length : serviced ? all.length - 1 : 0;
+  return all.map((s, i) => ({ ...s, state: i < current ? 'done' : i === current ? 'current' : 'todo' }));
+}
+
+/**
+ * The technician's valid certificates for what the action requires, e.g. `SEP E · No F-gas`;
+ * "No F-gas" says the action does not touch the refrigerant circuit. `met` is false when a
+ * required certificate is missing or expired on `today` (ISO day).
+ */
+export function qualificationBadge(
+  required: readonly QualificationKind[], certifications: readonly Certification[], today: string,
+): { text: string; met: boolean } {
+  const parts = required.map((kind) => {
+    const valid = certifications.find((c) => c.kind === kind && (c.validUntil === null || c.validUntil >= today));
+    return valid ? certificateLabel(valid) : `No valid ${certificateLabel({ kind, grade: null })}`;
+  });
+  const met = parts.every((p) => !p.startsWith('No valid'));
+  return { text: [...parts, ...(required.includes('f_gas') ? [] : ['No F-gas'])].join(' · '), met };
 }
