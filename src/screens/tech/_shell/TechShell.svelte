@@ -1,27 +1,30 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import RoleSwitcher from '../../../app/RoleSwitcher.svelte';
-  import { can, type Permission } from '../../../app/session.svelte';
+  import { useApp } from '../../../app/context.svelte';
+  import { routes } from '../../../app/router';
+  import { shellState } from './shellState';
 
   let { path, children }: { path: string; children: Snippet } = $props();
 
-  const items: { path: string; label: string; permission?: Permission; primary?: boolean }[] = [
-    { path: '/tech/today', label: 'Today', permission: 'case.read_own' },
-    { path: '/tech/customers', label: 'Customers', permission: 'customer.local' },
-    { path: '/tech/capture', label: 'Capture', permission: 'case.capture', primary: true },
-    { path: '/tech/messages', label: 'Messages', permission: 'message.send' },
-    { path: '/tech/profile', label: 'Profile' },
-  ];
+  const app = useApp();
+  let online = $state(navigator.onLine);
+  const shell = $derived(shellState(app, routes, path, online));
 </script>
+
+<svelte:window bind:online />
 
 <header class="bar">
   <a class="brand" href="#/">RedactBay</a>
   <RoleSwitcher />
 </header>
-<main class="content">{@render children()}</main>
+<main class="content">
+  {#if shell.queueStatus}<p role="status">{shell.queueStatus}</p>{/if}
+  {@render children()}
+</main>
 <nav class="tabs" aria-label="Technician">
-  {#each items.filter((i) => can(i.permission)) as item (item.path)}
-    <a href={`#${item.path}`} class:primary={item.primary} aria-current={path === item.path ? 'page' : undefined}>{item.label}</a>
+  {#each shell.tabs as item (item.href)}
+    <a href={item.href} class:primary={item.href === '#/tech/capture'} aria-current={item.current ? 'page' : undefined}>{item.label}</a>
   {/each}
 </nav>
 
