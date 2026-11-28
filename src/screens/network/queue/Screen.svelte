@@ -6,6 +6,7 @@
   import { Badge, Banner, Button, Card, Field, Icon, SavedViews, Table, Timeline, VerdictCard } from '../../../ui';
   import { queueTriage } from './queue';
   import { useApp } from '../../../app/context.svelte';
+  import CaseThumbnail from './CaseThumbnail.svelte';
 
   import { caseEvents, extraViews, presentCase, savedViews, type PresentedCase } from './presentation';
 
@@ -129,7 +130,9 @@
 {#snippet caseIdentity(row: PresentedCase)}
   <a class="identity" href={caseLink(row.id)} aria-label={`Open ${row.number ?? 'case'} · ${row.model}`}
     onclick={(event) => openCase(event, row.id)}>
-    {#if row.image}<img src={row.image} alt="" />{/if}
+    {#if row.c.payload.imageStored}
+      <CaseThumbnail repository={app.repo} caseId={row.id} approvedHash={row.c.payload.imageSha256} />
+    {/if}
     <span>
       <strong>{row.number ?? 'Case'}</strong>
       <small>{row.serial ?? 'Unreadable'}</small>
@@ -240,7 +243,6 @@
   .split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--rb-s-5); align-items: start; }
   .results, .panel, .timeline, .empty { gap: var(--rb-s-3); }
   .identity { color: inherit; text-decoration: none; font: var(--rb-t-caption); font-family: var(--rb-font-mono); overflow-wrap: anywhere; }
-  .identity img { width: var(--rb-hit-pointer); height: var(--rb-s-6); border-radius: var(--rb-r-sm); object-fit: cover; }
   .identity span { min-width: 0; }
   small, .eyebrow, .model-status { color: var(--rb-ink-muted); font: var(--rb-t-caption); }
   small { display: block; overflow-wrap: anywhere; }
