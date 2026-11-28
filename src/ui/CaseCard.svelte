@@ -1,0 +1,41 @@
+<script lang="ts">
+  import Stepper from './Stepper.svelte';
+  import Icon from './Icon.svelte';
+  import type { StepState } from './types';
+
+  type Props = {
+    caseId: string; time: string; model: string; serial: string; symptom?: string;
+    steps: { label: string; state: StepState; href?: string }[];
+    tone?: 'success' | 'stop' | 'attention'; next?: string; href?: string;
+  };
+  let { caseId, time, model, serial, symptom, steps, tone = 'success', next, href }: Props = $props();
+</script>
+
+<section class="pass {tone}" aria-label={'Current case ' + caseId}>
+  <div class="meta"><span>{time} · {caseId}</span><span class="serial">{serial}</span></div>
+  <strong class="model">{model}</strong>
+  {#if symptom}<div class="symptom">{symptom}</div>{/if}
+  <div class="track"><Stepper {steps} tone="dark" stop={tone === 'stop'} /></div>
+  {#if next}
+    <div class="next"><span><b>{tone === 'stop' ? 'STOP:' : tone === 'attention' ? 'Check:' : 'Next:'}</b> {next}</span><Icon name="chev" size={20} /></div>
+  {/if}
+  {#if href}<a class="open" {href} aria-label={'Open ' + caseId + ' · ' + model}></a>{/if}
+</section>
+
+<style>
+  .pass { position: relative; display: grid; gap: var(--rb-s-2); min-width: 0; padding: var(--rb-s-4) var(--rb-s-5); border-radius: var(--rb-r-xl); background: var(--rb-card-dark); color: var(--rb-on-dark); }
+  .meta, .next { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); }
+  .meta, .symptom { font: var(--rb-t-caption); color: var(--rb-on-dark-muted); }
+  .meta { flex-wrap: wrap; }
+  .serial, .symptom { font-family: var(--rb-font-mono); }
+  .model { font: var(--rb-t-title); letter-spacing: -.015em; overflow-wrap: anywhere; }
+  .track { margin-top: var(--rb-s-2); }
+  .track :global(a) { position: relative; z-index: 1; }
+  .next { padding-top: var(--rb-s-3); margin-top: var(--rb-s-1); border-top: 1px dashed var(--rb-line-dark); font: var(--rb-t-body-strong); }
+  b { color: var(--rb-ok-on-dark); }
+  .stop b { color: var(--rb-stop-on-dark); }
+  .attention b { color: var(--rb-warn-on-dark); }
+  .open { position: absolute; inset: 0; border-radius: inherit; }
+  .open:active { box-shadow: inset 0 0 0 2px var(--rb-on-dark-muted); }
+  .open:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
+</style>
