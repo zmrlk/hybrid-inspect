@@ -3,7 +3,7 @@
   import type { QueueTriage } from '../../../ai/queue-triage/triage';
   import type { FirestoreRepository } from '../../../data/firestore/repository';
   import type { Repository, Unsubscribe } from '../../../data/repository';
-  import { Badge, Banner, Button, Card, Icon, SavedViews, Table, Timeline, VerdictCard } from '../../../ui';
+  import { Badge, Banner, Button, Card, Field, Icon, SavedViews, Table, Timeline, VerdictCard } from '../../../ui';
   import { queueTriage } from './queue';
   import { useApp } from '../../../app/context.svelte';
 
@@ -174,13 +174,12 @@
     <div class="toolbar">
       <div class="views">
         <SavedViews label="Filter cases" items={choices} value={filter} onchange={select} />
-        <button class="more" aria-label="More filters" aria-expanded={extra} onclick={toggleExtra}>…</button>
+        <Button variant="quiet" aria-label="More filters" aria-expanded={extra} onclick={toggleExtra}>…</Button>
       </div>
-      <label class="search">
-        <Icon name="search" size={16} />
-        <input type="search" aria-label="Search serial or partner" placeholder="Search serial or partner"
+      <div class="search">
+        <Field search type="search" label="Search serial or partner" placeholder="Search serial or partner"
           bind:value={query} oninput={() => limit = 20} />
-      </label>
+      </div>
     </div>
 
     {#if selected}
@@ -238,10 +237,6 @@
   .title { flex-wrap: wrap; }
   .toolbar, .title { gap: var(--rb-s-4); }
   .views, .device { flex-wrap: wrap; }
-  .more { color: var(--rb-ink); border: 0; border-radius: var(--rb-r-sm); cursor: pointer; background: transparent; font: inherit; }
-  .more { min-height: var(--rb-hit-pointer); min-width: var(--rb-hit-pointer); }
-  .search { display: flex; align-items: center; gap: var(--rb-s-3); min-width: 0; padding-inline: var(--rb-s-4); border-radius: var(--rb-r-pill); background: var(--rb-surface); color: var(--rb-ink-muted); }
-  input { min-width: 0; width: 100%; min-height: var(--rb-hit-pointer); border: 0; background: transparent; color: var(--rb-ink); font: inherit; }
   .split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--rb-s-5); align-items: start; }
   .results, .panel, .timeline, .empty { gap: var(--rb-s-3); }
   .identity { color: inherit; text-decoration: none; font: var(--rb-t-caption); font-family: var(--rb-font-mono); overflow-wrap: anywhere; }
@@ -253,11 +248,10 @@
   .device { row-gap: var(--rb-s-1); margin-bottom: var(--rb-s-1); overflow-wrap: anywhere; }
   .eyebrow { text-transform: uppercase; }
   .empty { display: grid; justify-items: start; }
-  :is(a, button, input):focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
-  :is(.identity, .more):active { background: var(--rb-surface-strong); }
+  a:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
+  .identity:active { background: var(--rb-surface-strong); }
   @media (hover: hover) and (pointer: fine) {
     .identity:hover { text-decoration: underline; }
-    .more:hover { background: var(--rb-surface); }
   }
   @media (min-width: 761px) {
     header { margin: calc(-1 * var(--rb-s-5)) calc(-1 * var(--rb-s-5)) 0; padding: var(--rb-s-3) var(--rb-s-5); min-height: var(--rb-s-8); }
@@ -266,9 +260,8 @@
   @media (max-width: 1100px) { .split { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 760px) {
     .search { width: 100%; }
-    input, .more, .identity { min-height: var(--rb-hit); }
-    .more { min-width: var(--rb-hit); }
+    .identity { min-height: var(--rb-hit); }
     .queue { gap: var(--rb-s-4); }
   }
-  @media (prefers-reduced-motion: reduce) { a, button, input { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { a { transition: none; } }
 </style>

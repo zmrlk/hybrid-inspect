@@ -1,7 +1,7 @@
 <script lang="ts">
   import {
     ActiveCaseBar, Badge, Banner, BottomBar, Button, Card, CaseCard, CheckItem, CitationCard, EmptyState,
-    Field, ListRow, LockedSteps, MaskOverlay, Redacted, SavedViews, SearchHeader, SegmentedControl,
+    Field, Photo, Text, ListRow, LockedSteps, MaskOverlay, Redacted, SavedViews, SearchHeader, SegmentedControl,
     Sheet, SideNav, Table, Tabs, Timeline, VerdictCard, VisitRow,
   } from '../../../ui';
   import { claims, events, nav, steps, tabs, visits } from './fixtures';
@@ -100,7 +100,7 @@
       </Table>
       <Card>
         <Card tone="inset" label="Case activity">
-          <div class="group"><h3>Case activity · C-2284</h3><Timeline {events} /></div>
+          <div class="group"><Text as="h2" variant="eyebrow">Case activity · C-2284</Text><Timeline {events} /></div>
         </Card>
       </Card>
     </div>
@@ -109,11 +109,10 @@
   <section class="controls" aria-label="Privacy and offline states">
     <div class="group">
       <h2>What leaves this phone</h2>
-      <div class="photo">
-        <img src="/demo/heat-pump/images/hp-01.png" alt="Aurel AW-9" />
+      <Photo src="/demo/heat-pump/images/hp-01.png" alt="Aurel AW-9">
         <MaskOverlay label="Phone" box={{x:18,y:36,width:24,height:19}} imageWidth={100} imageHeight={100} />
         <MaskOverlay label="Face" box={{x:69,y:8,width:23,height:27}} imageWidth={100} imageHeight={100} />
-      </div>
+      </Photo>
       <div><Redacted label="Phone" /></div>
       <Card>
         <ListRow compact title="AW-9 · AW9-25-1182">
@@ -142,7 +141,7 @@
           {#if serial === cardSerial}
             <Badge tone="success">Match</Badge>
           {:else}
-            <Button variant="link" onclick={() => serial = cardSerial}><Badge tone="attention">Use {cardSerial}</Badge></Button>
+            <Button variant="link" onclick={() => serial = cardSerial}><Badge tone="attention" mono>Use {cardSerial}</Badge></Button>
           {/if}
         {/snippet}
       </Field>
@@ -171,8 +170,6 @@
   .network { display: grid; grid-template-columns: var(--rb-rail-width) minmax(0,1fr); border-radius: var(--rb-r-lg); overflow: hidden; background: var(--rb-frame); margin-block: var(--rb-s-6); }
   .work { background: var(--rb-bg); padding: var(--rb-s-5); margin: var(--rb-s-2) var(--rb-s-2) var(--rb-s-2) 0; border-radius: var(--rb-r-lg) 0 0 var(--rb-r-lg); gap: var(--rb-s-5); }
   small { display: block; color: var(--rb-ink-muted); font: var(--rb-t-caption); }
-  .photo { position: relative; }
-  .photo img { display: block; width: 100%; border-radius: var(--rb-r-md); }
   @media (max-width: 760px) {
     .catalog { padding: 0; }
     .showcase, .network, .controls { grid-template-columns: minmax(0,1fr); }

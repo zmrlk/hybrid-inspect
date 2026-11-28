@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import Icon from './Icon.svelte';
 
   type Props = {
     label: string;
@@ -38,6 +39,7 @@
           <textarea {id} bind:value {placeholder} {disabled} class:mono rows="1" aria-invalid={Boolean(error)} aria-describedby={hint || error ? `${id}-note` : undefined} {oninput}></textarea>
         </span>
       {:else}
+        {#if search}<span class="search-icon"><Icon name="search" size={16} /></span>{/if}
         <input {id} {type} bind:value {placeholder} {disabled} class:mono aria-invalid={Boolean(error)} aria-describedby={hint || error ? `${id}-note` : undefined} {oninput} />
       {/if}
     </label>
@@ -70,7 +72,10 @@
     .measure { display: block; min-width: 0; visibility: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
   }
   .mono { font-family: var(--rb-font-mono); }
-  .search input { border: 0; border-radius: var(--rb-r-pill); background: var(--rb-surface); padding-left: var(--rb-s-5); }
+  .search .entry { position: relative; }
+  .search-icon { position: absolute; left: var(--rb-s-4); top: 50%; transform: translateY(-50%); display: flex; color: var(--rb-ink-muted); pointer-events: none; }
+  .search input { min-width: 0; min-height: var(--rb-hit-pointer); border: 0; border-radius: var(--rb-r-pill); background: var(--rb-surface); padding-left: calc(2 * var(--rb-s-4) + var(--rb-s-3)); font: var(--rb-t-body); }
+  @media (max-width: 760px) { .search input { min-height: var(--rb-hit); } }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   input:focus-visible, textarea:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 0; }
   input:active, textarea:active { border-color: var(--rb-ink); }
