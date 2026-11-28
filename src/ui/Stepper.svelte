@@ -30,7 +30,7 @@
 </ol>
 
 <style>
-  .stepper { font: var(--rb-t-caption); list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; min-width: 0; grid-auto-columns: minmax(0, 1fr); }
+  .stepper { font: var(--rb-t-caption); list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; min-width: 0; grid-auto-columns: minmax(max-content, 1fr); }
   li { position: relative; display: grid; justify-items: center; gap: var(--rb-s-2); min-width: 0; }
   li::before { content: ''; position: absolute; top: 7px; left: -50%; width: 100%; height: 2px; background: var(--line); }
   li:first-child::before { display: none; }
@@ -39,12 +39,14 @@
   .done .dot { background: var(--ink); }
   .current .dot { width: 16px; height: 16px; margin-top: 0; border-radius: var(--rb-s-1); box-shadow: 0 0 0 var(--rb-s-1) var(--line); background: var(--ink); }
   .stop .current .dot { background: var(--stop); }
-  .name { font: var(--rb-t-caption); color: var(--muted); text-align: center; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  /* Names never break inside a word: a column is at least as wide as its name plus a gap to the next one. */
+  .name { font: var(--rb-t-caption); color: var(--muted); text-align: center; white-space: nowrap; padding-inline: 2px; }
+  .name:has(a) { padding-inline: 0; }
   .current .name { color: var(--ink); }
   .light { --ink: var(--rb-ink); --muted: var(--rb-ink-muted); --line: var(--rb-line); --stop: var(--rb-stop); }
   .dark { --ink: var(--rb-on-dark); --muted: var(--rb-on-dark-muted); --line: var(--rb-line-dark); --stop: var(--rb-stop-on-dark); }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  a { display: inline-grid; place-items: center; min-height: var(--rb-hit-pointer); color: inherit; text-decoration: none; }
+  a { display: inline-grid; place-items: center; min-height: var(--rb-hit-pointer); padding-inline: 2px; color: inherit; text-decoration: none; }
   @media (max-width: 760px) {
     .name:has(a), a { width: 100%; }
   }
