@@ -1,0 +1,3574 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RedactBay — Projekt całego interfejsu (MOJE-230 · Gemini)</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  /* Inlined tokens.css for 100% self-contained index.html */
+  @font-face {
+    font-family: "Allo";
+    src: url("../../public/fonts/allo/AlloVariable.woff2") format("woff2"),
+         url("/fonts/allo/AlloVariable.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
+  :root {
+    color-scheme: light;
+    --rb-font: "Allo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --rb-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    --t-12: 500 12px/16px var(--rb-font);
+    --t-12s: 600 12px/16px var(--rb-font);
+    --t-15: 400 15px/22px var(--rb-font);
+    --t-15m: 500 15px/22px var(--rb-font);
+    --t-15s: 600 15px/22px var(--rb-font);
+    --t-17: 400 17px/24px var(--rb-font);
+    --t-17m: 500 17px/24px var(--rb-font);
+    --t-17s: 600 17px/24px var(--rb-font);
+    --t-22: 600 22px/28px var(--rb-font);
+    --t-30: 700 30px/36px var(--rb-font);
+    --t-44: 700 44px/48px var(--rb-font);
+    --ls-22: -0.015em;
+    --ls-30: -0.025em;
+    --ls-44: -0.03em;
+    --s-4: 4px;
+    --s-8: 8px;
+    --s-12: 12px;
+    --s-16: 16px;
+    --s-24: 24px;
+    --s-32: 32px;
+    --s-48: 48px;
+    --s-64: 64px;
+    --r-8: 8px;
+    --r-12: 12px;
+    --r-16: 16px;
+    --r-24: 24px;
+    --r-28: 28px;
+    --r-pill: 999px;
+    --k-page: #f4f4f2;
+    --k-bg: #ffffff;
+    --k-surface: #f2f2f2;
+    --k-surface-hi: #e5e5e5;
+    --k-surface-hover: #ebebeb;
+    --k-surface-pressed: #dedede;
+    --k-ink: #0a0a0a;
+    --k-muted: #5c5c5c;
+    --k-line: #e5e5e5;
+    --k-line-strong: #d4d4d4;
+    --k-action: #0a0a0a;
+    --k-action-hover: #262626;
+    --k-action-pressed: #000000;
+    --k-on-action: #ffffff;
+    --k-disabled-bg: #e5e5e5;
+    --k-disabled-ink: #8a8a8a;
+    --k-focus: #0a0a0a;
+    --k-pass: #0a0a0a;
+    --k-pass-ink: #ffffff;
+    --k-pass-muted: #9a9a9a;
+    --k-pass-line: #333333;
+    --k-pass-surface: #1f1f1f;
+    --k-redact: #0a0a0a;
+    --k-on-redact: #ffffff;
+    --k-stop: #b3261e;
+    --k-stop-bg: #fbe9e7;
+    --k-stop-on-pass: #ff8a80;
+    --k-warn: #8a5a00;
+    --k-warn-bg: #f8eedb;
+    --k-warn-on-pass: #ffd580;
+    --k-ok: #2e6b34;
+    --k-ok-bg: #e6f0e6;
+    --k-ok-on-pass: #9be0a0;
+    --sh-card: 0 1px 2px #00000008;
+    --sh-float: 0 8px 24px #00000020;
+    --sh-device: 0 16px 48px #00000030;
+    --hit-touch: 56px;
+    --hit-pointer: 44px;
+    --hit-compact: 36px;
+    --dur-fast: 120ms;
+    --ease-std: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --k-page: #0a0a0a;
+    --k-bg: #121212;
+    --k-surface: #1e1e1e;
+    --k-surface-hi: #2c2c2c;
+    --k-surface-hover: #262626;
+    --k-surface-pressed: #333333;
+    --k-ink: #f5f5f5;
+    --k-muted: #a3a3a3;
+    --k-line: #2e2e2e;
+    --k-line-strong: #404040;
+    --k-action: #f5f5f5;
+    --k-action-hover: #ffffff;
+    --k-action-pressed: #dcdcdc;
+    --k-on-action: #0a0a0a;
+    --k-disabled-bg: #262626;
+    --k-disabled-ink: #6f6f6f;
+    --k-focus: #f5f5f5;
+    --k-pass: #1c1c1c;
+    --k-pass-ink: #ffffff;
+    --k-pass-muted: #a3a3a3;
+    --k-pass-line: #383838;
+    --k-pass-surface: #292929;
+    --k-redact: #f5f5f5;
+    --k-on-redact: #0a0a0a;
+    --k-stop: #ff8a80;
+    --k-stop-bg: #3a1d1b;
+    --k-stop-on-pass: #ff8a80;
+    --k-warn: #f2c46d;
+    --k-warn-bg: #3a2e17;
+    --k-warn-on-pass: #f2c46d;
+    --k-ok: #8bc790;
+    --k-ok-bg: #1c2e1e;
+    --k-ok-on-pass: #8bc790;
+    --sh-card: 0 1px 2px #00000040;
+    --sh-float: 0 8px 24px #00000080;
+    --sh-device: 0 16px 48px #000000a0;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-padding-top: 96px; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--k-page);
+    color: var(--k-ink);
+    font: var(--t-15);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote { margin: 0; padding: 0; }
+  ul, ol { list-style: none; }
+  button, input, textarea {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+  button { cursor: pointer; }
+  a { color: inherit; text-decoration: none; }
+  :focus-visible { outline: 2px solid var(--k-focus); outline-offset: 2px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .mono { font-family: var(--rb-mono); font-size: 13px; }
+  .nw { white-space: nowrap; }
+  .muted { color: var(--k-muted); }
+
+  /* Top Studio Header — static (never overlaps prototype on scroll or 390x844 viewport) */
+  .studio-bar {
+    position: relative;
+    background: var(--k-bg);
+    border-bottom: 1px solid var(--k-line);
+    padding: var(--s-12) var(--s-16);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-12);
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: var(--s-12);
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .brand-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-8);
+    font: var(--t-17s);
+  }
+  .brand-mark i {
+    width: 24px;
+    height: 12px;
+    border-radius: 4px;
+    background: var(--k-ink);
+    display: inline-block;
+  }
+  .studio-nav {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+    flex-wrap: wrap;
+  }
+  .studio-nav a {
+    padding: var(--s-8) var(--s-12);
+    border-radius: var(--r-pill);
+    font: var(--t-12s);
+    color: var(--k-muted);
+    transition: background-color var(--dur-fast) var(--ease-std);
+  }
+  .studio-nav a:hover { background: var(--k-surface); color: var(--k-ink); }
+  .studio-nav a:active { background: var(--k-surface-pressed); }
+  .studio-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--s-8);
+    flex-wrap: wrap;
+  }
+  .seg-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    background: var(--k-surface);
+    padding: var(--s-4);
+    border-radius: var(--r-16);
+    gap: var(--s-4);
+    max-width: 100%;
+  }
+  .seg-btn {
+    padding: var(--s-4) var(--s-12);
+    border-radius: var(--r-pill);
+    font: var(--t-12s);
+    color: var(--k-muted);
+    min-height: 28px;
+    transition: background-color var(--dur-fast) var(--ease-std);
+  }
+  .seg-btn.on {
+    background: var(--k-action);
+    color: var(--k-on-action);
+  }
+  .seg-btn:active { background: var(--k-surface-pressed); }
+
+  /* Page container */
+  .page {
+    max-width: 1520px;
+    width: 100%;
+    margin: 0 auto;
+    padding: var(--s-32) var(--s-24) var(--s-64);
+    display: grid;
+    gap: var(--s-48);
+  }
+  .page > * { min-width: 0; max-width: 100%; }
+  .doc-sec {
+    background: var(--k-bg);
+    border-radius: var(--r-24);
+    padding: var(--s-32);
+    box-shadow: var(--sh-card);
+    display: grid;
+    gap: var(--s-24);
+    min-width: 0;
+    max-width: 100%;
+  }
+  .doc-sec > * { min-width: 0; max-width: 100%; }
+  .sec-head {
+    display: grid;
+    gap: var(--s-8);
+    max-width: 920px;
+  }
+  .eyebrow {
+    font: var(--t-12s);
+    color: var(--k-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .h-display { font: var(--t-30); letter-spacing: var(--ls-30); }
+  .h-title { font: var(--t-22); letter-spacing: var(--ls-22); }
+  .h-sub { font: var(--t-17s); }
+  .lead-p { font: var(--t-17); color: var(--k-muted); }
+
+  /* Grids & Tables in Documentation */
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--s-24); }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--s-16); }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--s-16); }
+  .grid-2 > *, .grid-3 > *, .grid-4 > * { min-width: 0; }
+  .info-box {
+    background: var(--k-surface);
+    border-radius: var(--r-16);
+    padding: var(--s-16);
+    display: grid;
+    gap: var(--s-8);
+    align-content: start;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .info-box > * { min-width: 0; max-width: 100%; }
+  .info-box.pass-box {
+    background: var(--k-pass);
+    color: var(--k-pass-ink);
+  }
+  .info-box.pass-box .muted { color: var(--k-pass-muted); }
+
+  .doc-table-wrap { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; border-radius: var(--r-16); border: 1px solid var(--k-line); }
+  table.doc-table { width: 100%; border-collapse: collapse; background: var(--k-bg); }
+  table.doc-table th {
+    text-align: left;
+    font: var(--t-12s);
+    color: var(--k-muted);
+    padding: var(--s-12) var(--s-16);
+    background: var(--k-surface);
+    border-bottom: 1px solid var(--k-line);
+    white-space: nowrap;
+  }
+  table.doc-table td {
+    padding: var(--s-12) var(--s-16);
+    border-bottom: 1px solid var(--k-line);
+    vertical-align: top;
+    font: var(--t-15);
+  }
+  table.doc-table tr:last-child td { border-bottom: 0; }
+
+  /* Prototype Stage Controls */
+  .proto-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-16);
+    flex-wrap: wrap;
+    padding: var(--s-16);
+    background: var(--k-surface);
+    border-radius: var(--r-16);
+  }
+  .screen-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-8);
+  }
+  .screen-pill {
+    padding: var(--s-8) var(--s-12);
+    border-radius: var(--r-pill);
+    background: var(--k-bg);
+    font: var(--t-12s);
+    color: var(--k-muted);
+    border: 1px solid var(--k-line);
+    transition: background-color var(--dur-fast) var(--ease-std);
+  }
+  .screen-pill.on {
+    background: var(--k-action);
+    color: var(--k-on-action);
+    border-color: var(--k-action);
+  }
+  .screen-pill:active { background: var(--k-surface-pressed); }
+
+  /* ==========================================================================
+     SHARED UI COMPONENTS (Apple 2 + Material 1 Hybrid in B&W + State Colours)
+     ========================================================================== */
+  svg.ic {
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: none;
+  }
+  svg.ic.s16 { width: 16px; height: 16px; }
+  svg.ic.s24 { width: 24px; height: 24px; }
+
+  /* State Badges & Shapes */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    flex: none;
+    gap: var(--s-4);
+    padding: var(--s-4) var(--s-8);
+    border-radius: var(--r-pill);
+    font: var(--t-12s);
+    white-space: nowrap;
+  }
+  .tag.ok { background: var(--k-ok-bg); color: var(--k-ok); }
+  .tag.warn { background: var(--k-warn-bg); color: var(--k-warn); }
+  .tag.stop { background: var(--k-stop-bg); color: var(--k-stop); }
+  .tag.neutral { background: var(--k-surface-hi); color: var(--k-ink); }
+  .tag.pass-tag { background: var(--k-pass-surface); color: var(--k-pass-ink); }
+
+  /* AI Source Badge — strictly from SDK inferenceSource */
+  .ai-badge {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    flex: none;
+    gap: var(--s-4);
+    padding: var(--s-4) var(--s-8);
+    border-radius: var(--r-pill);
+    background: var(--k-surface);
+    border: 1px solid var(--k-line-strong);
+    color: var(--k-ink);
+    font: var(--t-12s);
+    white-space: nowrap;
+  }
+
+  /* Redaction Bar — "What stays on this device" */
+  .redact-bar {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    gap: var(--s-8);
+    padding: var(--s-4) var(--s-8);
+    border-radius: var(--r-8);
+    background: var(--k-redact);
+    color: var(--k-on-redact);
+    font: var(--t-12s);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Buttons: ONE primary black button per screen */
+  .btn-primary {
+    min-height: var(--hit-touch);
+    padding: 0 var(--s-24);
+    border-radius: var(--r-pill);
+    background: var(--k-action);
+    color: var(--k-on-action);
+    font: var(--t-15s);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-8);
+    width: 100%;
+    transition: background-color var(--dur-fast) var(--ease-std);
+  }
+  .btn-primary:hover { background: var(--k-action-hover); }
+  .btn-primary:active { background: var(--k-action-pressed); }
+  .btn-primary[disabled] {
+    background: var(--k-disabled-bg);
+    color: var(--k-disabled-ink);
+    cursor: not-allowed;
+  }
+  .btn-tonal {
+    min-height: var(--hit-touch);
+    padding: 0 var(--s-16);
+    border-radius: var(--r-pill);
+    background: var(--k-surface-hi);
+    color: var(--k-ink);
+    font: var(--t-15s);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-8);
+    transition: background-color var(--dur-fast) var(--ease-std);
+  }
+  .btn-tonal:active { background: var(--k-surface-pressed); }
+  .btn-compact {
+    min-height: var(--hit-compact);
+    padding: 0 var(--s-16);
+    width: auto;
+    white-space: nowrap;
+    flex: none;
+  }
+  .act-link {
+    font: var(--t-15m);
+    color: var(--k-ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    min-height: var(--hit-pointer);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-4);
+    white-space: nowrap;
+    flex: none;
+  }
+  .act-link:active { color: var(--k-muted); }
+
+  /* ==========================================================================
+     SURFACE 1: PHONE 390 PX (Apple 2 + Material 1 Hybrid)
+     ========================================================================== */
+  .phone-stage {
+    display: flex;
+    gap: var(--s-32);
+    align-items: flex-start;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .phone-frame {
+    width: 390px;
+    max-width: 100%;
+    height: auto;
+    min-height: 844px;
+    border-radius: 48px;
+    border: 8px solid var(--k-ink);
+    background: var(--k-bg);
+    color: var(--k-ink);
+    box-shadow: var(--sh-device);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    flex: none;
+  }
+  .phone-status {
+    height: 44px;
+    padding: 0 var(--s-24);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font: var(--t-12s);
+    flex: none;
+  }
+  .phone-scroll {
+    flex: 1;
+    overflow: visible;
+    padding: var(--s-8) var(--s-16) var(--s-24);
+    display: grid;
+    gap: var(--s-12);
+    align-content: start;
+  }
+  /* Search bar + Avatar (Material 1) */
+  .top-search-row {
+    display: flex;
+    align-items: center;
+    gap: var(--s-12);
+  }
+  .search-pill {
+    flex: 1;
+    height: 48px;
+    border-radius: var(--r-pill);
+    background: var(--k-surface);
+    padding: 0 var(--s-16);
+    display: flex;
+    align-items: center;
+    gap: var(--s-12);
+    color: var(--k-muted);
+    font: var(--t-15);
+  }
+  .avatar-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--k-surface-hi);
+    color: var(--k-ink);
+    display: grid;
+    place-items: center;
+    font: var(--t-12s);
+    flex: none;
+  }
+
+  /* Apple 2 Boarding-Pass Case Card with Step Track */
+  .pass-card {
+    background: var(--k-pass);
+    color: var(--k-pass-ink);
+    border-radius: var(--r-28);
+    padding: var(--s-16) var(--s-24);
+    display: grid;
+    gap: var(--s-8);
+    text-align: left;
+    width: 100%;
+  }
+  .pass-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-8);
+    font: var(--t-12s);
+    color: var(--k-pass-muted);
+  }
+  .pass-title {
+    font: var(--t-22);
+    letter-spacing: var(--ls-22);
+    color: var(--k-pass-ink);
+    overflow-wrap: anywhere;
+  }
+  .pass-serial {
+    font: var(--t-12);
+    font-family: var(--rb-mono);
+    color: var(--k-pass-muted);
+  }
+  .step-track {
+    display: flex;
+    align-items: center;
+    margin: var(--s-8) 0 var(--s-4);
+  }
+  .step-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--k-pass-line);
+    flex: none;
+  }
+  .step-dot.done { background: var(--k-pass-ink); }
+  .step-dot.now {
+    width: 16px;
+    height: 16px;
+    border-radius: 6px;
+    background: var(--k-pass-ink);
+    box-shadow: 0 0 0 4px var(--k-pass-line);
+  }
+  .step-dot.now.stop { background: var(--k-stop-on-pass); }
+  .step-line {
+    flex: 1;
+    height: 2px;
+    background: var(--k-pass-line);
+  }
+  .step-line.done { background: var(--k-pass-ink); }
+  .step-labels {
+    display: flex;
+    justify-content: space-between;
+    font: var(--t-12);
+    color: var(--k-pass-muted);
+  }
+  .step-labels span.active {
+    color: var(--k-pass-ink);
+    font-weight: 600;
+  }
+  .pass-next {
+    margin-top: var(--s-4);
+    padding-top: var(--s-12);
+    border-top: 1px dashed var(--k-pass-line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-8);
+    font: var(--t-15m);
+  }
+  .pass-next b.stop { color: var(--k-stop-on-pass); }
+  .pass-next b.ok { color: var(--k-ok-on-pass); }
+  .pass-next b.warn { color: var(--k-warn-on-pass); }
+
+  /* On-device Day Summary (Material 1) */
+  .day-summary {
+    background: var(--k-surface);
+    border-radius: var(--r-24);
+    padding: var(--s-12) var(--s-16);
+    display: grid;
+    gap: var(--s-4);
+  }
+  .day-summary-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-8);
+    font: var(--t-12s);
+    color: var(--k-muted);
+  }
+
+  /* Day Visit List with State-Shaped Icons (48 px leading rhythm) */
+  .visit-list {
+    background: var(--k-surface);
+    border-radius: var(--r-24);
+    overflow: hidden;
+  }
+  .visit-row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s-12);
+    padding: var(--s-12) var(--s-16);
+    min-height: var(--hit-touch);
+    width: 100%;
+    text-align: left;
+    transition: background-color var(--dur-fast) var(--ease-std);
+  }
+  .visit-row + .visit-row { border-top: 1px solid var(--k-line); }
+  .visit-row:active { background: var(--k-surface-pressed); }
+  .state-shape {
+    width: 48px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    font: var(--t-12s);
+    font-variant-numeric: tabular-nums;
+    flex: none;
+  }
+  /* State shapes: Circle = OK, Rounded square = Warn, Cut corner = Stop */
+  .state-shape.ok {
+    background: var(--k-ok-bg);
+    color: var(--k-ok);
+    border-radius: var(--r-pill);
+  }
+  .state-shape.warn {
+    background: var(--k-warn-bg);
+    color: var(--k-warn);
+    border-radius: var(--r-12);
+  }
+  .state-shape.stop {
+    background: var(--k-stop-bg);
+    color: var(--k-stop);
+    border-radius: 20px 20px 20px 4px;
+  }
+  .state-shape.neutral {
+    background: var(--k-surface-hi);
+    color: var(--k-muted);
+    border-radius: var(--r-12);
+  }
+  .visit-body { flex: 1; min-width: 0; display: grid; gap: var(--s-4); }
+  .visit-title { font: var(--t-15m); overflow-wrap: anywhere; }
+  .visit-meta { font: var(--t-12); color: var(--k-muted); }
+  .visit-thumb {
+    width: 48px;
+    height: 44px;
+    border-radius: var(--r-8);
+    object-fit: cover;
+    background: var(--k-surface-hi);
+    flex: none;
+  }
+
+  /* Phone Bottom Bar: 5 slots (Today, Customers, Large Capture, Messages, Profile) with Pill */
+  .phone-navbar {
+    height: 88px;
+    background: var(--k-surface);
+    border-top: 1px solid var(--k-line);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+    padding: var(--s-8) var(--s-8) var(--s-16);
+    flex: none;
+  }
+  .nav-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s-4);
+    font: var(--t-12);
+    color: var(--k-muted);
+    position: relative;
+  }
+  .nav-tab .pill {
+    width: 56px;
+    height: 32px;
+    border-radius: var(--r-pill);
+    display: grid;
+    place-items: center;
+    transition: background-color var(--dur-fast) var(--ease-std);
+  }
+  .nav-tab.on { color: var(--k-ink); font-weight: 600; }
+  .nav-tab.on .pill { background: var(--k-surface-hi); }
+  .nav-tab:active .pill { background: var(--k-surface-pressed); }
+  .nav-badge {
+    position: absolute;
+    top: 0;
+    right: 8px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 var(--s-4);
+    border-radius: var(--r-pill);
+    background: var(--k-ink);
+    color: var(--k-bg);
+    font: var(--t-12s);
+    display: grid;
+    place-items: center;
+  }
+  .nav-capture {
+    justify-self: center;
+    width: 64px;
+    height: 56px;
+    border-radius: var(--r-24);
+    background: var(--k-action);
+    color: var(--k-on-action);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-4);
+    font: var(--t-12s);
+    box-shadow: var(--sh-float);
+  }
+  .nav-capture:active { background: var(--k-action-pressed); }
+
+  /* Photo Viewer with Masks & Nameplate Box */
+  .photo-stage {
+    position: relative;
+    width: 100%;
+    height: 224px;
+    border-radius: var(--r-24);
+    overflow: hidden;
+    background: var(--k-pass);
+  }
+  .photo-stage img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .mask-overlay {
+    position: absolute;
+    background: var(--k-redact);
+    color: var(--k-on-redact);
+    border-radius: var(--r-8);
+    padding: 0 var(--s-8);
+    display: grid;
+    place-items: center;
+    text-align: center;
+    font: var(--t-12s);
+    white-space: nowrap;
+    box-shadow: var(--sh-float);
+    overflow: hidden;
+  }
+  .plate-overlay {
+    position: absolute;
+    border: 3px solid var(--k-pass-ink);
+    border-radius: var(--r-12);
+    box-shadow: 0 0 0 2px var(--k-pass);
+    pointer-events: none;
+  }
+  .plate-tag {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    background: var(--k-pass);
+    color: var(--k-pass-ink);
+    padding: var(--s-4) var(--s-8);
+    border-radius: var(--r-pill);
+    font: var(--t-12s);
+  }
+
+  /* Receipt Boundary ("What leaves this device") */
+  .receipt-card {
+    background: var(--k-surface);
+    border-radius: var(--r-24);
+    overflow: hidden;
+    border: 1px solid var(--k-line);
+  }
+  .receipt-zone {
+    padding: var(--s-16);
+    display: grid;
+    gap: var(--s-8);
+  }
+  .receipt-divider {
+    position: relative;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--k-bg);
+    border-top: 2px dashed var(--k-line-strong);
+    border-bottom: 2px dashed var(--k-line-strong);
+    font: var(--t-12s);
+    color: var(--k-muted);
+  }
+  .field-inline {
+    display: grid;
+    gap: var(--s-4);
+    padding: var(--s-8) var(--s-12);
+    background: var(--k-bg);
+    border-radius: var(--r-12);
+    border: 1px solid var(--k-line);
+  }
+  .field-inline label { font: var(--t-12); color: var(--k-muted); }
+  .field-inline input,
+  .field-inline textarea {
+    font: var(--t-15m);
+    width: 100%;
+    min-height: 28px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    resize: none;
+    outline: none;
+  }
+
+  /* Case Tabs (Decision, Documentation, Device, Messages) */
+  .case-tabs {
+    display: flex;
+    gap: var(--s-16);
+    border-bottom: 1px solid var(--k-line);
+    padding: 0 var(--s-4);
+  }
+  .case-tab {
+    padding: var(--s-8) 0;
+    font: var(--t-15m);
+    color: var(--k-muted);
+    border-bottom: 3px solid transparent;
+  }
+  .case-tab.on {
+    color: var(--k-ink);
+    font-weight: 600;
+    border-bottom-color: var(--k-ink);
+  }
+
+  /* Verdict & Citation Cards (No red screen borders!) */
+  .verdict-card {
+    padding: var(--s-16);
+    border-radius: var(--r-24);
+    background: var(--k-surface);
+    display: grid;
+    gap: var(--s-8);
+  }
+  .verdict-card.stop {
+    background: var(--k-stop-bg);
+    box-shadow: inset 4px 0 0 var(--k-stop);
+  }
+  .verdict-card.stop .verdict-h { color: var(--k-stop); }
+  .verdict-card.ok {
+    background: var(--k-ok-bg);
+    box-shadow: inset 4px 0 0 var(--k-ok);
+  }
+  .verdict-card.ok .verdict-h { color: var(--k-ok); }
+  .verdict-card.warn {
+    background: var(--k-warn-bg);
+    box-shadow: inset 4px 0 0 var(--k-warn);
+  }
+  .verdict-card.warn .verdict-h { color: var(--k-warn); }
+  .verdict-h { font: var(--t-22); letter-spacing: var(--ls-22); }
+
+  .doc-cite-card {
+    padding: var(--s-16);
+    border-radius: var(--r-24);
+    background: var(--k-surface);
+    display: grid;
+    gap: var(--s-8);
+  }
+  .doc-cite-head {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-8);
+    font: var(--t-12s);
+    color: var(--k-muted);
+  }
+  .doc-cite-quote {
+    font: var(--t-15);
+    padding-left: var(--s-12);
+    border-left: 3px solid var(--k-ink);
+  }
+
+  /* Safety / Evidence Check Row (56 px touch target) */
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: var(--s-12);
+    min-height: var(--hit-touch);
+    padding: var(--s-8) var(--s-12);
+    border-radius: var(--r-16);
+    background: var(--k-surface);
+    width: 100%;
+    text-align: left;
+  }
+  .check-item:active { background: var(--k-surface-pressed); }
+  .check-box {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--r-8);
+    border: 2px solid var(--k-ink);
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .check-box.on {
+    background: var(--k-ink);
+    color: var(--k-bg);
+  }
+
+  /* ==========================================================================
+     SURFACE 2 & 3: DESKTOP 1440 PX (Laptop Device Station & Service Network)
+     ========================================================================== */
+  .desk-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    border-radius: var(--r-24);
+    box-shadow: var(--sh-device);
+    border: 1px solid var(--k-line-strong);
+  }
+  .desk-frame {
+    width: 100%;
+    min-width: 1120px;
+    min-height: 760px;
+    display: grid;
+    grid-template-columns: 224px minmax(0, 1fr);
+    background: var(--k-pass);
+    color: var(--k-ink);
+  }
+  .desk-rail {
+    padding: var(--s-24) var(--s-16);
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--s-24);
+    color: var(--k-pass-muted);
+  }
+  .desk-rail-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--s-8);
+    color: var(--k-pass-ink);
+    font: var(--t-17s);
+    padding: 0 var(--s-8);
+  }
+  .desk-rail-brand i {
+    width: 24px;
+    height: 12px;
+    border-radius: 3px;
+    background: var(--k-pass-ink);
+    display: inline-block;
+  }
+  .desk-nav {
+    display: grid;
+    gap: var(--s-4);
+    align-content: start;
+  }
+  .desk-nav-item {
+    display: flex;
+    align-items: center;
+    gap: var(--s-12);
+    min-height: 40px;
+    padding: 0 var(--s-12);
+    border-radius: var(--r-12);
+    font: var(--t-15m);
+    color: var(--k-pass-muted);
+    width: 100%;
+    text-align: left;
+  }
+  .desk-nav-item.on {
+    background: var(--k-pass-surface);
+    color: var(--k-pass-ink);
+  }
+  .desk-nav-item:active { background: var(--k-pass-line); }
+  .desk-nav-count {
+    margin-left: auto;
+    font: var(--t-12s);
+    font-variant-numeric: tabular-nums;
+  }
+  .desk-work {
+    background: var(--k-bg);
+    border-radius: var(--r-24) 0 0 var(--r-24);
+    margin: var(--s-8) var(--s-8) var(--s-8) 0;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    overflow: hidden;
+  }
+  .desk-topbar {
+    min-height: 64px;
+    padding: var(--s-12) var(--s-24);
+    border-bottom: 1px solid var(--k-line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-12);
+    flex-wrap: wrap;
+  }
+  .desk-topbar .h-title {
+    white-space: nowrap;
+  }
+  .desk-body {
+    padding: var(--s-24);
+    display: grid;
+    gap: var(--s-24);
+    align-content: start;
+    min-width: 0;
+  }
+  .desk-split {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: var(--s-24);
+    align-items: start;
+  }
+  .desk-split > * {
+    min-width: 0;
+  }
+  .desk-hubspot-3col {
+    display: grid;
+    grid-template-columns: 300px 1fr 340px;
+    gap: var(--s-24);
+    align-items: start;
+  }
+  .panel-card {
+    background: var(--k-surface);
+    border-radius: var(--r-16);
+    padding: var(--s-16);
+    display: grid;
+    gap: var(--s-12);
+  }
+  .panel-card-white {
+    background: var(--k-bg);
+    border: 1px solid var(--k-line);
+    border-radius: var(--r-16);
+    padding: var(--s-16);
+    display: grid;
+    gap: var(--s-12);
+  }
+
+  /* Shopify-grade Resource Table */
+  .saved-views {
+    display: flex;
+    gap: var(--s-8);
+    padding-bottom: var(--s-12);
+    border-bottom: 1px solid var(--k-line);
+    flex-wrap: wrap;
+  }
+  .view-tab {
+    padding: var(--s-8) var(--s-12);
+    border-radius: var(--r-8);
+    font: var(--t-15m);
+    color: var(--k-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-8);
+  }
+  .view-tab.on {
+    background: var(--k-surface-hi);
+    color: var(--k-ink);
+    font-weight: 600;
+  }
+  table.shopify-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  table.shopify-table th {
+    text-align: left;
+    font: var(--t-12s);
+    color: var(--k-muted);
+    padding: var(--s-8) var(--s-8);
+    border-bottom: 1px solid var(--k-line);
+    white-space: nowrap;
+  }
+  table.shopify-table td {
+    padding: var(--s-12) var(--s-8);
+    border-bottom: 1px solid var(--k-line);
+    vertical-align: middle;
+    font: var(--t-15);
+  }
+  table.shopify-table tr.clickable { cursor: pointer; }
+  table.shopify-table tr.clickable:hover td { background: var(--k-surface); }
+  table.shopify-table tr.selected td { background: var(--k-surface-hi); }
+
+  /* HubSpot Activity Timeline */
+  .timeline {
+    display: grid;
+    gap: var(--s-12);
+  }
+  .tl-item {
+    display: grid;
+    grid-template-columns: 32px 1fr;
+    gap: var(--s-12);
+    align-items: start;
+  }
+  .tl-dot {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--k-surface-hi);
+    display: grid;
+    place-items: center;
+    font: var(--t-12s);
+  }
+  .tl-dot.ink { background: var(--k-ink); color: var(--k-bg); }
+
+  /* Telemetry Gauge Bar */
+  .gauge-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--s-12);
+  }
+  .gauge-box {
+    background: var(--k-bg);
+    border: 1px solid var(--k-line);
+    border-radius: var(--r-12);
+    padding: var(--s-12);
+    display: grid;
+    gap: var(--s-4);
+  }
+  .gauge-val {
+    font: var(--t-22);
+    letter-spacing: var(--ls-22);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* All Screens 1:1 Gallery */
+  .gallery-phones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-32);
+    justify-content: center;
+  }
+  .gallery-item {
+    display: grid;
+    gap: var(--s-12);
+    align-content: start;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .gallery-item > * { min-width: 0; max-width: 100%; }
+  .gallery-item .phone-frame {
+    height: auto;
+    min-height: 844px;
+  }
+  .gallery-item .phone-scroll {
+    overflow: visible;
+  }
+  .gallery-caption {
+    font: var(--t-15m);
+    color: var(--k-muted);
+    text-align: center;
+  }
+  .gallery-caption b { color: var(--k-ink); }
+
+  @media (max-width: 760px) {
+    .tag, .ai-badge, .btn-compact, .act-link {
+      white-space: normal;
+    }
+    .page {
+      padding: var(--s-16) 0 var(--s-48);
+      gap: var(--s-24);
+    }
+    .doc-sec {
+      padding: var(--s-16) var(--s-12);
+      border-radius: 0;
+    }
+    #sec-prototyp, #sec-wszystkie {
+      padding: var(--s-16) 0;
+    }
+    #sec-prototyp > .sec-head, #sec-prototyp > .proto-toolbar,
+    #sec-wszystkie > .sec-head, #sec-wszystkie > h3 {
+      padding-left: var(--s-12);
+      padding-right: var(--s-12);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ========================================================================
+     STICKY STUDIO BAR
+     ======================================================================== -->
+<header class="studio-bar">
+  <div class="brand-row">
+    <span class="brand-mark"><i></i>RedactBay</span>
+    <span class="tag neutral">MOJE-230 · Projekt UI od nowa (Gemini)</span>
+  </div>
+  <nav class="studio-nav" aria-label="Nawigacja projektu">
+    <a href="#sec-diagnoza">1. Diagnoza i przemyślenie</a>
+    <a href="#sec-scenorysy">2. Trzy sprawy (scenorysy)</a>
+    <a href="#sec-architektura">3. Architektura (21 ekranów)</a>
+    <a href="#sec-prototyp">4. Klikany prototyp</a>
+    <a href="#sec-wszystkie">5. Wszystkie ekrany 1:1</a>
+    <a href="#sec-samokrytyka">6. Samokrytyka</a>
+    <a href="#sec-pytania">7. Pytania do decyzji</a>
+    <a href="#sec-ux">8. UX: przed i po</a>
+  </nav>
+  <div class="studio-controls">
+    <div class="seg-group" role="group" aria-label="Scenariusz danych">
+      <button type="button" class="seg-btn on" id="btn-case-1" onclick="setScenario('hp')">1 · Pompa ciepła (AW-9)</button>
+      <button type="button" class="seg-btn" id="btn-case-2" onclick="setScenario('es')">2 · Ekspres (Duo 2)</button>
+      <button type="button" class="seg-btn" id="btn-case-3" onclick="setScenario('ip')">3 · Pompa przem. (STOP)</button>
+    </div>
+    <div class="seg-group" role="group" aria-label="Stany brzegowe">
+      <button type="button" class="seg-btn on" id="btn-worst-off" onclick="setWorstCase(false)">Normal</button>
+      <button type="button" class="seg-btn" id="btn-worst-on" onclick="setWorstCase(true)">Najgorsze dane</button>
+    </div>
+    <div class="seg-group" role="group" aria-label="Motyw">
+      <button type="button" class="seg-btn on" id="btn-theme-light" onclick="setTheme('light')">Jasny</button>
+      <button type="button" class="seg-btn" id="btn-theme-dark" onclick="setTheme('dark')">Ciemny</button>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+
+  <!-- ======================================================================
+       1. PRZEMYŚLENIE I DIAGNOZA OBECNYCH EKRANÓW
+       ====================================================================== -->
+  <section class="doc-sec" id="sec-diagnoza">
+    <div class="sec-head">
+      <span class="eyebrow">Część 1 · Przemyślenie i diagnoza</span>
+      <h1 class="h-display">Jeden język dla całego produktu: odpowiedź najpierw, czarna karta sprawy i twarda granica urządzenia</h1>
+      <p class="lead-p">Zaprojektowane w jednym przebiegu według wiążących decyzji Karola: hybryda <b>Apple 2</b> (sprawa jako czarna karta z paskiem etapów) i <b>Material 1</b> (dzień jako lista z kształtem ikony wg stanu, podsumowanie dnia od modelu na telefonie, pasek z pigułką i dużym <b>Capture</b> w środku, zakładki w sprawie), bezszeryfowy krój <b>Allo</b>, czysta czerń i biel z kolorem wyłącznie na stanie (stop, uwaga, w porządku — bez czerwonych ramek wokół ekranu), układ między <b>HubSpotem a Shopify</b>.</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="info-box">
+        <h2 class="h-sub">Dlaczego obecne ekrany w repo (`#/tech/...`, `#/network/...`) nie działają</h2>
+        <p class="muted">Analiza kodu zbudowanego przez osobne sesje (`MOJE-295`..`MOJE-305`):</p>
+        <div class="doc-table-wrap">
+          <table class="doc-table">
+            <thead>
+              <tr><th>Ekran w repo</th><th>Dlaczego nie działa (diagnoza)</th><th>Jak naprawia to ten projekt</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>`#/tech/today`</b><br><span class="muted">MOJE-295</span></td>
+                <td>Surowa dwukolumnowa lista <code>&lt;ol&gt;</code> z przyciskiem <i>Open visit</i> w każdym wierszu i bocznym pudełkiem <i>Sync status</i>. Brak karty bieżącej sprawy, brak wyszukiwarki, brak kształtów ikon wg stanu i podsumowania dnia.</td>
+                <td>Wyszukiwarka + awatar na górze, <b>czarna karta bieżącej sprawy z paskiem 6 etapów</b>, podsumowanie dnia z modelu lokalnego i lista wizyt z kształtem czasu zależnym od stanu (koło = OK, kwadrat = uwaga, ścięta kropla = STOP).</td>
+              </tr>
+              <tr>
+                <td><b>`#/tech/case`</b><br><span class="muted">MOJE-296</span></td>
+                <td>Pokazuje tylko nazwę modelu i przycisk <i>Open checklist</i>, który wysuwa szufladę z gołymi <code>&lt;input type="checkbox"&gt;</code>. Brak odpowiedzi z dokumentacji, brak cytatu ze strony PDF, brak zakładek.</td>
+                <td>Czarna karta sprawy na górze + <b>karta odpowiedzi czasownikiem</b>, cytat ze strony instrukcji PDF, lista bezpieczeństwa 56 px blokująca start oraz 4 zakładki: <i>Decision · Documentation · Device · Messages</i>.</td>
+              </tr>
+              <tr>
+                <td><b>`#/tech/approve`</b><br><span class="muted">MOJE-299</span></td>
+                <td>Biurokratyczny formularz z <code>&lt;dl&gt;</code> i schowanym <code>&lt;details&gt;Export details&lt;/details&gt;</code>. Nie widać granicy urządzenia, a błędy odsyłają na inny ekran.</td>
+                <td><b>Paragon granicy prywatności (What leaves):</b> nad przerywaną linią granicy czarne paski redakcji (co zostaje na urządzeniu), pod nią zamaskowane zdjęcie i edytowalne na miejscu pola karty + jawny przełącznik <code>SiteContact</code>.</td>
+              </tr>
+              <tr>
+                <td><b>`#/tech/messages` i `customers`</b><br><span class="muted">MOJE-301, 302</span></td>
+                <td>Gołe znaczniki HTML (<code>&lt;h1&gt;</code>, <code>&lt;dl&gt;</code>, <code>&lt;ol&gt;</code>, surowe <code>&lt;button&gt;</code> bez stylów).</td>
+                <td>Wiadomości przypięte do spraw z miniaturą urządzenia i lokalnym strażnikiem danych osobowych w polu odpowiedzi; kartoteka klientów oznaczona jako <i>Local only · class U</i>.</td>
+              </tr>
+              <tr>
+                <td><b>`#/network/queue` i `case`</b><br><span class="muted">MOJE-304, 305</span></td>
+                <td>Pionowa lista wierszy z chmurą kolorowych plakietek pod każdym wierszem; kliknięcie przeładowuje stronę na goły widok <code>&lt;dl&gt;</code>.</td>
+                <td><b>Shopify + HubSpot:</b> gęsta tabela z zapisanymi widokami i miniaturą zamaskowanego zdjęcia po lewej + otwarty podgląd sprawy, kontrola 5/5 dowodów, klauzula PDF i oś zdarzeń po prawej.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="info-box">
+        <h2 class="h-sub">Kto, po co i w jakiej sytuacji używa każdej z 4 powierzchni</h2>
+        <div class="doc-table-wrap">
+          <table class="doc-table">
+            <thead>
+              <tr><th>Powierzchnia</th><th>Kto i w jakiej sytuacji</th><th>Po co wchodzi (główna potrzeba)</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>1. Telefon 390 px</b><br><span class="muted">iPhone / Android Chrome</span></td>
+                <td>Serwisant w terenie (partner ASO, jednoosobowa firma). Stoi przy urządzeniu w kotłowni, kawiarni lub hali; jedna ręka zajęta, rękawice, bywa offline.</td>
+                <td>Zrobić zdjęcie i nagrać głosówkę w 2 dotknięciach; mieć pewność, że dane klienta zostały na telefonie (<code>0 B sent</code>); dostać od razu decyzję z cytatem z instrukcji albo STOP z gotowym zgłoszeniem.</td>
+              </tr>
+              <tr>
+                <td><b>2. Laptop 1440 px</b><br><span class="muted">Device Station (Chrome)</span></td>
+                <td>Serwisant podłączony kablem USB (Web Serial) do sterownika albo wczytujący plik eksportu <code>RB-HP-1</code> z pendrive'a.</td>
+                <td>Odczytać błędy, przebieg ciśnienia i motogodziny; wyczyścić log lokalnie przez Gemini Nano z hasła Wi-Fi, GPS i telefonu właściciela; wykonać nadzorowany zapis w symulatorze i załączyć dowód <b>Przed / Po</b>.</td>
+              </tr>
+              <tr>
+                <td><b>3. Sieć 1440 px</b><br><span class="muted">Service Network Panel</span></td>
+                <td>Opiekun gwarancji, wsparcie techniczne, inżynier wiedzy, magazyn w biurze producenta (Chrome z Gemini Nano <code>PREFER_ON_DEVICE</code>).</td>
+                <td>Seryjnie rozpatrywać zgłoszenia bez dopytywania; widzieć kompletność 5/5 dowodów i cytat klauzuli gwarancyjnej z PDF; jednym kliknięciem zatwierdzić, odrzucić wyłączenie lub poprosić o brakujące zdjęcie.</td>
+              </tr>
+              <tr>
+                <td><b>4. Strona dla jury</b><br><span class="muted">1440 px & 390 px</span></td>
+                <td>Sędzia konkursu #BuildHybridAI (lub widz na nagraniu). Ma 30 sekund na zrozumienie architektury prywatności i otwarcie obu stron.</td>
+                <td>Zobaczyć prawdziwy stan modelu lokalnego w swojej przeglądarce i jednym kliknięciem uruchomić sprawę pokazową po stronie serwisanta i sieci.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <h2 class="h-sub">Wzorce z trzech projektów Karola (W2W, STAGO, Dopina — materiał z MOJE-232)</h2>
+      <div class="grid-3">
+        <div style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);display:grid;gap:var(--s-8)">
+          <span class="tag neutral">1 · W2W (Magazyny · 1440 px)</span>
+          <b>Porównanie stanów i akcje przy liście</b>
+          <p class="muted" style="font:var(--t-15)">W kolejce dyspozytora sieci (N1) wyszukiwarka, licznik spraw i filtry stoją bezpośrednio nad tabelą. Kolumny pokazują urządzenie, <b>powód przekazania sprawy</b>, stan odczytu przez dyspozytora oraz przyciski <b>Take case / Return for evidence</b> w linii wiersza.</p>
+        </div>
+        <div style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);display:grid;gap:var(--s-8)">
+          <span class="tag neutral">2 · STAGO (Dziennik hali · 390 px)</span>
+          <b>Treść pod palcem, akcje stale nad nawigacją</b>
+          <p class="muted" style="font:var(--t-15)">Na telefonie kroki naprawy, cytat z instrukcji i oś rozmowy przewijają się swobodnie, natomiast pasek akcji (główny czarny przycisk + pomocnicze <b>Ask network</b>) jest stale zakotwiczony nad dolnym paskiem nawigacji.</p>
+        </div>
+        <div style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);display:grid;gap:var(--s-8)">
+          <span class="tag neutral">3 · Dopina (Sprawa klienta · 390 px)</span>
+          <b>Zdjęcie z eksportu, pasek etapów i konkret w przycisku</b>
+          <p class="muted" style="font:var(--t-15)">Sprawę identyfikuje zdjęcie z <b>zatwierdzonego eksportu</b> (lub jawnie oznaczona ilustracja modelu), pasek etapów pokazuje postęp wizyty, a czarny przycisk główny powtarza konkret decyzji: <code>Save outcome: Fixed on first visit</code> lub <code>Send STOP claim to Warranty Desk</code>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       2. TRZY SPRAWY Z KONCEPCJI JAKO SCENORYS KROK PO KROKU
+       ====================================================================== -->
+  <section class="doc-sec" id="sec-scenorysy">
+    <div class="sec-head">
+      <span class="eyebrow">Część 2 · Scenorysy krok po kroku</span>
+      <h2 class="h-title">Trzy sprawy z koncepcji: jak łączą się ekrany telefonu, laptopa i sieci</h2>
+      <p class="lead-p">Kliknij dowolny scenariusz poniżej, aby przełączyć cały prototyp na dane tej sprawy.</p>
+    </div>
+
+    <div class="grid-3">
+      <div class="info-box">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="tag ok">Sprawa 1 · Naprawa na miejscu</span>
+          <span class="mono muted">C-2284 · Laptop + Telefon</span>
+        </div>
+        <h3 class="h-sub">Pompa ciepła Aurel AW-9 (błąd wysokiego ciśnienia E-HP)</h3>
+        <ol style="display:grid;gap:var(--s-8);font:var(--t-15)">
+          <li><b>1. Wykrycie i odczyt (Laptop L1):</b> Wczytanie eksportu <code>rb-hp-1-before.txt</code> i zdjęcia <code>hp-01.png</code>. Zgodność tabliczki i sterownika: <code>AW-9 · AW9-25-1182</code>. Wykres pokazuje odcięcie <code>E-HP &gt; 30 bar</code> i <code>evaporator_delta_k = 11.2 K</code> (norma ≤ 8 K).</li>
+          <li><b>2. Lokalne czyszczenie (Laptop L2 / Telefon T3):</b> Gemini Nano (<code>ONLY_ON_DEVICE</code>) maskuje żółtą kartkę z telefonem właścicielki (<code>+00 555 0142</code>) i twarz w oknie na zdjęciu oraz wycina z logu 4 pola: <code>config.wifi.ssid=HALDEN-HOME-5G</code>, <code>wifi.password</code>, <code>site.gps</code> i <code>note.installer</code>.</li>
+          <li><b>3. Paragon (T4 / L2):</b> Serwisant zatwierdza wyczyszczony pakiet (<code>Approve cleaned telemetry</code>).</li>
+          <li><b>4. Diagnoza z PDF (L3 / T5):</b> Chmura czyta <code>aw9-service-manual.pdf</code> str. 14: <i>„E-HP: check the outdoor heat exchanger for dirt and the fan for free rotation.”</i> Czynność <code>fa_aw9_clean_hx</code> zatwierdzona przez inżyniera sieci, nie wymaga F-gaz.</li>
+          <li><b>5. Nadzorowany zapis i Przed/Po (L4 → L5):</b> Po umyciu wymiennika symulator sprawdza warunki (<code>compressor == off</code>, <code>hp_bar &lt; 28 bar</code>). Człowiek zatwierdza zapis <code>fault.reset=1</code>. Odczyt <code>rb-hp-1-after.txt</code> potwierdza spadek <code>delta_k</code> z <code>11.2 K</code> do <code>5.1 K</code>. Wizyta zamknięta za pierwszym razem.</li>
+        </ol>
+        <button type="button" class="btn-tonal btn-compact" onclick="setScenario('hp');location.hash='#sec-prototyp'">Załaduj Sprawę 1 w prototypie →</button>
+      </div>
+
+      <div class="info-box">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="tag ok">Sprawa 2 · Naprawa z części w aucie</span>
+          <span class="mono muted">C-2288 · iPhone 390 px</span>
+        </div>
+        <h3 class="h-sub">Ekspres Brevaro Duo 2 (wyciek wody z grupy 2)</h3>
+        <ol style="display:grid;gap:var(--s-8);font:var(--t-15)">
+          <li><b>1. Start z Today (Telefon T1 → T2):</b> Serwisant w kawiarni klika centralny przycisk <b>Capture</b>. Robi zdjęcie wycieku (<code>leak.png</code>) i tabliczki (<code>nameplate.png</code>) oraz dyktuje głosówkę: <i>„Group head 2 leaking, owner Marco Rossi says it started today”</i>.</li>
+          <li><b>2. Model Apple na urządzeniu (Telefon T3):</b> <code>SystemLanguageModel</code> na iPhonie (<code>0 B sent · 0.4 s</code>) odczytuje <code>Duo 2 · BD2-24-0457</code> i usuwa nazwisko <code>Marco Rossi</code> z notatki głosowej.</li>
+          <li><b>3. What leaves this phone (Telefon T4):</b> Czarny pasek redakcji pokazuje, że surowa głosówka z nazwiskiem właściciela i GPS zdjęcia zostają na iPhonie. Pod linią granicy czysta karta serwisowa.</li>
+          <li><b>4. Decyzja z instrukcji (Telefon T5):</b> Chmura cytuje <code>duo2-service-manual.pdf</code> str. 2: <i>„Group gaskets are wear parts and may be replaced by an authorized partner.”</i> Gwarancja zachowana; część <code>BRV-GSK-58</code> dostępna: <b>In your van: 2 pcs</b>.</li>
+          <li><b>5. Bezpieczeństwo i zamknięcie (T5 → T7):</b> Po odhaczeniu 2 warunków bezpieczeństwa (spuszczenie ciśnienia i ostudzenie grupy) serwisant wymienia uszczelkę. Przy zamknięciu wizyty zużyta część z auta automatycznie tworzy zamówienie uzupełniające w sieci.</li>
+        </ol>
+        <button type="button" class="btn-tonal btn-compact" onclick="setScenario('es');location.hash='#sec-prototyp'">Załaduj Sprawę 2 w prototypie →</button>
+      </div>
+
+      <div class="info-box">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="tag stop">Sprawa 3 · STOP i decyzja sieci</span>
+          <span class="mono muted">C-2291 · Telefon + Sieć 1440 px</span>
+        </div>
+        <h3 class="h-sub">Pompa przemysłowa Halvorn HX-850 (przypalony wirnik)</h3>
+        <ol style="display:grid;gap:var(--s-8);font:var(--t-15)">
+          <li><b>1. Maskowanie identyfikatora (Telefon T2 → T3):</b> Na zdjęciu pompy (<code>case-07.png</code>) wisi identyfikator pracownika <code>Alex Sample · +1 555 0100</code>. Model lokalny nakłada czarną maskę i odczytuje tabliczkę <code>HX-850 · HX850-26-0186</code>.</li>
+          <li><b>2. Twardy STOP z reguł (Telefon T6):</b> Reguła <code>stop_dry_run</code> wykrywa przypalenie wirnika (<code>case-10.png</code>). Zamiast kroków naprawy ekran pokazuje kartę werdyktu <b>Stop. Do not repair on site</b> (lewy akcent 4 px, bez czerwonej ramki wokół ekranu!) i cytat z gwarancji str. 3 o wyłączeniu pracy na sucho.</li>
+          <li><b>3. Kompletność dowodów przed wysyłką (T6):</b> Szkic zgłoszenia ma 4 z 5 dowodów; piąty to jedno duże pytanie: <i>Did you keep the damaged impeller on site?</i> Kliknięcie <b>Yes</b> daje komplet <code>5 of 5</code> i wysyła zgłoszenie.</li>
+          <li><b>4. Priorytet w kolejce sieci (Sieć N1):</b> Gemini Nano na stanowisku sieci (<code>PREFER_ON_DEVICE</code>) oznacza <code>C-2291</code> jako <code>STOP · Urgent</code> ze streszczeniem.</li>
+          <li><b>5. Rozpatrzenie i wysyłka części (Sieć N3 → Telefon T8):</b> Opiekun gwarancji widzi komplet 5/5 i klauzulę wyłączenia str. 3. Klika <b>Mark unjustified &amp; send paid quote (HX-IMP-850)</b>; decyzja i status wysyłki części wracają na żywo do serwisanta.</li>
+        </ol>
+        <button type="button" class="btn-tonal btn-compact" onclick="setScenario('ip');location.hash='#sec-prototyp'">Załaduj Sprawę 3 w prototypie →</button>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <h2 class="h-sub">Wzorce z trzech projektów Karola (W2W, STAGO, Dopina — materiał z MOJE-232)</h2>
+      <div class="grid-3">
+        <div style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);display:grid;gap:var(--s-8)">
+          <span class="tag neutral">1 · W2W (Magazyny · 1440 px)</span>
+          <b>Porównanie stanów i akcje przy liście</b>
+          <p class="muted" style="font:var(--t-15)">W kolejce dyspozytora sieci (N1) wyszukiwarka, licznik spraw i filtry stoją bezpośrednio nad tabelą. Kolumny pokazują urządzenie, <b>powód przekazania sprawy</b>, stan odczytu przez dyspozytora oraz przyciski <b>Take case / Return for evidence</b> w linii wiersza.</p>
+        </div>
+        <div style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);display:grid;gap:var(--s-8)">
+          <span class="tag neutral">2 · STAGO (Dziennik hali · 390 px)</span>
+          <b>Treść pod palcem, akcje stale nad nawigacją</b>
+          <p class="muted" style="font:var(--t-15)">Na telefonie kroki naprawy, cytat z instrukcji i oś rozmowy przewijają się swobodnie, natomiast pasek akcji (główny czarny przycisk + pomocnicze <b>Ask network</b>) jest stale zakotwiczony nad dolnym paskiem nawigacji.</p>
+        </div>
+        <div style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);display:grid;gap:var(--s-8)">
+          <span class="tag neutral">3 · Dopina (Sprawa klienta · 390 px)</span>
+          <b>Zdjęcie z eksportu, pasek etapów i konkret w przycisku</b>
+          <p class="muted" style="font:var(--t-15)">Sprawę identyfikuje zdjęcie z <b>zatwierdzonego eksportu</b> (lub jawnie oznaczona ilustracja modelu), pasek etapów pokazuje postęp wizyty, a czarny przycisk główny powtarza konkret decyzji: <code>Save outcome: Fixed on first visit</code> lub <code>Send STOP claim to Warranty Desk</code>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       3. ARCHITEKTURA INFORMACJI: TABELA WSZYSTKICH 21 EKRANÓW
+       ====================================================================== -->
+  <section class="doc-sec" id="sec-architektura">
+    <div class="sec-head">
+      <span class="eyebrow">Część 3 · Architektura informacji</span>
+      <h2 class="h-title">Każdy ekran: jedno zadanie, jeden czarny przycisk główny, najgorsze dane</h2>
+    </div>
+
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Kod</th>
+            <th>Powierzchnia i ekran</th>
+            <th>Jedno zadanie ekranu</th>
+            <th>Główna akcja (jeden czarny przycisk)</th>
+            <th>Najgorsze dane (obsłużone w układzie)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><b>T1</b></td><td>Telefon 390 · <b>Today</b></td><td>Zobaczyć bieżącą sprawę na czarnej karcie z paskiem etapów oraz plan dnia.</td><td><code>Continue case</code> (na karcie sprawy) / centralne <code>Capture</code></td><td>72-znakowa nazwa modelu <i>Halvorn Industrial Pumps HX-1200 Mk II Variable-Speed Dual-Seal Edition</i>; brak numeru seryjnego; tryb <i>Offline · 2 waiting</i>; pilna prośba sieci na górze.</td></tr>
+          <tr><td><b>T2</b></td><td>Telefon 390 · <b>Capture</b></td><td>Zrobić zdjęcie z wyborem trybu (<i>Nameplate / Damage / Whole device</i>) i nagrać głosówkę.</td><td><code>Take photo &amp; check on device</code></td><td>Brak modelu lokalnego (Android Chrome): baner z domyślną kartą ręczną lub jawną zgodą na wysłanie oryginału do chmury.</td></tr>
+          <tr><td><b>T3</b></td><td>Telefon 390 · <b>Check</b></td><td>Zweryfikować lokalne maski danych osobowych i odczyt tabliczki (<code>0 B sent</code>).</td><td><code>Continue to what leaves</code> (lub <code>Retake photo</code> przy odblasku)</td><td>Odblask na tabliczce (<code>nameplate-glare.png</code> — blokada wysyłki zdjęcia); ponowna kontrola po masce nadal wykrywa numer telefonu.</td></tr>
+          <tr><td><b>T4</b></td><td>Telefon 390 · <b>What leaves</b></td><td>Pokazać paragon granicy urządzenia i pozwolić poprawić pola karty na miejscu.</td><td><code>Approve and send</code> (zmiana pola unieważnia zgodę)</td><td>Rozbieżność numeru z kartą gwarancyjną (<code>HX850-26-0168</code> vs <code>0186</code>); edycja brakującego kodu pocztowego w <code>SiteContact</code> na miejscu.</td></tr>
+          <tr><td><b>T5</b></td><td>Telefon 390 · <b>Decision</b></td><td>Podać czynność naprawy na miejscu z cytatem z instrukcji po odhaczeniu bezpieczeństwa.</td><td><code>Confirm safety to start</code> → <code>Mark repair done</code></td><td>Brak uprawnień F-gaz serwisanta (kroki zablokowane, przycisk zmienia się na <code>Escalate to F-gas partner</code>); źródło spoza biblioteki (Google Search); tryb offline z katalogu.</td></tr>
+          <tr><td><b>T6</b></td><td>Telefon 390 · <b>STOP</b></td><td>Zatrzymać naprawę wyłączoną lub niebezpieczną i skompletować dowody zgłoszenia.</td><td><code>Send claim to network</code></td><td>Brak potwierdzenia zachowania części (4/5 dowodów) — duże pytanie <i>Yes / No</i> na miejscu; wysyłka z ostrzeżeniem o braku.</td></tr>
+          <tr><td><b>T7</b></td><td>Telefon 390 · <b>Close visit</b></td><td>Zapisać wynik wizyty, zużytą część z samochodu i lokalny raport dla klienta.</td><td><code>Complete visit</code></td><td>Brak części w samochodzie (<code>0 in van</code>) wymuszający wynik <i>Parts needed · second visit</i>; zapis wsadowy offline.</td></tr>
+          <tr><td><b>T8</b></td><td>Telefon 390 · <b>Messages</b></td><td>Odpowiadać sieci w wątku przypiętym do sprawy i dosyłać brakujące zdjęcia.</td><td><code>Send reply</code> (lub <code>Capture requested photo</code>)</td><td>Wpisanie numeru telefonu klienta w odpowiedzi — lokalny filtr <code>findContactData</code> ostrzega i maskuje przed wysłaniem.</td></tr>
+          <tr><td><b>T9</b></td><td>Telefon 390 · <b>Customers</b></td><td>Przeglądać prywatną kartotekę klientów i urządzeń (tylko na telefonie, klasa <code>U</code>).</td><td><code>New case for customer</code></td><td>Klient z wieloma urządzeniami, wygasłą gwarancją i 72-znakową nazwą modelu.</td></tr>
+          <tr><td><b>T10</b></td><td>Telefon 390 · <b>Profile</b></td><td>Sprawdzić ważność uprawnień (F-gaz, SEP), autoryzacji, stan auta i model lokalny.</td><td><code>Pair second device (10-min join code)</code></td><td>Uprawnienie F-gaz wygasające za 14 dni (stan <i>Warn</i>); pozycja w aucie o stanie <code>0 pcs</code>; kolejka szkiców offline.</td></tr>
+          <tr><td><b>L1</b></td><td>Laptop 1440 · <b>Read &amp; Identify</b></td><td>Odczytać błędy, wykres ciśnienia i czujniki z pliku <code>RB-HP-1</code> lub Web Serial.</td><td><code>Sanitize log on this laptop</code></td><td>Rozbieżność numeru seryjnego między tabliczką a sterownikiem; odłączenie kabla USB w trakcie sesji.</td></tr>
+          <tr><td><b>L2</b></td><td>Laptop 1440 · <b>Log Sanitization</b></td><td>Wyczyścić log lokalnie (reguły + Gemini Nano) z Wi-Fi, GPS i notatki instalatora.</td><td><code>Approve cleaned telemetry</code></td><td>Telefon i nazwisko właścicielki oraz miejsce klucza ukryte w wolnym tekście <code>note.installer</code>.</td></tr>
+          <tr><td><b>L3</b></td><td>Laptop 1440 · <b>Cloud Diagnosis</b></td><td>Zestawić odczyty sterownika z instrukcją PDF i wskazać czynność z katalogu.</td><td><code>Open supervised simulator</code></td><td>Fizyczny sterownik na USB: zapis zablokowany na stałe (<i>Read-only on physical hardware</i>).</td></tr>
+          <tr><td><b>L4</b></td><td>Laptop 1440 · <b>Supervised Write</b></td><td>Wykonać nadzorowany zapis do symulatora po spełnieniu warunków bezpieczeństwa.</td><td><code>Approve and write to simulator</code></td><td>Warunek <code>hp_bar &lt; 28 bar</code> niespełniony (<code>29.4 bar</code>) — przycisk zapisu zablokowany z podaniem przyczyny.</td></tr>
+          <tr><td><b>L5</b></td><td>Laptop 1440 · <b>Before / After</b></td><td>Porównać odczyt przed i po naprawie i dołączyć dowód do zamknięcia sprawy.</td><td><code>Attach verification to case &amp; close</code></td><td>Parametr po resecie nadal poza normą (ostrzeżenie o niepełnym efekcie).</td></tr>
+          <tr><td><b>N1</b></td><td>Sieć 1440 · <b>Queue (Cases &amp; claims)</b></td><td>Przeglądać tabelę zgłoszeń (widoki Shopify) z otwartym podglądem sprawy obok.</td><td><code>Open claim adjudication</code></td><td>72-znakowa nazwa modelu w tabeli; brak modelu lokalnego na stanowisku sieci; <code>4 h left</code> do końca SLA 48 h.</td></tr>
+          <tr><td><b>N2</b></td><td>Sieć 1440 · <b>Case view</b></td><td>Sprawdzić zatwierdzoną kartę, granicę <i>Received / Not received</i> i oś zdarzeń.</td><td><code>Approve &amp; send reply</code></td><td>Sprawa bez zdjęcia (odblask na tabliczce u serwisanta) z czytelnym wyjaśnieniem przyczyny.</td></tr>
+          <tr><td><b>N3</b></td><td>Sieć 1440 · <b>Warranty claim</b></td><td>Ocenić 5/5 dowodów i klauzulę z PDF, zatwierdzić, odrzucić lub poprosić o dowód.</td><td><code>Mark unjustified &amp; send paid quote</code> / <code>Ask partner</code></td><td>Brak 2 z 5 dowodów w zgłoszeniu <code>C-2290</code> — przycisk główny automatycznie staje się prośbą o brakujące dowody.</td></tr>
+          <tr><td><b>N4</b></td><td>Sieć 1440 · <b>Device record</b></td><td>Prześledzić historię urządzenia po numerze seryjnym (3 kolumny HubSpot).</td><td><code>Create work order for device</code></td><td>Wizyta z drugim przyjazdem (<i>Sequence 2 · Second visit needed</i>) i historia u różnych partnerów sieci.</td></tr>
+          <tr><td><b>N5</b></td><td>Sieć 1440 · <b>Library</b></td><td>Weryfikować dokumenty spoza biblioteki i zatwierdzać czynności <code>FieldAction</code> z PDF.</td><td><code>Approve field action for partners</code></td><td>Dokument z Google Search Grounding (<i>Outside library · Proposed</i>) oraz szkic AI wymagający dopisania uprawnienia F-gaz.</td></tr>
+          <tr><td><b>S1</b></td><td>Jury 1440 / 390 · <b>Start Page</b></td><td>Pokazać tezę produktu, żywy stan modelu w przeglądarce i otworzyć demo.</td><td><code>Open side-by-side demo</code></td><td>Przeglądarka bez Gemini Nano — uczciwy status z natychmiastowym wejściem w ścieżkę manualną / zgody.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       4. KLIKANY PROTOTYP CAŁOŚCI (INTERACTIVE APP SIMULATOR)
+       ====================================================================== -->
+  <section class="doc-sec" id="sec-prototyp">
+    <div class="sec-head">
+      <span class="eyebrow">Część 4 · Klikany prototyp całości</span>
+      <h2 class="h-title">Interaktywny prototyp wszystkich 4 powierzchni (z jednego pliku <code>tokens.css</code>)</h2>
+      <p class="lead-p">Przełączaj powierzchnie poniżej albo klikaj bezpośrednio w przyciski, kroki na czarnej karcie sprawy, wiersze list, zakładki i dolny pasek nawigacji — przejścia działają jak w prawdziwej aplikacji.</p>
+    </div>
+
+    <div class="proto-toolbar">
+      <div class="seg-group" role="group" aria-label="Wybór powierzchni">
+        <button type="button" class="seg-btn on" id="surf-btn-phone" onclick="setSurface('phone')">Telefon serwisanta (390 px · 10 ekranów)</button>
+        <button type="button" class="seg-btn" id="surf-btn-laptop" onclick="setSurface('laptop')">Laptop — Device Station (1440 px · 5 ekranów)</button>
+        <button type="button" class="seg-btn" id="surf-btn-network" onclick="setSurface('network')">Panel sieci (1440 px · 5 ekranów)</button>
+        <button type="button" class="seg-btn" id="surf-btn-jury" onclick="setSurface('jury')">Strona startowa dla jury (1440 &amp; 390 px)</button>
+      </div>
+      <div class="screen-pills" id="screen-switcher" aria-label="Wybór ekranu"></div>
+    </div>
+
+    <!-- Interactive Render Mount -->
+    <div id="interactive-stage"></div>
+  </section>
+
+  <!-- ======================================================================
+       5. WSZYSTKIE EKRANY 1:1 (PEŁNY PRZEGLĄD DO INSPEKCJI I ZRZUTÓW)
+       ====================================================================== -->
+  <section class="doc-sec" id="sec-wszystkie">
+    <div class="sec-head">
+      <span class="eyebrow">Część 5 · Pełna plansza 1:1</span>
+      <h2 class="h-title">Wszystkie 21 ekranów rozłożone 1:1 do porównania obok siebie</h2>
+      <p class="lead-p">Każdy ekran używa tych samych funkcji renderujących i tego samego pliku <code>tokens.css</code>; przełączenie scenariusza, najgorszych danych albo ciemnego motywu na górnym pasku aktualizuje również całą planszę 1:1.</p>
+    </div>
+
+    <h3 class="h-sub">5.1 Telefon serwisanta (390 × 844 px — wszystkie 10 ekranów)</h3>
+    <div class="gallery-phones" id="gallery-phones-mount"></div>
+
+    <h3 class="h-sub" style="margin-top:var(--s-24)">5.2 Laptop-stanowisko (1440 px — 5 ekranów Device Station)</h3>
+    <div style="display:grid;gap:var(--s-32)" id="gallery-laptop-mount"></div>
+
+    <h3 class="h-sub" style="margin-top:var(--s-24)">5.3 Panel sieci serwisowej (1440 px — 5 ekranów)</h3>
+    <div style="display:grid;gap:var(--s-32)" id="gallery-network-mount"></div>
+
+    <h3 class="h-sub" style="margin-top:var(--s-24)">5.4 Strona startowa dla jury (1440 px)</h3>
+    <div style="display:grid;gap:var(--s-32)" id="gallery-jury-mount"></div>
+  </section>
+
+  <!-- ======================================================================
+       6. SAMOKRYTYKA WOBEC UWAG KAROLA I KANONU ISIKO-DESIGN
+       ====================================================================== -->
+  <section class="doc-sec" id="sec-samokrytyka">
+    <div class="sec-head">
+      <span class="eyebrow">Część 6 · Samokrytyka i kontrola jakości</span>
+      <h2 class="h-title">Samokrytyka wobec twardych uwag Karola (`index_wyglad_ui.md`) i kanonu `isiko-design`</h2>
+      <p class="lead-p">Po pierwszym złożeniu wszystkich 21 ekranów przeprowadziłem audyt zrzutów i skryptem <code>kontrola.py</code>, wyłapałem słabe punkty i wprowadziłem poprawki bezpośrednio w tym pliku.</p>
+    </div>
+
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Zasada Karola / isiko-design</th>
+            <th>Co wyłapałem w pierwszym przebiegu (samokrytyka)</th>
+            <th>Poprawka wprowadzona w projekcie</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Zakaz czerwonych obramowań całych ekranów</b><br><span class="muted">Karol odrzucił makietę STOP z czerwoną ramką</span></td>
+            <td>Kuszące było wyróżnienie ekranu STOP czerwoną obwódką wokół karty telefonu albo całego ekranu.</td>
+            <td>Rama telefonu i strona są identycznie czarno-białe jak w każdym innym kroku. Stan STOP niesie wyłącznie karta werdyktu z 4 px lewym akcentem <code>--k-stop</code> na tle <code>--k-stop-bg</code> oraz punkt bieżącego kroku na czarnej karcie sprawy.</td>
+          </tr>
+          <tr>
+            <td><b>Jeden przycisk Capture, zero duplikacji FAB + Tab Bar</b><br><span class="muted">Hybryda Apple 2 + Material 1</span></td>
+            <td>W pierwszym szkicu <code>kierunek-hybryda.html</code> pływający przycisk <code>.efab</code> wisiał nad dolnym paskiem, a dolny pasek miał tylko 4 pozycje bez <i>Customers</i> i bez <i>Capture</i>.</td>
+            <td>Usunąłem duplikujący pływający FAB. Dolny pasek ma dokładnie 5 sekcji z decyzji Karola: <b>Today · Customers · Capture (duży centralny przycisk) · Messages · Profile</b>, a cztery boczne sekcje mają pigułkę aktywnego stanu z Material 1.</td>
+          </tr>
+          <tr>
+            <td><b>Zawsze bezszeryfowe (font Allo)</b><br><span class="muted">Wiążąca decyzja Karola</span></td>
+            <td>W <code>kierunki-v2.html</code> (Apple 2) tytuły i cytaty miały krój szeryfowy (<i>New York / Georgia</i>).</td>
+            <td>Wszędzie usunięto szeryfy. Cały interfejs — nagłówki, karty, tabele i cytaty z dokumentacji — używa wyłącznie zmiennego kroju bezszeryfowego <b>Allo</b> z <code>public/fonts/allo/AlloVariable.woff2</code> (oraz <code>tabular-nums</code> na liczbach i <code>--rb-mono</code> na numerach seryjnych/logach).</td>
+          </tr>
+          <tr>
+            <td><b>Arkusz przed wysyłką = miejsce na poprawki, nie komunikat</b><br><span class="muted">Karol 02.10, 03.10</span></td>
+            <td>W obecnym repo (<code>MOJE-299</code>) ekran <i>Approve</i> wyświetlał tylko tekst <code>&lt;dl&gt;</code> i odsyłał linkiem na inne ekrany, gdy brakowało adresu albo numeru seryjnego.</td>
+            <td>Na ekranie <b>What leaves (T4)</b> pola karty serwisowej (Model, Serial number, Symptom, Work done) oraz jawna sekcja <code>SiteContact</code> są edytowalne bezpośrednio na paragonie pod linią granicy, z natychmiastową korektą jednym kliknięciem przy rozbieżności numeru z kartą gwarancyjną.</td>
+          </tr>
+          <tr>
+            <td><b>Jeden czarny przycisk główny na ekran; akcje niepożądane = link</b><br><span class="muted">Karol 25.10, isiko-design §3</span></td>
+            <td>Na ekranach <i>Check</i>, <i>What leaves</i> i <i>Warranty claim</i> łatwo postawić dwa lub trzy równe przyciski obok siebie.</td>
+            <td>Każdy ekran ma dokładnie jeden czarny przycisk główny (np. <code>Continue to what leaves</code>, <code>Approve and send</code>, <code>Mark unjustified &amp; send paid quote</code>). Akcje alternatywne lub niepożądane (<i>Retake photo</i>, <i>Send raw photo to cloud with consent</i>, <i>Reject claim</i>) są przyciskiem tonalnym lub linkiem tekstowym w linii.</td>
+          </tr>
+          <tr>
+            <td><b>Rytm list: jedna kolumna wiodąca 48 px</b><br><span class="muted">Karol 25.09</span></td>
+            <td>Mieszanie małych kropek 8 px z kafelkami czasu 40 px powodowało uskoki lewej krawędzi tekstu między kartami.</td>
+            <td>Każdy wiersz listy wizyt na telefonie ma wiodący kształt stanu o stałej szerokości <b>48 px</b> + odstęp <b>12 px</b>, dzięki czemu lewa krawędź tytułów i opisów tworzy jedną pionową oś przez cały ekran.</td>
+          </tr>
+          <tr>
+            <td><b>Kontrola automatyczna <code>kontrola.py</code></b><br><span class="muted">isiko-design §7</span></td>
+            <td>Wszystkie deklaracje <code>padding</code>, <code>margin</code>, <code>gap</code> i <code>font</code> muszą mieścić się w skali 4 px i drabince pisma, bez surowych hexów i bez <code>&lt;select&gt;</code>.</td>
+            <td>Wszystkie wartości w <code>tokens.css</code> i <code>index.html</code> przechodzą <code>kontrola.py --rejestr narzedzie</code> oraz <code>--rejestr publiczny</code> z wynikiem <b>OK: 0 uwag</b>.</td>
+          </tr>
+          <tr>
+            <td><b>5 uwag strażnika wyglądu (tor C · 21:51)</b><br><span class="muted">Brak technicznych ID, mocny STOP, ciemna karta sprawy, niełamany S/N, działający przełącznik roli</span></td>
+            <td>W pierwszej wersji w kilku miejscach widniały identyfikatory bazodanowe (<code>wo_hp_0001</code>, <code>fa_aw9_clean_hx</code>, <code>net_eng_01</code>), a w pierwszej kolumnie tabeli sieci numer <code>HX850-26-0186</code> łamał się na dwa wiersze.</td>
+            <td>1. Wszystkie identyfikatory w UI zastąpiono ludzkimi oznaczeniami (<code>C-2291</code>, <code>WO-1041</code>, <code>Procedure FA-104</code>, <code>Elena Rostova</code>).<br>2. Każdy numer seryjny ma wymuszone <code>white-space: nowrap</code> (zero łamania w wierszach i tabelach).<br>3. Twardy STOP ma wyraźny blok <code>0 REPAIR STEPS</code> + obowiązkową blokadę LOTO.<br>4. W lewym pasku sieci i w profilu serwisanta działa interaktywny przełącznik roli.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       7. PYTANIA DO DECYZJI KAROLA
+       ====================================================================== -->
+  <section class="doc-sec" id="sec-pytania">
+    <div class="sec-head">
+      <span class="eyebrow">Część 7 · Pytania do decyzji</span>
+      <h2 class="h-title">Cztery krótkie decyzje przed przepisaniem ekranów w kodzie (`src/screens/`)</h2>
+    </div>
+
+    <div class="grid-2">
+      <div class="info-box">
+        <span class="tag neutral">Decyzja 1 · Czarna karta sprawy wewnątrz kroków</span>
+        <h3 class="h-sub">Czy czarna karta sprawy („boarding pass”) z paskiem etapów zostaje na górze każdego kroku sprawy (Check, What leaves, Decision, STOP, Close)?</h3>
+        <p class="muted"><b>W prototypie:</b> Tak — na <i>Today</i> ma pełny rozmiar, a wewnątrz kroków sprawy jest zwarta na górze ekranu i pozwala jednym dotknięciem przełączać kroki (<i>Arrive → Capture → Check → What leaves → Decision → Close</i>). Daje to poczucie jednego spójnego obiektu zamiast osobnych stron.</p>
+      </div>
+
+      <div class="info-box">
+        <span class="tag neutral">Decyzja 2 · Kształt czasu według stanu na liście Today</span>
+        <h3 class="h-sub">Czy zachowujemy trzy kształty kafelka godziny (48×44 px) według stanu wizyty?</h3>
+        <p class="muted"><b>W prototypie:</b> Koło (<code>999px</code>, zielone) = naprawione / kompletne; zaokrąglony prostokąt (<code>12px</code>, bursztynowe) = wymaga uwagi / czeka na wysyłkę; ścięta kropla (<code>20px 20px 20px 4px</code>, czerwone) = STOP; szary zaokrąglony prostokąt = zaplanowane. Rozpoznawalne także bez rozróżniania barw.</p>
+      </div>
+
+      <div class="info-box">
+        <span class="tag neutral">Decyzja 3 · Układ kolejki w panelu sieci (1440 px)</span>
+        <h3 class="h-sub">Tabela po lewej + otwarte zgłoszenie po prawej (Master-Detail) czy pełnoszeroka tabela i przejście do rekordu?</h3>
+        <p class="muted"><b>W prototypie:</b> W widoku <i>Queue (N1)</i> tabela Shopify z zapisanymi widokami ma obok otwarty podgląd wybranego zgłoszenia (opiekun gwarancji rozpatruje zgłoszenia seryjnie bez tracenia miejsca na liście), a kliknięcie <i>Open full claim</i> lub <i>Open case</i> otwiera pełny widok <i>N2 / N3</i>.</p>
+      </div>
+
+      <div class="info-box">
+        <span class="tag neutral">Decyzja 4 · Dostęp do Device Station (Laptop 1440 px)</span>
+        <h3 class="h-sub">Czy stanowisko laptopa (Device Station) ma być osobną pozycją w menu bocznym serwisanta na dużym ekranie oraz zakładką <i>Device</i> wewnątrz sprawy?</h3>
+        <p class="muted"><b>W prototypie:</b> Tak — na ekranie ≥ 1024 px serwisant ma pełny widok przyrządu <i>Device Station (L1–L5)</i>, a na telefonie 390 px w zakładce <i>Device</i> wewnątrz sprawy widzi podsumowanie odczytów sterownika i tabelę <i>Before / After</i>.</p>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <h2 class="h-sub">Wzorce z trzech projektów Karola (W2W, STAGO, Dopina — materiał z MOJE-232)</h2>
+      <div class="grid-3">
+        <div style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);display:grid;gap:var(--s-8)">
+          <span class="tag neutral">1 · W2W (Magazyny · 1440 px)</span>
+          <b>Porównanie stanów i akcje przy liście</b>
+          <p class="muted" style="font:var(--t-15)">W kolejce dyspozytora sieci (N1) wyszukiwarka, licznik spraw i filtry stoją bezpośrednio nad tabelą. Kolumny pokazują urządzenie, <b>powód przekazania sprawy</b>, stan odczytu przez dyspozytora oraz przyciski <b>Take case / Return for evidence</b> w linii wiersza.</p>
+        </div>
+        <div style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);display:grid;gap:var(--s-8)">
+          <span class="tag neutral">2 · STAGO (Dziennik hali · 390 px)</span>
+          <b>Treść pod palcem, akcje stale nad nawigacją</b>
+          <p class="muted" style="font:var(--t-15)">Na telefonie kroki naprawy, cytat z instrukcji i oś rozmowy przewijają się swobodnie, natomiast pasek akcji (główny czarny przycisk + pomocnicze <b>Ask network</b>) jest stale zakotwiczony nad dolnym paskiem nawigacji.</p>
+        </div>
+        <div style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);display:grid;gap:var(--s-8)">
+          <span class="tag neutral">3 · Dopina (Sprawa klienta · 390 px)</span>
+          <b>Zdjęcie z eksportu, pasek etapów i konkret w przycisku</b>
+          <p class="muted" style="font:var(--t-15)">Sprawę identyfikuje zdjęcie z <b>zatwierdzonego eksportu</b> (lub jawnie oznaczona ilustracja modelu), pasek etapów pokazuje postęp wizyty, a czarny przycisk główny powtarza konkret decyzji: <code>Save outcome: Fixed on first visit</code> lub <code>Send STOP claim to Warranty Desk</code>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       8. UX: PRZED I PO (ODCHUDZENIE TEKSTÓW I PRZEPŁYWÓW NA 21 EKRANACH)
+       ====================================================================== -->
+  <section class="doc-sec" id="sec-ux">
+    <div class="sec-head">
+      <span class="eyebrow">Część 8 · UX: przed i po (korekta 10:02 i 10:05)</span>
+      <h2 class="h-title">Jeden krótki tytuł, liczby, stan i jedna akcja — redukcja słów o 47% (3 805 → 2 008 słów)</h2>
+      <p class="lead-p">Przejrzano każdy tekst na wszystkich 21 ekranach: etykiety, podpisy, opisy, plakietki, podpowiedzi i stany puste. Usunięto wypracowania opisujące architekturę systemu zamiast sprawy, żargon techniczny (<code>Class U</code>, <code>Class S</code>, <code>findContactData</code>, <code>ONLY_ON_DEVICE</code>, <code>PREFER_ON_DEVICE</code>, <code>Stage 1 · Code rule</code>, <code>HubSpot-style</code>, <code>PartShipment</code>), nawiasowe instrukcje tłumaczące oczywiste pola oraz konkurujące przyciski w jednym wierszu.</p>
+    </div>
+
+    <div class="grid-3">
+      <div class="info-box">
+        <span class="tag ok">Scenariusz 1 · Pompa ciepła AW-9 (Laptop + Telefon)</span>
+        <h3 class="h-sub">Kroki i kliknięcia: 9 → 5 kliknięć</h3>
+        <p class="muted" style="font:var(--t-15);"><b>Przed:</b> Na ekranach L2 i L3 serwisant musiał przekopywać się przez podwójne powtórzenia odczytów sterownika, etykiety <code>Stage 1 · Code rule</code> i 5 zdań o prefiksach fabrycznych.<br><b>Po:</b> <code>Read → Sanitize → Diagnosis → Simulator → Before/After</code> ma w każdym kroku jedną odpowiedź i jeden przycisk w prawym górnym rogu.</p>
+      </div>
+      <div class="info-box">
+        <span class="tag ok">Scenariusz 2 · Ekspres Brevaro Duo 2 (Telefon 390 px)</span>
+        <h3 class="h-sub">Kroki i kliknięcia: 8 → 4 dotknięcia</h3>
+        <p class="muted" style="font:var(--t-15);"><b>Przed:</b> Na <i>Check</i> dwa konkurujące przyciski w wierszu (<i>Retake</i> i <i>Continue</i>), na <i>What leaves</i> statyczny napis o resecie zgody, na <i>Decision</i> podwójny nagłówek procedury i dodatkowy boks eksportu.<br><b>Po:</b> Jeden główny przycisk 56 px w zasięgu kciuka, poboczne <i>Retake photo / Ask network</i> jako cichy link, a edycja pola na <i>What leaves</i> na żywo przełącza stan na <code>Approval reset</code>.</p>
+      </div>
+      <div class="info-box">
+        <span class="tag stop">Scenariusz 3 · Pompa HX-850 (STOP + Decyzja sieci)</span>
+        <h3 class="h-sub">Kroki i kliknięcia: 7 → 3 kliknięcia w sieci</h3>
+        <p class="muted" style="font:var(--t-15);"><b>Przed:</b> W kolejce <i>N1</i> przyciski <i>Take case / Return</i> powtarzały się w każdym wierszu tabeli i w prawym panelu podglądu, a prawy panel dublował cały opis <code>Class S / Class U</code> z ekranu <i>N2</i>.<br><b>Po:</b> Kliknięcie wiersza otwiera czysty podgląd po prawej stronie z jednym głównym przejściem <code>Adjudicate C-2291 →</code> i szybkimi linkami <i>Take case / Request photo</i>.</p>
+      </div>
+    </div>
+
+    <div class="doc-table-wrap">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>Ekran</th>
+            <th>Słowa przed</th>
+            <th>Słowa po</th>
+            <th>Zmiana</th>
+            <th>Usunięte teksty (żargon, powtórzenia, opisy systemu) i poprawka UX</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>T1 · Today</b></td>
+            <td class="num">137</td>
+            <td class="num"><b>83</b></td>
+            <td><span class="tag ok">−39%</span></td>
+            <td>Usunięto: <i>„Your day, written on this phone”</i>, <i>„Schedule · 4 visits”</i>, <i>„Friday 27 November · Synced 09:40 · 0 waiting”</i>, <i>„4 visits scheduled…”</i>, dopiski <i>„outdoor unit / espresso machine / industrial pump”</i> w każdym wierszu listy. Zostawiono: tytuł <b>Today</b>, licznik <code>4 visits · Synced</code>, czarną kartę sprawy i 4 zwięzłe wiersze planu.</td>
+          </tr>
+          <tr>
+            <td><b>T2 · Capture</b></td>
+            <td class="num">82</td>
+            <td class="num"><b>50</b></td>
+            <td><span class="tag ok">−39%</span></td>
+            <td>Usunięto: <i>„Raw media stays on phone”</i>, <i>„Voice note (transcribed on device)”</i>, podwójny zapis <i>„Raw: … / Cleaned: …”</i> oraz długi przycisk <i>„Take photo &amp; check on device”</i>. Zostawiono: oczyszczoną notatkę głosową, plakietkę <code>Name stripped</code> i przycisk <b>Check photo</b>.</td>
+          </tr>
+          <tr>
+            <td><b>T3 · Check</b></td>
+            <td class="num">89</td>
+            <td class="num"><b>63</b></td>
+            <td><span class="tag ok">−29%</span></td>
+            <td>Usunięto: <i>„Checked on this phone · 0 bytes sent”</i> (powtarzało plakietkę w nagłówku), długie opisy masek (<i>„Yellow note: Owner phone +00 555 0142 hidden”</i>) oraz konkurujący przycisk <i>Retake</i> obok głównego przycisku. Zostawiono: 4 krótkie wiersze wyniku, jeden główny przycisk <b>Review what leaves →</b> i cichy link <i>Retake photo</i> pod spodem.</td>
+          </tr>
+          <tr>
+            <td><b>T4 · What leaves</b></td>
+            <td class="num">102</td>
+            <td class="num"><b>67</b></td>
+            <td><span class="tag ok">−34%</span></td>
+            <td>Usunięto: nawiasowe pouczenia <i>„(Never uploaded)”</i>, <i>„(editable in place)”</i>, <i>„(no personal data)”</i>, <i>„(explicit S field)”</i>, strzałki <i>„▼ Crosses boundary to service network ▼”</i>. Dodano żywy stan UX: zmiana dowolnego pola lub adresu natychmiast przełącza plakietkę na <code>Approval reset</code> i przycisk na <b>Re-approve &amp; get decision</b>.</td>
+          </tr>
+          <tr>
+            <td><b>T5 · Decision</b></td>
+            <td class="num">226</td>
+            <td class="num"><b>119</b></td>
+            <td><span class="tag ok">−47%</span></td>
+            <td>Usunięto: powtórzoną kartę <i>„Approved masked export”</i> nad werdyktem, zdanie <i>„Approved by network engineering (Elena Rostova) · Selected for this case by Gemini”</i>, nawiasy <i>„(confirm to unlock steps)”</i> i <i>„(saved directly with this case)”</i>, powtórzony tytuł procedury wewnątrz listy kroków oraz konkurujący przycisk <i>Ask network</i> obok głównego przycisku.</td>
+          </tr>
+          <tr>
+            <td><b>T6 · STOP</b></td>
+            <td class="num">204</td>
+            <td class="num"><b>122</b></td>
+            <td><span class="tag ok">−40%</span></td>
+            <td>Usunięto: <i>„Handoff recipient &amp; attached export”</i>, <i>„6-field card · Plant 4 site contact”</i>, <i>„Automatic warranty claim check”</i>, rozwlekłe opisy 4 punktów dowodowych i konkurujący przycisk <i>Ask network</i>. Zostawiono: dyrektywę <b>Keep pump isolated and locked out</b>, odbiorcę <i>To: Halvorn Warranty Desk</i>, stan <code>Unread</code>, pytanie <b>Impeller kept on site?</b> i jeden główny przycisk <b>Send STOP claim</b>.</td>
+          </tr>
+          <tr>
+            <td><b>T7 · Close visit</b></td>
+            <td class="num">119</td>
+            <td class="num"><b>56</b></td>
+            <td><span class="tag ok">−53%</span></td>
+            <td>Usunięto: <i>„Visit sequence 1”</i>, 3 długie podtytuły pod opcjami wyniku wizyty, <i>„2. Van stock used (auto-replenished in network)”</i>, żargon <code>ONLY_ON_DEVICE</code> oraz wypracowanie <i>„PDF summary with customer name &amp; signature is generated locally on this phone and never sent to Firestore”</i>. Zostawiono: 3 opcje wyniku, część z vana, <code>Customer PDF · Stays on phone</code> i przycisk <b>Close visit</b>.</td>
+          </tr>
+          <tr>
+            <td><b>T8 · Messages</b></td>
+            <td class="num">88</td>
+            <td class="num"><b>45</b></td>
+            <td><span class="tag ok">−49%</span></td>
+            <td>Usunięto: <i>„Pinned to cases”</i>, żargon kodu <i>„Reply (checked locally by findContactData before sending)”</i>, powtórzoną wiadomość opiekuna gwarancji i <i>„Send checked reply”</i>. Dodano na górze czarny pasek <b>Active · C-2284 · AW-9 → Resume</b> pozwalający jednym dotknięciem wrócić do bieżącej sprawy.</td>
+          </tr>
+          <tr>
+            <td><b>T9 · Customers</b></td>
+            <td class="num">138</td>
+            <td class="num"><b>65</b></td>
+            <td><span class="tag ok">−53%</span></td>
+            <td>Usunięto: żargon <code>Class U</code>, cały akapit o architekturze (<i>„Customer directory belongs to your service company and stays in IndexedDB / iOS storage. The network only sees explicit SiteContact on approved visits.”</i>) oraz podwójne boksy historii w wierszach. Dodano pasek powrotu do aktywnej sprawy i zwarte wiersze klientów.</td>
+          </tr>
+          <tr>
+            <td><b>T10 · Profile</b></td>
+            <td class="num">125</td>
+            <td class="num"><b>62</b></td>
+            <td><span class="tag ok">−50%</span></td>
+            <td>Usunięto: <i>„Certifications &amp; validity (filters field actions)”</i>, <i>„Van stock (Rivera service van)”</i>, całą kartę <i>„Manufacturer authorizations”</i> oraz techniczny opis <i>„Apple SystemLanguageModel (vision: true) · 2 offline drafts synced…”</i>. Dodano pasek powrotu do aktywnej sprawy.</td>
+          </tr>
+          <tr>
+            <td><b>L1 · Read &amp; Identify</b></td>
+            <td class="num">206</td>
+            <td class="num"><b>116</b></td>
+            <td><span class="tag ok">−44%</span></td>
+            <td>Usunięto: <i>„Identity match: Nameplate photo vs Controller memory”</i>, długie podpisy pod 6 kafelkami pomiarów (<i>„4,810 starts · Warranty evidence”</i>, <i>„No circulation pump starvation”</i>), 8 zbędnych linii surowego pliku eksportu oraz rozwlekły opis adaptera w bocznym pasku.</td>
+          </tr>
+          <tr>
+            <td><b>L2 · Log Sanitization</b></td>
+            <td class="num">191</td>
+            <td class="num"><b>106</b></td>
+            <td><span class="tag ok">−45%</span></td>
+            <td>Usunięto: żargon <code>ONLY_ON_DEVICE · Rules + Gemini Nano</code>, 4 plakietki <code>Stage 1 · Code rule</code> / <code>Stage 2 · Gemini Nano</code>, opis <i>„Yellow sticky note (+00 555 0142) and face in window masked in black”</i> oraz techniczne pola JSON <code>"privacyCheck": "model_clean"</code> i <code>"strippedKeysCount": 4</code>.</td>
+          </tr>
+          <tr>
+            <td><b>L3 · Cloud Diagnosis</b></td>
+            <td class="num">272</td>
+            <td class="num"><b>147</b></td>
+            <td><span class="tag ok">−46%</span></td>
+            <td>Usunięto: <code>ONLY_IN_CLOUD · URL context + read-only tools</code>, całą zduplikowaną kartę <i>„Approved procedure &amp; live controller readings side by side”</i> (powtarzała odczyty z L1), powtórzony tytuł procedury nad krokami oraz etykiety <i>Done / Next step / Todo</i> przy każdym punkcie listy.</td>
+          </tr>
+          <tr>
+            <td><b>L4 · Supervised Write</b></td>
+            <td class="num">238</td>
+            <td class="num"><b>91</b></td>
+            <td><span class="tag ok">−62%</span></td>
+            <td>Usunięto: wypracowanie o Web Serial, 5 pełnych zdań tłumaczących filozofię fabryki przy prefiksach <code>identify.* / counter.* / safety.*</code>, kartę <i>„Device audit log”</i> oraz dwuwierszowe opisy warunków <i>Condition 1 / Condition 2</i>.</td>
+          </tr>
+          <tr>
+            <td><b>L5 · Before / After</b></td>
+            <td class="num">203</td>
+            <td class="num"><b>94</b></td>
+            <td><span class="tag ok">−54%</span></td>
+            <td>Usunięto: <i>„Automatic read-back comparison”</i>, zdanie opisujące słowami dokładnie to samo co tabela pod spodem, wiersz <code>counter.compressor_hours</code> oraz 4-wierszowy opis zdarzenia audytowego.</td>
+          </tr>
+          <tr>
+            <td><b>N1 · Queue</b></td>
+            <td class="num">344</td>
+            <td class="num"><b>189</b></td>
+            <td><span class="tag ok">−45%</span></td>
+            <td>Usunięto: <code>Queue triage: PREFER_ON_DEVICE (Gemini Nano)</code>, <code>4 of 4 cases · Zero raw PII stored</code>, całą czwartą kolumnę tabeli z duplikującymi się linkami <i>Take case / Return</i> w każdym wierszu, kartę <i>„Privacy boundary (Class S)”</i> w podglądzie kolejki oraz nagłówek <i>„HubSpot-style activity timeline”</i> i <code>ONLY_IN_CLOUD</code>.</td>
+          </tr>
+          <tr>
+            <td><b>N2 · Case view</b></td>
+            <td class="num">198</td>
+            <td class="num"><b>101</b></td>
+            <td><span class="tag ok">−49%</span></td>
+            <td>Usunięto: żargon <code>(Class S)</code>, <code>Explicit SiteContact</code>, <code>Reply draft: PREFER_ON_DEVICE</code>, nawias <i>„(editable by support engineer before sending)”</i> oraz rozbudowaną dwukolumnową listę <i>Privacy boundary receipt</i> (zastąpiono dwoma zwartymi wierszami <b>Received / Stays on phone</b>).</td>
+          </tr>
+          <tr>
+            <td><b>N3 · Warranty claim</b></td>
+            <td class="num">169</td>
+            <td class="num"><b>101</b></td>
+            <td><span class="tag ok">−40%</span></td>
+            <td>Usunięto: <code>Claim check: ONLY_IN_CLOUD</code>, <code>Suggested status: UNJUSTIFIED (Exclusion clause)</code>, wewnętrzną nazwę typu <code>(PartShipment)</code> oraz powtórzone zdanie cytatu w karcie wykluczenia.</td>
+          </tr>
+          <tr>
+            <td><b>N4 · Device record</b></td>
+            <td class="num">236</td>
+            <td class="num"><b>114</b></td>
+            <td><span class="tag ok">−52%</span></td>
+            <td>Usunięto: <code>History summary: PREFER_ON_DEVICE</code>, całą kartę <i>„On-device summary”</i> w środkowej kolumnie (powtarzała 3 wpisy osi czasu bezpośrednio pod nią), <i>„Device identity (Key across network)”</i> oraz duplikujące się pole <i>Serial on nameplate vs Serial on warranty card</i>.</td>
+          </tr>
+          <tr>
+            <td><b>N5 · Library</b></td>
+            <td class="num">200</td>
+            <td class="num"><b>99</b></td>
+            <td><span class="tag ok">−51%</span></td>
+            <td>Usunięto: <code>Extraction: ONLY_IN_CLOUD · Human engineer approves</code>, <i>„(read via Firebase AI Logic URL context)”</i>, surowe adresy URL <code>https://hybrid-inspect-2026.web.app/...</code>, <i>„(AI never invents steps — only approved procedures reach technicians)”</i> oraz <i>„Knowledge Engineer Gate:”</i>.</td>
+          </tr>
+          <tr>
+            <td><b>S1 · Jury Start</b></td>
+            <td class="num">228</td>
+            <td class="num"><b>118</b></td>
+            <td><span class="tag ok">−48%</span></td>
+            <td>Usunięto: <code>Browser status: Gemini Nano ready (ONLY_ON_DEVICE multimodal)</code>, <code>Step 1 · ONLY_ON_DEVICE</code>, <code>Step 3 · ONLY_IN_CLOUD / PREFER_IN_CLOUD</code> oraz 60-słowny elaborat wprowadzający (zastąpiono jednym zdaniem o masce na urządzeniu i cytacie z PDF w chmurze).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<!-- ========================================================================
+     INTERACTIVE PROTOTYPE ENGINE & ALL 21 SCREENS RENDERER
+     ======================================================================== -->
+<script>
+const ICONS = {
+  home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1.2-3.5 3.8-5 6.5-5s5.3 1.5 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M18 15c2 .4 3.5 1.8 4 5"/>',
+  cam: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+  back: '<path d="M15 6l-6 6 6 6"/>',
+  check: '<path d="M5 12l5 5L20 7"/>',
+  stop: '<circle cx="12" cy="12" r="9"/><path d="M8 8l8 8"/>',
+  warn: '<path d="M12 3L2 20h20L12 3z"/><path d="M12 10v4"/><circle cx="12" cy="17" r="0.8"/>',
+  doc: '<path d="M6 3h9l5 5v13H6z"/><path d="M14 3v6h6"/>',
+  cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  box: '<path d="M12 2l9 5v10l-9 5-9-5V7l9-5z"/><path d="M3 7l9 5 9-5M12 12v10"/>',
+  usb: '<path d="M12 3v15M8 7l4-4 4 4"/><circle cx="7" cy="15" r="2"/><rect x="15" y="12" width="4" height="4"/><path d="M7 17v2h5M17 16v3h-5"/>',
+  cloud: '<path d="M18 10h-1.3A6 6 0 1 0 6 14h12a4 4 0 0 0 0-8z"/>',
+  pin: '<path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'
+};
+const ic = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.doc}</svg>`;
+
+/* ==========================================================================
+   STATE & SCENARIO DATA (3 Core Cases + Worst-Case Edge States)
+   ========================================================================== */
+const SCENARIOS = {
+  hp: {
+    id: 'C-2284',
+    workOrderId: 'WO-1041',
+    time: '08:30',
+    family: 'Heat pump',
+    manufacturer: 'Aurel',
+    model: 'Aurel AW-9',
+    shortModel: 'AW-9',
+    serial: 'AW9-25-1182',
+    cardSerial: 'AW9-25-1182',
+    commissioned: '14 Mar 2025',
+    warrantyUntil: '14 Mar 2029',
+    symptom: 'E-HP stop after 20 min; fins blocked',
+    workDone: 'Cleaned outdoor coil, checked fan',
+    photo: '../../public/demo/heat-pump/images/hp-01.png',
+    blurPhoto: '../../public/demo/heat-pump/images/hp-02.png',
+    voiceRaw: 'High pressure E-HP after 20 min; owner Mira Halden 555-0142.',
+    voiceClean: 'High pressure E-HP after 20 min; outdoor fins blocked.',
+    removedVoice: 'Mira Halden · 555-0142',
+    masks: [
+      { id: 'm1', short: 'Phone', label: 'Phone note masked', style: 'left:18%;top:36%;width:24%;height:19%;', active: true },
+      { id: 'm2', short: 'Face', label: 'Window face masked', style: 'left:69%;top:8%;width:23%;height:27%;', active: true }
+    ],
+    plateStyle: 'left:58%;top:35%;width:17%;height:31%;',
+    aiDeviceBadge: 'On device · 0.4 s · 0 B',
+    aiCloudBadge: 'Cloud · 2.3 s · 96 KB',
+    decisionKind: 'fix_on_site',
+    outcomeLabel: 'Fix on site · Covered',
+    verbTitle: 'Clean outdoor coil and check fan',
+    fieldActionId: 'FA-104',
+    approvedBy: 'Procedure FA-104',
+    docTitle: 'AW-9 Manual',
+    docPage: 14,
+    docQuote: 'E-HP: check the outdoor heat exchanger for dirt and the fan for free rotation.',
+    warrantyQuote: 'Cleaning of the outdoor heat exchanger may be performed by an authorized partner.',
+    warrantyPage: 3,
+    safetyItems: [
+      'Switch off main breaker',
+      'Wait 5 min for fan stop'
+    ],
+    repairSteps: [
+      'Remove side guard panel',
+      'Rinse outdoor fins at low pressure',
+      'Check fan turns freely by hand',
+      'Restore power and clear E-HP'
+    ],
+    parts: [{ code: 'AW9-HC-01', name: 'Drain heater cable', inVan: 1, inWh: 8, price: '27 EUR' }],
+    siteAddress: '12 Example Lane, Sampleton',
+    siteContact: '+00 000 000 000',
+    bytesKept: '2.84 MB',
+    bytesSent: '96 KB',
+    sha256: '9b1d0c4e…3b4c5d6e',
+    techMessage: 'Sam Rivera (08:35): Uploaded masked photo and controller log for AW-9. Outdoor fins blocked by leaves; ΔT at 11.2 K.',
+    netMessage: 'Elena Rostova (08:38): Procedure FA-104 confirmed for AW9-25-1182. Rinse outdoor coil at low pressure and verify ΔT drops below 8.0 K.',
+    techReplyDraft: 'Coil cleaned, ΔT dropped to 5.1 K, E-HP cleared.',
+    netReplyDraft: 'Procedure FA-104 verified (ΔT 11.2 K → 5.1 K, E-HP cleared). Warranty valid to 2029; case C-2284 ready to close.',
+    timeline: [
+      ['08:48', 'RB', 'Controller read-back verified', 'E-HP cleared · ΔT 11.2 K → 5.1 K · Fan 780 rpm'],
+      ['08:36', 'AI', 'Cloud diagnosis · Procedure FA-104', 'Cited AW-9 Manual p. 14 & Warranty p. 3 (Covered)'],
+      ['08:34', 'SR', 'Masked export approved (96 KB)', '2 masks applied · 2.84 MB raw photo & Wi-Fi keys kept on device']
+    ]
+  },
+  es: {
+    id: 'C-2288',
+    workOrderId: 'WO-1045',
+    time: '10:00',
+    family: 'Espresso machine',
+    manufacturer: 'Brevaro',
+    model: 'Brevaro Duo 2',
+    shortModel: 'Duo 2',
+    serial: 'BD2-24-0457',
+    cardSerial: 'BD2-24-0457',
+    commissioned: '02 Sep 2024',
+    warrantyUntil: '02 Sep 2028',
+    symptom: 'Group 2 leaking; gasket hardened',
+    workDone: 'Replaced 8.5 mm group 2 gasket',
+    photo: '../../public/demo/espresso/images/leak.png',
+    blurPhoto: '../../public/demo/espresso/images/nameplate-glare.png',
+    voiceRaw: 'Group 2 leaking during shot, owner Marco Rossi says since 7 AM.',
+    voiceClean: 'Group 2 leaking during extraction; gasket hardened.',
+    removedVoice: 'Marco Rossi',
+    masks: [
+      { id: 'm1', short: 'Name', label: 'Barista badge masked', style: 'left:12%;top:14%;width:26%;height:18%;', active: true }
+    ],
+    plateStyle: 'left:36%;top:24%;width:30%;height:18%;',
+    aiDeviceBadge: 'On device · 0.3 s · 0 B',
+    aiCloudBadge: 'Cloud · 1.9 s · 81 KB',
+    decisionKind: 'fix_on_site',
+    outcomeLabel: 'Fix on site · Covered',
+    verbTitle: 'Replace group gasket BRV-GSK-58',
+    fieldActionId: 'FA-208',
+    approvedBy: 'Procedure FA-208',
+    docTitle: 'Brevaro Duo 2 Manual',
+    docPage: 2,
+    docQuote: 'Group gaskets are wear parts and may be replaced by an authorized partner.',
+    warrantyQuote: 'Group gaskets are wear parts and may be replaced by an authorized partner.',
+    warrantyPage: 2,
+    safetyItems: [
+      'Depressurize steam boiler (0 bar)',
+      'Cool group head 2 below 50 °C'
+    ],
+    repairSteps: [
+      'Remove shower screen from group 2',
+      'Remove hardened 8.5 mm gasket',
+      'Fit new gasket BRV-GSK-58',
+      'Run 9-bar test extraction'
+    ],
+    parts: [{ code: 'BRV-GSK-58', name: 'Group gasket 8.5 mm', inVan: 2, inWh: 40, price: '6.40 EUR' }],
+    siteAddress: '3 Sample Square, Sampleton',
+    siteContact: 'Back entrance',
+    bytesKept: '1.91 MB',
+    bytesSent: '81 KB',
+    sha256: '1a2b3c4d…6e7f8091',
+    techMessage: 'Sam Rivera (10:05): Group head 2 leaking during extraction; 8.5 mm gasket hardened.',
+    netMessage: 'Elena Rostova (10:08): Procedure FA-208 confirmed. Replace BRV-GSK-58 from van stock.',
+    techReplyDraft: 'Fitted BRV-GSK-58 from van, 9-bar test OK.',
+    netReplyDraft: 'FA-208 confirmed for C-2288. Van restock order for 1× BRV-GSK-58 queued.',
+    timeline: [
+      ['10:18', 'SR', '9-bar extraction test passed', 'Used 1× BRV-GSK-58 from van stock'],
+      ['10:07', 'AI', 'Cloud diagnosis · Procedure FA-208', 'Cited Brevaro Duo 2 Manual p. 2 (Wear part covered)'],
+      ['10:04', 'SR', 'Masked export approved (81 KB)', '1 mask applied · 1.91 MB raw photo kept on phone']
+    ]
+  },
+  ip: {
+    id: 'C-2291',
+    workOrderId: 'WO-1049',
+    time: '10:15',
+    family: 'Industrial pump',
+    manufacturer: 'Halvorn',
+    model: 'Halvorn HX-850',
+    shortModel: 'HX-850',
+    serial: 'HX850-26-0186',
+    cardSerial: 'HX850-26-0186',
+    commissioned: '02 Feb 2026',
+    warrantyUntil: '02 Feb 2028',
+    symptom: 'Loss of flow, burning smell',
+    workDone: 'Opened suction cover, isolated scorched impeller',
+    photo: '../../public/demo/images/case-07.png',
+    blurPhoto: '../../public/demo/images/case-10.png',
+    voiceRaw: 'Opened HX-850; badge of Alex Sample +1 555 0100 on motor.',
+    voiceClean: 'Opened HX-850; impeller vanes scorched from dry running.',
+    removedVoice: 'Alex Sample · +1 555 0100',
+    masks: [
+      { id: 'm1', short: 'Badge', label: 'ID badge masked', style: 'left:66%;top:11%;width:30%;height:26%;', active: true }
+    ],
+    plateStyle: 'left:49%;top:37%;width:46%;height:29%;',
+    aiDeviceBadge: 'On device · 0.4 s · 0 B',
+    aiCloudBadge: 'Cloud · 2.6 s · 102 KB',
+    decisionKind: 'stop',
+    outcomeLabel: 'STOP · Rule SR-04',
+    verbTitle: 'Keep pump isolated and locked out',
+    fieldActionId: 'Rule SR-04',
+    approvedBy: 'Rule SR-04',
+    docTitle: 'Halvorn HX Warranty',
+    docPage: 3,
+    docQuote: 'Thermal overload damage to the impeller is excluded. Scorch marks on a vane indicate dry running.',
+    warrantyQuote: 'Scorch marks on an impeller vane indicate thermal overload (dry running exclusion).',
+    warrantyPage: 3,
+    safetyItems: [
+      'Apply Lockout / Tagout (LOTO)',
+      'Close suction and discharge valves'
+    ],
+    repairSteps: [],
+    parts: [{ code: 'HX-IMP-850', name: 'Impeller HX-850', inVan: 0, inWh: 3, price: '215 EUR' }],
+    siteAddress: 'Plant 4, 1 Industry Road',
+    siteContact: 'Pump room desk',
+    bytesKept: '3.12 MB',
+    bytesSent: '102 KB',
+    sha256: 'c0ffee00…00c0ffee',
+    techMessage: 'Sam Rivera (10:20): Pump isolated with LOTO. Scorched impeller locked in site maintenance cage.',
+    netMessage: 'Warranty Desk (10:25): Claim C-2291 is 5/5 complete. Dry-running excluded under Clause 3.3 (p. 3).',
+    techReplyDraft: 'Impeller locked in site cage, awaiting HX-IMP-850.',
+    netReplyDraft: 'Claim C-2291 complete (5/5). Dry-running excluded (Clause 3.3, p. 3); quote #Q-884 and impeller HX-IMP-850 shipped.',
+    timeline: [
+      ['10:25', 'WD', 'Warranty claim evaluated (5/5)', 'Clause 3.3 dry-running exclusion · Quote #Q-884 prepared'],
+      ['10:19', 'AI', 'Hard STOP · Rule SR-04 triggered', '0 repair steps · Keep pump isolated and locked out'],
+      ['10:17', 'SR', 'Masked export approved (102 KB)', '1 ID badge masked · 3.12 MB raw photo kept on phone']
+    ]
+  }
+};
+
+const PHONE_SCREENS = [
+  ['today', 'T1 · Today'],
+  ['capture', 'T2 · Capture'],
+  ['check', 'T3 · Check (On device)'],
+  ['approve', 'T4 · What leaves'],
+  ['decision', 'T5 · Decision'],
+  ['stop', 'T6 · STOP'],
+  ['close', 'T7 · Close visit'],
+  ['messages', 'T8 · Messages'],
+  ['customers', 'T9 · Customers'],
+  ['profile', 'T10 · Profile']
+];
+
+const LAPTOP_SCREENS = [
+  ['read', 'L1 · Read & Identify'],
+  ['sanitize', 'L2 · Log Sanitization'],
+  ['diagnose', 'L3 · Cloud Diagnosis'],
+  ['write', 'L4 · Supervised Write (Simulator)'],
+  ['verify', 'L5 · Before / After']
+];
+
+const NETWORK_SCREENS = [
+  ['queue', 'N1 · Queue (Cases & claims)'],
+  ['case', 'N2 · Case view'],
+  ['claim', 'N3 · Warranty claim'],
+  ['device', 'N4 · Device record'],
+  ['library', 'N5 · Library & Field Actions']
+];
+
+const JURY_SCREENS = [
+  ['start1440', 'S1 · Jury Start (1440 px)'],
+  ['start390', 'S1b · Jury Start (390 px)']
+];
+
+let state = {
+  surface: 'phone',
+  phoneScreen: 'today',
+  laptopScreen: 'read',
+  networkScreen: 'queue',
+  juryScreen: 'start1440',
+  scenario: 'hp',
+  worstCase: false,
+  theme: 'light',
+  caseTab: 'decision',
+  captureMode: 'Nameplate',
+  shareSite: true,
+  approvalDirty: false,
+  safetyChecked: { 0: true, 1: false },
+  impellerKept: null,
+  visitOutcome: 'fixed',
+  simWritten: false,
+  simCompressorOff: true,
+  simPressureLow: true,
+  netFilter: 'Needs decision',
+  netSelectedId: 'C-2291',
+  netClaimDecision: null,
+  netRole: 'Warranty Officer',
+  techRole: 'Partner Owner',
+  activeStepDone: 1,
+  dispatcherStates: { 'C-2291': 'Unread', 'C-2290': 'Returned', 'C-2288': 'Taken · E. Rostova', 'C-2284': 'Closed' },
+  replyDraft: 'Impeller locked in site cage, photo attached.'
+};
+
+function currentData() {
+  const base = SCENARIOS[state.scenario];
+  if (!state.worstCase) return base;
+  return {
+    ...base,
+    model: 'Halvorn HX-1200 Mk II Variable-Speed Dual-Seal',
+    serial: 'HX850-26-0168',
+    cardSerial: 'HX850-26-0186',
+    symptom: 'Pressure swing; glare on plate ID_REF_99887766554433221100'
+  };
+}
+
+function setScenario(sc) {
+  state.scenario = sc;
+  state.approvalDirty = false;
+  if (SCENARIOS[sc]) state.netSelectedId = SCENARIOS[sc].id;
+  if (sc === 'ip' && state.phoneScreen === 'decision') state.phoneScreen = 'stop';
+  if (sc !== 'ip' && state.phoneScreen === 'stop') state.phoneScreen = 'decision';
+  ['1', '2', '3'].forEach((n, idx) => {
+    const key = ['hp', 'es', 'ip'][idx];
+    const el = document.getElementById('btn-case-' + n);
+    if (el) el.classList.toggle('on', key === sc);
+  });
+  renderAll();
+}
+
+function setWorstCase(w) {
+  state.worstCase = w;
+  document.getElementById('btn-worst-off').classList.toggle('on', !w);
+  document.getElementById('btn-worst-on').classList.toggle('on', w);
+  renderAll();
+}
+
+function setTheme(th) {
+  state.theme = th;
+  if (th === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+  document.getElementById('btn-theme-light').classList.toggle('on', th === 'light');
+  document.getElementById('btn-theme-dark').classList.toggle('on', th === 'dark');
+}
+
+function setSurface(surf) {
+  state.surface = surf;
+  ['phone', 'laptop', 'network', 'jury'].forEach(s => {
+    const btn = document.getElementById('surf-btn-' + s);
+    if (btn) btn.classList.toggle('on', s === surf);
+  });
+  renderInteractive();
+}
+
+function goPhone(scr) {
+  state.surface = 'phone';
+  state.phoneScreen = scr;
+  setSurface('phone');
+}
+
+function goLaptop(scr) {
+  state.surface = 'laptop';
+  state.laptopScreen = scr;
+  setSurface('laptop');
+}
+
+function goNetwork(scr) {
+  state.surface = 'network';
+  state.networkScreen = scr;
+  setSurface('network');
+}
+
+/* ==========================================================================
+   SHARED PHONE ELEMENTS: BOARDING PASS CARD, RETURN BAR & BOTTOM BAR
+   ========================================================================== */
+function renderPassCard(d, activeStepIdx, compact = false) {
+  const steps = [
+    ['Arrive', 'today'],
+    ['Capture', 'capture'],
+    ['Check', 'check'],
+    ['Leaves', 'approve'],
+    ['Decision', d.decisionKind === 'stop' ? 'stop' : 'decision'],
+    ['Close', 'close']
+  ];
+  const isStop = d.decisionKind === 'stop' || state.phoneScreen === 'stop';
+  const trackDots = steps.map(([lbl, target], i) => {
+    const dotCls = i < activeStepIdx ? 'done' : i === activeStepIdx ? `now ${isStop ? 'stop' : ''}` : '';
+    const line = i < steps.length - 1 ? `<span class="step-line ${i < activeStepIdx ? 'done' : ''}"></span>` : '';
+    return `<span class="step-dot ${dotCls}" title="${lbl}"></span>${line}`;
+  }).join('');
+
+  const labelsHtml = steps.map(([lbl, target], i) =>
+    `<span class="${i === activeStepIdx ? 'active' : ''}" style="cursor:pointer;" onclick="event.stopPropagation();goPhone('${target}')">${lbl}</span>`
+  ).join('');
+
+  const nextTarget = steps[Math.min(activeStepIdx + 1, steps.length - 1)][1];
+  const nextText = isStop
+    ? `<b class="stop">STOP:</b> Isolate pump &amp; send claim`
+    : state.worstCase
+      ? `<b class="warn">Check:</b> Serial mismatch`
+      : `<b class="ok">Next:</b> ${d.verbTitle}`;
+
+  return `
+  <div class="pass-card" role="region" aria-label="Current case ${d.id}" onclick="goPhone('${nextTarget}')" style="cursor:pointer;">
+    <div class="pass-meta">
+      <span>${d.time} · ${d.id}</span>
+      <span class="nw mono">${state.worstCase ? 'S/N MISMATCH' : d.serial}</span>
+    </div>
+    <div class="pass-title">${d.model}</div>
+    ${!compact ? `<div class="pass-serial">${d.symptom}</div>` : ''}
+    <div class="step-track">${trackDots}</div>
+    <div class="step-labels">${labelsHtml}</div>
+    ${!compact ? `<div class="pass-next"><span>${nextText}</span>${ic('chev')}</div>` : ''}
+  </div>`;
+}
+
+function renderActiveCaseStrip(d) {
+  const target = d.decisionKind === 'stop' ? 'stop' : 'decision';
+  return `
+  <button type="button" class="pass-card" style="padding:var(--s-12) var(--s-16);border-radius:var(--r-16);display:flex;justify-content:space-between;align-items:center;" onclick="goPhone('${target}')">
+    <span style="font:var(--t-12s);">Active · ${d.id} · ${d.shortModel}</span>
+    <span style="font:var(--t-12s);text-decoration:underline;">Resume →</span>
+  </button>`;
+}
+
+function renderPhoneNav(activeTab) {
+  const tab = (id, label, iconName, targetScreen, badge = 0) => `
+    <button type="button" class="nav-tab ${activeTab === id ? 'on' : ''}" onclick="goPhone('${targetScreen}')">
+      <span class="pill">${ic(iconName)}</span>
+      <span>${label}</span>
+      ${badge ? `<span class="nav-badge num">${badge}</span>` : ''}
+    </button>`;
+  return `
+  <nav class="phone-navbar" aria-label="Technician navigation">
+    ${tab('today', 'Today', 'home', 'today')}
+    ${tab('customers', 'Customers', 'users', 'customers')}
+    <button type="button" class="nav-capture" onclick="goPhone('capture')" aria-label="Capture photo and voice note">
+      ${ic('cam', 's24')}
+      <span>Capture</span>
+    </button>
+    ${tab('messages', 'Messages', 'chat', 'messages', 2)}
+    ${tab('profile', 'Profile', 'user', 'profile')}
+  </nav>`;
+}
+
+/* ==========================================================================
+   10 PHONE SCREENS (390 × 844 PX)
+   ========================================================================== */
+function renderPhoneScreen(scr) {
+  const d = currentData();
+  const statusBar = `<div class="phone-status num"><span>09:41</span><span>${state.worstCase ? 'Offline · 2 waiting' : '5G · 100%'}</span></div>`;
+
+  if (scr === 'today') {
+    const stepIdx = d.decisionKind === 'stop' ? 4 : 3;
+    const isHpActive = state.scenario === 'hp';
+    const isEsActive = state.scenario === 'es';
+    const isIpActive = state.scenario === 'ip';
+    return `${statusBar}
+    <div class="phone-scroll">
+      <div class="top-search-row">
+        <button type="button" class="search-pill" onclick="goPhone('customers')">${ic('search')}<span>Search serial or model</span></button>
+        <button type="button" class="avatar-circle" onclick="goPhone('profile')" aria-label="Profile">SR</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;">
+        <h2 class="h-display">Today</h2>
+        <span class="eyebrow">${state.worstCase ? 'Offline · 2 waiting' : '4 visits · Synced'}</span>
+      </div>
+      ${state.worstCase ? `
+      <div class="verdict-card warn" style="padding:var(--s-12) var(--s-16);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="tag warn">C-2290 · Missing photo</span>
+          <button type="button" class="act-link" onclick="goPhone('capture')">Retake →</button>
+        </div>
+      </div>` : ''}
+      ${renderPassCard(d, stepIdx, false)}
+      <div class="day-summary">
+        <div class="day-summary-head">
+          <span>Day brief</span>
+          <span class="ai-badge">${ic('cpu', 's16')} On device</span>
+        </div>
+        <p style="font:var(--t-15);">${state.worstCase ? '12:00 HX-1200 needs a readable serial photo.' : 'Gasket BRV-GSK-58 (2 in van) ready for 10:00.'}</p>
+      </div>
+      <div class="visit-list">
+        <button type="button" class="visit-row" onclick="setScenario('hp');goPhone('approve')">
+          <span class="state-shape ${isHpActive ? 'warn' : 'ok'}">08:30</span>
+          <div class="visit-body">
+            <div class="visit-title">Aurel AW-9</div>
+            <div class="visit-meta">${isHpActive ? 'In progress · Leaves' : 'Fixed'} · <span class="mono nw">AW9-25-1182</span></div>
+          </div>
+          <img class="visit-thumb" src="../../public/demo/heat-pump/images/hp-01.png" alt="">
+        </button>
+        <button type="button" class="visit-row" onclick="setScenario('es');goPhone('decision')">
+          <span class="state-shape ${isEsActive ? 'warn' : isIpActive ? 'ok' : ''}">10:00</span>
+          <div class="visit-body">
+            <div class="visit-title">Brevaro Duo 2</div>
+            <div class="visit-meta">${isEsActive ? 'In progress · Leaves' : isIpActive ? 'Fixed' : 'Scheduled'} · <span class="mono nw">BD2-24-0457</span></div>
+          </div>
+          <img class="visit-thumb" src="../../public/demo/espresso/images/leak.png" alt="">
+        </button>
+        <button type="button" class="visit-row" onclick="setScenario('ip');goPhone('stop')">
+          <span class="state-shape stop">10:15</span>
+          <div class="visit-body">
+            <div class="visit-title">Halvorn HX-850</div>
+            <div class="visit-meta">${isIpActive ? 'In progress · STOP' : 'STOP · Claim ready'} · <span class="mono nw">HX850-26-0186</span></div>
+          </div>
+          <img class="visit-thumb" src="../../public/demo/images/case-10.png" alt="">
+        </button>
+        <button type="button" class="visit-row" onclick="setWorstCase(true);goPhone('check')">
+          <span class="state-shape warn">12:00</span>
+          <div class="visit-body">
+            <div class="visit-title">Halvorn HX-1200 Mk II</div>
+            <div class="visit-meta">Serial unreadable</div>
+          </div>
+          <img class="visit-thumb" src="../../public/demo/images/case-05.png" alt="">
+        </button>
+      </div>
+    </div>
+    ${renderPhoneNav('today')}`;
+  }
+
+  if (scr === 'capture') {
+    return `${statusBar}
+    <div class="phone-scroll">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <button type="button" class="act-link" onclick="goPhone('today')">${ic('back')} Today</button>
+        <span class="ai-badge">${ic('shield', 's16')} On phone · 0 B</span>
+      </div>
+      ${renderPassCard(d, 1, true)}
+      ${state.worstCase ? `
+      <div class="verdict-card warn" style="padding:var(--s-12) var(--s-16);">
+        <span class="tag warn">Manual mode · No local model</span>
+        <button type="button" class="act-link" onclick="goPhone('approve')">Consent to cloud photo check →</button>
+      </div>` : ''}
+      <div class="photo-stage" style="height:260px;">
+        <img src="${d.photo}" alt="Camera viewfinder">
+        <div class="plate-overlay" style="${d.plateStyle}"></div>
+        <div class="plate-tag">${ic('check', 's16')} ${d.shortModel} · ${d.serial}</div>
+      </div>
+      <div class="seg-group" style="justify-content:center;" role="group" aria-label="Capture mode">
+        ${['Nameplate', 'Damage', 'Whole device'].map(m =>
+          `<button type="button" class="seg-btn ${state.captureMode === m ? 'on' : ''}" onclick="state.captureMode='${m}';renderAll()">${m}</button>`
+        ).join('')}
+      </div>
+      <div class="info-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font:var(--t-12s);">${ic('mic', 's16')} Voice note</span>
+          <span class="tag ok">Name stripped</span>
+        </div>
+        <p style="font:var(--t-15m);">“${d.voiceClean}”</p>
+      </div>
+      <button type="button" class="btn-primary" onclick="goPhone('check')">
+        ${ic('cam')} ${state.worstCase ? 'Fill card manually' : 'Check photo'}
+      </button>
+    </div>
+    ${renderPhoneNav('capture')}`;
+  }
+
+  if (scr === 'check') {
+    const masksHtml = d.masks.map(m =>
+      `<div class="mask-overlay" style="${m.style}">${m.short || m.label}</div>`
+    ).join('');
+    return `${statusBar}
+    <div class="phone-scroll">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <button type="button" class="act-link" onclick="goPhone('capture')">${ic('back')} Capture</button>
+        <span class="ai-badge">${ic('cpu', 's16')} ${d.aiDeviceBadge}</span>
+      </div>
+      ${renderPassCard(d, 2, true)}
+      <div class="photo-stage">
+        <img src="${state.worstCase ? d.blurPhoto : d.photo}" alt="Checked photo">
+        ${masksHtml}
+        <div class="plate-overlay" style="${d.plateStyle}"></div>
+      </div>
+      ${state.worstCase ? `
+      <div class="verdict-card warn" style="padding:var(--s-12) var(--s-16);">
+        <span class="tag warn">Glare on nameplate · 1 phone visible</span>
+      </div>` : ''}
+      <div class="info-box" style="gap:var(--s-8);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span>${d.masks[0].label}</span>
+          <span class="tag ok">Masked</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span>Voice: ${d.removedVoice}</span>
+          <span class="tag ok">Removed</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span><b>${d.shortModel}</b> · <span class="mono nw">${d.serial}</span></span>
+          <span class="tag ${state.worstCase ? 'warn' : 'ok'}">${state.worstCase ? 'Check S/N' : 'Read'}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span>Raw photo &amp; GPS (${d.bytesKept})</span>
+          <span class="redact-bar">On phone</span>
+        </div>
+      </div>
+      <button type="button" class="btn-primary" onclick="goPhone('approve')">Review what leaves →</button>
+      <div style="text-align:center;">
+        <button type="button" class="act-link" onclick="goPhone('capture')">Retake photo</button>
+      </div>
+    </div>
+    ${renderPhoneNav('today')}`;
+  }
+
+  if (scr === 'approve') {
+    const nextScreen = d.decisionKind === 'stop' ? 'stop' : 'decision';
+    return `${statusBar}
+    <div class="phone-scroll">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <button type="button" class="act-link" onclick="goPhone('check')">${ic('back')} Check</button>
+        <span class="tag ${state.approvalDirty ? 'warn' : 'neutral'}">${state.approvalDirty ? 'Approval reset' : 'Ready to send'}</span>
+      </div>
+      ${renderPassCard(d, 3, true)}
+      <div class="receipt-card">
+        <div class="receipt-zone">
+          <div class="eyebrow">Stays on phone</div>
+          <div style="display:flex;flex-wrap:wrap;gap:var(--s-8);">
+            <span class="redact-bar">Raw ${d.bytesKept} + GPS</span>
+            <span class="redact-bar">${d.removedVoice}</span>
+            <span class="redact-bar">${d.masks.length} mask(s)</span>
+          </div>
+        </div>
+        <div class="receipt-divider">
+          <span>Leaves to network · ${d.bytesSent}</span>
+        </div>
+        <div class="receipt-zone">
+          <div style="display:flex;gap:var(--s-12);align-items:center;">
+            <img class="visit-thumb" style="width:56px;height:44px;" src="${d.photo}" alt="Masked export">
+            <div>
+              <div style="font:var(--t-15s);">Masked JPEG · ${d.masks.length} mask(s)</div>
+              <div class="mono muted">${d.sha256}</div>
+            </div>
+          </div>
+          <div class="field-inline">
+            <label>Model</label>
+            <input type="text" value="${d.model}" aria-label="Model" oninput="state.approvalDirty=true;renderAll()">
+          </div>
+          <div class="field-inline">
+            <label>Serial ${state.worstCase ? '· Mismatch (' + d.cardSerial + ')' : ''}</label>
+            <div style="display:flex;align-items:center;gap:var(--s-8);">
+              <input type="text" class="mono" value="${d.serial}" aria-label="Serial" oninput="state.approvalDirty=true;renderAll()">
+              ${state.worstCase ? `<button type="button" class="tag warn" onclick="setWorstCase(false)">Use ${d.cardSerial}</button>` : '<span class="tag ok">Match</span>'}
+            </div>
+          </div>
+          <div class="field-inline">
+            <label>Symptom</label>
+            <textarea rows="2" aria-label="Symptom" oninput="state.approvalDirty=true;renderAll()">${d.symptom}</textarea>
+          </div>
+          <button type="button" class="check-item" style="min-height:48px;background:var(--k-bg);border:1px solid var(--k-line);" onclick="state.shareSite=!state.shareSite;state.approvalDirty=true;renderAll()">
+            <span class="check-box ${state.shareSite ? 'on' : ''}">${state.shareSite ? ic('check', 's16') : ''}</span>
+            <div style="flex:1;">
+              <div style="font:var(--t-15m);">Share site address</div>
+              <div class="muted" style="font:var(--t-12);">${state.shareSite ? d.siteAddress : 'Hidden'}</div>
+            </div>
+          </button>
+        </div>
+      </div>
+      <button type="button" class="btn-primary" onclick="state.approvalDirty=false;goPhone('${nextScreen}')">${state.approvalDirty ? 'Re-approve &amp; get decision' : 'Approve &amp; get decision'}</button>
+    </div>
+    ${renderPhoneNav('today')}`;
+  }
+
+  if (scr === 'decision') {
+    const allSafe = state.safetyChecked[0] && state.safetyChecked[1] && !state.worstCase;
+    const outcomeLabels = {
+      fixed: 'Fixed on first visit',
+      parts_needed: 'Parts needed',
+      escalated: 'Escalate'
+    };
+    return `${statusBar}
+    <div class="phone-scroll">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <button type="button" class="act-link" onclick="goPhone('approve')">${ic('back')} Leaves</button>
+        <span class="ai-badge">${ic('cloud', 's16')} ${state.worstCase ? 'Offline · Saved' : d.aiCloudBadge}</span>
+      </div>
+      ${renderPassCard(d, 4, true)}
+      <div class="verdict-card ${state.worstCase ? 'warn' : 'ok'}">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="eyebrow">${state.worstCase ? 'F-gas required' : d.outcomeLabel}</span>
+          <span class="tag ${state.worstCase ? 'warn' : 'ok'}">${d.fieldActionId}</span>
+        </div>
+        <div class="verdict-h">${state.worstCase ? 'Escalate to F-gas partner' : d.verbTitle}</div>
+      </div>
+      <div class="case-tabs" role="tablist">
+        ${[['decision', 'Steps'], ['docs', 'Manual'], ['device', 'Log'], ['messages', 'Chat']].map(([k, lbl]) =>
+          `<button type="button" class="case-tab ${state.caseTab === k ? 'on' : ''}" onclick="state.caseTab='${k}';renderAll()">${lbl}</button>`
+        ).join('')}
+      </div>
+      ${state.caseTab === 'decision' ? `
+        <div class="doc-cite-card">
+          <div class="doc-cite-head">
+            <span>${ic('doc', 's16')} ${d.docTitle}</span>
+            <span class="nw">p. ${d.docPage}</span>
+          </div>
+          <blockquote class="doc-cite-quote">“${d.docQuote}”</blockquote>
+        </div>
+        <div class="eyebrow">Safety checks</div>
+        ${d.safetyItems.map((item, idx) => `
+          <button type="button" class="check-item" onclick="state.safetyChecked[${idx}]=!state.safetyChecked[${idx}];renderAll()">
+            <span class="check-box ${state.safetyChecked[idx] ? 'on' : ''}">${state.safetyChecked[idx] ? ic('check', 's16') : ''}</span>
+            <span style="font:var(--t-15m);">${item}</span>
+          </button>
+        `).join('')}
+        <div class="info-box" style="border:1px solid var(--k-line-strong);">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="eyebrow">Repair steps</span>
+            <span class="tag ${allSafe ? 'ok' : 'neutral'}">${allSafe ? (state.activeStepDone + 1) + ' of ' + d.repairSteps.length : 'Locked'}</span>
+          </div>
+          <div style="display:grid;gap:var(--s-8);">
+            ${d.repairSteps.map((s, i) => {
+              const isDone = i < state.activeStepDone;
+              const isNext = i === state.activeStepDone;
+              return `
+              <button type="button" class="check-item" style="min-height:48px;background:${isNext ? 'var(--k-bg)' : 'var(--k-surface)'};border:${isNext ? '2px solid var(--k-ink)' : '1px solid var(--k-line)'};" onclick="state.activeStepDone=${i + 1};renderAll()">
+                <span class="check-box ${isDone ? 'on' : ''}">${isDone ? ic('check', 's16') : `<b class="num">${i + 1}</b>`}</span>
+                <span style="font:var(--t-15m);flex:1;text-decoration:${isDone ? 'line-through' : 'none'};">${s}</span>
+              </button>`;
+            }).join('')}
+          </div>
+        </div>
+        <div class="info-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="eyebrow">Outcome</span>
+            <span class="tag ${d.parts[0].inVan > 0 ? 'ok' : 'warn'}">Van: ${d.parts[0].inVan} · ${d.parts[0].code}</span>
+          </div>
+          <div class="seg-group" style="display:flex;flex-wrap:wrap;">
+            ${[['fixed', 'Fixed'], ['parts_needed', 'Parts needed'], ['escalated', 'Escalate']].map(([val, lbl]) =>
+              `<button type="button" class="seg-btn ${state.visitOutcome === val ? 'on' : ''}" onclick="state.visitOutcome='${val}';renderAll()">${lbl}</button>`
+            ).join('')}
+          </div>
+        </div>
+      ` : state.caseTab === 'docs' ? `
+        <div class="doc-cite-card">
+          <div class="doc-cite-head"><span>Warranty terms</span><span>p. ${d.warrantyPage}</span></div>
+          <blockquote class="doc-cite-quote">“${d.warrantyQuote}”</blockquote>
+        </div>
+      ` : state.caseTab === 'device' ? `
+        <div class="info-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="eyebrow">RB-HP-1</span>
+            <button type="button" class="act-link" onclick="setSurface('laptop')">Open Laptop →</button>
+          </div>
+          <p class="mono" style="font:var(--t-12);">Before: E-HP · ΔT 11.2 K · 24.0 bar<br>After: none · ΔT 5.1 K · 780 rpm</p>
+        </div>
+      ` : `
+        <div class="info-box">
+          <p style="font:var(--t-15);"><b>Support (09:42):</b> ${d.fieldActionId} confirmed for ${d.serial}.</p>
+          <button type="button" class="act-link" onclick="goPhone('messages')">Reply →</button>
+        </div>
+      `}
+      <button type="button" class="btn-primary" onclick="goPhone('close')">
+        ${state.worstCase ? 'Escalate to F-gas partner' : 'Save: ' + (outcomeLabels[state.visitOutcome] || 'Fixed on first visit')}
+      </button>
+      <div style="text-align:center;">
+        <button type="button" class="act-link" onclick="goPhone('messages')">Ask network</button>
+      </div>
+    </div>
+    ${renderPhoneNav('today')}`;
+  }
+
+  if (scr === 'stop') {
+    const dStop = SCENARIOS.ip;
+    const readyCount = state.impellerKept ? 5 : 4;
+    return `${statusBar}
+    <div class="phone-scroll">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <button type="button" class="act-link" onclick="goPhone('approve')">${ic('back')} Leaves</button>
+        <span class="ai-badge">${ic('cloud', 's16')} ${dStop.aiCloudBadge}</span>
+      </div>
+      ${renderPassCard(dStop, 4, true)}
+      <div class="verdict-card stop">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="tag stop">STOP · Rule SR-04</span>
+          <span class="mono" style="color:var(--k-stop);font-weight:700;">0 STEPS</span>
+        </div>
+        <div class="verdict-h">${ic('stop', 's24')} Keep pump isolated and locked out</div>
+        <p style="font:var(--t-15m);">Scorched impeller points to dry running.</p>
+      </div>
+      <div class="info-box" style="border:1px solid var(--k-line-strong);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font:var(--t-15s);">To: Halvorn Warranty Desk</span>
+          <span class="tag ${state.worstCase ? 'warn' : 'neutral'}">${state.worstCase ? 'Offline' : 'Unread'}</span>
+        </div>
+        <div style="display:flex;gap:var(--s-12);align-items:center;">
+          <img class="visit-thumb" style="width:48px;height:36px;" src="${dStop.photo}" alt="Masked export">
+          <span class="mono muted" style="font:var(--t-12);">Masked JPEG · 102 KB · HX850-26-0186</span>
+        </div>
+      </div>
+      <div class="doc-cite-card">
+        <div class="doc-cite-head">
+          <span>${ic('doc', 's16')} ${dStop.docTitle}</span>
+          <span>Clause 3.3 · p. 3</span>
+        </div>
+        <blockquote class="doc-cite-quote">“${dStop.docQuote}”</blockquote>
+      </div>
+      <div class="info-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="eyebrow">Claim evidence</span>
+          <span class="tag ${readyCount === 5 ? 'ok' : 'warn'} num">${readyCount} of 5</span>
+        </div>
+        <div style="font:var(--t-12);display:grid;gap:var(--s-4);">
+          <div>✓ 48 h deadline met (8 h 20 min)</div>
+          <div>✓ Service history &amp; serial verified</div>
+          <div>✓ Nameplate &amp; impeller photos attached</div>
+        </div>
+        <div style="padding-top:var(--s-8);border-top:1px solid var(--k-line);">
+          <div style="font:var(--t-15s);margin-bottom:var(--s-8);">Impeller kept on site?</div>
+          <div style="display:flex;gap:var(--s-8);">
+            <button type="button" class="btn-tonal" style="flex:1;background:${state.impellerKept === true ? 'var(--k-action)' : ''};color:${state.impellerKept === true ? 'var(--k-on-action)' : ''};" onclick="state.impellerKept=true;renderAll()">Yes, kept</button>
+            <button type="button" class="btn-tonal" style="flex:1;background:${state.impellerKept === false ? 'var(--k-action)' : ''};color:${state.impellerKept === false ? 'var(--k-on-action)' : ''};" onclick="state.impellerKept=false;renderAll()">No</button>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="btn-primary" onclick="goPhone('close')">
+        ${state.impellerKept === false ? 'Send claim (4 of 5)' : 'Send STOP claim'}
+      </button>
+      <div style="text-align:center;">
+        <button type="button" class="act-link" onclick="goPhone('messages')">Ask network</button>
+      </div>
+    </div>
+    ${renderPhoneNav('today')}`;
+  }
+
+  if (scr === 'close') {
+    return `${statusBar}
+    <div class="phone-scroll">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <button type="button" class="act-link" onclick="goPhone('${d.decisionKind === 'stop' ? 'stop' : 'decision'}')">${ic('back')} Back</button>
+        <span class="tag ok">Ready</span>
+      </div>
+      ${renderPassCard(d, 5, true)}
+      <h2 class="h-title">Close visit</h2>
+      ${[
+        ['fixed', 'Fixed on first visit'],
+        ['not_covered_quoted', 'Not covered · Paid quote'],
+        ['parts_needed', 'Parts needed · Second visit']
+      ].map(([val, title]) => `
+        <button type="button" class="check-item" onclick="state.visitOutcome='${val}';renderAll()">
+          <span class="check-box ${state.visitOutcome === val ? 'on' : ''}">${state.visitOutcome === val ? ic('check', 's16') : ''}</span>
+          <span style="font:var(--t-15s);">${title}</span>
+        </button>
+      `).join('')}
+      <div class="info-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span><b>${d.parts[0].name}</b> (<span class="mono">${d.parts[0].code}</span>)</span>
+          <span class="tag ${d.parts[0].inVan > 0 ? 'ok' : 'warn'}">${d.parts[0].inVan > 0 ? '1 from van · Restock' : '0 in van · Order'}</span>
+        </div>
+      </div>
+      <div class="info-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font:var(--t-15s);">Customer PDF</span>
+          <span class="redact-bar">Stays on phone</span>
+        </div>
+      </div>
+      <button type="button" class="btn-primary" onclick="goPhone('today')">Close visit</button>
+    </div>
+    ${renderPhoneNav('today')}`;
+  }
+
+  if (scr === 'messages') {
+    return `${statusBar}
+    <div class="phone-scroll">
+      ${renderActiveCaseStrip(d)}
+      <h2 class="h-display">Messages</h2>
+      <div class="visit-list">
+        <button type="button" class="visit-row" onclick="setScenario('hp');renderAll()">
+          <img class="visit-thumb" src="../../public/demo/heat-pump/images/hp-01.png" alt="">
+          <div class="visit-body">
+            <div style="display:flex;justify-content:space-between;">
+              <span class="visit-title">C-2284 · AW-9</span>
+              <span class="tag ok">FA-104</span>
+            </div>
+            <div class="visit-meta">Clean outdoor coil; verify ΔT &lt; 8.0 K.</div>
+          </div>
+        </button>
+        <button type="button" class="visit-row" onclick="setScenario('ip');renderAll()">
+          <img class="visit-thumb" src="../../public/demo/images/case-10.png" alt="">
+          <div class="visit-body">
+            <div style="display:flex;justify-content:space-between;">
+              <span class="visit-title">C-2291 · HX-850</span>
+              <span class="tag stop">Quote sent</span>
+            </div>
+            <div class="visit-meta">Dry-running excluded (p. 3). HX-IMP-850 shipped.</div>
+          </div>
+        </button>
+      </div>
+      <div class="info-box" style="gap:var(--s-12);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="eyebrow">${d.id} · ${d.shortModel}</span>
+          <button type="button" class="act-link" onclick="goPhone('capture')">${ic('cam', 's16')} Photo</button>
+        </div>
+        <div style="background:var(--k-bg);padding:var(--s-12);border-radius:var(--r-12);font:var(--t-15);">${d.netMessage}</div>
+        <div class="field-inline">
+          <label>Reply</label>
+          <textarea rows="2" aria-label="Reply">${state.worstCase ? 'Call Mira Halden +00 555 0142' : d.techReplyDraft}</textarea>
+        </div>
+        ${state.worstCase ? `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="tag warn">Phone number detected</span>
+          <button type="button" class="act-link" onclick="setWorstCase(false)">Remove</button>
+        </div>` : ''}
+        <button type="button" class="btn-primary" onclick="goPhone('today')">Send reply</button>
+      </div>
+    </div>
+    ${renderPhoneNav('messages')}`;
+  }
+
+  if (scr === 'customers') {
+    return `${statusBar}
+    <div class="phone-scroll">
+      ${renderActiveCaseStrip(d)}
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h2 class="h-display">Customers</h2>
+        <span class="redact-bar">${ic('shield', 's16')} On phone only</span>
+      </div>
+      <div class="search-pill">${ic('search')}<span>Search customers</span></div>
+      <div class="visit-list">
+        <div class="visit-row" style="flex-direction:column;gap:var(--s-4);">
+          <div style="display:flex;justify-content:space-between;width:100%;align-items:center;">
+            <b>Halden Residence (Mira Halden)</b>
+            <span class="tag ok">2029</span>
+          </div>
+          <div class="muted" style="font:var(--t-12);">12 Example Lane · +00 555 0142 · AW-9 (<span class="mono">AW9-25-1182</span>)</div>
+        </div>
+        <div class="visit-row" style="flex-direction:column;gap:var(--s-4);">
+          <div style="display:flex;justify-content:space-between;width:100%;align-items:center;">
+            <b>Cafe Sample Square</b>
+            <span class="tag ok">2028</span>
+          </div>
+          <div class="muted" style="font:var(--t-12);">3 Sample Square · Back door · Duo 2 (<span class="mono">BD2-24-0457</span>)</div>
+        </div>
+        <div class="visit-row" style="flex-direction:column;gap:var(--s-4);">
+          <div style="display:flex;justify-content:space-between;width:100%;align-items:center;">
+            <b>Sampleton Plant 4</b>
+            <span class="tag warn">3 pumps</span>
+          </div>
+          <div class="muted" style="font:var(--t-12);">1 Industry Road · HX-850 (<span class="mono">HX850-26-0186</span>)</div>
+        </div>
+      </div>
+      <button type="button" class="btn-primary" onclick="goPhone('capture')">New case</button>
+    </div>
+    ${renderPhoneNav('customers')}`;
+  }
+
+  /* T10: Profile */
+  return `${statusBar}
+  <div class="phone-scroll">
+    ${renderActiveCaseStrip(d)}
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div class="eyebrow">Rivera Service</div>
+        <h2 class="h-display">Sam Rivera</h2>
+      </div>
+      <span class="avatar-circle">SR</span>
+    </div>
+    <div class="seg-group" role="group" aria-label="Technician role switcher">
+      ${['Partner Owner', 'Technician (No F-gas)'].map(r =>
+        `<button type="button" class="seg-btn ${state.techRole === r ? 'on' : ''}" onclick="state.techRole='${r}';setWorstCase('${r}'==='Technician (No F-gas)')">${r}</button>`
+      ).join('')}
+    </div>
+    <div class="info-box">
+      <div class="eyebrow">Certificates</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span><b>SEP E &amp; D</b> · <span class="mono">SEP-E-0001</span></span>
+        <span class="tag ok">2030</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span><b>F-gas Cat. I</b> · <span class="mono">UDT-FG-4419</span></span>
+        <span class="tag ${state.worstCase ? 'stop' : 'warn'}">${state.worstCase ? 'Expired' : '14 d left'}</span>
+      </div>
+    </div>
+    <div class="info-box">
+      <div class="eyebrow">Van stock</div>
+      <div style="display:flex;justify-content:space-between;"><span>Gasket 8.5 mm (<span class="mono">BRV-GSK-58</span>)</span><b class="num">2</b></div>
+      <div style="display:flex;justify-content:space-between;"><span>Heater cable (<span class="mono">AW9-HC-01</span>)</span><b class="num">1</b></div>
+      <div style="display:flex;justify-content:space-between;"><span>Seal kit (<span class="mono">HX-SEAL-1200</span>)</span><span class="tag warn num">0</span></div>
+    </div>
+    <button type="button" class="btn-primary" onclick="setSurface('laptop')">Pair laptop · RB-94K7</button>
+  </div>
+  ${renderPhoneNav('profile')}`;
+}
+
+/* ==========================================================================
+   5 LAPTOP DEVICE STATION SCREENS (1440 PX)
+   ========================================================================== */
+function renderLaptopScreen(scr) {
+  const navItems = [
+    ['read', '1 · Read', 'usb'],
+    ['sanitize', '2 · Sanitize', 'shield'],
+    ['diagnose', '3 · Diagnosis', 'doc'],
+    ['write', '4 · Simulator', 'cpu'],
+    ['verify', '5 · Before / After', 'check']
+  ];
+  const sideRail = `
+  <aside class="desk-rail">
+    <div class="desk-rail-brand"><i></i>RedactBay Station</div>
+    <nav class="desk-nav" aria-label="Device station steps">
+      ${navItems.map(([k, lbl, ico]) => `
+        <button type="button" class="desk-nav-item ${scr === k ? 'on' : ''}" onclick="goLaptop('${k}')">
+          ${ic(ico)}<span>${lbl}</span>
+        </button>
+      `).join('')}
+      <div style="margin-top:var(--s-16);padding-top:var(--s-16);border-top:1px solid var(--k-pass-line);">
+        <button type="button" class="desk-nav-item" onclick="setSurface('phone')">${ic('cam')}<span>Phone 390</span></button>
+        <button type="button" class="desk-nav-item" onclick="setSurface('network')">${ic('box')}<span>Network 1440</span></button>
+      </div>
+    </nav>
+    <div style="font:var(--t-12);color:var(--k-pass-muted);">
+      <div><b>Sam Rivera</b></div>
+      <div>RB-HP-1 · USB read-only</div>
+    </div>
+  </aside>`;
+
+  const topBar = (title, badgeText, primaryLabel, nextScr, disabled = false) => `
+  <header class="desk-topbar">
+    <div style="display:flex;align-items:center;gap:var(--s-12);">
+      <h2 class="h-title">${title}</h2>
+      <span class="tag neutral mono nw">AW-9 · AW9-25-1182</span>
+      <span class="ai-badge">${ic('cpu', 's16')} ${badgeText}</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:var(--s-12);">
+      <span class="muted nw" style="font:var(--t-12);">C-2284</span>
+      <button type="button" class="btn-primary btn-compact" ${disabled ? 'disabled' : ''} onclick="goLaptop('${nextScr}')">${primaryLabel}</button>
+    </div>
+  </header>`;
+
+  if (scr === 'read') {
+    return `<div class="desk-frame">${sideRail}<div class="desk-work">
+      ${topBar('Read & Identify', 'Read-only import', 'Sanitize log →', 'sanitize')}
+      <div class="desk-body">
+        <div class="desk-split">
+          <div class="panel-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="eyebrow">Controller readings</span>
+              <span class="tag ${state.worstCase ? 'warn' : 'ok'}">${state.worstCase ? 'S/N mismatch' : 'S/N match'}</span>
+            </div>
+            <div class="gauge-grid">
+              <div class="gauge-box"><span class="muted" style="font:var(--t-12);">Fault</span><span class="gauge-val" style="color:var(--k-stop);">E-HP</span><span class="muted" style="font:var(--t-12);">&gt; 30 bar</span></div>
+              <div class="gauge-box"><span class="muted" style="font:var(--t-12);">Evaporator ΔT</span><span class="gauge-val" style="color:var(--k-warn);">11.2 K</span><span class="muted" style="font:var(--t-12);">Limit ≤ 8.0 K</span></div>
+              <div class="gauge-box"><span class="muted" style="font:var(--t-12);">High pressure</span><span class="gauge-val">24.0 bar</span><span class="muted" style="font:var(--t-12);">Reset &lt; 28 bar</span></div>
+              <div class="gauge-box"><span class="muted" style="font:var(--t-12);">Fan speed</span><span class="gauge-val">420 rpm</span><span class="muted" style="font:var(--t-12);">550–800 rpm</span></div>
+              <div class="gauge-box"><span class="muted" style="font:var(--t-12);">Compressor</span><span class="gauge-val num">3,120 h</span><span class="muted" style="font:var(--t-12);">4,810 starts</span></div>
+              <div class="gauge-box"><span class="muted" style="font:var(--t-12);">Dry-run</span><span class="gauge-val num">0 min</span><span class="muted" style="font:var(--t-12);">OK</span></div>
+            </div>
+            <div class="panel-card-white">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="eyebrow">Pressure (12 h)</span>
+                <span class="mono muted">2 cut-outs</span>
+              </div>
+              <svg viewBox="0 0 640 120" style="width:100%;height:120px;display:block;">
+                <line x1="0" y1="24" x2="640" y2="24" stroke="var(--k-stop)" stroke-dasharray="4 4" stroke-width="1.5"/>
+                <text x="8" y="18" fill="var(--k-stop)" font-size="11" font-family="var(--rb-mono)">30.0 bar limit</text>
+                <polyline fill="none" stroke="var(--k-ink)" stroke-width="2.5" points="0,85 80,80 150,55 190,20 210,75 310,72 410,48 460,18 485,68 580,66 640,66"/>
+                <circle cx="190" cy="20" r="5" fill="var(--k-stop)"/>
+                <circle cx="460" cy="18" r="5" fill="var(--k-stop)"/>
+              </svg>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="eyebrow">Raw file · rb-hp-1-before.txt (4 private keys)</div>
+            <pre class="mono" style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);overflow-x:auto;line-height:1.6;margin:0;">identify.model=AW-9
+identify.serial=AW9-25-1182
+read.state.compressor=off
+read.fault.active=E-HP
+read.sensor.hp_bar=24.0
+read.sensor.evaporator_delta_k=11.2
+read.sensor.fan_rpm=420
+read.counter.compressor_hours=3120
+
+# Private keys (stripped on laptop):
+config.wifi.ssid=HALDEN-HOME-5G
+config.wifi.password=river-corn-4417
+config.site.gps=52.10000,21.00000
+note.installer=Mira Halden 555-0142</pre>
+          </div>
+        </div>
+      </div>
+    </div></div>`;
+  }
+
+  if (scr === 'sanitize') {
+    return `<div class="desk-frame">${sideRail}<div class="desk-work">
+      ${topBar('Log Sanitization', 'On device · 0 B sent', 'Approve telemetry →', 'diagnose')}
+      <div class="desk-body">
+        <div class="desk-split">
+          <div class="panel-card">
+            <div class="eyebrow">Stays on laptop (4 keys stripped)</div>
+            <div class="panel-card-white">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="redact-bar">config.wifi.ssid = HALDEN-HOME-5G</span>
+                <span class="tag ok">Stripped</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="redact-bar">config.wifi.password = river-corn-4417</span>
+                <span class="tag ok">Stripped</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="redact-bar">config.site.gps = 52.10000, 21.00000</span>
+                <span class="tag ok">Stripped</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="redact-bar">note.installer = Mira Halden 555-0142</span>
+                <span class="tag ok">Stripped</span>
+              </div>
+            </div>
+            <div class="panel-card-white">
+              <div style="display:flex;gap:var(--s-16);align-items:center;">
+                <img class="visit-thumb" style="width:80px;height:60px;" src="../../public/demo/heat-pump/images/hp-01.png" alt="">
+                <div>
+                  <div style="font:var(--t-15s);">Photo hp-01.png · 2 masks</div>
+                  <div class="muted" style="font:var(--t-12);">Phone note &amp; face masked.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="eyebrow">Leaves to network (8 readings)</div>
+            <pre class="mono" style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);line-height:1.6;margin:0;overflow-x:auto;">{
+  "model": "AW-9",
+  "serial": "AW9-25-1182",
+  "mode": "standby",
+  "compressor": "off",
+  "fault.active": "E-HP",
+  "sensor.hp_bar": 24.0,
+  "sensor.evaporator_delta_k": 11.2,
+  "sensor.fan_rpm": 420,
+  "counter.compressor_hours": 3120,
+  "counter.dry_run_minutes": 0
+}</pre>
+          </div>
+        </div>
+      </div>
+    </div></div>`;
+  }
+
+  if (scr === 'diagnose') {
+    return `<div class="desk-frame">${sideRail}<div class="desk-work">
+      ${topBar('Cloud Diagnosis', 'Cloud · 2.3 s', 'Open simulator →', 'write')}
+      <div class="desk-body">
+        <div class="desk-split">
+          <div class="panel-card">
+            <div class="verdict-card ok">
+              <div class="eyebrow">Fix on site · FA-104 · Covered</div>
+              <div class="verdict-h">Clean outdoor coil and check fan</div>
+              <p style="font:var(--t-15);">ΔT <b>11.2 K</b> (&gt; 8.0 K) with <b>E-HP</b> and 420 rpm points to blocked coil.</p>
+            </div>
+            <div class="doc-cite-card" style="background:var(--k-bg);">
+              <div class="doc-cite-head">
+                <span>${ic('doc', 's16')} AW-9 Manual</span>
+                <span>p. 14</span>
+              </div>
+              <blockquote class="doc-cite-quote">“E-HP: check the outdoor heat exchanger for dirt and the fan for free rotation.”</blockquote>
+            </div>
+            <div class="doc-cite-card" style="background:var(--k-bg);">
+              <div class="doc-cite-head">
+                <span>${ic('shield', 's16')} Warranty terms</span>
+                <span>p. 3 · Covered</span>
+              </div>
+              <blockquote class="doc-cite-quote">“Cleaning of the outdoor heat exchanger may be performed by an authorized partner.”</blockquote>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-card-white">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="eyebrow">Steps · FA-104</span>
+                <span class="tag ok">SEP E · No F-gas</span>
+              </div>
+              <ol style="display:grid;gap:var(--s-8);font:var(--t-15);">
+                <li>✓ <b>1.</b> Switch off breaker; wait 5 min.</li>
+                <li>→ <b>2.</b> Remove guard; rinse coil at low pressure.</li>
+                <li>○ <b>3.</b> Check fan turns freely (p. 14).</li>
+                <li>○ <b>4.</b> Restore power and reset <code>E-HP</code>.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>`;
+  }
+
+  if (scr === 'write') {
+    const canWrite = state.simCompressorOff && state.simPressureLow && !state.worstCase;
+    return `<div class="desk-frame">${sideRail}<div class="desk-work">
+      ${topBar('Simulator Write', 'Simulator · RB-HP-1', 'Write reset →', 'verify', !canWrite)}
+      <div class="desk-body">
+        <div class="desk-split">
+          <div class="panel-card">
+            <div class="verdict-card ${canWrite ? 'neutral' : 'warn'}" style="background:var(--k-bg);border:1px solid var(--k-line);">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="tag ${canWrite ? 'ok' : 'warn'}">SIMULATOR ONLY</span>
+                <span class="mono muted">FA-104</span>
+              </div>
+              <pre class="mono" style="background:var(--k-surface);padding:var(--s-12);border-radius:var(--r-8);margin:0;">write.fault.reset = 1
+write.state.mode  = heating</pre>
+            </div>
+            <div class="eyebrow">Safety interlocks</div>
+            <button type="button" class="check-item" style="background:var(--k-bg);border:1px solid var(--k-line);" onclick="state.simCompressorOff=!state.simCompressorOff;renderAll()">
+              <span class="check-box ${state.simCompressorOff ? 'on' : ''}">${state.simCompressorOff ? ic('check', 's16') : ''}</span>
+              <span style="font:var(--t-15s);"><code>compressor == off</code> (${state.simCompressorOff ? 'Safe' : 'Blocked'})</span>
+            </button>
+            <button type="button" class="check-item" style="background:var(--k-bg);border:1px solid var(--k-line);" onclick="state.simPressureLow=!state.simPressureLow;renderAll()">
+              <span class="check-box ${state.simPressureLow ? 'on' : ''}">${state.simPressureLow ? ic('check', 's16') : ''}</span>
+              <span style="font:var(--t-15s);"><code>hp_bar &lt; 28 bar</code> (${state.simPressureLow && !state.worstCase ? '24.0 bar' : '29.4 bar · Blocked'})</span>
+            </button>
+          </div>
+          <div class="panel-card">
+            <div class="eyebrow">Read-only key prefixes</div>
+            <div class="panel-card-white mono" style="font:var(--t-12);">
+              <div>identify.* · Factory serial &amp; model</div>
+              <div>counter.* · Hours &amp; dry-run evidence</div>
+              <div>safety.* · Cut-out thresholds</div>
+              <div>refrigerant.* · F-gas loop</div>
+              <div>config.* · Customer Wi-Fi &amp; GPS</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>`;
+  }
+
+  /* L5: Before / After Verification */
+  return `<div class="desk-frame">${sideRail}<div class="desk-work">
+    ${topBar('Before / After', 'Verified', 'Attach & close →', 'read')}
+    <div class="desk-body">
+      <div class="desk-split">
+        <div class="panel-card">
+          <div class="verdict-card ok">
+            <div class="verdict-h">E-HP cleared · ΔT 11.2 K → 5.1 K</div>
+          </div>
+          <div class="doc-table-wrap">
+            <table class="doc-table">
+              <thead>
+                <tr><th>Key</th><th>Before</th><th>After</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="mono">fault.active</td><td class="mono" style="color:var(--k-stop);">E-HP</td><td class="mono" style="color:var(--k-ok);">none</td><td><span class="tag ok">Cleared</span></td></tr>
+                <tr><td class="mono">state.mode</td><td class="mono">standby</td><td class="mono">heating</td><td><span class="tag ok">Running</span></td></tr>
+                <tr><td class="mono">evaporator_delta_k</td><td class="mono num">11.2 K</td><td class="mono num">5.1 K</td><td><span class="tag ok">−6.1 K</span></td></tr>
+                <tr><td class="mono">hp_bar</td><td class="mono num">24.0 bar</td><td class="mono num">21.5 bar</td><td><span class="tag ok">OK</span></td></tr>
+                <tr><td class="mono">fan_rpm</td><td class="mono num">420 rpm</td><td class="mono num">780 rpm</td><td><span class="tag ok">+360 rpm</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel-card">
+          <div class="eyebrow">Case receipt</div>
+          <div class="panel-card-white mono">
+            <div>Case C-2284 · FA-104 verified</div>
+            <div>Personal data attached: 0 B</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div></div>`;
+}
+
+/* ==========================================================================
+   5 SERVICE NETWORK SCREENS (1440 PX — Between Shopify & HubSpot)
+   ========================================================================== */
+function renderNetworkScreen(scr) {
+  const sideRail = `
+  <aside class="desk-rail">
+    <div class="desk-rail-brand"><i></i>RedactBay Network</div>
+    <nav class="desk-nav" aria-label="Service network navigation">
+      <button type="button" class="desk-nav-item ${scr === 'queue' || scr === 'case' || scr === 'claim' ? 'on' : ''}" onclick="goNetwork('queue')">
+        ${ic('doc')}<span>Cases &amp; claims</span><span class="desk-nav-count">4</span>
+      </button>
+      <button type="button" class="desk-nav-item ${scr === 'device' ? 'on' : ''}" onclick="goNetwork('device')">
+        ${ic('cpu')}<span>Devices</span><span class="desk-nav-count">12</span>
+      </button>
+      <button type="button" class="desk-nav-item" onclick="goNetwork('case')">
+        ${ic('users')}<span>Partners</span><span class="desk-nav-count">5</span>
+      </button>
+      <button type="button" class="desk-nav-item ${scr === 'library' ? 'on' : ''}" onclick="goNetwork('library')">
+        ${ic('doc')}<span>Library</span><span class="desk-nav-count">2</span>
+      </button>
+      <button type="button" class="desk-nav-item" onclick="goNetwork('claim')">
+        ${ic('box')}<span>Parts</span><span class="desk-nav-count">3</span>
+      </button>
+    </nav>
+    <div style="font:var(--t-12);color:var(--k-pass-muted);display:grid;gap:var(--s-8);">
+      <div>Role: <b style="color:var(--k-pass-ink);">${state.netRole}</b></div>
+      <div style="display:flex;flex-wrap:wrap;gap:var(--s-4);">
+        ${[['Warranty Officer', 'claim'], ['Tech Support', 'case'], ['Knowledge Eng.', 'library']].map(([r, target]) =>
+          `<button type="button" class="tag pass-tag" style="opacity:${state.netRole === r ? '1' : '0.6'};" onclick="state.netRole='${r}';goNetwork('${target}')">${r}</button>`
+        ).join('')}
+      </div>
+    </div>
+  </aside>`;
+
+  if (scr === 'queue') {
+    const rows = [
+      { id: 'C-2291', sc: 'ip', img: '../../public/demo/images/case-10.png', model: 'Halvorn HX-850', serial: 'HX850-26-0186', partner: 'Rivera Service', badge: ['stop', 'STOP · SR-04'], reason: 'Dry-running · Pump locked out', ev: '5/5', sla: '46 h' },
+      { id: 'C-2290', sc: 'ip', img: '../../public/demo/images/case-05.png', model: 'Halvorn HX-1200 Mk II', serial: 'Unreadable', partner: 'Northgate', badge: ['warn', 'Missing photo'], reason: 'Glare on nameplate', ev: '3/5', sla: '4 h' },
+      { id: 'C-2288', sc: 'es', img: '../../public/demo/espresso/images/leak.png', model: 'Brevaro Duo 2', serial: 'BD2-24-0457', partner: 'Rivera Service', badge: ['ok', 'Fixed'], reason: 'Gasket BRV-GSK-58 restock', ev: '5/5', sla: '41 h' },
+      { id: 'C-2284', sc: 'hp', img: '../../public/demo/heat-pump/images/hp-01.png', model: 'Aurel AW-9', serial: 'AW9-25-1182', partner: 'Rivera Service', badge: ['ok', 'Fixed'], reason: 'Coil cleaned · ΔT 5.1 K', ev: '5/5', sla: '39 h' }
+    ];
+    return `<div class="desk-frame">${sideRail}<div class="desk-work">
+      <header class="desk-topbar">
+        <div style="display:flex;align-items:center;gap:var(--s-16);">
+          <h2 class="h-title">Cases &amp; claims</h2>
+          <span class="ai-badge">${ic('cpu', 's16')} On device</span>
+        </div>
+        <button type="button" class="btn-primary btn-compact" onclick="goNetwork('claim')">Adjudicate ${state.netSelectedId} →</button>
+      </header>
+      <div class="desk-body">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:var(--s-16);flex-wrap:wrap;">
+          <div class="saved-views" style="border-bottom:0;padding-bottom:0;" role="tablist">
+            ${[['Needs decision', 2], ['STOP', 1], ['Missing evidence', 1], ['Fixed', 2], ['All', 4]].map(([v, cnt]) => `
+              <button type="button" class="view-tab ${state.netFilter === v ? 'on' : ''}" onclick="state.netFilter='${v}';renderAll()">
+                <span>${v}</span><span class="mono muted num">${cnt}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="search-pill" style="max-width:260px;height:36px;">${ic('search', 's16')}<span>Search serial or partner</span></div>
+        </div>
+        <div class="desk-split">
+          <div class="doc-table-wrap">
+            <table class="shopify-table">
+              <thead>
+                <tr><th>Case</th><th>Device &amp; Reason</th><th>State</th></tr>
+              </thead>
+              <tbody>
+                ${rows.map(r => {
+                  const dStat = state.dispatcherStates[r.id] || 'Unread';
+                  return `
+                  <tr class="clickable ${state.netSelectedId === r.id ? 'selected' : ''}" onclick="state.netSelectedId='${r.id}';setScenario('${r.sc}')">
+                    <td>
+                      <div style="display:flex;align-items:center;gap:var(--s-8);">
+                        <img class="visit-thumb" style="width:44px;height:36px;" src="${r.img}" alt="">
+                        <div><b class="mono nw">${r.id}</b><div class="mono muted nw">${r.serial}</div></div>
+                      </div>
+                    </td>
+                    <td>
+                      <div style="display:flex;align-items:center;gap:var(--s-8);">
+                        <span class="tag ${r.badge[0]}">${r.badge[1]}</span>
+                        <b>${r.model}</b>
+                      </div>
+                      <div class="muted" style="font:var(--t-12);">${r.reason} · ${r.partner}</div>
+                    </td>
+                    <td>
+                      <span class="tag ${dStat.startsWith('Unread') ? 'warn' : dStat.startsWith('Taken') ? 'ok' : 'neutral'}">${dStat}</span>
+                      <div class="mono muted num nw" style="font:var(--t-12);">${r.ev} · ${r.sla}</div>
+                    </td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="panel-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="eyebrow">${state.netSelectedId} · ${state.dispatcherStates[state.netSelectedId]}</span>
+              <div style="display:flex;gap:var(--s-12);">
+                <button type="button" class="act-link" onclick="state.dispatcherStates[state.netSelectedId]='Taken · E. Rostova';renderAll()">Take case</button>
+                <button type="button" class="act-link" onclick="state.dispatcherStates[state.netSelectedId]='Returned';renderAll()">Request photo</button>
+              </div>
+            </div>
+            <div class="verdict-card stop">
+              <div class="eyebrow">STOP · Rule SR-04 · Pump locked out</div>
+              <div class="verdict-h">Halvorn HX-850 · <span class="mono nw">HX850-26-0186</span></div>
+              <p style="font:var(--t-15);">Clause 3.3 (p. 3): “Scorch marks on an impeller vane indicate thermal overload.”</p>
+            </div>
+            <div class="panel-card-white">
+              <div class="eyebrow">Timeline</div>
+              <div class="timeline">
+                <div class="tl-item"><span class="tl-dot ink">AI</span><div><b>5/5 evidence · Exclusion p. 3</b><div class="muted" style="font:var(--t-12);">09:50 · Cloud check</div></div></div>
+                <div class="tl-item"><span class="tl-dot">SR</span><div><b>Sam Rivera sent masked export</b><div class="muted" style="font:var(--t-12);">09:48 · 102 KB received · 3.12 MB on phone</div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>`;
+  }
+
+  if (scr === 'case') {
+    const d = currentData();
+    const timelineHtml = (d.timeline || []).map(([tm, who, title, sub]) => `
+      <div class="tl-item">
+        <span class="tl-dot ${who === 'AI' ? 'ink' : ''}">${who}</span>
+        <div>
+          <div style="display:flex;justify-content:space-between;gap:var(--s-12);">
+            <b>${title}</b>
+            <span class="mono muted num">${tm}</span>
+          </div>
+          <div class="muted" style="font:var(--t-12);">${sub}</div>
+        </div>
+      </div>`).join('');
+    return `<div class="desk-frame">${sideRail}<div class="desk-work">
+      <header class="desk-topbar">
+        <div style="display:flex;align-items:center;gap:var(--s-12);">
+          <button type="button" class="act-link" onclick="goNetwork('queue')">${ic('back')} Queue</button>
+          <h2 class="h-title">${d.id} · ${d.model}</h2>
+          <span class="tag neutral mono">${d.serial}</span>
+          <span class="tag ${d.decisionKind === 'stop' ? 'stop' : 'ok'}">${d.outcomeLabel}</span>
+        </div>
+        <button type="button" class="btn-primary btn-compact" onclick="goNetwork('claim')">Send reply →</button>
+      </header>
+      <div class="desk-body">
+        <div class="desk-split">
+          <div class="panel-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="eyebrow">Approved export (${d.bytesSent})</span>
+              <span class="mono muted">${d.sha256}</span>
+            </div>
+            <div style="display:flex;gap:var(--s-16);align-items:flex-start;">
+              <div class="photo-stage" style="width:260px;height:176px;flex:none;">
+                <img src="${d.photo}" alt="Masked case evidence">
+                ${d.masks.map(m => `<div class="mask-overlay" style="${m.style}">${m.short}</div>`).join('')}
+              </div>
+              <div style="display:grid;gap:var(--s-8);font:var(--t-15);">
+                <div><b>${d.model}</b> · <span class="mono">${d.serial}</span> <button type="button" class="act-link" onclick="goNetwork('device')">History →</button></div>
+                <div><span class="muted">Symptom:</span> ${d.symptom}</div>
+                <div><span class="muted">Work done:</span> ${d.workDone}</div>
+                <div><span class="muted">Site:</span> ${d.siteAddress}</div>
+                <div><span class="muted">Warranty:</span> Valid until ${d.warrantyUntil}</div>
+              </div>
+            </div>
+            <div class="panel-card-white" style="font:var(--t-12);">
+              <div><b>Received (${d.bytesSent}):</b> Masked JPEG (${d.masks.length} mask) + 6-field card</div>
+              <div><b>Stays on phone (${d.bytesKept}):</b> Raw photo, GPS, ${d.removedVoice}</div>
+            </div>
+            <div class="panel-card-white">
+              <div class="eyebrow">Case activity (${d.id})</div>
+              <div class="timeline">${timelineHtml}</div>
+            </div>
+          </div>
+          <div class="panel-card" style="display:flex;flex-direction:column;justify-content:space-between;">
+            <div style="display:grid;gap:var(--s-12);">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="eyebrow">Thread · Sam Rivera (${d.id})</span>
+                <span class="ai-badge">${ic('cpu', 's16')} On device</span>
+              </div>
+              <div class="panel-card-white">
+                <p style="font:var(--t-15);">${d.techMessage}</p>
+              </div>
+              <div class="panel-card-white">
+                <p style="font:var(--t-15);">${d.netMessage}</p>
+              </div>
+              <div class="panel-card-white" style="font:var(--t-12);">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span><b>Part:</b> ${d.parts[0].name} (<span class="mono">${d.parts[0].code}</span>)</span>
+                  <span class="tag ${d.parts[0].inVan > 0 ? 'ok' : 'warn'}">Van: ${d.parts[0].inVan} · Wh: ${d.parts[0].inWh}</span>
+                </div>
+              </div>
+            </div>
+            <div class="field-inline" style="margin-top:var(--s-12);">
+              <label>Reply to Sam Rivera (${d.id})</label>
+              <textarea rows="3" aria-label="Reply">${d.netReplyDraft}</textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>`;
+  }
+
+  if (scr === 'claim') {
+    const isMissingMode = state.worstCase;
+    return `<div class="desk-frame">${sideRail}<div class="desk-work">
+      <header class="desk-topbar">
+        <div style="display:flex;align-items:center;gap:var(--s-12);">
+          <button type="button" class="act-link" onclick="goNetwork('queue')">${ic('back')} Queue</button>
+          <h2 class="h-title">Claim · ${isMissingMode ? 'C-2290' : 'C-2291'}</h2>
+          <span class="ai-badge">${ic('cloud', 's16')} Cloud · 3.0 s</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:var(--s-16);">
+          <button type="button" class="act-link" onclick="goNetwork('queue')">Accept goodwill</button>
+          <button type="button" class="btn-primary btn-compact" onclick="goNetwork('queue')">
+            ${isMissingMode ? 'Request 2 missing items' : 'Reject & send quote'}
+          </button>
+        </div>
+      </header>
+      <div class="desk-body">
+        <div class="desk-split">
+          <div class="panel-card">
+            <div class="eyebrow">Evidence · ${isMissingMode ? '3 of 5' : '5 of 5'}</div>
+            <div class="panel-card-white" style="gap:var(--s-8);">
+              <div style="display:flex;justify-content:space-between;"><span>✓ Reported within 48 h</span><span class="tag ok">8 h 20 m</span></div>
+              <div style="display:flex;justify-content:space-between;"><span>✓ Annual service in time</span><span class="tag ok">OK</span></div>
+              <div style="display:flex;justify-content:space-between;">
+                <span>${isMissingMode ? '✗ Nameplate serial photo' : '✓ Serial HX850-26-0186'}</span>
+                ${isMissingMode ? `<button type="button" class="act-link" onclick="setWorstCase(false)">Request →</button>` : '<span class="tag ok">Match</span>'}
+              </div>
+              <div style="display:flex;justify-content:space-between;">
+                <span>${isMissingMode ? '✗ Commissioning protocol' : '✓ Commissioned 02 Feb 2026'}</span>
+                <span class="tag ${isMissingMode ? 'warn' : 'ok'}">${isMissingMode ? 'Missing' : 'OK'}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;"><span>✓ Impeller kept on site</span><span class="tag ok">Kept</span></div>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="verdict-card ${isMissingMode ? 'warn' : 'stop'}">
+              <div class="eyebrow">${isMissingMode ? 'Needs info' : 'Excluded · Clause 3.3 · p. 3'}</div>
+              <div class="verdict-h">${isMissingMode ? 'Request readable nameplate' : 'Dry running exclusion'}</div>
+              <p style="font:var(--t-15);">“Thermal overload damage to the impeller is excluded.”</p>
+            </div>
+            <div class="panel-card-white">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span><b>Impeller HX-IMP-850</b> · 215 EUR</span>
+                <span class="tag ok">3 in stock · Ship</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>`;
+  }
+
+  if (scr === 'device') {
+    return `<div class="desk-frame">${sideRail}<div class="desk-work">
+      <header class="desk-topbar">
+        <div style="display:flex;align-items:center;gap:var(--s-12);">
+          <h2 class="h-title">Halvorn HX-850</h2>
+          <span class="tag neutral mono">HX850-26-0186</span>
+          <span class="ai-badge">${ic('cpu', 's16')} On device</span>
+        </div>
+        <button type="button" class="btn-primary btn-compact" onclick="goNetwork('queue')">New work order</button>
+      </header>
+      <div class="desk-body">
+        <div class="desk-hubspot-3col">
+          <div class="panel-card">
+            <div class="eyebrow">Device</div>
+            <div style="display:grid;gap:var(--s-8);font:var(--t-15);">
+              <div><span class="muted">Model:</span> <b>Halvorn HX-850</b></div>
+              <div><span class="muted">Serial:</span> <span class="mono nw">HX850-26-0186</span> <span class="tag ok">Match</span></div>
+              <div><span class="muted">Commissioned:</span> 02 Feb 2026</div>
+              <div><span class="muted">Warranty:</span> 02 Feb 2028</div>
+              <div><span class="muted">Owner PII:</span> <span class="tag neutral">On partner phone</span></div>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="eyebrow">Service history (3 visits)</div>
+            <div class="timeline">
+              <div class="tl-item">
+                <span class="tl-dot ink">1</span>
+                <div class="panel-card-white" style="width:100%;">
+                  <div style="display:flex;justify-content:space-between;"><b>28 Nov 2026 · Rivera Service</b><span class="tag stop">STOP</span></div>
+                  <p style="font:var(--t-15);">C-2291: Scorched impeller (dry running). Paid HX-IMP-850 shipped.</p>
+                </div>
+              </div>
+              <div class="tl-item">
+                <span class="tl-dot">2</span>
+                <div class="panel-card-white" style="width:100%;">
+                  <div style="display:flex;justify-content:space-between;"><b>02 Sep 2026 · Northgate</b><span class="tag ok">Fixed</span></div>
+                  <p style="font:var(--t-15);">Seal kit HX-SEAL-850 replaced under warranty.</p>
+                </div>
+              </div>
+              <div class="tl-item">
+                <span class="tl-dot">3</span>
+                <div class="panel-card-white" style="width:100%;">
+                  <div style="display:flex;justify-content:space-between;"><b>02 Feb 2026 · Commissioned</b><span class="tag neutral">OK</span></div>
+                  <p style="font:var(--t-15);">Baseline 85 m³/h, head 36 m.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-card-white">
+              <div class="eyebrow">Pack</div>
+              <b>Halvorn HX Pack v1</b>
+              <button type="button" class="act-link" onclick="goNetwork('library')">Open Library →</button>
+            </div>
+            <div class="panel-card-white">
+              <div class="eyebrow">Warehouse stock</div>
+              <div style="font:var(--t-12);display:grid;gap:var(--s-4);">
+                <div style="display:flex;justify-content:space-between;"><span>HX-IMP-850 Impeller</span><b>3</b></div>
+                <div style="display:flex;justify-content:space-between;"><span>HX-SEAL-850 Seal kit</span><b>5</b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>`;
+  }
+
+  /* N5: Library (Knowledge & Field Actions) */
+  return `<div class="desk-frame">${sideRail}<div class="desk-work">
+    <header class="desk-topbar">
+      <div style="display:flex;align-items:center;gap:var(--s-12);">
+        <h2 class="h-title">Library</h2>
+        <span class="ai-badge">${ic('cloud', 's16')} Cloud</span>
+      </div>
+      <button type="button" class="btn-primary btn-compact" onclick="goNetwork('queue')">Approve FA-109</button>
+    </header>
+    <div class="desk-body">
+      <div class="desk-split">
+        <div class="panel-card">
+          <div class="eyebrow">Manuals &amp; warranty PDFs</div>
+          <div class="panel-card-white">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div><b>AW-9 service manual</b><div class="mono muted">aw9-service-manual.pdf · 32 p.</div></div>
+              <span class="tag ok">Verified</span>
+            </div>
+          </div>
+          <div class="panel-card-white">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div><b>Halvorn HX warranty terms</b><div class="mono muted">halvorn-hx-warranty.pdf · 5 p.</div></div>
+              <span class="tag ok">Verified</span>
+            </div>
+          </div>
+          <div class="panel-card-white">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div><b>Bellbrook Aqua 9 manual</b><div class="muted" style="font:var(--t-12);">Proposed by S. Rivera</div></div>
+              <span class="tag warn">Review</span>
+            </div>
+          </div>
+        </div>
+        <div class="panel-card">
+          <div class="eyebrow">Field actions</div>
+          <div class="panel-card-white">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <b>FA-104 · Clean outdoor coil &amp; check fan</b>
+              <span class="tag ok">Approved</span>
+            </div>
+            <p class="muted" style="font:var(--t-12);">AW-9 p. 14 · SEP E · Keeps warranty</p>
+          </div>
+          <div class="panel-card-white" style="border-color:var(--k-ink);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <b>FA-109 · Check expansion valve EEV</b>
+              <span class="tag warn">Draft</span>
+            </div>
+            <p style="font:var(--t-12);">AW-9 p. 19: “Check EEV coil (46 Ω ± 2 Ω).” Requires F-gas Cat. I.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div></div>`;
+}
+
+/* ==========================================================================
+   SURFACE 4: JURY START PAGE (1440 PX & 390 PX)
+   ========================================================================== */
+function renderJuryScreen(mode = 'start1440') {
+  const isPhone = mode === 'start390';
+  return `
+  <div style="background:var(--k-bg);border-radius:var(--r-24);padding:${isPhone ? 'var(--s-24) var(--s-16)' : 'var(--s-48)'};border:1px solid var(--k-line);max-width:${isPhone ? '390px' : '1440px'};margin:0 auto;display:grid;gap:var(--s-24);">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--s-12);">
+      <span class="brand-mark"><i></i>RedactBay</span>
+      <span class="ai-badge">${ic('cpu', 's16')} ${state.worstCase ? 'Manual mode' : 'On device AI ready'}</span>
+    </div>
+    <div style="display:grid;gap:var(--s-16);max-width:820px;">
+      <h2 style="font:${isPhone ? 'var(--t-30)' : 'var(--t-44)'};letter-spacing:var(--ls-44);">Keep the customer <span class="redact-bar" style="font:inherit;padding:0 var(--s-12);">on the device</span>. Send the network a complete case.</h2>
+      <p class="lead-p">On-device AI masks personal data on photos, voice notes, and USB logs before cloud Gemini cites the manual page or files a 5/5 warranty claim.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:var(--s-12);">
+        <button type="button" class="btn-primary btn-compact" style="min-height:var(--hit-touch);padding:0 var(--s-24);" onclick="goPhone('today')">Technician · Phone 390</button>
+        <button type="button" class="btn-tonal btn-compact" style="min-height:var(--hit-touch);padding:0 var(--s-24);" onclick="goLaptop('read')">Device Station · 1440</button>
+        <button type="button" class="btn-tonal btn-compact" style="min-height:var(--hit-touch);padding:0 var(--s-24);" onclick="goNetwork('queue')">Service Network · 1440</button>
+      </div>
+    </div>
+    <div class="${isPhone ? '' : 'grid-3'}" style="display:grid;gap:var(--s-16);">
+      <div class="info-box pass-box">
+        <span class="eyebrow" style="color:var(--k-pass-muted);">1 · On device (0 B)</span>
+        <h3 class="h-sub">Mask PII locally</h3>
+        <p class="muted">Reads serials, masks faces and phone notes, strips Wi-Fi keys from logs.</p>
+      </div>
+      <div class="info-box">
+        <span class="eyebrow">2 · What leaves</span>
+        <h3 class="h-sub">Approve export</h3>
+        <p class="muted">Clear receipt of what stays on the device vs. the masked JPEG and 6-field card.</p>
+      </div>
+      <div class="info-box">
+        <span class="eyebrow">3 · Cloud decision</span>
+        <h3 class="h-sub">Cited fix or STOP</h3>
+        <p class="muted">Cites the exact PDF manual page for repair or sends a 5/5 warranty claim.</p>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ==========================================================================
+   RENDER INTERACTIVE STAGE & 1:1 GALLERY
+   ========================================================================== */
+function renderInteractive() {
+  const pillContainer = document.getElementById('screen-switcher');
+  const stage = document.getElementById('interactive-stage');
+
+  let list = PHONE_SCREENS;
+  let current = state.phoneScreen;
+  let handler = 'goPhone';
+
+  if (state.surface === 'laptop') { list = LAPTOP_SCREENS; current = state.laptopScreen; handler = 'goLaptop'; }
+  else if (state.surface === 'network') { list = NETWORK_SCREENS; current = state.networkScreen; handler = 'goNetwork'; }
+  else if (state.surface === 'jury') { list = JURY_SCREENS; current = state.juryScreen; handler = 'goJury'; }
+
+  window.goJury = (s) => { state.juryScreen = s; renderInteractive(); };
+
+  pillContainer.innerHTML = list.map(([key, label]) =>
+    `<button type="button" class="screen-pill ${current === key ? 'on' : ''}" onclick="${handler}('${key}')">${label}</button>`
+  ).join('');
+
+  if (state.surface === 'phone') {
+    const d = currentData();
+    stage.innerHTML = `
+      <div class="phone-stage">
+        <div class="phone-frame">${renderPhoneScreen(state.phoneScreen)}</div>
+        <div class="info-box" style="max-width:440px">
+          <span class="eyebrow">Podgląd kontekstu ekranu · ${PHONE_SCREENS.find(x => x[0] === state.phoneScreen)[1]}</span>
+          <h3 class="h-sub">Aktywna sprawa: ${d.id} (${d.shortModel})</h3>
+          <p class="muted" style="font:var(--t-15)">Możesz klikać bezpośrednio w elementy wewnątrz telefonu: czarną kartę sprawy z paskiem etapów, wiersze planu dnia, zakładki w sprawie (<i>Decision · Documentation · Device · Messages</i>), checkboxy bezpieczeństwa 56 px, pytanie <i>Yes/No</i> przy STOP oraz 5 przycisków dolnego paska z centralnym <b>Capture</b>.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:var(--s-8);margin-top:var(--s-8)">
+            ${PHONE_SCREENS.map(([k, lbl]) => `<button type="button" class="screen-pill ${state.phoneScreen === k ? 'on' : ''}" onclick="goPhone('${k}')">${lbl}</button>`).join('')}
+          </div>
+        </div>
+      </div>`;
+  } else if (state.surface === 'laptop') {
+    stage.innerHTML = `<div class="desk-wrap">${renderLaptopScreen(state.laptopScreen)}</div>`;
+  } else if (state.surface === 'network') {
+    stage.innerHTML = `<div class="desk-wrap">${renderNetworkScreen(state.networkScreen)}</div>`;
+  } else {
+    stage.innerHTML = renderJuryScreen(state.juryScreen);
+  }
+}
+
+function renderGalleries() {
+  const phonesMount = document.getElementById('gallery-phones-mount');
+  if (phonesMount) {
+    phonesMount.innerHTML = PHONE_SCREENS.map(([key, label]) => `
+      <figure class="gallery-item" id="shot-phone-${key}">
+        <div class="phone-frame">${renderPhoneScreen(key)}</div>
+        <figcaption class="gallery-caption"><b>${label}</b></figcaption>
+      </figure>
+    `).join('');
+  }
+  const laptopMount = document.getElementById('gallery-laptop-mount');
+  if (laptopMount) {
+    laptopMount.innerHTML = LAPTOP_SCREENS.map(([key, label]) => `
+      <figure class="gallery-item" id="shot-laptop-${key}">
+        <div class="desk-wrap">${renderLaptopScreen(key)}</div>
+        <figcaption class="gallery-caption"><b>${label}</b> (1440 px)</figcaption>
+      </figure>
+    `).join('');
+  }
+  const netMount = document.getElementById('gallery-network-mount');
+  if (netMount) {
+    netMount.innerHTML = NETWORK_SCREENS.map(([key, label]) => `
+      <figure class="gallery-item" id="shot-network-${key}">
+        <div class="desk-wrap">${renderNetworkScreen(key)}</div>
+        <figcaption class="gallery-caption"><b>${label}</b> (1440 px)</figcaption>
+      </figure>
+    `).join('');
+  }
+  const juryMount = document.getElementById('gallery-jury-mount');
+  if (juryMount) {
+    juryMount.innerHTML = `<figure class="gallery-item" id="shot-jury-start"><div class="desk-wrap">${renderJuryScreen('start1440')}</div><figcaption class="gallery-caption"><b>S1 · Jury Start Page</b> (1440 px)</figcaption></figure>`;
+  }
+}
+
+function renderAll() {
+  renderInteractive();
+  renderGalleries();
+}
+
+renderAll();
+</script>
+</body>
+</html>
