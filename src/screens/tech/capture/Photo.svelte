@@ -4,7 +4,7 @@
 
 <script lang="ts">
   import { onDestroy, tick } from 'svelte';
-  import { Badge, Banner, Button, Card, Icon } from '../../../ui';
+  import { Badge, Banner, Button, Card, FilePicker, Icon } from '../../../ui';
 
   let { photo, disabled, mode, plate, onphoto }: {
     photo: Blob | null; disabled: boolean; mode: CaptureMode; plate: string; onphoto: (photo: Blob) => void;
@@ -12,7 +12,6 @@
   const guide: Record<CaptureMode, string> = {
     nameplate: 'Frame the nameplate', damage: 'Frame the damage', device: 'Frame the whole device',
   };
-  let input: HTMLInputElement;
   let video = $state<HTMLVideoElement>();
   let stream = $state.raw<MediaStream | null>(null);
   let preview = $state('');
@@ -80,10 +79,7 @@
     } finally { busy = false; }
   }
 
-  async function selectFile() {
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
+  async function selectFile(file: File) {
     closeCamera();
     error = '';
     busy = true;
@@ -117,9 +113,10 @@
       <Button variant="link" size="touch" disabled={busy} onclick={closeCamera}>Cancel</Button>
     {:else}
       <Button variant={photo ? 'link' : 'primary'} size="touch" block={!photo} icon="camera" disabled={disabled || busy || opening} onclick={openCamera}>{opening ? 'Opening camera…' : photo ? 'Retake photo' : 'Open camera'}</Button>
-      <Button variant="link" size="touch" disabled={disabled || busy} onclick={() => input.click()}>Choose file</Button>
     {/if}
-    <input bind:this={input} hidden type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose device photo" onchange={selectFile} />
+    {#if !stream}
+      <FilePicker label="Choose file" inputLabel="Choose device photo" accept="image/jpeg,image/png,image/webp" disabled={disabled || busy} onpick={selectFile} />
+    {/if}
   </div>
   {#if error}<div class="photo-controls"><Banner kind="attention" title={error} /></div>{/if}
 </section>

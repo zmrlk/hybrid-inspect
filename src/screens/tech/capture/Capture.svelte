@@ -99,7 +99,7 @@
           <Button variant="link" size="touch" onclick={() => noteOpen = false}>Done</Button>
         </div>
       {:else}
-        <ListRow title={draft?.note ? '“' + draft.note + '”' : 'Add a voice note'} onclick={draft ? () => noteOpen = true : undefined} />
+        <ListRow lines={2} title={draft?.note ? '“' + draft.note + '”' : 'Add a voice note'} onclick={draft ? () => noteOpen = true : undefined} />
       {/if}
       {#if status === 'error'}
         <Banner kind="stop" title={draft ? 'Draft could not be saved on this device.' : 'Draft storage could not be opened.'}>

@@ -6,9 +6,7 @@ export const screenStyleExceptions: Record<string, Record<string, number>> = {
   "public/ui-catalog/UiCatalog.svelte": { "background": 4, "color": 4, "border-radius": 6 },
   "start/Start.svelte": { "color": 3, "border-radius": 1, "background": 4 },
   "tech/_shell/TechShell.svelte": { "background": 2, "color": 3 },
-  "tech/capture/Capture.svelte": { "color": 2, "background": 1, "border-radius": 1 },
   // TODO(MOJE-521): MOJE-316 replaces the hidden Choose file input with FilePicker.
-  "tech/capture/Photo.svelte": { "border-radius": 1, "background": 1, "color": 1, "hidden-file-input": 1 },
   "tech/close/VisitForm.svelte": { "color": 1 },
   // TODO(MOJE-521): MOJE-302 maintains the directory introduced before the guard.
   "tech/customers/Screen.svelte": { "background": 1, "border-radius": 1, "color": 3 },
