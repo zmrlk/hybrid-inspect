@@ -70,6 +70,15 @@ describe('technician confirmation', () => {
     expect(codes(confirmGate(recheck, payload))).toEqual(['not_confirmed']);
   });
 
+  it('rejects the confirmation after a model re-check still reports personal data', async () => {
+    const image = await maskForCloud(photo, [box]);
+    const recheck = await recheckMaskedExport(image, clean.card, reviewer(FIXTURE_REVIEWS.badge));
+    const payload = await buildApprovedPayload(clean.card, image, new Date(), 'technician_confirmed');
+    const d = gate(recheck, payload, { technicianConfirmed: true });
+    expect(d.allowed).toBe(false);
+    expect(codes(d)).toEqual(['confirmation_after_model_review']);
+  });
+
   it('rejects the confirmation for an export without any mask', async () => {
     const { recheck, payload } = await confirmedSetup([]);
     expect(codes(confirmGate(recheck, payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
