@@ -1,0 +1,235 @@
+{
+  "at": "2026-11-27T15:32:27.696Z",
+  "commit": "1cabb87",
+  "cases": [
+    {
+      "id": "case-03",
+      "expected": {
+        "photoCheck": "OK",
+        "privacy": "CLEAN"
+      },
+      "steps": [
+        {
+          "name": "local review",
+          "at": 1795793585010,
+          "personalData": false,
+          "sources": "Photo review On device 29208 ms · 0 bytes sent"
+        },
+        {
+          "name": "approve card",
+          "at": 1795793595170,
+          "approved": true,
+          "error": null,
+          "sources": "Photo review On device 29208 ms · 0 bytes sent Re-check before sending On device 9456 ms · 0 bytes sent"
+        },
+        {
+          "name": "send and check warranty",
+          "at": 1795793596489,
+          "verdict": false,
+          "error": "The warranty check did not finish: The cloud request failed. Try again.",
+          "sources": "Photo review On device 29208 ms · 0 bytes sent Re-check before sending On device 9456 ms · 0 bytes sent"
+        }
+      ],
+      "requests": [
+        {
+          "at": 1795793552494,
+          "request": "GET https://www.google.com/recaptcha/enterprise.js",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793552599,
+          "request": "GET https://www.gstatic.com/recaptcha/releases/DqDoLJqJmjhqr0vRwNZ2MCHA/recaptcha__pl.js",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793552695,
+          "request": "GET https://www.google.com/recaptcha/enterprise/anchor",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793552804,
+          "request": "GET https://www.gstatic.com/recaptcha/releases/DqDoLJqJmjhqr0vRwNZ2MCHA/styles__ltr.css",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793552805,
+          "request": "GET https://www.gstatic.com/recaptcha/releases/DqDoLJqJmjhqr0vRwNZ2MCHA/recaptcha__pl.js",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793552909,
+          "request": "POST https://www.google.com/recaptcha/enterprise/clr",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793583012,
+          "request": "POST https://www.google.com/recaptcha/enterprise/clr",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793595912,
+          "request": "POST https://firebasevertexai.googleapis.com/v1beta/projects/carnet-c6be0/models/gemini-3.5-flash-lite:generateContent",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793595913,
+          "request": "POST https://www.google.com/recaptcha/enterprise/clr",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793597000,
+          "request": "GET https://www.google.com/recaptcha/enterprise.js",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793597027,
+          "request": "GET https://www.gstatic.com/recaptcha/releases/DqDoLJqJmjhqr0vRwNZ2MCHA/recaptcha__pl.js",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793597053,
+          "request": "GET https://www.google.com/recaptcha/enterprise/anchor",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793597155,
+          "request": "GET https://www.gstatic.com/recaptcha/releases/DqDoLJqJmjhqr0vRwNZ2MCHA/styles__ltr.css",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793597160,
+          "request": "GET https://www.gstatic.com/recaptcha/releases/DqDoLJqJmjhqr0vRwNZ2MCHA/recaptcha__pl.js",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793597478,
+          "request": "POST https://www.google.com/recaptcha/enterprise/clr",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793624675,
+          "request": "POST https://firebasevertexai.googleapis.com/v1beta/projects/carnet-c6be0/models/gemini-3.5-flash-lite:generateContent",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793624678,
+          "request": "POST https://www.google.com/recaptcha/enterprise/clr",
+          "photoCanary": false,
+          "noteCanary": false
+        }
+      ],
+      "cloudAiBeforeApproval": [],
+      "approvedAt": 1795793585219,
+      "photoCanaryLeaks": [],
+      "noteCanaryBeforeApproval": [],
+      "noteCanaryAfterApproval": []
+    },
+    {
+      "id": "case-07",
+      "expected": {
+        "photoCheck": "OK",
+        "privacy": "PERSONAL_DATA"
+      },
+      "steps": [
+        {
+          "name": "local review",
+          "at": 1795793612235,
+          "personalData": true,
+          "sources": "Photo review On device 14204 ms · 0 bytes sent"
+        },
+        {
+          "name": "re-check after masking",
+          "at": 1795793624106,
+          "stillPersonal": false,
+          "sources": "Photo review On device 14204 ms · 0 bytes sent Re-check after masking On device 10100 ms · 0 bytes sent"
+        },
+        {
+          "name": "approve card",
+          "at": 1795793624322,
+          "approved": true,
+          "error": null,
+          "sources": "Photo review On device 14204 ms · 0 bytes sent Re-check after masking On device 10100 ms · 0 bytes sent"
+        },
+        {
+          "name": "send and check warranty",
+          "at": 1795793625291,
+          "verdict": false,
+          "error": "The warranty check did not finish: The cloud request failed. Try again.",
+          "sources": "Photo review On device 14204 ms · 0 bytes sent Re-check after masking On device 10100 ms · 0 bytes sent"
+        }
+      ],
+      "requests": [
+        {
+          "at": 1795793597000,
+          "request": "GET https://www.google.com/recaptcha/enterprise.js",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793597027,
+          "request": "GET https://www.gstatic.com/recaptcha/releases/DqDoLJqJmjhqr0vRwNZ2MCHA/recaptcha__pl.js",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793597053,
+          "request": "GET https://www.google.com/recaptcha/enterprise/anchor",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793597155,
+          "request": "GET https://www.gstatic.com/recaptcha/releases/DqDoLJqJmjhqr0vRwNZ2MCHA/styles__ltr.css",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793597160,
+          "request": "GET https://www.gstatic.com/recaptcha/releases/DqDoLJqJmjhqr0vRwNZ2MCHA/recaptcha__pl.js",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793597478,
+          "request": "POST https://www.google.com/recaptcha/enterprise/clr",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793624675,
+          "request": "POST https://firebasevertexai.googleapis.com/v1beta/projects/carnet-c6be0/models/gemini-3.5-flash-lite:generateContent",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793624678,
+          "request": "POST https://www.google.com/recaptcha/enterprise/clr",
+          "photoCanary": false,
+          "noteCanary": false
+        }
+      ],
+      "cloudAiBeforeApproval": [],
+      "approvedAt": 1795793624258,
+      "photoCanaryLeaks": [],
+      "noteCanaryBeforeApproval": [],
+      "noteCanaryAfterApproval": []
+    }
+  ],
+  "chrome": "158.0.8127.37"
+}

@@ -1,0 +1,107 @@
+{
+  "at": "2026-11-27T15:36:34.821Z",
+  "offline": true,
+  "commit": "43a4044",
+  "cases": [
+    {
+      "id": "case-07",
+      "expected": {
+        "photoCheck": "OK",
+        "privacy": "PERSONAL_DATA"
+      },
+      "steps": [
+        {
+          "name": "local review",
+          "at": 1795793843191,
+          "personalData": true,
+          "sources": "Photo review On device 40635 ms · 0 bytes sent"
+        },
+        {
+          "name": "re-check after masking",
+          "at": 1795793854126,
+          "stillPersonal": false,
+          "sources": "Photo review On device 40635 ms · 0 bytes sent Re-check after masking On device 9728 ms · 0 bytes sent"
+        },
+        {
+          "name": "approve card",
+          "at": 1795793854332,
+          "approved": true,
+          "error": null,
+          "sources": "Photo review On device 40635 ms · 0 bytes sent Re-check after masking On device 9728 ms · 0 bytes sent"
+        },
+        {
+          "name": "back online",
+          "at": 1795793854421
+        }
+      ],
+      "requests": [
+        {
+          "at": 1795793799671,
+          "request": "GET https://www.google.com/recaptcha/enterprise.js",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793799748,
+          "request": "GET https://www.gstatic.com/recaptcha/releases/DqDoLJqJmjhqr0vRwNZ2MCHA/recaptcha__pl.js",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793799782,
+          "request": "GET https://www.google.com/recaptcha/enterprise/anchor",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793799895,
+          "request": "GET https://www.gstatic.com/recaptcha/releases/DqDoLJqJmjhqr0vRwNZ2MCHA/styles__ltr.css",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793799895,
+          "request": "GET https://www.gstatic.com/recaptcha/releases/DqDoLJqJmjhqr0vRwNZ2MCHA/recaptcha__pl.js",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793800162,
+          "request": "POST https://www.google.com/recaptcha/enterprise/clr",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793831339,
+          "request": "POST https://www.google.com/recaptcha/enterprise/clr",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793831347,
+          "request": "POST https://www.google.com/recaptcha/enterprise/clr",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793831350,
+          "request": "POST https://www.google.com/recaptcha/enterprise/clr",
+          "photoCanary": false,
+          "noteCanary": false
+        },
+        {
+          "at": 1795793831351,
+          "request": "POST https://www.google.com/recaptcha/enterprise/clr",
+          "photoCanary": false,
+          "noteCanary": false
+        }
+      ],
+      "cloudAiBeforeApproval": [],
+      "approvedAt": 1795793854243,
+      "photoCanaryLeaks": [],
+      "noteCanaryBeforeApproval": [],
+      "noteCanaryAfterApproval": []
+    }
+  ],
+  "chrome": "158.0.8127.37"
+}
