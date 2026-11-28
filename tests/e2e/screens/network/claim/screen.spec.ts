@@ -36,6 +36,21 @@ async function openSubmitted(page: Page, id: string, missing: string[] = []) {
 }
 
 for (const width of [1440, 390]) {
+  test(`an empty claim links directly to the queue at ${width}px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.goto('/?demo=fixture');
+    await page.getByRole('link', { name: /^Service network\b/i }).click();
+    await page.evaluate(() => { location.hash = '/network/claim'; });
+    const view = page.getByRole('region', { name: 'Warranty claim', exact: true });
+    await expect(view.getByRole('heading', { level: 1 })).toHaveText('Warranty claim');
+    const link = view.getByRole('link', { name: 'Open a claim from Cases & claims' });
+    await expect(link).toBeVisible();
+    await expect(view.getByRole('button')).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath(`empty-claim-${width}.png`) });
+    await link.click();
+    await expect(page.getByRole('table', { name: 'Case queue' })).toBeVisible();
+  });
+
   test(`officer rejects an excluded claim with its clause at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await openSubmitted(page, 'C-9906');
