@@ -12,6 +12,7 @@ async function enterQueue(page: Page) {
   await page.goto('/');
   await page.getByRole('link', { name: 'Service network', exact: true }).click();
   await expect(page.getByRole('table', { name: 'Case queue' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Needs decision/ })).toHaveAttribute('aria-pressed', 'true');
 }
 
 async function publish(page: Page, collection: string, docs: unknown[]) {
@@ -65,6 +66,7 @@ for (const width of [1440, 390]) {
 
 test('long queues, missing evidence and empty searches keep network navigation available', async ({ page }) => {
   await enterQueue(page);
+  await page.getByRole('button', { name: /^All/ }).click();
   const bulk = Array.from({ length: 36 }, (_, i) => {
     const c = structuredClone(heat.SharedCase[0]);
     c.id = `case_extra_${i}`;
@@ -131,22 +133,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await enterQueue(page);
     const table = page.getByRole('table', { name: 'Case queue' });
-    await expect(table.getByRole('link')).toHaveCount(4);
+    await expect(table.getByRole('link')).toHaveCount(2);
     await expect(table).toContainText('STOP · SR-04');
     await expect(table).toContainText('C-2290');
     await expect(table).toContainText('Unreadable');
-    await expect(table).toContainText('C-2288');
-    await expect(table).toContainText('C-2284');
     await expect(page.getByRole('link', { name: 'Adjudicate C-2291' })).toBeVisible();
     await expect(page.getByText('AI summary unavailable', { exact: true })).toBeVisible();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const file = `queue-${colorScheme}-1440.png`;
     await info.attach(file, { body: await page.screenshot({ path: info.outputPath(file) }), contentType: 'image/png' });
-    await page.getByRole('button', { name: /^Needs decision/ }).click();
-    await expect(table.getByRole('link')).toHaveCount(2);
     await page.getByRole('button', { name: /^Fixed/ }).click();
     await expect(table.getByRole('link')).toHaveCount(2);
+    await expect(table).toContainText('C-2288');
+    await expect(table).toContainText('C-2284');
     await page.getByRole('button', { name: /^All/ }).click();
+    await expect(table.getByRole('link')).toHaveCount(4);
     await page.getByRole('searchbox').fill('Northgate');
     await expect(table.getByRole('link')).toHaveCount(1);
     await expect(table).toContainText('C-2290');

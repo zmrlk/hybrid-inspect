@@ -20,7 +20,7 @@
   let ready = $state(false);
   let error = $state(false);
   let attempt = $state(0);
-  let filter = $state('All');
+  let filter = $state('Needs decision');
   let extra = $state(false);
   let selectedId = $state('');
   let technicians = $state.raw(new Map<string, Technician>());
