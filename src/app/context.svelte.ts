@@ -130,8 +130,10 @@ export function createAppContext(start: Sandbox, openStore: () => Promise<DraftS
   let synced = $state<string | null>(null);
   let stopSync = start.repo.lastConfirmedSync((at) => { synced = at; });
 
-  const roles = $derived(rolesOf(sandbox.membership));
-  const role = $derived(roles.find((r) => r.id === roleId) ?? roles[0]);
+  // Plain functions, not $derived: the context is often created inside the first screen that calls useApp(),
+  // and a derived owned by that screen goes stale once the screen unmounts.
+  const roles = () => rolesOf(sandbox.membership);
+  const role = () => roles().find((r) => r.id === roleId) ?? roles()[0];
 
   const opened = openStore();
   opened.catch(() => undefined);
@@ -146,15 +148,15 @@ export function createAppContext(start: Sandbox, openStore: () => Promise<DraftS
     get ownerUid() { return sandbox.ownerUid; },
     get membership() { return sandbox.membership; },
     get sides() { return sandbox.membership.sides; },
-    get role() { return role; },
-    get roles() { return roles; },
+    get role() { return role(); },
+    get roles() { return roles(); },
     setRole(id) {
       if (!sandbox.membership.roleIds.includes(id)) throw new Error(`Role ${id} is not granted to this member.`);
       roleId = id;
     },
     can(permission) {
       if (!permission) return true;
-      return sandbox.membership.permissions.includes(permission) && roleCan({ roleIds: [role.id] }, permission);
+      return sandbox.membership.permissions.includes(permission) && roleCan({ roleIds: [role().id] }, permission);
     },
   };
 
