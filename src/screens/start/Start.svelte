@@ -1,29 +1,185 @@
 <script lang="ts">
   import { useApp } from '../../app/context.svelte';
+  import { PROTOTYPE_CASE_CODES } from '../../data/memory/seed/prototype';
+  import type { LocalModelStatus } from '../../lib/contracts';
+  import { localStatus } from '../../lib/ai/local';
+  import type { SharedCase } from '../../domain';
+  import type { DemoClient } from '../../data/demo-session/join';
+  import { Badge, Banner, Button, Card, Field, Highlight, Icon, ListRow, Text } from '../../ui';
 
-  const { session } = useApp();
+  const app = useApp();
+  const DEMO_CASES: readonly string[] = Object.values(PROTOTYPE_CASE_CODES);
+
+  let model = $state<LocalModelStatus | null>(null);
+  $effect(() => { void localStatus().then((status) => { model = status; }); });
+
+  let cases = $state.raw<SharedCase[] | null>(null);
+  $effect(() => {
+    const technicianId = app.technicianId;
+    if (!technicianId) { cases = []; return; }
+    return app.repo.subscribe('cases', { technicianId }, (records) => {
+      cases = DEMO_CASES.flatMap((id) => records.filter((c) => c.id === id));
+    });
+  });
+
   // Each entry opens in the first role of that side the member holds; without one the link only navigates.
-  const enter = (side: 'technician' | 'network') => {
-    const role = session.roles.find((r) => r.side === side);
-    if (role) session.setRole(role.id);
+  function enter(side: 'technician' | 'network') {
+    const role = app.session.roles.find((r) => r.side === side);
+    if (role) app.session.setRole(role.id);
+  }
+
+  const shared = $derived(app.session.demoId !== 'local');
+  const owner = $derived(shared && app.session.uid === app.session.ownerUid);
+  let busy = $state(false);
+  let failure = $state<string | null>(null);
+  let pairCode = $state<string | null>(null);
+  let joinCode = $state('');
+
+  /** The sandbox is chosen at page load (`?sandbox=`), so switching to another one reloads into it. */
+  function openSandbox(demoId: string, path: string) {
+    const url = new URL(location.href);
+    url.search = '';
+    url.searchParams.set('sandbox', demoId);
+    url.hash = path;
+    location.assign(url.href);
+  }
+
+  async function run(action: (client: DemoClient) => Promise<void>) {
+    busy = true;
+    failure = null;
+    try {
+      const { signInDemoClient } = await import('../../data/demo-session/join');
+      await action(await signInDemoClient());
+    } catch (error) {
+      failure = error instanceof Error ? error.message : String(error);
+    } finally {
+      busy = false;
+    }
+  }
+
+  const startShared = () => run(async (client) => {
+    const { seedDemoSession } = await import('../../data/demo-session/seed');
+    openSandbox(await seedDemoSession(client), '/network/queue');
+  });
+
+  const pair = () => run(async (client) => {
+    const { issueJoinCode } = await import('../../data/demo-session/join');
+    pairCode = await issueJoinCode(client, app.session.demoId);
+  });
+
+  const reset = () => run(async (client) => {
+    const { resetDemoSession } = await import('../../data/demo-session/seed');
+    openSandbox(await resetDemoSession(client, app.session.demoId), '/network/queue');
+  });
+
+  const join = (event: SubmitEvent) => {
+    event.preventDefault();
+    return run(async (client) => {
+      const { joinDemoSession } = await import('../../data/demo-session/join');
+      const demoId = joinCode.trim().toUpperCase().split('-')[0];
+      try {
+        await joinDemoSession(client, joinCode);
+      } catch (error) {
+        // A device that joined before keeps its membership; it only needs to open the sandbox again.
+        if (!(error instanceof Error && error.message.startsWith('This device is already a member'))) throw error;
+      }
+      openSandbox(demoId, '/tech/today');
+    });
   };
+
+  function caseHref(id: string) {
+    const url = new URL(location.href);
+    url.searchParams.set('case', id);
+    url.hash = '/tech/decision';
+    return url.href;
+  }
+
+  function openCase(event: MouseEvent, id: string) {
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    enter('technician');
+    app.openCase(id);
+    location.hash = '/tech/decision';
+  }
 </script>
 
-<h1>RedactBay</h1>
-<p class="lead">Choose a side of the demo sandbox.</p>
-<div class="entries">
-  <a href="#/tech/today" onclick={() => enter('technician')}>Technician</a>
-  <a href="#/network/queue" onclick={() => enter('network')}>Service network</a>
+<div class="start">
+  <header class="top">
+    <Text as="h1" variant="body"><strong>RedactBay</strong></Text>
+    {#if model}
+      <Badge tone={model === 'available' ? 'success' : 'neutral'}>
+        <Icon name="chip" size={16} />{model === 'available' ? 'On device AI ready' : 'Manual mode'}
+      </Badge>
+    {/if}
+  </header>
+
+  <div class="intro">
+    <Text as="h2" variant="hero">Keep the customer <Highlight>on the device</Highlight>. Send the network a complete case.</Text>
+    <Text as="p" variant="body" tone="muted">On-device AI masks personal data on photos, voice notes, and USB logs before cloud Gemini cites the manual page or files a 5/5 warranty claim.</Text>
+    <div class="entries">
+      {#if !shared}
+        <Button variant="primary" size="touch" disabled={busy} onclick={startShared}>Open side-by-side demo</Button>
+      {:else if owner}
+        <Button variant="primary" size="touch" disabled={busy} onclick={pair}>Pair second device (10-min join code)</Button>
+      {/if}
+      <Button size="touch" href="#/tech/today" onclick={() => enter('technician')}>Technician · Phone 390</Button>
+      <Button size="touch" href="#/network/queue" onclick={() => enter('network')}>Service Network · 1440</Button>
+    </div>
+    {#if pairCode}<Text as="p" variant="title" mono>{pairCode}</Text>{/if}
+    {#if !shared}
+      <form class="join" onsubmit={join}>
+        <Field label="Join code" bind:value={joinCode} mono inline disabled={busy} />
+        <Button type="submit" size="touch" disabled={busy || !joinCode.trim()}>Join</Button>
+      </form>
+    {:else if owner}
+      <div><Button variant="link" disabled={busy} onclick={reset}>Reset demo</Button></div>
+    {/if}
+    {#if failure}<Banner kind="attention" title="Shared demo unavailable">{failure}</Banner>{/if}
+  </div>
+
+  {#if cases?.length}
+    <Card padding="none" label="Demo cases">
+      {#each cases as c (c.id)}
+        <ListRow title="{c.id} · {c.payload.card.equipment}" meta={c.payload.card.symptom ?? undefined}
+          href={caseHref(c.id)} onclick={(event) => openCase(event, c.id)}>
+          {#snippet trailing()}
+            {#if c.decision?.kind === 'stop'}<Badge tone="danger">STOP</Badge>
+            {:else if c.decision?.kind === 'fix_on_site'}<Badge tone="success">Fix on site</Badge>{/if}
+          {/snippet}
+        </ListRow>
+      {/each}
+    </Card>
+  {/if}
+
+  <div class="steps">
+    <Card tone="dark">
+      <Text variant="caption">1 · On device (0 B)</Text>
+      <strong>Mask PII locally</strong>
+      <p>Reads serials, masks faces and phone notes, strips Wi-Fi keys from logs.</p>
+    </Card>
+    <Card>
+      <Text variant="eyebrow">2 · What leaves</Text>
+      <strong>Approve export</strong>
+      <p>Clear receipt of what stays on the device vs. the masked JPEG and 6-field card.</p>
+    </Card>
+    <Card>
+      <Text variant="eyebrow">3 · Cloud decision</Text>
+      <strong>Cited fix or STOP</strong>
+      <p>Cites the exact PDF manual page for repair or sends a 5/5 warranty claim.</p>
+    </Card>
+  </div>
 </div>
 
 <style>
-  h1 { font: var(--t-title); letter-spacing: -0.025em; }
-  .lead { margin-top: 8px; font: var(--t-body); color: var(--k-textMuted); }
-  .entries { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
-  .entries a { display: inline-flex; align-items: center; min-height: var(--hit); padding: 0 24px; border-radius: 999px; background: var(--k-action); color: var(--k-actionText); font: var(--t-ui); text-decoration: none; }
-  .entries a + a { background: var(--k-surface); color: var(--k-text); border: 1px solid var(--k-lineControl); }
-  .entries a:active { background: var(--k-actionPressed); }
-  .entries a + a:active { background: var(--k-surfacePressed); }
-  a:focus-visible { outline: 2px solid var(--k-focus); outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { * { transition: none; } }
+  .start { display: grid; gap: var(--rb-s-5); }
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rb-s-3); }
+  .intro { display: grid; gap: var(--rb-s-4); max-width: 820px; }
+  .entries { display: flex; flex-wrap: wrap; gap: var(--rb-s-3); }
+  .join { display: flex; flex-wrap: wrap; align-items: end; gap: var(--rb-s-3); }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rb-s-4); }
+  .steps :global(section) { display: grid; align-content: start; gap: var(--rb-s-2); }
+  @media (max-width: 760px) {
+    .entries { display: grid; }
+    .steps { grid-template-columns: 1fr; }
+  }
 </style>
