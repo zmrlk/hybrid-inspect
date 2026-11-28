@@ -27,15 +27,21 @@
 </aside>
 
 <style>
-  .side { display: grid; grid-template-rows: auto 1fr auto; gap: var(--rb-s-5); width: 232px; min-height: 100%; padding: var(--rb-s-4) var(--rb-s-3); background: var(--rb-frame); color: var(--rb-on-frame-muted); }
-  .brand { display: inline-flex; align-items: center; gap: var(--rb-s-2); padding: var(--rb-s-1) var(--rb-s-2); color: var(--rb-on-frame); text-decoration: none; font: var(--rb-t-lead); letter-spacing: -0.02em; }
+  .side { font: var(--rb-t-body); display: grid; grid-template-rows: auto 1fr auto; gap: var(--rb-s-5); width: var(--rb-rail-width); min-height: 100%; padding: var(--rb-s-5) var(--rb-s-4); background: var(--rb-frame); color: var(--rb-on-frame-muted); }
+  .brand { display: inline-flex; align-items: center; gap: var(--rb-s-2); padding: var(--rb-s-1) var(--rb-s-2); color: var(--rb-on-frame); text-decoration: none; font: var(--rb-t-lead); font-weight: 600; letter-spacing: -0.02em; }
   .mark { width: 24px; height: 12px; border-radius: 3px; background: currentColor; }
   nav { display: grid; gap: var(--rb-s-1); align-content: start; }
-  nav a { display: flex; align-items: center; gap: var(--rb-s-3); min-height: var(--rb-hit-pointer); padding: 0 var(--rb-s-2); border-radius: var(--rb-r-md); color: inherit; text-decoration: none; font: var(--rb-t-body-strong); }
+  nav a { display: flex; align-items: center; gap: var(--rb-s-3); min-height: var(--rb-rail-item); padding: 0 var(--rb-s-3); border-radius: var(--rb-r-nav); color: inherit; text-decoration: none; font: var(--rb-t-body-strong); }
   nav a[aria-current='page'] { background: var(--rb-frame-active); color: var(--rb-on-frame); }
   nav a:active { background: var(--rb-frame-active); }
-  a:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
+  a:focus-visible { outline: 2px solid var(--rb-on-frame); outline-offset: 2px; }
   .lbl { flex: 1; min-width: 0; }
   .count { font: var(--rb-t-caption); color: var(--rb-on-frame-muted); font-variant-numeric: tabular-nums; }
   .foot { padding: var(--rb-s-2); font: var(--rb-t-caption); color: var(--rb-on-frame-muted); }
+  @media (max-width: 760px) {
+    .side { width: 100%; min-height: auto; gap: var(--rb-s-2); padding: var(--rb-s-2) var(--rb-s-4); }
+    nav { display: flex; overflow-x: auto; }
+    nav a { flex: none; min-height: var(--rb-hit); }
+    .brand { min-height: var(--rb-hit); }
+  }
 </style>
