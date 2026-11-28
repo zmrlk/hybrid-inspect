@@ -1,7 +1,7 @@
 <script lang="ts">
   import { useApp } from '../../../app/context.svelte';
   import { caseCode } from '../../../lib/format/caseCode';
-  import { Badge, Button, Card, Field, Timeline } from '../../../ui';
+  import { Badge, Button, Card, Field, Photo, Text, Timeline } from '../../../ui';
   import { openNetworkCase } from './networkCase';
   import { formatBytes, keptOnPhone, outcome, received, shortHash, timeline, clock } from './caseView';
 
@@ -34,9 +34,9 @@
 </script>
 
 {#if !$review || $review.status === 'loading'}
-  <p role="status">Opening case…</p>
+  <Text as="p" variant="body"><span role="status">Opening case…</span></Text>
 {:else if !$review.shared}
-  <h1>Case unavailable</h1>
+  <Text as="h1" variant="title">Case unavailable</Text>
   <Button variant="link" href="#/network/queue" icon="back">Queue</Button>
 {:else}
   {@const shared = $review.shared}
@@ -47,11 +47,19 @@
   {@const result = outcome(shared)}
   {@const tech = $review.technician}
   {@const code = caseCode(shared)}
+  {@const facts = [
+    ['Symptom:', card.symptom],
+    ['Work done:', card.workDone],
+    ['Site:', site && [site.addressLine, [site.postalCode, site.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')],
+    ['Contact (shared by technician):', site && [site.contactName, site.contactPhone].filter(Boolean).join(' · ')],
+    ['Access:', site?.accessNotes],
+    ['Warranty:', $review.warrantyUntil && 'Valid until ' + new Date($review.warrantyUntil).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })],
+  ].filter(([, value]) => value)}
   <header class="top">
     <div class="title">
       <Button variant="link" href="#/network/queue" icon="back">Queue</Button>
-      <h1>{code} · {model}</h1>
-      {#if serial}<Badge tone="neutral"><span class="mono">{serial}</span></Badge>{/if}
+      <Text as="h1" variant="title">{code} · {model}</Text>
+      {#if serial}<Badge tone="neutral" mono>{serial}</Badge>{/if}
       {#if result}<Badge tone={result.tone}>{result.label}</Badge>{/if}
     </div>
     {#if canSend}
@@ -63,32 +71,27 @@
     <Card label="Approved export">
       <div class="stack">
         <div class="row">
-          <h2>Approved export ({formatBytes(shared.privacyStats.bytesSent)})</h2>
-          <span class="mono muted">{shortHash(shared.payload.imageSha256)}</span>
+          <Text as="h2" variant="eyebrow">Approved export ({formatBytes(shared.privacyStats.bytesSent)})</Text>
+          <Text variant="caption" tone="muted" mono>{shortHash(shared.payload.imageSha256)}</Text>
         </div>
         <div class="export">
-          {#if photo}<div class="photo"><img src={photo} alt="Masked case evidence" /></div>{/if}
-          <dl class="facts">
-            {#if !photo}<div><dt class="visually-hidden">Photo</dt><dd class="muted">No photo shared</dd></div>{/if}
-            <div><dt class="visually-hidden">Device</dt><dd><strong>{model}</strong>{#if serial} · <span class="mono">{serial}</span>{/if}
-              <Button variant="link" href="#/network/devices">History →</Button></dd></div>
-            {#if card.symptom}<div><dt>Symptom:</dt> <dd>{card.symptom}</dd></div>{/if}
-            {#if card.workDone}<div><dt>Work done:</dt> <dd>{card.workDone}</dd></div>{/if}
-            {#if site}
-              <div><dt>Site:</dt> <dd>{[site.addressLine, [site.postalCode, site.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</dd></div>
-              {#if site.contactName || site.contactPhone}<div><dt>Contact (shared by technician):</dt> <dd>{[site.contactName, site.contactPhone].filter(Boolean).join(' · ')}</dd></div>{/if}
-              {#if site.accessNotes}<div><dt>Access:</dt> <dd>{site.accessNotes}</dd></div>{/if}
-            {/if}
-            {#if $review.warrantyUntil}<div><dt>Warranty:</dt> <dd>Valid until {new Date($review.warrantyUntil).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</dd></div>{/if}
-          </dl>
+          {#if photo}<Photo src={photo} alt="Masked case evidence" width={260} />{/if}
+          <div class="facts">
+            {#if !photo}<Text as="p" variant="body" tone="muted">No photo shared</Text>{/if}
+            <Text as="p" variant="body"><strong>{model}</strong>{#if serial} · <Text mono variant="body">{serial}</Text>{/if}
+              <Button variant="link" href="#/network/devices">History →</Button></Text>
+            {#each facts as [label, value] (label)}
+              <Text as="p" variant="body"><Text variant="body" tone="muted">{label}</Text> {value}</Text>
+            {/each}
+          </div>
         </div>
         <Card tone="inset">
-          <p class="small"><strong>Received ({formatBytes(shared.privacyStats.bytesSent)}):</strong> {received(shared)}</p>
-          <p class="small"><strong>Stays on phone ({formatBytes(shared.privacyStats.bytesKeptOnDevice)}):</strong> {keptOnPhone(shared)}</p>
+          <Text as="p" variant="caption"><strong>Received ({formatBytes(shared.privacyStats.bytesSent)}):</strong> {received(shared)}</Text>
+          <Text as="p" variant="caption"><strong>Stays on phone ({formatBytes(shared.privacyStats.bytesKeptOnDevice)}):</strong> {keptOnPhone(shared)}</Text>
         </Card>
         <Card tone="inset">
           <div class="stack">
-            <h2>Case activity ({code})</h2>
+            <Text as="h2" variant="eyebrow">Case activity ({code})</Text>
             <Timeline events={timeline(shared, tech, $review.procedure)} />
           </div>
         </Card>
@@ -98,21 +101,21 @@
     <Card label="Thread">
       <div class="stack">
         <div class="row">
-          <h2>Thread · {tech ?? 'Technician'} ({code})</h2>
+          <Text as="h2" variant="eyebrow">Thread · {tech ?? 'Technician'} ({code})</Text>
           {#if $review.reply === 'editing' || $review.reply === 'sending'}<Badge origin={$review.origin} />{/if}
         </div>
-        {#if !$review.threadReady}<p role="status">Loading conversation…</p>
+        {#if !$review.threadReady}<Text as="p" variant="body"><span role="status">Loading conversation…</span></Text>
         {:else}
           <ol class="stack" aria-label="Conversation">
             {#each $review.messages as message (message.id)}
-              <li><Card tone="inset">{message.from.id === shared.technicianId ? (tech ?? 'Technician') : 'Network'} ({clock(message.at)}): {message.text}</Card></li>
+              <li><Card tone="inset"><Text as="p" variant="body">{message.from.id === shared.technicianId ? (tech ?? 'Technician') : 'Network'} ({clock(message.at)}): {message.text}</Text></Card></li>
             {/each}
           </ol>
         {/if}
         {#each shared.decision?.partsAvailability ?? [] as part (part.partNumber)}
           <Card tone="inset">
-            <div class="row small">
-              <span><strong>Part:</strong> {part.name} (<span class="mono">{part.partNumber}</span>)</span>
+            <div class="row">
+              <Text variant="caption"><strong>Part:</strong> {part.name} (<Text variant="caption" mono>{part.partNumber}</Text>)</Text>
               <Badge tone={part.inVan > 0 ? 'success' : 'attention'}>Van: {part.inVan} · Wh: {part.inWarehouse}</Badge>
             </div>
           </Card>
@@ -128,8 +131,8 @@
             {#if $review.reply !== 'closed'}
               <Button variant="link" disabled={sending} onclick={() => review?.cancel()}>Cancel</Button>
             {/if}
-            {#if $review.reply === 'generating'}<span role="status">Preparing draft…</span>{/if}
-            {#if $review.notice && $review.reply !== 'editing'}<span role="status" class="small">{$review.notice}</span>{/if}
+            {#if $review.reply === 'generating'}<Text variant="caption"><span role="status">Preparing draft…</span></Text>{/if}
+            {#if $review.notice && $review.reply !== 'editing'}<Text variant="caption"><span role="status">{$review.notice}</span></Text>{/if}
           </div>
         {/if}
       </div>
@@ -140,23 +143,12 @@
 <style>
   .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rb-s-3); margin-bottom: var(--rb-s-5); }
   .title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rb-s-3); min-width: 0; }
-  h1 { margin: 0; font: var(--rb-t-title); overflow-wrap: anywhere; }
-  h2 { margin: 0; font: var(--rb-t-caption); color: var(--rb-ink-muted); text-transform: uppercase; letter-spacing: 0.04em; }
   .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.75fr); gap: var(--rb-s-5); align-items: start; }
   .stack { display: grid; gap: var(--rb-s-3); margin: 0; padding: 0; list-style: none; }
   .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rb-s-2); }
   .export { display: flex; flex-wrap: wrap; gap: var(--rb-s-4); align-items: flex-start; }
-  .photo { flex: none; display: grid; place-items: center; width: 260px; aspect-ratio: 3 / 2; border-radius: var(--rb-r-md); overflow: hidden; background: var(--rb-surface-strong); }
-  .photo img { width: 100%; height: 100%; object-fit: cover; }
+  .facts { flex: 1 1 280px; min-width: 0; display: grid; gap: var(--rb-s-2); }
   .composer { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--rb-s-3); }
   .grow { flex: 1 1 240px; min-width: 0; }
-  .facts { flex: 1; min-width: 0; display: grid; gap: var(--rb-s-2); margin: 0; overflow-wrap: anywhere; }
-  .facts dt { display: inline; color: var(--rb-ink-muted); }
-  .facts dd { display: inline; margin: 0; }
-  .small { margin: 0; font: var(--rb-t-caption); }
-  .mono { font-family: var(--rb-font-mono); font-variant-numeric: tabular-nums; }
-  .muted { color: var(--rb-ink-muted); }
-  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (max-width: 1100px) { .split { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 760px) { .photo { width: 100%; } }
 </style>
