@@ -74,11 +74,11 @@ async function changeDraft(page: Page, change: 'card' | 'mask' | 'bytes' | 'site
   } finally { await editor.close(); }
 }
 
-async function screenshot(page: Page, info: TestInfo, name: string, fullPage = true) {
+async function screenshot(page: Page, info: TestInfo, name: string, fullPage = true, bottom = false) {
   const dir = process.env.APPROVAL_EVIDENCE_DIR ?? info.outputDir;
   await mkdir(dir, { recursive: true });
   const path = join(dir, 'MOJE-299-ekran-20261128-' + name + '.png');
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(end => window.scrollTo(0, end ? document.documentElement.scrollHeight : 0), bottom);
   await page.screenshot({ path, fullPage });
   await info.attach(name, { path, contentType: 'image/png' });
 }
@@ -203,6 +203,10 @@ test('a serial that differs from the device record can be replaced before approv
   await expect(page.getByText('Mismatch (' + device.serialNumber + ')', { exact: false })).toBeVisible();
   await expect(approve(page)).toBeEnabled();
   await screenshot(page, info, 'approve-mismatch-390', false);
+  await screenshot(page, info, 'approve-mismatch-390-bottom', false, true);
+  const lastField = await page.getByLabel('Work done').boundingBox();
+  const action = await approve(page).boundingBox();
+  expect(lastField!.y + lastField!.height).toBeLessThanOrEqual(action!.y);
   await page.getByRole('button', { name: 'Use ' + device.serialNumber }).click();
   await expect(page.getByRole('button', { name: 'Re-approve & get decision' })).toBeVisible();
   await approve(page).click();

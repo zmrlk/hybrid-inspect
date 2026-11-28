@@ -5,6 +5,7 @@
   import { useApp } from '../../../app/context.svelte';
   import type { ActiveCaseDraft, Device, SiteContact, Visit } from '../../../domain';
   import type { ServiceCard } from '../../../lib/contracts';
+  import { caseCode } from '../../../lib/format/caseCode';
   import { checkMaskedExport } from '../mask/exportCheck';
   import { caseForApproval, draftRevision, preparePreview, previewVersion, PrivateNoteError, type Preview } from './preview';
   import { openApprovalSession, type ApprovalSession } from './session';
@@ -245,7 +246,7 @@
   <h1 class="visually-hidden">What leaves</h1>
 
   {#if draft}
-    <CaseCard caseId={draft.id} {time} model={value('equipment') || device?.model || 'Unassigned device'}
+    <CaseCard caseId={caseCode(draft)} {time} model={value('equipment') || device?.model || 'Unassigned device'}
       serial={mismatch ? 'S/N MISMATCH' : device?.serialNumber ?? draft.card.serialNumber ?? ''} {steps} />
   {/if}
 
@@ -293,14 +294,14 @@
           {#each shown as key (key)}
             {#if key === 'equipment' || key === 'serialNumber' || key === 'symptom' || value(key)}
               <Field inline label={key === 'serialNumber' && mismatch ? labels[key] + ' · Mismatch (' + device!.serialNumber + ')' : labels[key]}
-                value={value(key)} multiline={key !== 'equipment' && key !== 'serialNumber'} mono={key === 'serialNumber'}
+                value={value(key)} multiline={key !== 'serialNumber'} mono={key === 'serialNumber'}
                 trailing={key === 'serialNumber' && device ? serialTag : undefined}
                 disabled={busy} oninput={e => edit(key, (e.target as HTMLInputElement).value)} />
             {/if}
           {/each}
           {#if card.severity}<div class="severity"><span>Severity</span><strong>{card.severity}</strong></div>{/if}
           <CheckItem label="Share site address" checked={include} disabled={busy} onchange={checked => { include = checked; reset = true; }} />
-          <p class="site-line">{include ? [site.addressLine, site.city].filter(Boolean).join(', ') || 'Hidden' : 'Hidden'}</p>
+          <p class="site-line">{[site.addressLine, site.city].filter(Boolean).join(', ') || 'Hidden'}</p>
           {#if include}<Site bind:site disabled={busy} />{/if}
         </div>
       </Card>
