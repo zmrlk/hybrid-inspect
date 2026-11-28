@@ -50,7 +50,7 @@ export function keptOnPhone(c: SharedCase): string {
   return kept.length ? kept.join(', ') : 'Nothing';
 }
 
-export function timeline(c: SharedCase, technician: string | null) {
+export function timeline(c: SharedCase, technician: string | null, procedure: string | null = null) {
   const events = [{
     id: 'approved', initials: technician ? initials(technician) : 'T', time: clock(c.payload.approvedAt),
     at: c.payload.approvedAt,
@@ -61,7 +61,7 @@ export function timeline(c: SharedCase, technician: string | null) {
   if (d) {
     const pages = d.docAnswer.citations.filter(x => x.pdfPage).map(x => `p. ${x.pdfPage}`);
     events.push({
-      id: 'decision', initials: 'AI', time: clock(d.decidedAt), at: d.decidedAt, title: d.summary,
+      id: 'decision', initials: 'AI', time: clock(d.decidedAt), at: d.decidedAt, title: procedure ? `Diagnosis · ${procedure}` : d.summary,
       detail: [sourceLabel(d.origin), pages.length ? `Cited ${pages.join(', ')}` : '', WARRANTY_LABELS[d.warranty.status]].filter(Boolean).join(' · '),
     });
   }

@@ -17,6 +17,8 @@ interface CaseView {
   /** Display name of the case's technician; null until read or when unavailable. */
   technician: string | null;
   warrantyUntil: string | null;
+  /** Catalogue action or stop rule behind the decision, by display code or in words. */
+  procedure: string | null;
   messages: Message[];
   threadReady: boolean;
   reply: 'closed' | 'generating' | 'editing' | 'sending';
@@ -26,7 +28,7 @@ interface CaseView {
 }
 
 const empty = (status: CaseView['status']): CaseView => ({
-  status, shared: null, image: null, technician: null, warrantyUntil: null, messages: [], threadReady: false,
+  status, shared: null, image: null, technician: null, warrantyUntil: null, procedure: null, messages: [], threadReady: false,
   reply: 'closed', text: '', origin: 'manual', notice: '',
 });
 
@@ -93,6 +95,13 @@ export function openNetworkCase(app: Scope, generate = runReplyDraft) {
         .then(([tech, device]) => {
           if (inScope() && people) patch({ technician: tech?.displayName ?? null, warrantyUntil: device?.warrantyUntil ?? null });
         }).catch(() => { /* Name and warranty date are optional context for the approved card. */ });
+      const actionId = shared.decision?.fieldActionId;
+      const ruleId = shared.decision?.stopRuleIds[0];
+      const rule = actionId ? repo.get('fieldActions', actionId).then(a => a && (a.displayCode ? `Procedure ${a.displayCode}` : a.title))
+        : ruleId ? repo.get('stopRules', ruleId).then(r => r && (r.displayCode ? `Rule ${r.displayCode}` : r.title))
+          : Promise.resolve(null);
+      void rule.then(procedure => { if (inScope() && people) patch({ procedure }); })
+        .catch(() => { /* Unapproved actions are not readable; the decision summary still names the step. */ });
     }
 
     const hash = shared.payload.imageStored ? shared.payload.imageSha256 : null;

@@ -31,6 +31,8 @@ describe('network case view', () => {
     c.decision!.decidedAt = '2026-11-28T08:36:00Z';
     expect(timeline(c, 'Sam Rivera').map(e => e.id)).toEqual(['decision', 'approved']);
     expect(timeline(c, 'Sam Rivera')[1].initials).toBe('SR');
+    expect(timeline(c, null, 'Procedure FA-104')[0].title).toBe('Diagnosis · Procedure FA-104');
+    expect(timeline(c, null)[0].title).toBe(c.decision!.summary);
     expect(outcome(c)?.label).toContain(' · ');
     c.decision = null;
     expect(outcome(c)).toBeNull();

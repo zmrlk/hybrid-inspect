@@ -90,7 +90,7 @@
         <Card tone="inset">
           <div class="stack">
             <h2>Case activity ({code})</h2>
-            <Timeline events={timeline(shared, tech)} />
+            <Timeline events={timeline(shared, tech, $review.procedure)} />
           </div>
         </Card>
       </div>
