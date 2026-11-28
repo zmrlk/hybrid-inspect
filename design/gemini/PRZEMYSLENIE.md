@@ -111,3 +111,34 @@ Każdy ekran ma **jedno główne zadanie**, **dokładnie jeden czarny przycisk g
 | # | Ekran | Jedno zadanie ekranu | Główna akcja (jeden czarny przycisk) | Najgorsze dane / stany brzegowe na ekranie |
 |---|---|---|---|---|
 | **S1** | **Jury Start Page** | Wyjaśnić w 2 sekundy architekturę prywatności RedactBay, pokazać prawdziwy stan modelu w przeglądarce sędziego i otworzyć demo. | **Open side-by-side demo (Technician + Network)** | Przeglądarka sędziego bez flagi `#prompt-api` (`Gemini Nano unavailable in this browser`) — uczciwy baner wyjaśniający, że ścieżka manualna i jawna zgoda na chmurę działają od razu, bez udawania lokalnego modelu. |
+
+
+---
+
+## 4. UX: przed i po (korekta 10:02 i 10:05 — redukcja tekstów o 47%)
+
+Przejrzano wszystkie 21 ekranów pod kątem jednoznaczności kolejnego kroku i odchudzenia tekstów (łącznie **3 805 → 2 008 słów**, −47%):
+
+| Ekran | Słowa przed | Słowa po | Usunięte teksty i poprawka UX |
+|---|---:|---:|---|
+| **T1 · Today** | 137 | **83** | Usunięto *„Your day, written on this phone”*, *„Schedule · 4 visits”*, pełną datę i dopiski typów urządzeń w wierszach. |
+| **T2 · Capture** | 82 | **50** | Usunięto *„Raw media stays on phone”*, *„Voice note (transcribed on device)”* i podwójny zapis *Raw / Cleaned*. |
+| **T3 · Check** | 89 | **63** | Usunięto *„Checked on this phone · 0 bytes sent”* oraz konkurujący przycisk *Retake* w jednym rzędzie z głównym przyciskiem (*Retake photo* jako cichy link). |
+| **T4 · What leaves** | 102 | **67** | Usunięto nawiasowe instrukcje *(editable in place)*, *(no personal data)*, *(explicit S field)*; dodano żywy stan `Approval reset` po edycji dowolnego pola. |
+| **T5 · Decision** | 226 | **119** | Usunięto powtórzony boks eksportu nad werdyktem, powtórzony tytuł procedury nad krokami, nawiasy instruktażowe i konkurujący przycisk *Ask network*. |
+| **T6 · STOP** | 204 | **122** | Usunięto *„Handoff recipient & attached export”*, *„Automatic warranty claim check”* i rozwlekłe opisy dowodów; zostawiono dyrektywę LOTO, *To: Halvorn Warranty Desk*, *Impeller kept on site?* i jeden główny przycisk *Send STOP claim*. |
+| **T7 · Close visit** | 119 | **56** | Usunięto *„Visit sequence 1”*, długie podtytuły pod opcjami wyniku, `ONLY_ON_DEVICE` i wypracowanie o lokalnym PDF. |
+| **T8 · Messages** | 88 | **45** | Usunięto *„Pinned to cases”* i żargon `(checked locally by findContactData before sending)`; dodano pasek *Active · C-2284 · AW-9 → Resume*. |
+| **T9 · Customers** | 138 | **65** | Usunięto żargon `Class U` i akapit o `IndexedDB / iOS storage` oraz `SiteContact`; dodano pasek powrotu do aktywnej sprawy. |
+| **T10 · Profile** | 125 | **62** | Usunięto nawiasy *(filters field actions)*, kartę autoryzacji i opis `Apple SystemLanguageModel (vision: true)`; dodano pasek powrotu do aktywnej sprawy. |
+| **L1 · Read & Identify** | 206 | **116** | Usunięto długie opisy pod 6 wskaźnikami, 8 linii surowego pliku i rozbudowaną stopkę adaptera. |
+| **L2 · Log Sanitization** | 191 | **106** | Usunięto `ONLY_ON_DEVICE · Rules + Gemini Nano`, 4 etykiety `Stage 1 · Code rule` / `Stage 2 · Gemini Nano` oraz techniczne pola JSON `privacyCheck` i `strippedKeysCount`. |
+| **L3 · Cloud Diagnosis** | 272 | **147** | Usunięto `ONLY_IN_CLOUD · URL context + read-only tools`, zduplikowaną kartę odczytów sterownika i powtórzony tytuł procedury. |
+| **L4 · Supervised Write** | 238 | **91** | Usunięto wypracowanie o Web Serial, 5 zdań o prefiksach fabrycznych i kartę *Device audit log*. |
+| **L5 · Before / After** | 203 | **94** | Usunięto zdanie opisujące słowami tabelę pod spodem, wiersz `counter.compressor_hours` i 4-wierszowy opis audytu. |
+| **N1 · Queue** | 344 | **189** | Usunięto `PREFER_ON_DEVICE`, czwartą kolumnę z duplikującymi się linkami *Take case / Return* w każdym wierszu tabeli, kartę `Class S` w podglądzie kolejki i nagłówek `HubSpot-style`. |
+| **N2 · Case view** | 198 | **101** | Usunięto `Class S`, `Explicit SiteContact`, `PREFER_ON_DEVICE` i dwukolumnowy elaborat o granicy prywatności. |
+| **N3 · Warranty claim** | 169 | **101** | Usunięto `ONLY_IN_CLOUD`, `Suggested status: UNJUSTIFIED` i nazwę typu `(PartShipment)`. |
+| **N4 · Device record** | 236 | **114** | Usunięto `PREFER_ON_DEVICE` i kartę *On-device summary* powtarzającą 3 wpisy osi czasu pod nią. |
+| **N5 · Library** | 200 | **99** | Usunięto `ONLY_IN_CLOUD`, `(read via Firebase AI Logic URL context)`, surowe adresy URL i `Knowledge Engineer Gate:`. |
+| **S1 · Jury Start** | 228 | **118** | Usunięto surowe stałe SDK (`ONLY_ON_DEVICE`, `ONLY_IN_CLOUD`) i 60-słowny akapit wstępny. |
