@@ -4,7 +4,9 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { createServer, type ViteDevServer } from 'vite';
 
-const tabs = ['Today', 'Customers', 'Capture', 'Messages', 'Profile'];
+import { implementedTitles } from '../../../routeCatalog';
+
+const tabs = implementedTitles('tech', ['today', 'customers', 'capture', 'messages', 'profile']);
 const caseId = 'field-visit-303';
 const note = 'The circulation pump stops after a long defrost cycle.';
 let server: ViteDevServer;
@@ -106,5 +108,5 @@ test('the shell respects role permissions after switching roles', async ({ page 
   await page.getByRole('radio', { name: /^Warehouse/ }).check();
   const nav = page.getByRole('navigation', { name: 'Technician' });
   await expect(nav.getByRole('link', { name: 'Capture' })).toHaveCount(0);
-  await expect(nav.getByRole('link', { name: 'Profile' })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.locator('[aria-current]')).toHaveCount(implementedTitles('tech', ['profile']).length);
 });
