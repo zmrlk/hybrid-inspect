@@ -72,12 +72,13 @@
     border: 1px solid var(--rb-line); border-radius: var(--rb-r-nav); background: var(--rb-bg);
   }
   .inline .entry { gap: var(--rb-s-1); min-height: var(--rb-hit); padding-block: var(--rb-s-2); }
+  .inline.with-trailing { padding-block: var(--rb-s-2); row-gap: var(--rb-s-1); }
   .inline.with-trailing .entry {
-    grid-area: 1 / 1 / 2 / -1; grid-template-columns: subgrid;
+    grid-area: 1 / 1 / 3 / -1; grid-template-columns: subgrid; grid-template-rows: subgrid;
+    align-items: center; min-height: 0; padding: 0;
   }
   .inline.with-trailing .caption { grid-column: 1 / -1; }
-  .inline.with-trailing .trailing { grid-area: 1 / 2; }
-  .inline .trailing { display: flex; align-items: center; align-self: end; min-height: calc(var(--rb-s-5) + var(--rb-s-1)); margin-bottom: var(--rb-s-2); }
+  .inline.with-trailing .trailing { grid-area: 2 / 2; align-self: center; display: flex; align-items: center; }
   .inline input, .inline textarea {
     min-width: 0; min-height: calc(var(--rb-s-5) + var(--rb-s-1)); padding: 0;
     border: 0; border-radius: 0; background: transparent; font: var(--rb-t-body-strong);
