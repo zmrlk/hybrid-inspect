@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type {
-    AiRun, ApprovedPayload, FindingKind, GridCell, InspectionGateway, LocalModelStatus, LocalReview, PhotoCheck, ServiceCard, WarrantyVerdict,
+    AiOrigin, AiRun, ApprovedPayload, FindingKind, GridCell, InspectionGateway, LocalModelStatus, LocalReview, PhotoCheck, ServiceCard, WarrantyVerdict,
   } from '../../lib/contracts';
   import { GRID_CELLS } from '../../lib/contracts';
   import Camera from './Camera.svelte';
@@ -18,7 +18,12 @@
   import { canEscalate, cardAsText, recheckMaskedExport, type Recheck } from '../../lib/privacy/decide';
   import { grantCloudReviewConsent } from '../../lib/cloud/review';
 
-  let { gateway, fixture }: { gateway: InspectionGateway; fixture: boolean } = $props();
+  let { gateway, fixture, warmUp }: {
+    gateway: InspectionGateway;
+    fixture: boolean;
+    /** Loads the on-device model in the background so the first review starts faster; never throws. */
+    warmUp?: () => Promise<void>;
+  } = $props();
 
   type Phase = 'capture' | 'camera' | 'consent' | 'reviewing' | 'review' | 'mask' | 'manual' | 'error' | 'resolving' | 'result';
   // `bytesSent` is reported by the gateway for cloud calls; the UI never estimates it.
@@ -44,6 +49,7 @@
   // The review of the original photo; the gate needs it even after the masked re-check replaces `run`.
   let originalReview = $state<LocalReview | null>(null);
   let reviewedImage: Blob | null = null;
+  let originalOrigin: AiOrigin | undefined;
   // Explicit statement by the technician, only offered after a mask, when the re-check still flags the photo.
   let technicianConfirmed = $state(false);
 
@@ -116,6 +122,7 @@
   onMount(async () => {
     loadDemoCases().then((c) => (cases = c));
     model = await gateway.localModelStatus().catch(() => 'unavailable' as const);
+    if (model === 'available') void warmUp?.();
   });
 
   // Must stay a direct click handler: Chrome only starts the model download inside a user gesture.
@@ -126,6 +133,7 @@
     try {
       await gateway.prepareLocalModel((f) => (progress = f));
       model = 'available';
+      void warmUp?.();
     } catch (e) {
       prepareError = `Download failed: ${e instanceof Error ? e.message : String(e)}`;
       model = await gateway.localModelStatus().catch(() => 'unavailable' as const);
@@ -142,9 +150,9 @@
 
   // Re-runs the review on the export and the card text, exactly what could leave the device.
   async function recheckExport(image: Blob, current: ServiceCard, step: string): Promise<Recheck> {
-    // The real re-check runs on-device with `masked: true`, which the gateway contract cannot pass;
-    // the fixture still has to go through the injected gateway.
-    const result = await recheckMaskedExport(image, current, fixture ? (i, n) => gateway.reviewLocally(i, n) : undefined);
+    // The real re-check runs on-device with `masked: true` (or in the cloud after consent), which the
+    // gateway contract cannot express; the fixture still has to go through the injected gateway.
+    const result = await recheckMaskedExport(image, current, fixture ? { review: (i, n) => gateway.reviewLocally(i, n) } : { cloud: inCloud });
     if (result.ok) steps = [...steps, { step, run: result.run }];
     recheck = result;
     return result;
@@ -165,6 +173,7 @@
       const decision = canEscalate(fresh, built, {
         technicianConfirmed,
         originalReview: reviewedImage === original ? originalReview : null,
+        originalOrigin: reviewedImage === original ? originalOrigin : undefined,
       });
       if (!decision.allowed) throw new Error(decision.reasons.map((r) => r.message).join(' '));
       payload = built;
@@ -246,6 +255,7 @@
       run = cloud ? await gateway.reviewInCloudWithConsent(photo, text) : await gateway.reviewLocally(photo, text);
       steps = [...steps, { step, run }];
       originalReview = run.data;
+      originalOrigin = run.origin;
       reviewedImage = photo;
       card = { ...run.data.card };
       approved = false;
@@ -262,6 +272,8 @@
     maskApplied = false;
     technicianConfirmed = false;
     originalReview = null;
+    originalOrigin = undefined;
+    reviewedImage = null;
     payload = null;
     recheck = null;
     approveError = '';
@@ -304,7 +316,7 @@
     <div class="notice danger" role="alert"><p>{approveError}</p></div>
   {/if}
   {#if masked && card && !blockedReason && phase !== 'manual' && (review?.privacy === 'CLEAN' || technicianConfirmed)}
-    <OutboundReview image={masked} {card} version={payload?.version ?? null} bytes={payloadBytes} privacyCheck={privacyCheckLabel} />
+    <OutboundReview image={masked} {card} version={payload?.version ?? null} bytes={payloadBytes} privacyCheck={privacyCheckLabel} photoSentWithConsent={inCloud} />
   {/if}
   {#if approved && payload}
     <button class="btn primary" onclick={resolve}>Send and check warranty</button>
@@ -389,7 +401,7 @@
         {#each review.findings as f, i (i)}<li><strong>{FINDING[f.kind]}</strong> {f.description}</li>{/each}
       </ul>
     {:else if phase === 'consent'}
-      <CloudConsent onconsent={() => { if (photo) grantCloudReviewConsent(photo); start(true); }} oncancel={() => (phase = 'capture')} />
+      <CloudConsent status={model} onconsent={() => { if (photo) grantCloudReviewConsent(photo); start(true); }} oncancel={() => (phase = 'capture')} />
     {:else if phase === 'manual' && card}
       {@render sources()}
       <ManualCard bind:card bind:approved onapprove={approveCard} />
