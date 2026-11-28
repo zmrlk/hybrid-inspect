@@ -1,5 +1,6 @@
 <script lang="ts">
   import { useApp } from '../../../app/context.svelte';
+  import { caseCode } from '../../../lib/format/caseCode';
   import { Badge, Button, Card, Field, Timeline } from '../../../ui';
   import { openNetworkCase } from './networkCase';
   import { formatBytes, keptOnPhone, outcome, received, shortHash, timeline, clock } from './caseView';
@@ -45,10 +46,11 @@
   {@const serial = shared.payload.device.serialNumber || card.serialNumber}
   {@const result = outcome(shared)}
   {@const tech = $review.technician}
+  {@const code = caseCode(shared)}
   <header class="top">
     <div class="title">
       <Button variant="link" href="#/network/queue" icon="back">Queue</Button>
-      <h1>{shared.id} · {model}</h1>
+      <h1>{code} · {model}</h1>
       {#if serial}<Badge tone="neutral"><span class="mono">{serial}</span></Badge>{/if}
       {#if result}<Badge tone={result.tone}>{result.label}</Badge>{/if}
     </div>
@@ -81,13 +83,13 @@
             {#if $review.warrantyUntil}<div><dt>Warranty:</dt> <dd>Valid until {new Date($review.warrantyUntil).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</dd></div>{/if}
           </dl>
         </div>
-        <Card>
+        <Card tone="inset">
           <p class="small"><strong>Received ({formatBytes(shared.privacyStats.bytesSent)}):</strong> {received(shared)}</p>
           <p class="small"><strong>Stays on phone ({formatBytes(shared.privacyStats.bytesKeptOnDevice)}):</strong> {keptOnPhone(shared)}</p>
         </Card>
-        <Card>
+        <Card tone="inset">
           <div class="stack">
-            <h2>Case activity ({shared.id})</h2>
+            <h2>Case activity ({code})</h2>
             <Timeline events={timeline(shared, tech)} />
           </div>
         </Card>
@@ -97,19 +99,19 @@
     <Card label="Thread">
       <div class="stack">
         <div class="row">
-          <h2>Thread · {tech ?? 'Technician'} ({shared.id})</h2>
+          <h2>Thread · {tech ?? 'Technician'} ({code})</h2>
           {#if $review.reply === 'editing' || $review.reply === 'sending'}<Badge origin={$review.origin} />{/if}
         </div>
         {#if !$review.threadReady}<p role="status">Loading conversation…</p>
         {:else}
           <ol class="stack" aria-label="Conversation">
             {#each $review.messages as message (message.id)}
-              <li><Card>{message.from.id === shared.technicianId ? (tech ?? 'Technician') : 'Network'} ({clock(message.at)}): {message.text}</Card></li>
+              <li><Card tone="inset">{message.from.id === shared.technicianId ? (tech ?? 'Technician') : 'Network'} ({clock(message.at)}): {message.text}</Card></li>
             {/each}
           </ol>
         {/if}
         {#each shared.decision?.partsAvailability ?? [] as part (part.partNumber)}
-          <Card>
+          <Card tone="inset">
             <div class="row small">
               <span><strong>Part:</strong> {part.name} (<span class="mono">{part.partNumber}</span>)</span>
               <Badge tone={part.inVan > 0 ? 'success' : 'attention'}>Van: {part.inVan} · Wh: {part.inWarehouse}</Badge>
@@ -117,7 +119,7 @@
           </Card>
         {/each}
         {#if canSend}
-          <Field multiline label="Reply to {tech ?? 'technician'} ({shared.id})" value={$review.text}
+          <Field multiline label="Reply to {tech ?? 'technician'} ({code})" value={$review.text}
             disabled={sending || $review.reply === 'generating'} oninput={type}
             error={$review.reply === 'editing' ? $review.notice || undefined : undefined} />
           <div class="row">
