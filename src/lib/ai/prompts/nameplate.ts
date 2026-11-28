@@ -1,4 +1,4 @@
-import type { AiRun, PhotoCheck } from '../../contracts';
+import { GRID_CELLS, type AiRun, type GridCell, type PhotoCheck } from '../../contracts';
 import { InvalidModelOutputError } from '../../contracts.validate';
 import type { DevicePack } from '../../../domain/records';
 import { matchPack, type PackMatch, type PackQuery } from '../../../domain/packs/match';
@@ -19,6 +19,8 @@ export interface NameplateRead {
   errorCode: string | null;
   /** A phone, its screen or another personal item covers part of the frame. */
   phoneInFrame: boolean;
+  /** Cell of the 3x3 grid that holds the nameplate; suggested masks stop at it. Absent or null when unknown. */
+  cell?: GridCell | null;
 }
 
 export type RetakeReason = 'no_nameplate' | 'unreadable' | 'blurry' | 'no_model' | 'no_serial' | 'phone_in_frame';
@@ -35,6 +37,7 @@ export const NAMEPLATE_SCHEMA = {
     serialNumber: field,
     errorCode: nullable({ type: 'string', maxLength: 12 }),
     phoneInFrame: { type: 'boolean' },
+    cell: nullable({ enum: [...GRID_CELLS] }),
   },
   required: ['nameplate', 'manufacturer', 'model', 'serialNumber', 'errorCode', 'phoneInFrame'],
 } as const;
@@ -50,6 +53,7 @@ nameplate:
 manufacturer, model, serialNumber: copy exactly as printed, character by character. Never guess or complete a partly hidden value; use null instead.
 errorCode: a fault code shown on the device display or on a service sticker, e.g. "E07" or "F21"; null when none is shown.
 phoneInFrame: true when a mobile phone, its screen, or a hand holding one covers any part of the photo.
+cell: the cell of a 3x3 grid over the photo (top-left, top, top-right, left, center, right, bottom-left, bottom, bottom-right) that holds most of the nameplate; null when no nameplate is visible.
 Never copy a person's name, phone number, email or address into any field.`;
 
 const TEXT_FIELDS = ['manufacturer', 'model', 'serialNumber', 'errorCode'] as const;
@@ -71,6 +75,7 @@ export function parseNameplate(raw: string): NameplateRead {
     if (value !== null && typeof value !== 'string') throw new InvalidModelOutputError(`$.${key}: expected string or null`, raw);
     read[key] = value === null || EMPTY.has(value.trim().toLowerCase()) ? null : value.trim();
   }
+  if (GRID_CELLS.includes(v.cell as GridCell)) read.cell = v.cell as GridCell;
   return read;
 }
 

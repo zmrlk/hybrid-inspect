@@ -3,11 +3,11 @@
   import type { ActiveCaseDraft, DevicePack } from '../../../domain';
   import { matchPack } from '../../../domain/packs/match';
   import type { Repository } from '../../../data/repository';
-  import type { AiOrigin, LocalModelStatus, PhotoCheck, ServiceCard } from '../../../lib/contracts';
+  import type { AiOrigin, GridCell, LocalModelStatus, PhotoCheck, ServiceCard } from '../../../lib/contracts';
   import type { DraftStore } from '../../../lib/drafts/activeCaseDraft';
   import { downscale, localStatus, prepareLocalModel } from '../../../lib/ai/local';
   import { measurePhoto, measuredPhotoCheck, worstPhotoCheck } from '../../../lib/ai/photoQuality';
-  import { suggestedMaskBox } from '../../../lib/redaction/geometry';
+  import { cellToBox, suggestedMaskBox } from '../../../lib/redaction/geometry';
   import { Badge, Banner, Button, Card, CaseCard, ListRow, MaskOverlay, Photo } from '../../../ui';
   import { caseHeader, type CaseHeader } from '../capture/caseHeader';
   import CardEditor from './CardEditor.svelte';
@@ -27,8 +27,11 @@
   let model = $state<LocalModelStatus>('unavailable');
   let origin = $state<AiOrigin | null>(null);
   let runDetail = $state('');
+  // Known only for the check run in this view; after a reload masks fall back to their full reach.
+  let plateCell = $state<GridCell | null>(null);
   let header = $state.raw<CaseHeader | null>(null);
   let natural = $state({ width: 0, height: 0 });
+  const readAreas = $derived(plateCell && natural.width ? [cellToBox(plateCell, natural)] : []);
   let nameplateNote = $state('');
   let saved = $state('');
   let editedByHand = $state(false);
@@ -122,7 +125,8 @@
       if (!mounted) return;
       await persist(previous, { review: result.review, card: result.card });
       origin = result.origin;
-      runDetail = (result.ms / 1000).toFixed(1) + ' s · ' + result.bytesSent + ' B';
+      runDetail = (result.ms < 100 ? '<0.1' : (result.ms / 1000).toFixed(1)) + ' s · ' + result.bytesSent + ' B';
+      plateCell = result.plateCell;
       nameplateNote = result.nameplateNote;
     } catch {
       error = 'The local check could not be completed or saved. Retry or edit the card by hand.';
@@ -183,7 +187,7 @@
               {/each}
             {:else}
               {#each draft.review?.findings ?? [] as finding}
-                {#if finding.cell}<MaskOverlay label={findingLabel[finding.kind]} box={suggestedMaskBox(finding.cell, natural)} imageWidth={natural.width} imageHeight={natural.height} />{/if}
+                {#if finding.cell}<MaskOverlay label={findingLabel[finding.kind]} box={suggestedMaskBox(finding.cell, natural, readAreas)} imageWidth={natural.width} imageHeight={natural.height} />{/if}
               {/each}
             {/if}
           {/if}
@@ -210,7 +214,7 @@
           {:else}
             <ListRow compact title="Privacy unchecked" />
           {/if}
-          <ListRow compact title={(draft.card.equipment || 'Model missing') + ' · ' + (draft.card.serialNumber || 'Serial number missing')} meta={plateMeta}>
+          <ListRow compact title={(draft.card.equipment || 'Model missing') + ' · ' + (draft.card.serialNumber || 'Serial number missing')} meta={plateMeta} onclick={busy ? undefined : edit}>
             {#snippet trailing()}
               {#if manualCard}<Badge origin="manual" />
               {:else}<Badge tone={match.status === 'matched' ? 'success' : 'attention'}>{match.status === 'matched' ? 'Read' : 'Check S/N'}</Badge>{/if}
@@ -234,7 +238,6 @@
         {/if}
         <div class="links">
           {#if photoUrl && !retake}<Button variant="link" size="touch" href="#/tech/capture">Retake photo</Button>{/if}
-          <Button variant="link" size="touch" disabled={!!busy} onclick={edit}>Edit card</Button>
         </div>
       </div>
     </div>
