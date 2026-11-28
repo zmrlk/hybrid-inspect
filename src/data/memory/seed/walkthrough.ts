@@ -118,10 +118,13 @@ export function applyWalkthrough(seed: DemoSeed, day: Date): void {
   const templateClaim = byId(seed.claims!, pump.claimId!);
   const stopClaim = draftClaim(templateClaim, ip, at(10, 20));
   const missingClaim = draftClaim(templateClaim, retake, at(12, 2));
-  missingClaim.failureAt = at(8, 0);
+  missingClaim.failureAt = at(3, 10);
   missingClaim.reportedAt = at(11, 30);
   for (const entry of Object.values(missingClaim.evidence)) entry.note = null;
   for (const kind of [...missing, 'serial_matches_card'] as const) missingClaim.evidence[kind] = { present: false, caseId: null, note: null };
+  // The stop case is sent live on camera; this claim is already with the network, so its desk has a decision waiting.
+  missingClaim.status = 'submitted';
+  missingClaim.history.push({ status: 'submitted', at: at(12, 3), by: { role: 'tech_owner', id: technicianId } });
   seed.claims = [stopClaim, missingClaim];
   for (const c of seed.cases) c.payload.version = prototypeRevision(c, seed.claims.find(claim => claim.id === c.claimId));
   seed.partShipments = [];

@@ -37,6 +37,20 @@ describe('demo seed', () => {
     }));
   });
 
+  it('leaves the stop claim as a draft and has the missing-evidence claim waiting at the network desk', () => {
+    const seed = buildSeed(new Date(2027, 0, 2));
+    const claimOf = (caseId: string) => seed.claims!.find(c => c.id === seed.cases!.find(x => x.id === caseId)!.claimId)!;
+    const stop = claimOf('C-2291');
+    const missing = claimOf('C-2290');
+    expect(stop.status).toBe('draft');
+    expect(missing.status).toBe('submitted');
+    expect(missing.history.map(h => h.status)).toEqual(['draft', 'submitted']);
+    expect(missing.infoRequests).toEqual([]);
+    const absent = Object.entries(missing.evidence).filter(([, e]) => !e.present).map(([kind]) => kind);
+    expect(absent).toEqual(expect.arrayContaining(['nameplate_photo', 'commissioning_record']));
+    expect(new Date(missing.reportedAt!).getTime() - new Date(missing.failureAt!).getTime()).toBe((8 * 60 + 20) * 60_000);
+  });
+
   it('creates the four visits on the local calendar day of each new sandbox', () => {
     const day = new Date(2027, 0, 2);
     const seed = buildSeed(day);

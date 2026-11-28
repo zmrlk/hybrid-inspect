@@ -8,6 +8,7 @@ import { checkActionSource } from '../../../src/domain/docs/library';
 import { matchPack } from '../../../src/domain/packs/match';
 import { measureGray, measuredPhotoCheck, toGray } from '../../../src/lib/ai/photoQuality';
 import type { Severity } from '../../../src/lib/contracts';
+import { splitPages } from '../../../src/lib/cloud/warranty';
 import { evaluateStopRules } from '../../../src/rules/stop';
 import { readPng } from '../ai/helpers/png';
 
@@ -45,12 +46,23 @@ function pdfPages(path: string): string[] {
     const body = objects.get(contents)!;
     const raw = Buffer.from(/stream\n([\s\S]*)\nendstream/.exec(body)![1], 'latin1');
     const stream = (body.includes('/FlateDecode') ? inflateSync(raw) : raw).toString('latin1');
-    const runs = [...stream.matchAll(/\(((?:\\.|[^\\)])*)\) Tj/g)].map((m) => m[1].replace(/\\(.)/g, '$1'));
-    return runs.join(' ').replace(/\s+/g, ' ');
+    // One BT block is one printed line; inside it a delta is glyph D of the Symbol font F3.
+    const lines = [...stream.matchAll(/BT ([\s\S]*?) ET/g)].map(([, ops]) => {
+      let font = '';
+      let text = '';
+      for (const m of ops.matchAll(/\/(F\d) \d+ Tf|\(((?:\\.|[^\\)])*)\) Tj/g)) {
+        if (m[1]) font = m[1];
+        else text += font === 'F3' ? m[2].replace(/D/g, '\u0394') : m[2].replace(/\\(.)/g, '$1');
+      }
+      return text;
+    });
+    return lines.join(' ').replace(/\s+/g, ' ');
   });
 }
 
 const pages = pdfPages(`${DIR}/aw9-service-manual.pdf`);
+const textPages = splitPages(readFileSync(`${DIR}/aw9-service-manual.txt`, 'utf8'));
+const profile = JSON.parse(readFileSync('public/demo/devices/rb-hp-1.profile.json', 'utf8')) as { readings: { key: string; unit: string | null }[] };
 const onPage = (page: number, quote: string) => pages[page - 1]?.includes(quote) ?? false;
 
 describe('heat pump pack records', () => {
@@ -83,6 +95,20 @@ describe('heat pump pack records', () => {
     }
   });
 
+  it('publish the page text export the library loader reads, page for page', () => {
+    expect(textPages).toHaveLength(pages.length);
+    textPages.forEach((t, i) => expect(t.replace(/\s+/g, ' '), `page ${i + 1}`).toBe(pages[i]));
+  });
+
+  it('give FA-104 its delta T limit as data, quoted on its page and read from the device profile', () => {
+    const fa104 = actions.find((a) => a.displayCode === 'FA-104')!;
+    expect(fa104.thresholds).toEqual([expect.objectContaining({ reading: 'sensor.evaporator_delta_k', op: 'lt', value: 8, unit: 'K' })]);
+    for (const t of fa104.thresholds!) {
+      expect(onPage(t.source.pdfPage, t.source.quote)).toBe(true);
+      expect(profile.readings.find((r) => r.key === t.reading)?.unit).toBe(t.unit);
+    }
+  });
+
   it('list every action part in stock and in the PDF parts table', () => {
     const partsPage = pages.findIndex((p) => p.includes('Spare parts Part number Name Fits'));
     expect(partsPage).toBeGreaterThan(0);
@@ -96,6 +122,7 @@ describe('heat pump pack records', () => {
   it('agree with the heat pump case in the domain contract', () => {
     const contractAction = (contractCase.FieldAction as FieldAction[])[0];
     expect(actions.find((a) => a.id === contractAction.id)?.source).toEqual(contractAction.source);
+    expect(actions.find((a) => a.id === contractAction.id)?.thresholds).toEqual(contractAction.thresholds);
     const contractPack = (contractCase.DevicePack as DevicePack[])[0];
     expect(devicePack).toEqual(contractPack);
     const warranty = (contractCase.SharedCase as { decision: { warranty: { pdfPage: number; quote: string } } }[])[0].decision.warranty;

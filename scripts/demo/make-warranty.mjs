@@ -16,7 +16,7 @@ const pages = [
     blocks: [
       '1.1 Mechanical seals, bearings and the motor are covered for 24 months from the production year on the serial plate. A leaking mechanical seal is a covered defect.',
       '1.2 Impellers are covered for 12 months from the production year on the serial plate. The exclusions on page 3 apply throughout this term.',
-      '1.3 This warranty applies to the HX-450, HX-850 and HX-1200. Use the serial-year table on page 2 to determine eligibility for a 2026 claim.',
+      '1.3 This warranty applies to the HX-450, HX-850, HX-1200 and HX-1200 Mk II. Use the serial-year table on page 2 to determine eligibility for a 2026 claim.',
       '1.4 A claim must identify a defect in a covered component. A routine inspection with no defect, or a symptom with no identified faulty component, is insufficient evidence.',
     ],
   },
@@ -40,7 +40,7 @@ const pages = [
     blocks: [
       '3.1 Dry running. Damage caused by running the pump without liquid in the casing is excluded.',
       '3.2 Cavitation. Damage caused by vapour bubbles collapsing inside the pump is excluded.',
-      '3.3 Thermal overload damage to the impeller is excluded. Scorch marks on an impeller vane are evidence of thermal overload.',
+      '3.3 Thermal overload damage to the impeller is excluded. Scorch marks on a vane indicate dry running.',
       '3.4 Installation without the inlet strainer excludes damage caused by operating the pump in that condition.',
       '3.5 Damage caused by unauthorised disassembly is excluded.',
     ],

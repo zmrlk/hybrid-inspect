@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Generates the fictional Aurel AW-9 heat pump pack in public/demo/heat-pump/.
 
-Outputs: the 32-page service manual PDF, the pack records (`pack.json`, shaped like
+Outputs: the 32-page service manual PDF and its `=== Page N ===` text export (`.txt`, read by
+`loadPageTexts`), the pack records (`pack.json`, shaped like
 `contracts/examples/*.json`), the demo photos and `cases.json`. The PDF is written by hand with
 one Flate text stream per page so tests can find every quote on its page. Photos are rendered by
 headless Chrome (see `find_chrome`). Standard library only.
@@ -9,6 +10,7 @@ headless Chrome (see `find_chrome`). Standard library only.
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -49,6 +51,7 @@ Q_LEAK = 'Oil stains or hissing at the refrigerant connections indicate a leak: 
 Q_FAN = 'E-FN: replace the outdoor fan motor AW9-FM-01 if the fan does not turn with power applied.'
 Q_CONDENSATE = 'Ice at the base of the unit means a blocked condensate drain: clear the drain and the heater cable.'
 Q_COMPRESSOR = 'E-CM: do not open the compressor; file a warranty claim with the compressor hours reading.'
+Q_FA104 = 'Procedure FA-104. Rinse outdoor coil at low pressure and verify \u0394T drops below 8.0 K.'
 
 PARTS = [
     ('AW9-FM-01', 'Outdoor fan motor 90 W', 186.0, 4),
@@ -131,8 +134,9 @@ PAGES = [
     ('E-HP high pressure cut-out', [
         Q_EHP,
         '14.1 A dirty exchanger or a slow fan raises the condensing pressure until the 30 bar switch trips, typically after 15 to 30 minutes of operation.',
-        '14.2 If the exchanger is dirty, clean it as described on page 24, then restore power and clear E-HP.',
-        '14.3 If E-HP returns with a clean exchanger and a free fan, see the leak signs on page 15 and escalate.',
+        f'14.2 {Q_FA104} The evaporator \u0394T is the outdoor air temperature minus the evaporating temperature, shown on the controller; above 8.0 K the coil is blocked.',
+        '14.3 If the exchanger is dirty, clean it as described on page 24, then restore power and clear E-HP.',
+        '14.4 If E-HP returns with a clean exchanger and a free fan, see the leak signs on page 15 and escalate.',
     ]),
     ('Refrigerant leak signs', [
         Q_LEAK,
@@ -225,10 +229,24 @@ PAGE_W, PAGE_H, MARGIN = 595, 842, 56
 WRAP = 88
 
 
+DELTA = '\u0394'
+
+
 def pdf_text(s: str) -> str:
     if not s.isascii():
         raise SystemExit(f'PDF text must be ASCII: {s!r}')
     return s.replace('\\', '\\\\').replace('(', '\\(').replace(')', '\\)')
+
+
+def text_ops(text: str, font: str, size: int) -> str:
+    """Show operators for one line; WinAnsi has no Greek, so a delta is glyph D of the Symbol font F3."""
+    runs = []
+    for i, part in enumerate(text.split(DELTA)):
+        if i:
+            runs.append(f'/F3 {size} Tf (D) Tj /{font} {size} Tf')
+        if part:
+            runs.append(f'({pdf_text(part)}) Tj')
+    return f'/{font} {size} Tf ' + ' '.join(runs)
 
 
 def page_stream(index: int, heading: str, blocks) -> bytes:
@@ -237,7 +255,7 @@ def page_stream(index: int, heading: str, blocks) -> bytes:
 
     def line(text, size=11, bold=False, x=MARGIN):
         nonlocal y
-        ops.append(f'BT /{"F2" if bold else "F1"} {size} Tf {x} {y} Td ({pdf_text(text)}) Tj ET')
+        ops.append(f'BT {x} {y} Td {text_ops(text, "F2" if bold else "F1", size)} ET')
 
     line(TITLE, 9)
     y -= 36
@@ -245,8 +263,10 @@ def page_stream(index: int, heading: str, blocks) -> bytes:
     y -= 30
     for block in blocks:
         if isinstance(block, str):
-            for row in textwrap.wrap(block, WRAP):
-                line(row)
+            # A number never wraps away from its unit.
+            glued = re.sub(r'(\d) (?=[A-Za-z%])', '\\1\x00', block)
+            for row in textwrap.wrap(glued, WRAP):
+                line(row.replace('\x00', ' '))
                 y -= 16
             y -= 8
         else:
@@ -263,10 +283,23 @@ def page_stream(index: int, heading: str, blocks) -> bytes:
     return '\n'.join(ops).encode('ascii')
 
 
+def rendered_pages():
+    """PAGES with the contents table filled in, as printed."""
+    contents = [(i + 1, h) for i, (h, _) in enumerate(PAGES) if i > 1]
+    return [(h, b if b is not None else [[['Page', 'Section']] + [[str(n), t] for n, t in contents]]) for h, b in PAGES]
+
+
+def transcript() -> str:
+    """Page text export in the `=== Page N ===` format; a table row becomes one line."""
+    out = []
+    for i, (heading, blocks) in enumerate(rendered_pages()):
+        lines = [b if isinstance(b, str) else '   '.join(row) for b in blocks for row in ([b] if isinstance(b, str) else b)]
+        out.append('\n'.join([f'=== Page {i + 1} ===', TITLE, heading, *lines, f'Page {i + 1} of {len(PAGES)}']))
+    return '\n\n'.join(out) + '\n'
+
+
 def write_pdf(path: Path) -> None:
-    contents = [(i + 1, f'{i + 1} . . . {h}') for i, (h, _) in enumerate(PAGES) if i > 1]
-    pages = [(h, b if b is not None else [[['Page', 'Section']] + [[str(n), t.split(' . . . ')[1]] for n, t in contents]])
-             for h, b in PAGES]
+    pages = rendered_pages()
     objects = []  # index i holds object number i + 1
 
     def add(body: bytes) -> int:
@@ -277,12 +310,18 @@ def write_pdf(path: Path) -> None:
     pages_obj = add(b'')
     f1 = add(b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>')
     f2 = add(b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>')
+    # Without ToUnicode, readers extract Symbol's Delta as U+2206; quotes and the .txt export use U+0394.
+    cmap = (b'/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /F3Delta def '
+            b'1 begincodespacerange <00> <FF> endcodespacerange 1 beginbfchar <44> <0394> endbfchar '
+            b'endcmap CMapName currentdict /CMap defineresource pop end end')
+    to_unicode = add(b'<< /Length %d >>\nstream\n' % len(cmap) + cmap + b'\nendstream')
+    f3 = add(b'<< /Type /Font /Subtype /Type1 /BaseFont /Symbol /ToUnicode %d 0 R >>' % to_unicode)
     kids = []
     for i, (heading, blocks) in enumerate(pages):
         stream = zlib.compress(page_stream(i, heading, blocks), 9)
         content = add(b'<< /Length %d /Filter /FlateDecode >>\nstream\n' % len(stream) + stream + b'\nendstream')
         kids.append(add((f'<< /Type /Page /Parent {pages_obj} 0 R /MediaBox [0 0 {PAGE_W} {PAGE_H}] '
-                         f'/Resources << /Font << /F1 {f1} 0 R /F2 {f2} 0 R >> >> /Contents {content} 0 R >>').encode()))
+                         f'/Resources << /Font << /F1 {f1} 0 R /F2 {f2} 0 R /F3 {f3} 0 R >> >> /Contents {content} 0 R >>').encode()))
     objects[catalog - 1] = f'<< /Type /Catalog /Pages {pages_obj} 0 R >>'.encode()
     objects[pages_obj - 1] = f'<< /Type /Pages /Kids [{" ".join(f"{k} 0 R" for k in kids)}] /Count {len(kids)} >>'.encode()
     info = add(f'<< /Title ({pdf_text(TITLE)}) /CreationDate (D:20260101000000Z) >>'.encode())
@@ -305,9 +344,15 @@ def citation(quote: str) -> dict:
     return {'docId': DOC_ID, 'url': MANUAL_URL, 'source': 'library', 'pdfPage': page_of(quote), 'quote': quote}
 
 
-def field_action(id_, title, steps, safety, quals, min_auth, parts, quote, display_code=None):
+def threshold(reading, op, value, unit, quote):
+    return {'reading': reading, 'op': op, 'value': value, 'unit': unit,
+            'source': {'pdfPage': page_of(quote), 'quote': quote}}
+
+
+def field_action(id_, title, steps, safety, quals, min_auth, parts, quote, display_code=None, thresholds=None):
     return {
         'id': id_, **({'displayCode': display_code} if display_code else {}),
+        **({'thresholds': thresholds} if thresholds else {}),
         'packId': PACK_ID, 'title': title, 'steps': steps, 'safety': safety,
         'requiredQualifications': quals, 'minAuthorization': min_auth, 'voidsWarranty': False,
         'parts': [{'partNumber': p, 'qty': 1} for p in parts], 'source': citation(quote),
@@ -344,7 +389,8 @@ def pack_records() -> dict:
             field_action('fa_aw9_clean_hx', 'Clean outdoor heat exchanger and check fan',
                          ['Remove the side panel', 'Brush and rinse the fins at low pressure',
                           'Check the fan turns freely', 'Restore power and clear E-HP'],
-                         [switch_off], ['electrical'], 'service', [], Q_EHP, display_code='FA-104'),
+                         [switch_off], ['electrical'], 'service', [], Q_EHP, display_code='FA-104',
+                         thresholds=[threshold('sensor.evaporator_delta_k', 'lt', 8.0, 'K', Q_FA104)]),
             field_action('fa_aw9_replace_fan', 'Replace outdoor fan motor',
                          ['Disconnect fan connector X4', 'Unscrew the four motor bolts',
                           'Fit motor AW9-FM-01 with the same blade', 'Run 10 minutes and read 550 to 750 rpm'],
@@ -504,6 +550,7 @@ def main() -> None:
     try:
         (staging / 'images').mkdir()
         write_pdf(staging / MANUAL_FILE)
+        (staging / MANUAL_FILE.replace('.pdf', '.txt')).write_text(transcript(), encoding='utf-8')
         records = pack_records()
         (staging / 'pack.json').write_text(json.dumps(records, indent=2) + '\n', encoding='utf-8')
         render_photos(staging / 'images')
