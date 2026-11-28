@@ -6,11 +6,12 @@
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import type { AriaAttributes } from 'svelte/elements';
   import Icon from './Icon.svelte';
   import type { IconName } from './icons';
 
-  type Props = {
-    variant?: 'primary' | 'secondary' | 'destructive' | 'link';
+  type Props = Pick<AriaAttributes, 'aria-label' | 'aria-expanded' | 'aria-haspopup'> & {
+    variant?: 'primary' | 'secondary' | 'destructive' | 'link' | 'quiet' | 'caption';
     size?: 'pointer' | 'touch';
     block?: boolean;
     disabled?: boolean;
@@ -21,15 +22,15 @@
     children: Snippet;
   };
 
-  let { variant = 'secondary', size = 'pointer', block = false, disabled = false, href, type = 'button', icon, onclick, children }: Props = $props();
+  let { variant = 'secondary', size = 'pointer', block = false, disabled = false, href, type = 'button', icon, onclick, children, ...aria }: Props = $props();
 </script>
 
 {#if href && !disabled}
-  <a class="rb-btn {variant} {size}" class:block {href} {onclick}>
+  <a class="rb-btn {variant} {size}" class:block {href} {onclick} {...aria}>
     {#if icon}<Icon name={icon} size={size === 'touch' ? 24 : 20} />{/if}{@render children()}
   </a>
 {:else}
-  <button class="rb-btn {variant} {size}" class:block {type} {disabled} {onclick}>
+  <button class="rb-btn {variant} {size}" class:block {type} {disabled} {onclick} {...aria}>
     {#if icon}<Icon name={icon} size={size === 'touch' ? 24 : 20} />{/if}{@render children()}
   </button>
 {/if}
@@ -51,6 +52,11 @@
   .destructive:active { background: var(--rb-action-soft); }
   .link { background: none; color: var(--rb-ink); padding: 0 var(--rb-s-1); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--rb-line); }
   .link:active { background: var(--rb-surface-strong); }
+  .quiet, .caption { background: transparent; color: inherit; padding-inline: var(--rb-s-2); min-width: var(--rb-hit-pointer); }
+  .quiet { border-radius: var(--rb-r-sm); font: var(--rb-t-body-strong); }
+  .caption { padding-inline: 0; color: var(--rb-ink-muted); font: var(--rb-t-caption); text-transform: uppercase; }
+  .quiet:active, .caption:active { background: var(--rb-surface-strong); }
+  @media (max-width: 760px) { .quiet, .caption { min-width: var(--rb-hit); min-height: var(--rb-hit); } }
   .rb-btn:disabled { background: var(--rb-disabled); color: var(--rb-on-disabled); box-shadow: none; cursor: not-allowed; }
   .rb-btn:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) {

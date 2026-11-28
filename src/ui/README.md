@@ -15,11 +15,14 @@ Components every screen builds from. Screens import from `src/ui/index.ts` only 
 
 | Component | Use | Key props |
 |---|---|---|
-| `Button` | Actions. At most one `primary` per screen; unwanted actions are `link`. | `variant` primary · secondary · destructive · link, `size` pointer · touch, `block`, `disabled`, `href`, `icon` |
+| `Button` | Actions. At most one `primary` per screen; unwanted actions are `link`. | `variant` primary · secondary · destructive · link · quiet · caption, `size` pointer · touch, `block`, `disabled`, `href`, `icon` |
 | `Card` | One independent block: `tone` default (tonal grey), `inset` (page background inside a tonal panel), `dark` (current case with the step track), `stop` (hard stop answer); `accent` marks a network request or AI note. | `tone`, `padding`, `accent`, `label` |
-| `ListRow` | Row with leading slot, title, meta, trailing slot; `compact` removes dividers and fits a static result in 32 px. Links and buttons retain their touch target. | `title`, `meta`, `href`, snippets `leading`, `trailing`, `below` |
-| `Field` | Labelled input or textarea with hint and announced error; `search` gives the pill search box. With `inline` the label and value share a frame. The optional `trailing` snippet sits beside the value. | `label`, `value` (bindable), `hint`, `error`, `multiline`, `mono`, `search`, `inline`, snippet `trailing` |
-| `Badge` | State with words (`solid` for “On phone”), or AI source. With `origin` the text comes only from `sourceLabel(origin)`, i.e. the SDK `inferenceSource`. | `tone` or `origin` + `detail` |
+| `ListRow` | Row with leading slot, title, meta, trailing slot; `compact` removes dividers and fits a static result in 32 px. With `lines={2}`, descriptive text is limited to two lines. Text containing digits always wraps in full. | `title`, `meta`, `href`, `lines`, snippets `leading`, `trailing`, `below` |
+| `Field` | Labelled input or content-sized textarea with hint and announced error; `search` gives the pill search box. With `inline` the label and value share a frame. The optional `trailing` snippet sits beside the value. | `label`, `value` (bindable), `hint`, `error`, `multiline`, `mono`, `search`, `icon`, `inline`, snippet `trailing` |
+| `Badge` | State with words (`solid` for “On phone”), or AI source. With `origin` the text comes only from `sourceLabel(origin)`, i.e. the SDK `inferenceSource`. | `mono`, `tone` or `origin` + `detail` |
+| `Text` | Semantic text with token typography. Eyebrows use muted uppercase captions. | `as`, `variant`, `tone`, `mono`, `children` |
+| `Photo` | Responsive image frame for mask overlays. Numeric width uses pixels. Stage uses the XL radius. | `src`, `alt`, `width`, `stage`, optional `children` |
+| `FilePicker` | Button opens the local picker and returns one file. | `accept`, `label`, `inputLabel`, `disabled`, `onpick(file)` |
 | `Stepper` | Case steps as dots on a line (boarding pass) with `aria-current="step"`; `stop` colours the current step. | `steps`, `tone` light · dark, `stop` |
 | `Banner` | Screen state: `offline`, `no-model`, `attention`, `stop` (alert), `info`. | `kind`, `title`, snippet `action` |
 | `Sheet` | Modal on native `<dialog>`; bottom on phones, right on desktop. | `open` (bindable), `title`, snippet `footer` |
@@ -41,7 +44,7 @@ Components every screen builds from. Screens import from `src/ui/index.ts` only 
 | `SearchHeader` | `searchHref, profileHref, initials, label?`. The search and profile destinations are independent links. |
 | `VerdictCard` | `tone, label, code?, title, detail?`. Tones are success, attention and stop. |
 | `CitationCard` | `title, page, quote, href?`. Supply the document URL including its page fragment. |
-| `CheckItem` | `label, checked, number?, disabled?, onchange(checked)`. The caller owns the check state. |
+| `CheckItem` | `label, detail?, checked, number?, disabled?, onchange(checked)`. An optional second line describes the checkbox. The caller owns the check state. |
 | `LockedSteps` | `label?, locked, progress?, children`. The fieldset disables nested controls while locked. |
 | `SegmentedControl` | `label, options, value, onchange?`. Options have a value and label. The selected value is bindable. |
 | `SavedViews` | `label, items, value, onchange?`. Each item has a value, label and count. |
