@@ -197,6 +197,7 @@ test('three cases pass between the technician and the network on one Firestore s
     await expect(tech.getByText('Collect missing evidence')).toBeVisible();
     await expect(tech.getByText('nameplate photo')).toBeVisible();
     await expect(tech.getByText('commissioning record')).toBeVisible();
+    await open(network, 'network/queue');
     await expect(queueRow(network, 'C-2290')).toContainText('Missing photo');
   });
 });
