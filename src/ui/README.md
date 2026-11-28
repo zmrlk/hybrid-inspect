@@ -27,7 +27,7 @@ Components every screen builds from. Screens import from `src/ui/index.ts` only 
 | `Table` | Network panel lists; numeric columns right-aligned, scrolls inside its own box. | `caption`, `columns`, `rows`, `rowKey`, `selected`, snippet `cell` |
 | `Tabs` | Sections inside a record (Documentation, Steps, Messages, Device); arrow keys move between tabs. | `label`, `tabs`, `active` (bindable), snippet `panel` |
 | `SideNav` | Dark desktop menu. | `brand`, `label`, `items` |
-| `BottomBar` | Phone tabs around a large Capture; Capture is optional for roles without capture rights. | `label`, `items`, `capture` (`href`, `label`, `current`) |
+| `BottomBar` | Phone tabs around a large Capture; Capture is optional for roles without capture rights. Set an item’s `badge` to its unread count; zero hides the badge. | `label`, `items`, `capture` (`href`, `label`, `current`) |
 | `Redacted` | Ink bar for data that stays on the device; always labelled. | `label`, `width` |
 | `Icon` | One stroke icon set on a 24 px grid. | `name`, `size`, `label` |
 

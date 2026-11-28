@@ -125,3 +125,43 @@ for (const width of [390, 1440]) {
     await expect(correction).toBeVisible();
   });
 }
+
+test('six linked steps, the complete serial and the next action fit inside the case at 390 px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/public/ui-catalog');
+  const card = page.getByRole('region', { name: 'Current case C-2291' });
+  await expect(card.getByText('Halvorn HX-1200 Mk II Variable-Speed Dual-Seal')).toBeVisible();
+  const serial = card.getByText('ID_REF_99887766554433221100', { exact: true });
+  await expect(serial).toBeVisible();
+  const steps = card.getByRole('list').getByRole('link');
+  await expect(steps).toHaveCount(6);
+  const bounds = await card.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    const css = getComputedStyle(el);
+    return { left: box.left + parseFloat(css.paddingLeft), right: box.right - parseFloat(css.paddingRight) };
+  });
+  const textRects = await serial.evaluate(el => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return Array.from(range.getClientRects(), r => ({ left: r.left, right: r.right }));
+  });
+  const children = await card.locator('.meta, .track, .next, .next svg, ol, ol a').evaluateAll(nodes =>
+    nodes.map(el => ({ left: el.getBoundingClientRect().left, right: el.getBoundingClientRect().right })));
+  for (const rect of [...textRects, ...children]) {
+    expect(rect.left).toBeGreaterThanOrEqual(bounds.left - 1);
+    expect(rect.right).toBeLessThanOrEqual(bounds.right + 1);
+  }
+  const boxes = await steps.evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().toJSON()));
+  for (const box of boxes) {
+    expect(box.width).toBeGreaterThanOrEqual(55.9);
+    expect(box.height).toBeGreaterThanOrEqual(56);
+  }
+  await card.screenshot({ path: 'test-results/case-linked-390.png' });
+});
+
+test('the tab bar renders the supplied unread count and hides zero', async ({ page }) => {
+  await page.goto('/#/public/ui-catalog');
+  const bar = page.getByRole('navigation', { name: 'Technician example' });
+  await expect(bar.getByRole('link', { name: /^Messages/ }).getByText('2')).toBeVisible();
+  await expect(bar.getByRole('link', { name: 'Profile', exact: true })).toHaveText('Profile');
+});

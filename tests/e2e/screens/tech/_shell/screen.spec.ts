@@ -26,7 +26,7 @@ test.afterAll(async () => {
   if (cacheDir) await rm(cacheDir, { recursive: true, force: true });
 });
 
-test('the queue updates across tabs when an offline draft is approved or edited', async ({ page, context }) => {
+test('the shell leaves queue status to Today when an offline draft is approved or edited', async ({ page, context }) => {
   const editor = await context.newPage();
   await editor.goto(new URL('src/lib/drafts/dev.html?case=' + caseId, origin).href);
   await expect(editor.locator('body')).toHaveAttribute('data-ready', 'true');
@@ -38,8 +38,10 @@ test('the queue updates across tabs when an offline draft is approved or edited'
   await expect(editor.getByRole('status')).toHaveText('Saved on this device');
   await expect(queue).toHaveCount(0);
   await editor.getByRole('button', { name: 'Approve' }).click();
-  await expect(queue).toContainText('Offline · 1 case waiting to send');
+  await expect(editor.locator('#approval')).toHaveText('Approved');
+  await expect(queue).toHaveCount(0);
   await editor.getByLabel('Note').fill('The inspection was rescheduled.');
+  await expect(editor.locator('#approval')).toHaveText('Not approved');
   await expect(queue).toHaveCount(0);
 });
 

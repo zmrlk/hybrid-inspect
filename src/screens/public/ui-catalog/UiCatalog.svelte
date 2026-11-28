@@ -6,6 +6,7 @@
   } from '../../../ui';
   import { claims, events, nav, steps, tabs, visits } from './fixtures';
 
+  const tabsForSteps = ['#/tech/today', '#/tech/capture', '#/tech/check', '#/tech/approve', '#/tech/decision', '#/tech/close'];
   const views = [
     { value: 'decision', label: 'Needs decision', count: 2 },
     { value: 'stop', label: 'STOP', count: 1 },
@@ -128,8 +129,8 @@
     </div>
     <div class="group">
       <h2>Case states</h2>
-      <CaseCard caseId="C-2291" time="10:15" model="Halvorn HX-850" serial="S/N MISMATCH" tone="stop"
-        steps={steps.map((s,i) => ({...s,state:i < 4 ? 'done' : i === 4 ? 'current' : 'todo'}))}
+      <CaseCard caseId="C-2291" time="10:15" model="Halvorn HX-1200 Mk II Variable-Speed Dual-Seal" serial="ID_REF_99887766554433221100" tone="stop"
+        steps={steps.map((s,i) => ({...s,href:tabsForSteps[i],state:i < 4 ? 'done' : i === 4 ? 'current' : 'todo'}))}
         next="Isolate pump &amp; send claim" href="#/tech/case" />
       <Banner kind="offline" title="Offline · 2 waiting" />
       <Banner kind="attention" title="C-2290 · Missing photo" />

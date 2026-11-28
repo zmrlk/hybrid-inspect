@@ -11,10 +11,10 @@ const sections = [
   { path: '/tech/profile', label: 'Profile', details: [] },
 ];
 
-type ShellContext = Pick<AppContext, 'pendingCaseCount'> & { session: Pick<AppContext['session'], 'can'> };
+type ShellContext = { session: Pick<AppContext['session'], 'can'> };
 
 /** Hash links keep the active case in the query string while switching screens. */
-export function shellState(app: ShellContext, routes: ReadonlyMap<string, Pick<ScreenRoute, 'permission'>>, path: string, online: boolean) {
+export function shellState(app: ShellContext, routes: ReadonlyMap<string, Pick<ScreenRoute, 'permission'>>, path: string) {
   const tabs = sections.flatMap(section => {
     const route = routes.get(section.path);
     if (!route || !app.session.can(route.permission)) return [];
@@ -25,11 +25,5 @@ export function shellState(app: ShellContext, routes: ReadonlyMap<string, Pick<S
     }];
   });
 
-  const count = app.pendingCaseCount;
-  let queueStatus = '';
-  if (app.session.can('case.capture') && (!online || count !== null)) {
-    const queue = count === null ? 'Send queue unavailable' : `${count} ${count === 1 ? 'case' : 'cases'} waiting to send`;
-    queueStatus = online ? queue : 'Offline · ' + queue;
-  }
-  return { tabs, queueStatus };
+  return { tabs };
 }
