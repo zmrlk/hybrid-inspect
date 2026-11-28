@@ -6,7 +6,7 @@ import {
 it('labels permits and manufacturer authorizations', () => {
   expect(certificateLabel({ kind: 'electrical', grade: 'E' })).toBe('SEP E');
   expect(certificateLabel({ kind: 'f_gas', grade: null })).toBe('F-gas');
-  expect(authorizationLabel({ manufacturer: 'Aurel', family: 'heat_pump', level: 'installer_service' })).toBe('Aurel heat pump · Service');
+  expect(authorizationLabel({ manufacturer: 'Tavmelby', family: 'heat_pump', level: 'installer_service' })).toBe('Tavmelby heat pump · Service');
 });
 
 it('tells valid, expiring and expired permits apart, inclusive of the last day', () => {

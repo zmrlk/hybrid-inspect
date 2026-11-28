@@ -20,7 +20,7 @@ const stopped = fixture<Example>('case-3-industrial-pump-stop');
 const otherKinds = fixture<{ ServiceDecision: ServiceDecision[] }>('decisions-other-kinds');
 const exampleHeat = example.SharedCase[0];
 const heat = { ...exampleHeat, id: 'C-2284', payload: { ...exampleHeat.payload,
-  card: { ...exampleHeat.payload.card, equipment: 'Aurel AW-9' } } };
+  card: { ...exampleHeat.payload.card, equipment: 'Tavmelby AW-9' } } };
 const decision = { ...heat.decision!, origin: 'demo_fixture' as const, ms: 0, bytesSent: 0,
   partsAvailability: [{ partNumber: 'AW9-HC-01', name: 'Drain heater cable', inVan: 1, inWarehouse: 8 }] };
 const approve = (page: Page) => page.getByRole('checkbox', { name: decision.safetyFirst[0], exact: true });

@@ -22,7 +22,7 @@ function setup() {
   });
   const membership = {
     uid: 'test_owner', ...expandAccess(['tech_owner']), technicianId: 'tech_01', companyId: 'co_tech_01',
-    networkId: 'net_aurel', grantedBy: null, grantedAt: at(0).toISOString(), joinCode: null,
+    networkId: 'net_tavmelby', grantedBy: null, grantedAt: at(0).toISOString(), joinCode: null,
   };
   const app = createAppContext({ uid: membership.uid, ownerUid: membership.uid, demoId: repo.demoId, membership, repo },
     () => openDraftStore(fakeIndexedDb(), repo.demoId));

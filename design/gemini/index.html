@@ -1370,7 +1370,7 @@
           <span class="tag ok">Sprawa 1 · Naprawa na miejscu</span>
           <span class="mono muted">C-2284 · Laptop + Telefon</span>
         </div>
-        <h3 class="h-sub">Pompa ciepła Aurel AW-9 (błąd wysokiego ciśnienia E-HP)</h3>
+        <h3 class="h-sub">Pompa ciepła Tavmelby AW-9 (błąd wysokiego ciśnienia E-HP)</h3>
         <ol style="display:grid;gap:var(--s-8);font:var(--t-15)">
           <li><b>1. Wykrycie i odczyt (Laptop L1):</b> Wczytanie eksportu <code>rb-hp-1-before.txt</code> i zdjęcia <code>hp-01.png</code>. Zgodność tabliczki i sterownika: <code>AW-9 · AW9-25-1182</code>. Wykres pokazuje odcięcie <code>E-HP &gt; 30 bar</code> i <code>evaporator_delta_k = 11.2 K</code> (norma ≤ 8 K).</li>
           <li><b>2. Lokalne czyszczenie (Laptop L2 / Telefon T3):</b> Gemini Nano (<code>ONLY_ON_DEVICE</code>) maskuje żółtą kartkę z telefonem właścicielki (<code>+00 555 0142</code>) i twarz w oknie na zdjęciu oraz wycina z logu 4 pola: <code>config.wifi.ssid=HALDEN-HOME-5G</code>, <code>wifi.password</code>, <code>site.gps</code> i <code>note.installer</code>.</li>
@@ -1882,8 +1882,8 @@ const SCENARIOS = {
     workOrderId: 'WO-1041',
     time: '08:30',
     family: 'Heat pump',
-    manufacturer: 'Aurel',
-    model: 'Aurel AW-9',
+    manufacturer: 'Tavmelby',
+    model: 'Tavmelby AW-9',
     shortModel: 'AW-9',
     serial: 'AW9-25-1182',
     cardSerial: 'AW9-25-1182',
@@ -2303,7 +2303,7 @@ function renderPhoneScreen(scr) {
         <button type="button" class="visit-row" onclick="setScenario('hp');goPhone('approve')">
           <span class="state-shape ${isHpActive ? 'warn' : 'ok'}">08:30</span>
           <div class="visit-body">
-            <div class="visit-title">Aurel AW-9</div>
+            <div class="visit-title">Tavmelby AW-9</div>
             <div class="visit-meta">${isHpActive ? 'In progress · Leaves' : 'Fixed'} · <span class="mono nw">AW9-25-1182</span></div>
           </div>
           <img class="visit-thumb" src="../../public/demo/heat-pump/images/hp-01.png" alt="">
@@ -3111,7 +3111,7 @@ function renderNetworkScreen(scr) {
       { id: 'C-2291', sc: 'ip', img: '../../public/demo/images/case-10.png', model: 'Halvorn HX-850', serial: 'HX850-26-0186', partner: 'Rivera Service', badge: ['stop', 'STOP · SR-04'], reason: 'Dry-running · Pump locked out', ev: '5/5', sla: '46 h' },
       { id: 'C-2290', sc: 'ip', img: '../../public/demo/images/case-05.png', model: 'Halvorn HX-1200 Mk II', serial: 'Unreadable', partner: 'Northgate', badge: ['warn', 'Missing photo'], reason: 'Glare on nameplate', ev: '3/5', sla: '4 h' },
       { id: 'C-2288', sc: 'es', img: '../../public/demo/espresso/images/leak.png', model: 'Brevaro Duo 2', serial: 'BD2-24-0457', partner: 'Rivera Service', badge: ['ok', 'Fixed'], reason: 'Gasket BRV-GSK-58 restock', ev: '5/5', sla: '41 h' },
-      { id: 'C-2284', sc: 'hp', img: '../../public/demo/heat-pump/images/hp-01.png', model: 'Aurel AW-9', serial: 'AW9-25-1182', partner: 'Rivera Service', badge: ['ok', 'Fixed'], reason: 'Coil cleaned · ΔT 5.1 K', ev: '5/5', sla: '39 h' }
+      { id: 'C-2284', sc: 'hp', img: '../../public/demo/heat-pump/images/hp-01.png', model: 'Tavmelby AW-9', serial: 'AW9-25-1182', partner: 'Rivera Service', badge: ['ok', 'Fixed'], reason: 'Coil cleaned · ΔT 5.1 K', ev: '5/5', sla: '39 h' }
     ];
     return `<div class="desk-frame">${sideRail}<div class="desk-work">
       <header class="desk-topbar">

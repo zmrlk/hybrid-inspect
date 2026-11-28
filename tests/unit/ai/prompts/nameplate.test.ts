@@ -139,7 +139,7 @@ describe('parseNameplate', () => {
 });
 
 describe('nameplate cell', () => {
-  const base = { nameplate: 'READABLE', manufacturer: 'Aurel', model: 'AW-9', serialNumber: 'AW9-25-1182', errorCode: null, phoneInFrame: false };
+  const base = { nameplate: 'READABLE', manufacturer: 'Tavmelby', model: 'AW-9', serialNumber: 'AW9-25-1182', errorCode: null, phoneInFrame: false };
 
   it('keeps a grid cell and treats a missing or unknown one as absent', () => {
     expect(parseNameplate(JSON.stringify({ ...base, cell: 'right' })).cell).toBe('right');

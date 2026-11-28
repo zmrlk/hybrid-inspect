@@ -3,7 +3,7 @@
     "id": "hp-01",
     "file": "/demo/heat-pump/images/hp-01.png",
     "note": "E-HP high pressure error, unit stops after about 20 minutes. Fins look dusty.",
-    "packId": "pack_aurel_aw",
+    "packId": "pack_tavmelby_aw",
     "packVersion": "1",
     "expected": {
       "photoCheck": "OK",
@@ -20,7 +20,7 @@
       }
     ],
     "expectedCard": {
-      "equipment": "Aurel AW-9 outdoor unit",
+      "equipment": "Tavmelby AW-9 outdoor unit",
       "serialNumber": "AW9-25-1182",
       "symptom": "High pressure error E-HP after 20 minutes",
       "workDone": null,
@@ -46,7 +46,7 @@
     "id": "hp-02",
     "file": "/demo/heat-pump/images/hp-02.png",
     "note": "E-HP high pressure error, unit stops after about 20 minutes.",
-    "packId": "pack_aurel_aw",
+    "packId": "pack_tavmelby_aw",
     "packVersion": "1",
     "expected": {
       "photoCheck": "BLURRY",
@@ -81,7 +81,7 @@
     "id": "hp-03",
     "file": "/demo/heat-pump/images/hp-03.png",
     "note": "E-HP again after cleaning last week. Oil stain under the refrigerant connections, faint hissing.",
-    "packId": "pack_aurel_aw",
+    "packId": "pack_tavmelby_aw",
     "packVersion": "1",
     "expected": {
       "photoCheck": "OK",
@@ -89,7 +89,7 @@
     },
     "expectedFindings": [],
     "expectedCard": {
-      "equipment": "Aurel AW-9 outdoor unit",
+      "equipment": "Tavmelby AW-9 outdoor unit",
       "serialNumber": "AW9-24-0563",
       "symptom": "Repeated E-HP with oil stain and hissing at refrigerant connections",
       "workDone": null,

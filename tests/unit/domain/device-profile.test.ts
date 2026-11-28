@@ -46,7 +46,7 @@ describe('RB-HP-1 exports', () => {
   it.each([
     ['', 1],
     ['RB-HP-1 EXPORT 2', 1],
-    ['RB-HP-1 EXPORT 1\nidentify.manufacturer=Aurel', 1],
+    ['RB-HP-1 EXPORT 1\nidentify.manufacturer=Tavmelby', 1],
     ['RB-HP-1 EXPORT 1\nbogus line', 2],
     ['RB-HP-1 EXPORT 1\nserial.x=1', 2],
     ['RB-HP-1 EXPORT 1\nread.a=1\nread.a=2', 3],

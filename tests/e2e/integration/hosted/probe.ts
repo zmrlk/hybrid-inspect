@@ -14,7 +14,7 @@ import { maskForCloud } from '../../../../src/lib/privacy/payload';
 /** What capture, check and masking leave on the device for the heat pump photo of the demo pack. */
 async function heatPumpDraft(caseId: string): Promise<ActiveCaseDraft> {
   const card = {
-    equipment: 'Aurel AW-9 outdoor heat pump', serialNumber: 'AW9-25-1182', severity: 'LOW' as const,
+    equipment: 'Tavmelby AW-9 outdoor heat pump', serialNumber: 'AW9-25-1182', severity: 'LOW' as const,
     symptom: 'E-HP stop after 20 min; outdoor fins blocked by leaves, delta T 11.2 K.', workDone: null, nextStep: null,
   };
   const rawPhoto = await (await fetch('/demo/heat-pump/images/hp-01.png')).blob();

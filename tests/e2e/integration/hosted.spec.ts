@@ -26,7 +26,7 @@ const FA_104 = heatPump.FieldAction.find((a) => a.id === 'fa_aw9_clean_hx')!;
 
 /** The service card the probe stores with the D1 draft; the on-device stand-in reads the same card back. */
 const HEAT_PUMP_CARD = {
-  equipment: 'Aurel AW-9 outdoor heat pump', serialNumber: 'AW9-25-1182', severity: 'LOW',
+  equipment: 'Tavmelby AW-9 outdoor heat pump', serialNumber: 'AW9-25-1182', severity: 'LOW',
   symptom: 'E-HP stop after 20 min; outdoor fins blocked by leaves, delta T 11.2 K.', workDone: null, nextStep: null,
 };
 const STUB_DECISION = {
