@@ -2,6 +2,7 @@
   import type { Message, SharedCase } from '../../../domain';
   import { caseCode } from '../../../lib/format/caseCode';
   import { ActiveCaseBar, Badge, Button, Card, EmptyState, Field, Icon, ListRow } from '../../../ui';
+  import { previewLine } from './inbox';
   import { useMessages } from './useMessages.svelte';
 
   const inbox = useMessages();
@@ -22,6 +23,7 @@
   function verdict(item: SharedCase) {
     if (!item.decision) return null;
     const { tone, text } = verdicts[item.decision.kind];
+    if (item.decision.kind === 'collect_evidence') return { tone, text };
     const source = item.decision.kind === 'stop' ? item.decision.stopRuleIds[0] : item.decision.fieldActionId;
     return { tone, text: (source && inbox.codes.get(source)) || text };
   }
@@ -42,7 +44,12 @@
     <Card padding="none" label="Case conversations">
       {#each inbox.cases as item (item.id)}
         {@const badge = verdict(item)}
-        <ListRow title={title(item)} meta={item.decision?.summary || item.payload.card.nextStep || undefined} onclick={() => inbox.open(item.id)}>
+        {@const summary = item.decision?.summary || item.payload.card.nextStep}
+        {@const thumbnail = inbox.thumbnails.get(item.id)}
+        <ListRow title={title(item)} meta={summary ? previewLine(summary) : undefined} onclick={() => inbox.open(item.id)}>
+          {#snippet leading()}
+            {#if thumbnail}<img class="thumb" src={thumbnail} alt="" />{/if}
+          {/snippet}
           {#snippet trailing()}
             {#if badge}<Badge tone={badge.tone}>{badge.text}</Badge>{/if}
           {/snippet}
@@ -97,6 +104,7 @@
   a:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
   ol { display: grid; gap: var(--rb-s-2); margin: 0; padding: 0; list-style: none; }
   li { overflow-wrap: anywhere; }
+  .thumb { display: block; width: var(--rb-s-7); height: var(--rb-visit-thumb-h); object-fit: cover; border-radius: var(--rb-r-sm); }
   .muted { margin: 0; font: var(--rb-t-caption); color: var(--rb-ink-muted); }
   @media (prefers-reduced-motion: reduce) { a { transition: none; } }
 </style>

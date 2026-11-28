@@ -2,7 +2,7 @@ import { get } from 'svelte/store';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createMemoryRepository } from '../../../../../src/data/memory/memoryRepository';
 import { DEMO_SEED } from '../../../../../src/data/memory/seed';
-import { caseComposer, caseMessages, catalogCodes, markCaseRead, technicianCases, unreadMessageCount } from '../../../../../src/screens/tech/messages/inbox';
+import { caseComposer, caseMessages, caseThumbnails, catalogCodes, previewLine, markCaseRead, technicianCases, unreadMessageCount } from '../../../../../src/screens/tech/messages/inbox';
 
 const actor = { role: 'technician', id: 'tech_01' } as const;
 const caseId = 'C-2284';
@@ -148,4 +148,28 @@ it('maps catalog field actions and stop rules to their short codes', async () =>
   expect([...codes.values()]).toContain('SR-04');
   expect([...codes.values()]).not.toContain('');
   stop();
+});
+
+it.each([
+  ['Clean the outdoor heat exchanger and check the fan; allowed for your authorization.', 'Clean the outdoor heat exchanger and check the fan'],
+  ['Stop: scorch marks point to dry running. No on-site steps.', 'Stop: scorch marks point to dry running'],
+  ['Rinse the outdoor coil at low pressure and wait until the reading settles, then verify ΔT drops below 8.0 K', 'Rinse the outdoor coil at low pressure and wait until the reading settles, then…'],
+  ['Order the replacement impeller for the pump housing from the van stock as part HX-IMP-850 before the visit', 'Order the replacement impeller for the pump housing from the van stock as…'],
+])('shortens a summary to its first clause without splitting numbers: %s', (text, preview) => {
+  expect(previewLine(text)).toBe(preview);
+  expect(previewLine(text).length).toBeLessThanOrEqual(80);
+});
+
+it('turns stored masked images into object URLs and releases them on unsubscribe', async () => {
+  const create = vi.fn((blob: Blob) => 'blob:' + blob.size);
+  const revoke = vi.fn();
+  Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke });
+  const image = { jpeg: new Uint8Array([1, 2, 3]), width: 1, height: 1, sha256: 'a'.repeat(64) };
+  const stub = { getCaseImage: async (id: string) => (id === 'with_image' ? image : null) } as unknown as typeof repo;
+  let urls: ReadonlyMap<string, string> = new Map();
+  const stop = caseThumbnails(stub, ['with_image', 'without_image']).subscribe((value) => { urls = value; });
+  await settle();
+  expect([...urls]).toEqual([['with_image', 'blob:3']]);
+  stop();
+  expect(revoke).toHaveBeenCalledWith('blob:3');
 });

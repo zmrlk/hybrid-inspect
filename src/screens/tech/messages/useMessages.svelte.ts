@@ -1,6 +1,6 @@
 import { fromStore } from 'svelte/store';
 import { useApp } from '../../../app/context.svelte';
-import { caseComposer, caseMessages, catalogCodes, markCaseRead, technicianCases } from './inbox';
+import { caseComposer, caseMessages, caseThumbnails, catalogCodes, markCaseRead, technicianCases } from './inbox';
 
 /** Binds the inbox to the current role and sandbox. Only a case visible to this technician can be opened. */
 export function useMessages() {
@@ -14,6 +14,8 @@ export function useMessages() {
     : null);
   const reply = $derived(composer ? fromStore(composer) : null);
   const codes = $derived(fromStore(catalogCodes(app.repo)));
+  const caseIds = $derived((cases.current ?? []).map((item) => item.id).join('\n'));
+  const thumbnails = $derived(fromStore(caseThumbnails(app.repo, caseIds ? caseIds.split('\n') : [])));
 
   $effect(() => {
     if (selected && messages.current) markCaseRead(app.repo, app.session.uid, selected.id, messages.current);
@@ -25,6 +27,7 @@ export function useMessages() {
     get messages() { return messages.current; },
     get reply() { return reply?.current; },
     get codes() { return codes.current; },
+    get thumbnails() { return thumbnails.current; },
     get canCapture() { return app.session.can('case.capture'); },
     open(id: string) { if (cases.current?.some((item) => item.id === id)) app.openCase(id); },
     edit(text: string) { composer?.edit(text); },

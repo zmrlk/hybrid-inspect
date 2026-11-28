@@ -13,6 +13,42 @@ export function technicianCases(repo: Repository, technicianId: string | null) {
   });
 }
 
+/**
+ * First clause of a case summary for the list preview, at most `max` characters. A longer clause
+ * ends at a word boundary before any number, so a reading or part number is never split from its unit.
+ */
+export function previewLine(text: string, max = 80): string {
+  const clause = text.split(/;\s|\.\s/)[0].replace(/[.;]$/, '').trim();
+  if (clause.length <= max) return clause;
+  const words = clause.split(/\s+/);
+  const kept: string[] = [];
+  for (const word of words) {
+    if ([...kept, word].join(' ').length > max - 1) break;
+    kept.push(word);
+  }
+  while (kept.length > 1 && (/\d/.test(kept.at(-1)!) || /\d/.test(words[kept.length]))) kept.pop();
+  return kept.join(' ') + '…';
+}
+
+/** Object URLs of masked case images by case ID; a case without a stored image has no entry. */
+export function caseThumbnails(repo: Repository, caseIds: readonly string[]) {
+  return readable<ReadonlyMap<string, string>>(new Map(), (set) => {
+    const urls = new Map<string, string>();
+    let active = true;
+    for (const caseId of caseIds) {
+      repo.getCaseImage(caseId).then((image) => {
+        if (!active || !image) return;
+        urls.set(caseId, URL.createObjectURL(new Blob([new Uint8Array(image.jpeg)], { type: 'image/jpeg' })));
+        set(new Map(urls));
+      }, () => { /* A case without a readable image keeps its row without a thumbnail. */ });
+    }
+    return () => {
+      active = false;
+      for (const url of urls.values()) URL.revokeObjectURL(url);
+    };
+  });
+}
+
 /** Short codes of catalog field actions and stop rules by ID; a record without a code is left out. */
 export function catalogCodes(repo: Repository) {
   return readable<ReadonlyMap<string, string>>(new Map(), (set) => {
