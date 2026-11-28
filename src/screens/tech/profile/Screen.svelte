@@ -163,9 +163,13 @@
   {#if pairing.busy}
     <p role="status">Creating join code…</p>
   {:else if pairing.error}
-    <Banner kind="attention" title={pairing.error}>
-      {#snippet action()}<Button variant="link" size="touch" onclick={pair}>Retry</Button>{/snippet}
-    </Banner>
+    {#if app.session.demoId === 'local'}
+      <Banner kind="attention" title={pairing.error} />
+    {:else}
+      <Banner kind="attention" title={pairing.error}>
+        {#snippet action()}<Button variant="link" size="touch" onclick={pair}>Retry</Button>{/snippet}
+      </Banner>
+    {/if}
   {:else if pairing.code}
     <p class="code" aria-label="Join code">{pairing.code}</p>
   {/if}

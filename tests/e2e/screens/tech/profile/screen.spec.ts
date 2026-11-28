@@ -6,7 +6,12 @@ test.use({ timezoneId: 'Europe/Warsaw' });
 const base = seed.Technician[0] as Technician;
 const longName = 'Maximiliana Konstantinopolitańska-Wierzbięta';
 
-async function openProfile(page: Page, width: number) {
+// The browser decides the real Gemini Nano status; each test pins the one it checks.
+async function openProfile(page: Page, width: number, model: string | null) {
+  await page.addInitScript((status) => {
+    if (status === null) Object.defineProperty(window, 'LanguageModel', { value: undefined });
+    else Object.defineProperty(window, 'LanguageModel', { value: { availability: async () => status } });
+  }, model);
   await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
   await page.clock.setFixedTime(new Date('2026-11-28T10:00:00Z'));
   await page.goto('/#/tech/profile');
@@ -40,7 +45,7 @@ const fitsWidth = async (page: Page, width: number) =>
 
 for (const width of [390, 1440]) {
   test('owner sees permits, van stock, the device and pairing at ' + width, async ({ page }) => {
-    await openProfile(page, width);
+    await openProfile(page, width, 'available');
     await expect(page.getByRole('heading', { name: 'Sam Rivera' })).toBeVisible();
     await expect(page.getByText('Rivera Service')).toBeVisible();
 
@@ -54,7 +59,7 @@ for (const width of [390, 1440]) {
     await expect(van.filter({ hasText: 'BRV-GSK-58' })).toContainText('2');
 
     const device = card(page, 'This device');
-    await expect(device.getByRole('listitem').filter({ hasText: 'Gemini Nano' })).toContainText('Unavailable');
+    await expect(device.getByRole('listitem').filter({ hasText: 'Gemini Nano' })).toContainText('Available');
     await expect(device.getByRole('listitem').filter({ hasText: 'Offline drafts' })).toContainText('0');
 
     const pair = page.getByRole('button', { name: 'Pair laptop' });
@@ -69,7 +74,7 @@ for (const width of [390, 1440]) {
   });
 
   test('expired permit, empty van and a technician without company rights at ' + width, async ({ page }) => {
-    await openProfile(page, width);
+    await openProfile(page, width, null);
     await publish(page, [
       { t: 'put', c: 'technicians', doc: {
         ...base, displayName: longName,
@@ -88,6 +93,7 @@ for (const width of [390, 1440]) {
     await expect(certificates.filter({ hasText: 'F-gas' })).toContainText('UDT-FG-4419-2026-000000001');
     await expect(certificates.filter({ hasText: 'SEP E' })).toContainText('14 d left');
     await expect(card(page, 'Van stock')).toContainText('Van is empty');
+    await expect(card(page, 'This device').getByRole('listitem').filter({ hasText: 'Gemini Nano' })).toContainText('Unavailable');
 
     await page.getByRole('group', { name: 'Role', exact: true }).getByRole('radio', { name: 'Technician', exact: true }).check();
     await expect(page.getByRole('button', { name: 'Pair laptop' })).toHaveCount(0);
