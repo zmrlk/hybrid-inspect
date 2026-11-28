@@ -2,7 +2,7 @@
   import { InvalidTransitionError, type Device, type DevicePack, type PartStock, type SharedCase, type WarrantyClaim } from '../../../domain';
   import { useApp } from '../../../app/context.svelte';
   import { caseCode } from '../../../lib/format/caseCode';
-  import { Badge, Banner, Button, Card, EmptyState, Icon, ListRow, VerdictCard } from '../../../ui';
+  import { Badge, Banner, Button, Card, EmptyState, Icon, ListRow, Text, VerdictCard } from '../../../ui';
   import { applyAction, evidenceRows, requestMessage, statusLabels, verdict, type Action, type EvidenceRow } from './claim';
 
   const app = useApp();
@@ -91,11 +91,11 @@
   }
 </script>
 
-<section class="claim" aria-labelledby="claim-heading">
+<section class="claim" aria-label="Warranty claim">
   <header>
     <div class="title">
       <Button variant="link" icon="back" href="#/network/queue" onclick={back}>Queue</Button>
-      <h1 id="claim-heading">Claim · {code || '—'}</h1>
+      <Text as="h1" variant="title">Claim · {code || '—'}</Text>
       {#if origin}<Badge {origin} />{/if}
       {#if claim && !open}<Badge tone={claim.status === 'accepted' ? 'success' : claim.status === 'needs_info' || claim.status === 'draft' ? 'attention' : 'danger'}>{statusLabels[claim.status]}</Badge>{/if}
     </div>
@@ -138,7 +138,7 @@
     <div class="split">
       <Card label="Evidence">
         <div class="stack">
-          <h2 class="eyebrow">Evidence · {present} of {rows.length}</h2>
+          <Text as="h2" variant="eyebrow">Evidence · {present} of {rows.length}</Text>
           <Card tone="inset" padding="none">
             <div class="rows">
               {#each rows as row (row.key)}
@@ -191,8 +191,6 @@
   header, .title, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--rb-s-3); }
   header { justify-content: space-between; padding-bottom: var(--rb-s-3); border-bottom: 1px solid var(--rb-line); }
   .actions { gap: var(--rb-s-4); }
-  h1 { margin: 0; font: var(--rb-t-title); overflow-wrap: anywhere; }
-  .eyebrow { margin: 0; font: var(--rb-t-caption); text-transform: uppercase; }
   .rows { display: grid; padding: var(--rb-s-2) var(--rb-s-4); }
   .split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--rb-s-5); align-items: start; }
   @media (min-width: 761px) {
