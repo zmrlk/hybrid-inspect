@@ -25,6 +25,7 @@
       if (url) URL.revokeObjectURL(url);
     };
   });
+  const status = $derived(record.decision?.warranty.status.replaceAll('_', ' ').toLowerCase());
   const caption = $derived([
     record.payload.imageStored ? (record.payload.maskCount ? 'Masked JPEG' : 'Approved JPEG') : '',
     size, record.payload.device.serialNumber ?? record.payload.card.serialNumber,
@@ -33,7 +34,8 @@
 
 <Card label="Approved export">
   <div class="recipient"><strong>To: Service network</strong>
-    {#if !connected}<Badge tone="attention">Offline</Badge>{/if}
+    {#if !connected}<Badge tone="attention">Offline</Badge>
+    {:else if status}<Badge>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge>{/if}
   </div>
   {#if caption}
     <div class="export">
