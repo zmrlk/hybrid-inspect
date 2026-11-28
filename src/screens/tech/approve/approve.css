@@ -1,0 +1,23 @@
+.approval { display: grid; gap: var(--rb-s-5); max-width: 72rem; margin: 0 auto; min-width: 0; font: var(--rb-t-body); color: var(--rb-ink); overflow-wrap: anywhere; }
+.approval h1, .approval h2, .approval p, .approval dl, .approval dd { margin: 0; }
+.approval h1 { font: var(--rb-t-display); }
+.approval h2 { font: var(--rb-t-title); }
+.approval header p, .approval dt, .approval .caption { color: var(--rb-ink-muted); }
+.approval section, .approval details { border-top: 1px solid var(--rb-line); padding-top: var(--rb-s-4); }
+.approval .review-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--rb-s-6); }
+.approval dl > div { display: grid; grid-template-columns: minmax(6rem, 1fr) minmax(0, 2fr); gap: var(--rb-s-3); margin-top: var(--rb-s-3); }
+.approval .photo img { display: block; width: 100%; max-height: 22rem; object-fit: contain; margin: var(--rb-s-3) 0; background: var(--rb-surface); border-radius: var(--rb-r-sm); }
+.approval .caption, .approval .return-actions, .approval-action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rb-s-3); }
+.approval .caption { justify-content: space-between; font: var(--rb-t-caption); }
+.approval .choice, .approval summary { min-height: var(--rb-hit); cursor: pointer; align-content: center; }
+.approval .choice { display: flex; align-items: center; gap: var(--rb-s-3); }
+.approval input[type=checkbox] { width: var(--rb-s-5); height: var(--rb-s-5); flex: none; accent-color: var(--rb-action); }
+.approval .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rb-s-4); }
+.approval-action { border-top: 1px solid var(--rb-line); justify-content: space-between; padding-top: var(--rb-s-3); }
+.approval :is(input,summary):focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
+.approval .choice:active, .approval summary:active { background: var(--rb-surface-strong); }
+@media (max-width: 760px) {
+  .approval .review-grid, .approval .fields { grid-template-columns: minmax(0, 1fr); }
+  .approval-action { display: grid; }
+}
+@media (prefers-reduced-motion: reduce) { .approval * { transition: none; } }
