@@ -41,10 +41,11 @@
 </div>
 
 <style>
-  .tabs { display: flex; gap: var(--rb-s-5); overflow-x: auto; box-shadow: inset 0 -1px 0 var(--rb-line-subtle); }
+  .tabs { display: flex; gap: var(--rb-s-4); overflow-x: auto; box-shadow: inset 0 -1px 0 var(--rb-line-subtle); }
   button { flex: none; min-height: var(--rb-hit-pointer); padding: 0; border: 0; background: none; color: var(--rb-ink-muted); font: var(--rb-t-body-strong); cursor: pointer; box-shadow: inset 0 -2px 0 transparent; transition: color var(--rb-dur-fast) var(--rb-ease); }
   button[aria-selected='true'] { color: var(--rb-ink); box-shadow: inset 0 -2px 0 var(--rb-ink); }
-  button:active { color: var(--rb-ink); }
+  button:active { background: var(--rb-surface); }
+  @media (max-width: 760px) { button { min-width: var(--rb-hit); } }
   button:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
   .panel { font: var(--rb-t-body); padding-top: var(--rb-s-4); }
   @media (prefers-reduced-motion: reduce) { button { transition: none; } }

@@ -157,6 +157,7 @@
 @media (prefers-reduced-motion: reduce) {
   :root {
     --rb-dur: 0ms;
+    --rb-dur-fast: 0ms;
   }
 }
 

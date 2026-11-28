@@ -35,7 +35,7 @@
   li::before { content: ''; position: absolute; top: 7px; left: -50%; width: 100%; height: 2px; background: var(--line); }
   li:first-child::before { display: none; }
   li.done::before, li.current::before { background: var(--ink); }
-  .dot { position: relative; width: 12px; height: 12px; margin-top: 2px; border-radius: 50%; background: var(--line); }
+  .dot { position: relative; z-index: 1; width: 12px; height: 12px; margin-top: 2px; border-radius: 50%; background: var(--line); }
   .done .dot { background: var(--ink); }
   .current .dot { width: 16px; height: 16px; margin-top: 0; border-radius: var(--rb-s-1); box-shadow: 0 0 0 var(--rb-s-1) var(--line); background: var(--ink); }
   .stop .current .dot { background: var(--stop); }
@@ -45,6 +45,10 @@
   .dark { --ink: var(--rb-on-dark); --muted: var(--rb-on-dark-muted); --line: var(--rb-line-dark); --stop: var(--rb-stop-on-dark); }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   a { display: inline-grid; place-items: center; min-height: var(--rb-hit-pointer); color: inherit; text-decoration: none; }
+  @media (max-width: 760px) {
+    .stepper:has(a) { overflow-x: auto; grid-auto-columns: minmax(var(--rb-hit), 1fr); }
+    a { min-width: var(--rb-hit); }
+  }
   a:active { text-decoration: underline; }
   a:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 </style>

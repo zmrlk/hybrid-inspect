@@ -12,7 +12,7 @@ export const visits = [
 ] as const;
 
 export const tabs: NavItem[] = [
-  { href: '#/tech/today', label: 'Today', icon: 'today', current: true },
+  { href: '#/tech/today', label: 'Today', icon: 'home', current: true },
   { href: '#/tech/customers', label: 'Customers', icon: 'customers' },
   { href: '#/tech/messages', label: 'Messages', icon: 'messages', count: 2 },
   { href: '#/tech/profile', label: 'Profile', icon: 'profile' },

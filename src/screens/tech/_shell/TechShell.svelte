@@ -11,7 +11,7 @@
   let online = $state(navigator.onLine);
   const shell = $derived(shellState(app, routes, path, online));
   const icons: Record<string, IconName> = {
-    Today: 'today', Customers: 'customers', Messages: 'messages', Profile: 'profile',
+    Today: 'home', Customers: 'customers', Messages: 'messages', Profile: 'profile',
   };
   const items = $derived(shell.tabs.filter(tab => tab.label !== 'Capture').map(tab => ({ ...tab, icon: icons[tab.label] })));
   let nextId = $state(crypto.randomUUID());
