@@ -2,7 +2,7 @@
   import { onDestroy } from 'svelte';
   import type { Message, VisitOutcome } from '../../../domain';
   import { caseCode } from '../../../lib/format/caseCode';
-  import { Badge, Button, Card, CaseCard, CheckItem, CitationCard, LockedSteps, SegmentedControl, Tabs, VerdictCard } from '../../../ui';
+  import { Badge, Button, Card, CaseCard, CheckItem, CitationCard, ListRow, LockedSteps, SegmentedControl, Tabs, VerdictCard } from '../../../ui';
   import { useDecision, type DecisionInput } from './controller.svelte';
   import { allOutcomeOptions, outcomeLabels, progress, repairOutcomes } from './presentation';
   import StopHandoff from './StopHandoff.svelte';
@@ -22,8 +22,8 @@
   const showAction = $derived(model.repair && !model.loading && !model.reason && model.action && model.manual);
   const stopLabel = $derived(['STOP', ...model.stopRules.map(rule =>
     rule.displayCode?.trim() ? 'Rule ' + rule.displayCode.trim() : rule.title)].join(' · '));
-  const label = $derived(model.halted ? stopLabel
-    : showAction ? 'Fix on site · ' + warranty.status.replaceAll('_', ' ').toLowerCase() : model.title);
+  const label = $derived(model.halted ? stopLabel.toUpperCase()
+    : showAction ? 'FIX ON SITE · ' + warranty.status.replaceAll('_', ' ').toUpperCase() : model.title);
   const title = $derived(model.halted ? (decision.kind === 'stop' && model.safety[0] || 'Stop work on site')
     : showAction && model.action ? model.action.title : model.repair ? model.reason ?? 'Checking repair conditions…' : decision.summary);
   const detail = $derived(decision.origin === 'in_cloud' || decision.origin === 'on_device'
@@ -90,10 +90,14 @@
 
   {#if model.halted}
     {#each decision.kind === 'stop' ? model.safety.slice(1) : model.safety as item}<p>{item}</p>{/each}
-    <StopHandoff repository={props.repository} record={props.record} connected={props.connected} />
+    <StopHandoff repository={props.repository} record={props.record} connected={props.connected} manufacturer={model.manufacturer} />
     {@render citations()}
     <StopEvidence repository={props.repository} record={props.record} />
-    {@render parts()}
+    {#each decision.partsAvailability as part}
+      <ListRow compact title={part.name} meta={part.partNumber}>
+        {#snippet trailing()}<Badge>Van {part.inVan} · Warehouse {part.inWarehouse}</Badge>{/snippet}
+      </ListRow>
+    {/each}
   {:else if model.repair}
     <Tabs label="Case details" {tabs} bind:active={activeTab}>
       {#snippet panel(tab)}
@@ -110,6 +114,9 @@
             {/if}
             <LockedSteps label="Repair steps" locked={!model.steps.length}
               progress={Math.min(model.completedSteps + 1, model.steps.length) + ' of ' + model.steps.length}>
+              {#if !model.steps.length && showAction && model.action}
+                <span class="count">{model.action.steps.length} {model.action.steps.length === 1 ? 'step' : 'steps'}</span>
+              {/if}
               {#each model.steps as step, i}
                 <CheckItem label={step} number={i + 1} checked={i < model.completedSteps} disabled={i > model.completedSteps}
                   onchange={(value) => model.checkStep(i, value)} />
@@ -166,8 +173,11 @@
     <p role="status">Review requested</p>
   {:else}
     <Button variant={model.halted ? 'primary' : 'link'} size="touch" block disabled={!model.canAsk || model.requestState === 'sending'}
-      onclick={model.askNetwork}>Ask network</Button>
+      onclick={model.askNetwork}>{model.halted ? 'Send STOP claim' : 'Ask network'}</Button>
     {#if model.requestState === 'error'}<p role="alert">The request could not be sent. Try again.</p>{/if}
+  {/if}
+  {#if model.halted && props.session.can('message.send')}
+    <Button variant="link" size="touch" block href="#/tech/messages">Ask network</Button>
   {/if}
 </article>
 
@@ -176,5 +186,6 @@
   article { max-width: 40rem; margin-inline: auto; color: var(--rb-ink); overflow-wrap: anywhere; }
   .top, .pair { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--rb-s-2); }
   h2 { margin: 0; font: var(--rb-t-caption); color: var(--rb-ink-muted); text-transform: uppercase; }
+  .count { font: var(--rb-t-caption); color: var(--rb-ink-muted); }
   p { margin: 0; font: var(--rb-t-body); }
 </style>

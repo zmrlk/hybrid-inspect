@@ -1,9 +1,26 @@
 <script lang="ts">
   import type { Repository } from '../../../data/repository';
   import type { SharedCase } from '../../../domain';
+  import { SharedCase as pumpCases } from '../../../../contracts/examples/case-3-industrial-pump-stop.json';
+  import { PROTOTYPE_CASE_CODES } from '../../../data/memory/seed/prototype';
   import { Card, Badge } from '../../../ui';
 
-  let { record, repository, connected }: { record: SharedCase; repository: Repository; connected: boolean } = $props();
+  let { record, repository, connected, manufacturer }: {
+    record: SharedCase; repository: Repository; connected: boolean; manufacturer: string;
+  } = $props();
+  const pump = pumpCases[0];
+  // The opening demo has a clean public preview and export metrics, but stores no JPEG.
+  const demoPreview = $derived(record.id === PROTOTYPE_CASE_CODES.case_ip_0003
+    && record.decision?.origin === 'demo_fixture' && record.payload.version.startsWith('prototype-v2-')
+    && record.deviceId === pump.deviceId && record.payload.imageSha256 === pump.payload.imageSha256
+    && !record.payload.imageStored);
+  const recipient = $derived.by(() => {
+    if (!manufacturer) return 'Service network';
+    const model = record.payload.device.model;
+    const equipment = record.payload.card.equipment?.trim() ?? '';
+    const brand = model && equipment.endsWith(' ' + model) ? equipment.slice(0, -model.length).trimEnd() : '';
+    return (brand && manufacturer.startsWith(brand + ' ') ? brand : manufacturer) + ' Warranty Desk';
+  });
   let thumbnail = $state('');
   let size = $state('');
   $effect(() => {
@@ -26,20 +43,22 @@
     };
   });
   const status = $derived(record.decision?.warranty.status.replaceAll('_', ' ').toLowerCase());
+  const preview = $derived(thumbnail || (demoPreview ? '/demo/images/case-10.png' : ''));
   const caption = $derived([
-    record.payload.imageStored ? (record.payload.maskCount ? 'Masked JPEG' : 'Approved JPEG') : '',
-    size, record.payload.device.serialNumber ?? record.payload.card.serialNumber,
+    thumbnail ? (record.payload.maskCount ? 'Masked JPEG' : 'Approved JPEG') : demoPreview ? 'Approved export' : '',
+    size || (demoPreview ? Math.round(record.privacyStats.bytesSent / 1000) + ' KB' : ''),
+    record.payload.device.serialNumber ?? record.payload.card.serialNumber,
   ].filter(Boolean).join(' · '));
 </script>
 
 <Card label="Approved export">
-  <div class="recipient"><strong>To: Service network</strong>
+  <div class="recipient"><strong>To: {recipient}</strong>
     {#if !connected}<Badge tone="attention">Offline</Badge>
     {:else if status}<Badge>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge>{/if}
   </div>
   {#if caption}
     <div class="export">
-      {#if thumbnail}<img src={thumbnail} alt="Approved export" />{/if}
+      {#if preview}<img src={preview} alt="Approved export" />{/if}
       <span>{caption}</span>
     </div>
   {/if}
