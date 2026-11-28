@@ -127,7 +127,12 @@ export function applyWalkthrough(seed: DemoSeed, day: Date): void {
   for (const c of seed.cases) c.payload.version = prototypeRevision(c, seed.claims.find(claim => claim.id === c.claimId));
   seed.partShipments = [];
   byId(seed.companies!, 'co_tech_01').name = 'Rivera Service';
-  byId(seed.technicians!, technicianId).displayName = 'Sam Rivera';
+  const technician = byId(seed.technicians!, technicianId);
+  technician.displayName = 'Sam Rivera';
+  const expiry = new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate() + 14));
+  technician.certifications = technician.certifications.map(certification => certification.kind === 'f_gas'
+    ? { ...certification, number: 'UDT-FG-4419', validUntil: expiry.toISOString().slice(0, 10) }
+    : certification);
   seed.messages = [
     { id: 'msg_2284_tech', caseId: hp.id, at: at(8, 35), from: { role: 'tech_owner', id: technicianId },
       kind: 'text', draftOrigin: 'demo_fixture', text: 'Uploaded masked photo and controller log for AW-9. Outdoor fins blocked by leaves; ΔT at 11.2 K.' },

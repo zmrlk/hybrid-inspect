@@ -18,6 +18,23 @@ describe('demo seed', () => {
     expect(new Set(s.devices!.map((d) => d.family))).toEqual(new Set(['heat_pump', 'espresso_machine', 'industrial_pump']));
   });
 
+  it.each([
+    [new Date(2027, 11, 24, 23, 45), '2028-01-07'],
+    [new Date(2028, 1, 15, 0, 15), '2028-02-29'],
+  ] as const)('sets the F-gas expiry 14 calendar days after %s', (day, expectedExpiry) => {
+    const seed = buildSeed(day);
+    const technician = seed.technicians!.find(t => t.id === 'tech_01')!;
+    expect(technician.certifications.filter(c => c.kind === 'f_gas')).toEqual([
+      expect.objectContaining({ number: 'UDT-FG-4419', validUntil: expectedExpiry }),
+    ]);
+  });
+
+  it('includes a zero-quantity seal kit in the profile technician’s van', () => {
+    expect(s.partStock).toContainEqual(expect.objectContaining({
+      location: 'van', ownerId: 'tech_01', partNumber: 'HX-SEAL-1200', qty: 0,
+    }));
+  });
+
   it('creates the four visits on the local calendar day of each new sandbox', () => {
     const day = new Date(2027, 0, 2);
     const seed = buildSeed(day);
