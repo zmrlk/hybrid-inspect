@@ -31,7 +31,7 @@ describe('UI primitives', () => {
     const current = el.querySelectorAll('[aria-current="step"]');
     expect(current).toHaveLength(1);
     expect(current[0].textContent).toContain('Capture');
-    expect(el.textContent).toContain('Step 2 of 3');
+    expect(el.querySelectorAll('li')).toHaveLength(3);
   });
 
   it('renders a disabled action as a disabled button, never a live link', () => {

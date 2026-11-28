@@ -2,12 +2,14 @@
   @component
   Data table for the network panel. `columns` names the fields; `cell` renders one cell when a
   column needs more than text. Numeric columns align right with tabular figures; `nowrap`
-  keeps identifiers such as case numbers and serials on one line. `selected`
+  keeps identifiers such as case numbers and serials on one line, and any word with a digit
+  never breaks inside. `selected`
   highlights the row whose record is open beside the list. Below 760 px the table scrolls
   inside its own box, never the page.
 -->
 <script lang="ts" generics="Row extends Record<string, unknown>">
   import type { Snippet } from 'svelte';
+  import { unbreakableParts } from './unbreakable';
 
   type Column = { key: keyof Row & string; label: string; numeric?: boolean; nowrap?: boolean };
   type Props = {
@@ -35,7 +37,7 @@
       {#each rows as row (row[rowKey])}
         <tr class:sel={selected !== undefined && row[rowKey] === selected} aria-selected={selected !== undefined ? row[rowKey] === selected : undefined}>
           {#each columns as col (col.key)}
-            <td class:num={col.numeric} class:nowrap={col.nowrap}>{#if cell}{@render cell(row, col)}{:else}{String(row[col.key] ?? '')}{/if}</td>
+            <td class:num={col.numeric} class:nowrap={col.nowrap}>{#if cell}{@render cell(row, col)}{:else}{#each unbreakableParts(String(row[col.key] ?? '')) as part, i (i)}{#if part.keep}<span class="nowrap">{part.text}</span>{:else}{part.text}{/if}{/each}{/if}</td>
           {/each}
         </tr>
       {:else}
@@ -47,7 +49,7 @@
 
 <style>
   .wrap:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
-  .wrap { overflow-x: auto; background: var(--rb-surface); border-radius: var(--rb-r-md); box-shadow: var(--rb-sh-card); }
+  .wrap { font: var(--rb-t-body); overflow-x: auto; background: var(--rb-surface); border-radius: var(--rb-r-md); box-shadow: var(--rb-sh-card); }
   table { width: 100%; min-width: 720px; border-collapse: collapse; }
   caption { text-align: left; padding: var(--rb-s-4) var(--rb-s-4) var(--rb-s-2); font: var(--rb-t-lead); }
   th { text-align: left; padding: var(--rb-s-2) var(--rb-s-3); font: var(--rb-t-caption); color: var(--rb-ink-muted); background: var(--rb-surface); border-bottom: 1px solid var(--rb-line-subtle); white-space: nowrap; }

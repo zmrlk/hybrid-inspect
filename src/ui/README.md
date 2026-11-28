@@ -16,17 +16,18 @@ Components every screen builds from. Screens import from `src/ui/index.ts` only 
 | Component | Use | Key props |
 |---|---|---|
 | `Button` | Actions. At most one `primary` per screen; unwanted actions are `link`. | `variant` primary · secondary · destructive · link, `size` pointer · touch, `block`, `disabled`, `href`, `icon` |
-| `Card` | One independent block. `accent` carries meaning: `danger` hard stop, `info` request or AI answer. | `padding`, `accent`, `label` |
+| `Card` | One independent block: `tone` default (tonal grey), `dark` (current case with the step track), `stop` (hard stop answer); `accent` marks a network request or AI note. | `tone`, `padding`, `accent`, `label` |
 | `ListRow` | Row with leading slot, title, meta, trailing slot; whole row is the target when it has `href` or `onclick`. | `title`, `meta`, `href`, snippets `leading`, `trailing`, `below` |
-| `Field` | Labelled input or textarea with hint and announced error. | `label`, `value` (bindable), `hint`, `error`, `multiline`, `mono` |
+| `Field` | Labelled input or textarea with hint and announced error; `search` gives the pill search box. | `label`, `value` (bindable), `hint`, `error`, `multiline`, `mono`, `search` |
 | `Badge` | State with words, or AI source. With `origin` the text comes only from `sourceLabel(origin)`, i.e. the SDK `inferenceSource`. | `tone` or `origin` + `detail` |
-| `Stepper` | Case steps as a segmented bar with `aria-current="step"`. | `steps`, `labels` |
+| `Stepper` | Case steps as dots on a line (boarding pass) with `aria-current="step"`; `stop` colours the current step. | `steps`, `tone` light · dark, `stop` |
 | `Banner` | Screen state: `offline`, `no-model`, `attention`, `stop` (alert), `info`. | `kind`, `title`, snippet `action` |
 | `Sheet` | Modal on native `<dialog>`; bottom on phones, right on desktop. | `open` (bindable), `title`, snippet `footer` |
 | `EmptyState` | One sentence, one action, a real device photo. | `title`, `image`, snippet `action` |
 | `Table` | Network panel lists; numeric columns right-aligned, scrolls inside its own box. | `caption`, `columns`, `rows`, `rowKey`, `selected`, snippet `cell` |
+| `Tabs` | Sections inside a record (Documentation, Steps, Messages, Device); arrow keys move between tabs. | `label`, `tabs`, `active` (bindable), snippet `panel` |
 | `SideNav` | Dark desktop menu. | `brand`, `label`, `items` |
-| `BottomBar` | Phone tabs around a large Capture. | `label`, `items`, `capture` |
+| `BottomBar` | Phone tabs around a large Capture; Capture is optional for roles without capture rights. | `label`, `items`, `capture` (`href`, `label`, `current`) |
 | `Redacted` | Ink bar for data that stays on the device; always labelled. | `label`, `width` |
 | `Icon` | One stroke icon set on a 24 px grid. | `name`, `size`, `label` |
 

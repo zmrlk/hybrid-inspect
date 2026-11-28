@@ -29,11 +29,11 @@
 {/if}
 
 <style>
-  .badge { display: inline-flex; align-items: center; gap: var(--rb-s-1); min-height: 24px; padding: 0 var(--rb-s-2); border-radius: var(--rb-r-sm); font: var(--rb-t-caption); white-space: nowrap; }
-  .neutral { background: var(--rb-surface-strong); color: var(--rb-ink); }
+  .badge { display: inline-flex; align-items: center; gap: var(--rb-s-1); min-height: 24px; padding: 0 var(--rb-s-2); border-radius: var(--rb-r-pill); font: var(--rb-t-caption); white-space: nowrap; }
+  .neutral { background: var(--rb-action-soft); color: var(--rb-ink); }
   .success { background: var(--rb-ok-bg); color: var(--rb-ok); }
   .attention { background: var(--rb-warn-bg); color: var(--rb-warn); }
   .danger { background: var(--rb-stop-bg); color: var(--rb-stop); }
-  .ai { border-radius: var(--rb-r-pill); padding-left: var(--rb-s-1); background: var(--rb-ai-bg); color: var(--rb-ai); }
+  .ai { padding-left: var(--rb-s-1); background: var(--rb-ai-bg); color: var(--rb-ai); }
   .detail { font-variant-numeric: tabular-nums; }
 </style>
