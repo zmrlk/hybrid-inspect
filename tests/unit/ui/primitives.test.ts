@@ -50,4 +50,11 @@ describe('UI primitives', () => {
     expect(el.querySelector('button')?.hasAttribute('disabled')).toBe(true);
     expect(html(Button, { href: '#/tech/case', children: text('Start') }).querySelector('a')?.getAttribute('href')).toBe('#/tech/case');
   });
+
+  it('keeps an icon link named by its visible text', () => {
+    const link = html(Button, { variant: 'link', icon: 'camera', href: '#/tech/capture', children: text('Photo') }).querySelector('a')!;
+    expect(link.getAttribute('href')).toBe('#/tech/capture');
+    expect(link.textContent).toBe('Photo');
+    expect(link.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+  });
 });
