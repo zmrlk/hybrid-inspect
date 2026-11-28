@@ -1,9 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createServer, type ViteDevServer } from 'vite';
 
+import { buildWalkthroughRecords } from '../../../../../src/data/memory/seed/records';
 import { implementedTitles } from '../../../routeCatalog';
 
 const sections = implementedTitles('network', ['queue', 'devices', 'partners', 'library', 'parts', 'metrics', 'admin']);
+
+// The number follows the section title when its repository subscription has delivered data.
+const sectionText = (title: string) => new RegExp('^' + title + '(?:\\s*\\d+)?$');
 
 async function sandboxIdentity(page: Page) {
   return page.evaluate(async (modulePath) => {
@@ -20,8 +24,8 @@ for (const width of [1440, 390]) {
     await page.getByRole('link', { name: /^Service network\b/i }).click();
     const menu = page.getByRole('navigation', { name: width === 390 ? 'Service network menu' : 'Service network', exact: true });
     if (width === 390) await page.getByRole('button', { name: 'Menu', exact: true }).click();
-    await expect(menu.getByRole('link')).toHaveText(sections);
-    await expect(menu.locator('a[aria-current="page"]')).toHaveText('Cases & claims');
+    await expect(menu.getByRole('link')).toHaveText(sections.map(sectionText));
+    await expect(menu.locator('a[aria-current="page"]')).toHaveText(sectionText('Cases & claims'));
     await expect(menu.getByRole('link').last()).toBeInViewport();
     await page.screenshot({ path: testInfo.outputPath('menu.png') });
     const last = menu.getByRole('link').last();
@@ -30,13 +34,47 @@ for (const width of [1440, 390]) {
     await expect(page).toHaveURL(url => url.hash === destination);
     await expect(page.getByRole('dialog')).toBeHidden();
     if (width === 390) await page.getByRole('button', { name: 'Menu', exact: true }).click();
-    await expect(menu.locator('a[aria-current="page"]')).toHaveText(sections[sections.length - 1]);
+    await expect(menu.locator('a[aria-current="page"]')).toHaveText(sectionText(sections[sections.length - 1]));
     if (width === 390) {
       await page.keyboard.press('Escape');
       await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
     }
   });
 }
+
+test('N04 rail follows the active network role and counts visible records', async ({ page }, info) => {
+  const seed = buildWalkthroughRecords();
+  const networkId = seed.networks![0].id;
+  const cases = seed.cases!.length;
+  const devices = seed.devices!.filter(d => d.networkId === networkId).length;
+  const library = seed.docLibrary!.filter(d => d.networkId === networkId && d.status !== 'retired').length;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/?case=C-2291#/');
+  await page.getByRole('link', { name: /^Service network\b/i }).click();
+  const menu = page.getByRole('navigation', { name: 'Service network', exact: true });
+  const link = (section: string) => menu.locator('a[href="#/network/' + section + '"]');
+  await expect(link('queue')).toHaveAccessibleName('Cases & claims ' + cases);
+  await expect(link('devices')).toHaveAccessibleName('Devices ' + devices);
+  await expect(link('library')).toHaveAccessibleName('Library ' + library);
+  await expect(link('partners')).toHaveCount(0);
+  await expect(link('parts')).toHaveCount(0);
+  await link('devices').click();
+  await expect(link('devices')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('HX-850');
+  await page.screenshot({ path: info.outputPath('N04-administrator-1440.png') });
+
+  const role = page.locator('summary').filter({ hasText: 'Role:' });
+  await role.click();
+  await page.getByRole('radio', { name: /^Knowledge engineer/ }).check();
+  await role.click();
+  await expect(page.getByText('Access restricted', { exact: true })).toBeVisible();
+  await expect(menu.getByRole('link')).toHaveCount(1);
+  await expect(link('library')).toHaveAccessibleName('Library ' + library);
+  await page.screenshot({ path: info.outputPath('N04-knowledge-engineer-1440.png') });
+  await link('library').click();
+  await expect(page.getByRole('heading', { name: 'Library', exact: true })).toBeVisible();
+  await expect(link('library')).toHaveAttribute('aria-current', 'page');
+});
 
 test.describe('sandbox membership', () => {
   let server: ViteDevServer;
@@ -69,7 +107,7 @@ test.describe('sandbox membership', () => {
     const identity = await sandboxIdentity(page);
     expect(identity).toEqual({ uid: 'uid_owner', demo: 'demo_jury_01', repo: 'demo_jury_01', caseId: 'case_heat_pump' });
     await page.getByRole('link', { name: /^Service network\b/i }).click();
-    await expect(page.getByRole('navigation', { name: 'Service network', exact: true }).getByRole('link')).toHaveText(sections);
+    await expect(page.getByRole('navigation', { name: 'Service network', exact: true }).getByRole('link')).toHaveText(sections.map(sectionText));
     await page.getByText(/^Role: /).click();
     await expect(page.getByRole('radio')).toHaveCount(2);
     await expect(page.getByRole('radio', { name: /^Administrator/ })).toBeChecked();
@@ -81,9 +119,27 @@ test.describe('sandbox membership', () => {
     await expect(page.getByRole('group', { name: 'Role', exact: true })).toHaveCount(0);
     await page.evaluate(() => { location.hash = '/'; });
     await page.getByRole('link', { name: /^Service network\b/i }).click();
-    await expect(page.getByRole('navigation', { name: 'Service network', exact: true }).getByRole('link')).toHaveText(sections);
+    await expect(page.getByRole('navigation', { name: 'Service network', exact: true }).getByRole('link')).toHaveText(sections.map(sectionText));
     expect(new URL(page.url()).searchParams.get('case')).toBe('case_heat_pump');
     expect(await sandboxIdentity(page)).toEqual(identity);
+  });
+
+  test('Library count updates when a document leaves the catalogue', async ({ page }) => {
+    await page.exposeFunction('fixtureUser', () => 'uid_owner');
+    await page.goto(sandboxUrl);
+    await page.getByRole('link', { name: /^Service network\b/i }).click();
+    const library = page.getByRole('navigation', { name: 'Service network', exact: true }).locator('a[href="#/network/library"]');
+    const docs = await page.evaluate(async modulePath => {
+      const { useApp }: typeof import('../../../../../src/app/context.svelte') = await import(modulePath);
+      const { session, repo } = useApp();
+      return (await repo.list('docLibrary', { networkId: session.membership.networkId })).filter(d => d.status !== 'retired');
+    }, '/src/app/context.svelte.ts');
+    await expect(library).toHaveAccessibleName('Library ' + docs.length);
+    await page.evaluate(async ({ modulePath, doc }) => {
+      const { useApp }: typeof import('../../../../../src/app/context.svelte') = await import(modulePath);
+      await useApp().repo.put('docLibrary', { ...doc, status: 'retired' });
+    }, { modulePath: '/src/app/context.svelte.ts', doc: docs[0] });
+    await expect(library).toHaveAccessibleName('Library ' + (docs.length - 1));
   });
 
   for (const width of [1440, 390]) {
