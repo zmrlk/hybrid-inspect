@@ -115,6 +115,29 @@ describe('demo sandbox', () => {
     expect((await getDoc(doc(ownerA, 'demos/demo_a/technicians/tech_01'))).exists()).toBe(true);
   });
 
+  it('accepts an optional field action display code on a draft', async () => {
+    const ref = doc(ownerA, 'demos/demo_a/fieldActions/example_draft');
+    const { displayCode, ...action } = hp.FieldAction[0];
+    await setDoc(ref, { ...action, id: ref.id, status: 'ai_draft', approvedBy: null });
+    await updateDoc(ref, { displayCode });
+    expect((await getDoc(ref)).data()?.displayCode).toBe('FA-104');
+    await denied(updateDoc(ref, { displayCode: 104 }));
+    await updateDoc(ref, { displayCode: 'A'.repeat(16) });
+    await denied(updateDoc(ref, { displayCode: 'A'.repeat(17) }));
+    await denied(updateDoc(ref, { extra: true }));
+  });
+
+  it('accepts stop rules with or without a display code and enforces its type and length', async () => {
+    const { displayCode, ...rule } = ip.StopRule[0];
+    const ref = doc(ownerA, 'demos/demo_a/stopRules/' + rule.id);
+    await setDoc(ref, rule);
+    await updateDoc(ref, { displayCode });
+    expect((await getDoc(ref)).data()?.displayCode).toBe('SR-04');
+    await updateDoc(ref, { displayCode: 'A'.repeat(16) });
+    await denied(updateDoc(ref, { displayCode: 'A'.repeat(17) }));
+    await denied(updateDoc(ref, { displayCode: 4 }));
+  });
+
   it('refuses a demo owned by someone else, without an expiry or living longer than 7 days', async () => {
     const demo = { ...net.Demo[0], id: 'demo_x', expiresAt: inMs(60_000) };
     await denied(setDoc(doc(ownerA, 'demos/demo_x'), { ...demo, ownerUid: 'uid-owner-b' }));
