@@ -22,7 +22,7 @@
   {/await}
 
   <div class="heading">
-    <Text as="h1" variant="title">Customers</Text>
+    <Text as="h1" variant="display">Customers</Text>
     <Badge tone="solid"><Icon name="shield" size={16} />On phone only</Badge>
   </div>
 
