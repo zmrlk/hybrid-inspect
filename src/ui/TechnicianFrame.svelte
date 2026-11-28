@@ -13,7 +13,7 @@
 
 <style>
   .frame { min-width: 0; min-height: 100dvh; background: var(--rb-bg); color: var(--rb-ink); font: var(--rb-t-body); }
-  .content { max-width: 1280px; margin-inline: auto; padding: var(--rb-s-4) var(--rb-s-4) calc(var(--rb-nav-h) + var(--rb-s-5) + env(safe-area-inset-bottom)); }
+  .content { max-width: 1280px; margin-inline: auto; padding: var(--rb-s-2) var(--rb-s-4) calc(var(--rb-nav-h) + var(--rb-s-5) + env(safe-area-inset-bottom)); }
   .dock { position: fixed; z-index: 100; inset: auto 0 0; padding-bottom: env(safe-area-inset-bottom); background: var(--rb-surface); }
   .dock :global(nav) { max-width: 640px; margin-inline: auto; }
   .embedded { min-height: 0; border: 1px solid var(--rb-line); border-radius: var(--rb-r-xl); overflow: clip; }
