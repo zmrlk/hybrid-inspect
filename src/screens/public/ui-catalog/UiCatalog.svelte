@@ -36,6 +36,12 @@
 
 <div class="catalog">
   <h1>UI catalog</h1>
+  <div class="group">
+    <Text variant="body" tone="stop">E-HP</Text>
+    <Text variant="body" tone="attention">ΔT 11.2 K</Text>
+    <Text variant="body" tone="success">Verified</Text>
+    <div><Badge tone="solid" text="Procedure FA-104 confirmed for AW9-25-1182. Rinse outdoor coil at low pressure and verify ΔT drops below 8.0 K." /></div>
+  </div>
   <Text as="p" variant="body"><NumberSafeText text="Procedure FA-104 confirmed for AW9-25-1182." /></Text>
   <Text as="h2" variant="hero">Keep the customer <Highlight>on the device</Highlight>. Send the network a complete case.</Text>
   <div class="showcase">

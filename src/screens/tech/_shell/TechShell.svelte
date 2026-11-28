@@ -37,7 +37,7 @@
   }
 </script>
 
-<div class="shell">
+<div class="shell" class:station={path === '/tech/device' || path.startsWith('/tech/device/')}>
   <main>
     {@render children()}
   </main>
@@ -50,4 +50,8 @@
   main { padding-block: var(--rb-s-4) calc(var(--rb-nav-h) + var(--rb-s-5) + env(safe-area-inset-bottom)); }
   .dock { position: fixed; z-index: 100; inset: auto 0 0; padding-bottom: env(safe-area-inset-bottom); background: var(--rb-surface); }
   .dock :global(nav) { max-width: 640px; margin: auto; }
+  @media (min-width: 761px) {
+    .station main { max-width: none; padding: 0; }
+    .station .dock { display: none; }
+  }
 </style>

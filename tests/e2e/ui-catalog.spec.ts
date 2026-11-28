@@ -250,3 +250,19 @@ test('the cropped stage keeps masks aligned with the centered source image', asy
   expect(plane.y + plane.height / 2).toBeCloseTo(frame.y + frame.height / 2, 0);
   await photo.screenshot({ path: 'test-results/photo-stage-390.png' });
 });
+
+test('long status notes wrap while keeping their serial on one line', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/public/ui-catalog');
+  const badge = page.getByText(/^Procedure FA-104 confirmed for AW9-25-1182\. Rinse/);
+  const serial = badge.getByText('AW9-25-1182.', { exact: true });
+  await expect(serial).toBeVisible();
+  const layout = await serial.evaluate(el => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rect = el.getBoundingClientRect();
+    const box = el.parentElement!.getBoundingClientRect();
+    return { lines: range.getClientRects().length, wraps: box.height > rect.height * 1.5, fits: rect.right <= innerWidth };
+  });
+  expect(layout).toEqual({ lines: 1, wraps: true, fits: true });
+});
