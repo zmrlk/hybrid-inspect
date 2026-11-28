@@ -46,10 +46,8 @@
         {@const badge = verdict(item)}
         {@const summary = item.decision?.summary || item.payload.card.nextStep}
         {@const thumbnail = inbox.thumbnails.get(item.id)}
-        <ListRow title={title(item)} meta={summary ? previewLine(summary) : undefined} onclick={() => inbox.open(item.id)}>
-          {#snippet leading()}
-            {#if thumbnail}<img class="thumb" src={thumbnail} alt="" />{/if}
-          {/snippet}
+        {#snippet photo()}<img class="thumb" src={thumbnail} alt="" />{/snippet}
+        <ListRow title={title(item)} meta={summary ? previewLine(summary) : undefined} leading={thumbnail ? photo : undefined} onclick={() => inbox.open(item.id)}>
           {#snippet trailing()}
             {#if badge}<Badge tone={badge.tone}>{badge.text}</Badge>{/if}
           {/snippet}
