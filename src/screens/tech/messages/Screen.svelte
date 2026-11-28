@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Message, SharedCase } from '../../../domain';
   import { caseCode } from '../../../lib/format/caseCode';
-  import { ActiveCaseBar, Badge, Button, Card, EmptyState, Field, Icon, ListRow } from '../../../ui';
+  import { ActiveCaseBar, Badge, Button, Card, EmptyState, Field, ListRow } from '../../../ui';
   import { previewLine } from './inbox';
   import { useMessages } from './useMessages.svelte';
 
@@ -59,13 +59,13 @@
       <Card label="Conversation for {caseCode(inbox.selected)}">
         <div class="thread">
           <div class="head">
-            <span class="eyebrow">{title(inbox.selected)}</span>
+            <span>{title(inbox.selected)}</span>
             {#if inbox.canCapture}
-              <a class="photo" href="#/tech/capture"><Icon name="camera" size={16} />Photo</a>
+              <Button variant="link" href="#/tech/capture" icon="camera">Photo</Button>
             {/if}
           </div>
           {#if inbox.messages && !inbox.messages.length}
-            <p class="muted">No messages in this case.</p>
+            <p>No messages in this case.</p>
           {:else if inbox.messages}
             <ol aria-label="Conversation">
               {#each inbox.messages as message (message.id)}
@@ -81,12 +81,12 @@
             <Button variant="primary" size="touch" block disabled={!inbox.reply.text.trim() || inbox.reply.phase === 'sending'} onclick={inbox.send}>
               {inbox.reply.phase === 'sending' ? 'Sending…' : 'Send reply'}
             </Button>
-            <p class="muted" role="status">{inbox.reply.phase === 'sent' ? 'Reply sent.' : ''}</p>
+            <p role="status">{inbox.reply.phase === 'sent' ? 'Reply sent.' : ''}</p>
           {/if}
         </div>
       </Card>
     {:else}
-      <p class="muted">Select a case to read its conversation.</p>
+      <p>Select a case to read its conversation.</p>
     {/if}
   {/if}
 </div>
@@ -94,15 +94,8 @@
 <style>
   .screen, .thread { display: grid; gap: var(--rb-s-4); }
   .thread { gap: var(--rb-s-3); }
-  h1 { margin: 0; font: var(--rb-t-display); }
   .head { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); }
-  .eyebrow { font: var(--rb-t-caption); color: var(--rb-ink-muted); }
-  .photo { display: inline-flex; align-items: center; gap: var(--rb-s-1); min-height: var(--rb-hit); font: var(--rb-t-body-strong); color: var(--rb-ink); }
-  .photo:active { color: var(--rb-ink-muted); }
-  a:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
   ol { display: grid; gap: var(--rb-s-2); margin: 0; padding: 0; list-style: none; }
   li { overflow-wrap: anywhere; }
-  .thumb { display: block; width: var(--rb-s-7); height: var(--rb-visit-thumb-h); object-fit: cover; border-radius: var(--rb-r-sm); }
-  .muted { margin: 0; font: var(--rb-t-caption); color: var(--rb-ink-muted); }
-  @media (prefers-reduced-motion: reduce) { a { transition: none; } }
+  .thumb { display: block; width: var(--rb-s-7); height: var(--rb-visit-thumb-h); object-fit: cover; }
 </style>
