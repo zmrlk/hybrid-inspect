@@ -135,6 +135,7 @@
 </div>
 {#if error}<p role="alert">{error}</p>{/if}
 <div class="actions">
+  <button type="button" disabled={busy || !!drag || !size || !suggestedCells.length} onclick={() => boxes = [...boxes, ...suggestedCells.map((c) => cellToBox(c, size!))]}>Mask suggested areas</button>
   <button type="button" disabled={busy || !!drag || !boxes.length} onclick={() => boxes = boxes.slice(0, -1)}>Undo</button>
   <button type="button" disabled={busy || !!drag || !boxes.length} onclick={() => boxes = []}>Clear</button>
   <button type="button" disabled={busy || !!drag || !boxes.length} onclick={apply}>Apply mask</button>
