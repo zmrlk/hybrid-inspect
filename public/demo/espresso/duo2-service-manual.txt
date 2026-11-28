@@ -13,7 +13,7 @@ Brevaro Duo 2 Service Manual (fictional)
 2.1 Group gaskets are wear parts and may be replaced by an authorized partner.
 2.2 Each group uses one gasket BRV-GSK-58. A two-group machine holds two gaskets.
 2.3 Safety first: Switch off and depressurize the boiler; Let the group cool down.
-2.4 Procedure: Remove the shower screen; Pull the old gasket; Fit BRV-GSK-58; Refit the screen and run a test shot.
+2.4 Procedure FA-208: Remove the shower screen; Pull the old gasket; Fit BRV-GSK-58; Refit the screen and run a test shot.
 Page 2 of 4
 
 === Page 3 ===
