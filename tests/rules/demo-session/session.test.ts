@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   Timestamp, collection, connectFirestoreEmulator, doc, getDocFromServer, getDocsFromServer,
@@ -45,7 +46,14 @@ describe('demo sessions on Firestore', () => {
       expect((await laptop.list('auditEvents')).filter(e => e.target.id === 'C-2284')).toHaveLength(3);
       expect(await laptop.get('partStock', 'stock_wh_main_aw9hc')).toMatchObject({ qty: 8 });
       expect(await laptop.list('visits', { technicianId: 'tech_01' })).toHaveLength(4);
-      expect(cases.every(c => c.decision?.origin === 'demo_fixture' && !c.payload.imageStored)).toBe(true);
+      expect(cases.every(c => c.decision?.origin === 'demo_fixture' && c.payload.imageStored)).toBe(true);
+      for (const record of cases) {
+        const image = await laptop.getCaseImage(record.id);
+        expect(image!.sha256).toBe(record.payload.imageSha256);
+        expect(createHash('sha256').update(image!.jpeg).digest('hex')).toBe(record.payload.imageSha256);
+        expect(record.payload.maskCount).toBe(record.id === 'C-2284' ? 2 : 0);
+        expect(record.payload.site?.contactPhone ?? null).toBeNull();
+      }
       for (const phone of [device(), device()]) {
         expect(await joinDemoSession(phone, code.toLowerCase())).toBe(demoId);
         const mobile = createFirestoreRepository(phone.db, demoId, phone.uid);

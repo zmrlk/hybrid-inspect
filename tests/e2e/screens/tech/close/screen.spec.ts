@@ -13,8 +13,7 @@ const [shared] = example.SharedCase;
 const [visit] = example.Visit;
 const [order] = example.WorkOrder;
 const [stock] = example.PartStock;
-// The demo seed already stocks this gasket in the active technician's van.
-const vanStockId = 'stock_van_tech01_gsk58';
+const vanStockId = 'espresso_close_van_gsk58';
 const partName = 'Group gasket 8.5 mm';
 const caseId = 'espresso_close';
 const shipmentId = 'espresso_delivery';
@@ -65,6 +64,10 @@ async function prepare(page: Page, { kind = shared.decision!.kind, outcome = nul
     } = await import(url);
     const repo = api.createMemoryRepository('local', api.DEMO_SEED);
     window.closeTestRepo = repo;
+    // Only this test's van stock may match the case, whatever the demo seed holds.
+    for (const held of await repo.list('partStock', { ownerId: 'tech_01', location: 'van' })) {
+      if (seed.partStock!.some((s) => s.partNumber === held.partNumber)) await repo.remove('partStock', held.id);
+    }
     for (const [collection, docs] of Object.entries(seed)) {
       for (const doc of docs) await repo.put(collection as keyof DemoSeed, doc);
     }

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 test.use({ serviceWorkers: 'block' });
@@ -16,26 +16,27 @@ test('Capture starts a new offline case and the original case link reopens its s
   const caseUrl = page.url();
   const originalId = new URL(caseUrl).searchParams.get('case');
   expect(originalId).toBeTruthy();
-  const traffic: string[] = [];
+  const origin = new URL(caseUrl).origin;
+  const unexpectedRequests: string[] = [];
   await context.route(/^https?:/, route => {
     const request = route.request();
-    // Static assets of other tabs may load; nothing may be sent out or carry the draft.
-    if (request.method() !== 'GET' || new URL(request.url()).origin !== new URL(caseUrl).origin
-      || decodeURIComponent(request.url()).includes(note.slice(0, 24))) {
-      traffic.push(request.method() + ' ' + request.url());
-      return route.abort();
+    const url = new URL(request.url());
+    if (request.method() === 'GET' && url.origin === origin && !url.search && url.pathname.startsWith('/demo/')
+      && statSync('public' + url.pathname, { throwIfNoEntry: false })?.isFile()) {
+      return route.continue();
     }
-    return route.continue();
+    unexpectedRequests.push(request.method() + ' ' + request.url());
+    return route.abort();
   });
 
   await page.getByLabel('Choose device photo').setInputFiles(photo);
   await expect(page.getByRole('link', { name: /^(Check photo|Fill card manually)$/ })).toBeVisible();
   await field.fill(note);
   await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
-  const nav = page.getByRole('navigation', { name: 'Technician' });
-  await nav.getByRole('link', { name: 'Today' }).click();
+  const navigation = page.getByRole('navigation', { name: 'Technician' });
+  await navigation.getByRole('link', { name: 'Today' }).click();
   await context.setOffline(true);
-  await nav.getByRole('link', { name: 'Capture', exact: true }).click();
+  await navigation.getByRole('link', { name: 'Capture', exact: true }).click();
   await expect(page.getByText('New draft')).toBeVisible();
   const freshId = new URL(page.url()).searchParams.get('case');
   expect(freshId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
@@ -44,7 +45,7 @@ test('Capture starts a new offline case and the original case link reopens its s
   await expect(field).toHaveValue('');
   const img = page.getByAltText('Captured device');
   await expect(img).toHaveCount(0);
-  expect(traffic).toEqual([]);
+  expect(unexpectedRequests).toEqual([]);
   await context.unrouteAll();
   await context.setOffline(false);
 
