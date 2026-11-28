@@ -4,7 +4,8 @@
   import type { LocalModelStatus } from '../../lib/contracts';
   import { localStatus } from '../../lib/ai/local';
   import type { SharedCase } from '../../domain';
-  import { Badge, Button, Card, Icon, ListRow, Text } from '../../ui';
+  import type { DemoClient } from '../../data/demo-session/join';
+  import { Badge, Banner, Button, Card, Field, Icon, ListRow, Text } from '../../ui';
 
   const app = useApp();
   const DEMO_CASES: readonly string[] = Object.values(PROTOTYPE_CASE_CODES);
@@ -26,6 +27,65 @@
     const role = app.session.roles.find((r) => r.side === side);
     if (role) app.session.setRole(role.id);
   }
+
+  const shared = $derived(app.session.demoId !== 'local');
+  const owner = $derived(shared && app.session.uid === app.session.ownerUid);
+  let busy = $state(false);
+  let failure = $state<string | null>(null);
+  let pairCode = $state<string | null>(null);
+  let joinCode = $state('');
+
+  /** The sandbox is chosen at page load (`?sandbox=`), so switching to another one reloads into it. */
+  function openSandbox(demoId: string, path: string) {
+    const url = new URL(location.href);
+    url.search = '';
+    url.searchParams.set('sandbox', demoId);
+    url.hash = path;
+    location.assign(url.href);
+  }
+
+  async function run(action: (client: DemoClient) => Promise<void>) {
+    busy = true;
+    failure = null;
+    try {
+      const { signInDemoClient } = await import('../../data/demo-session/join');
+      await action(await signInDemoClient());
+    } catch (error) {
+      failure = error instanceof Error ? error.message : String(error);
+    } finally {
+      busy = false;
+    }
+  }
+
+  const startShared = () => run(async (client) => {
+    const { seedDemoSession } = await import('../../data/demo-session/seed');
+    openSandbox(await seedDemoSession(client), '/network/queue');
+  });
+
+  const pair = () => run(async (client) => {
+    const { issueJoinCode } = await import('../../data/demo-session/join');
+    pairCode = await issueJoinCode(client, app.session.demoId);
+  });
+
+  const reset = () => run(async (client) => {
+    const { resetDemoSession } = await import('../../data/demo-session/seed');
+    openSandbox(await resetDemoSession(client, app.session.demoId), '/network/queue');
+  });
+
+  const join = (event: SubmitEvent) => {
+    event.preventDefault();
+    return run(async (client) => {
+      const { joinDemoSession } = await import('../../data/demo-session/join');
+      const demoId = joinCode.trim().toUpperCase().split('-')[0];
+      try {
+        await joinDemoSession(client, joinCode);
+      } catch (error) {
+        // A device that joined before keeps its membership; it only needs to open the sandbox again.
+        if (!(error instanceof Error && error.message.startsWith('This device is already a member'))) throw error;
+      }
+      openSandbox(demoId, '/tech/today');
+    });
+  };
 
   function caseHref(id: string) {
     const url = new URL(location.href);
@@ -57,9 +117,24 @@
     <Text as="h1" variant="title">Keep the customer on the device. Send the network a complete case.</Text>
     <Text as="p" variant="body" tone="muted">On-device AI masks personal data on photos, voice notes, and USB logs before cloud Gemini cites the manual page or files a 5/5 warranty claim.</Text>
     <div class="entries">
-      <Button variant="primary" size="touch" href="#/tech/today" onclick={() => enter('technician')}>Technician · Phone 390</Button>
+      {#if !shared}
+        <Button variant="primary" size="touch" disabled={busy} onclick={startShared}>Open side-by-side demo</Button>
+      {:else if owner}
+        <Button variant="primary" size="touch" disabled={busy} onclick={pair}>Pair second device (10-min join code)</Button>
+      {/if}
+      <Button size="touch" href="#/tech/today" onclick={() => enter('technician')}>Technician · Phone 390</Button>
       <Button size="touch" href="#/network/queue" onclick={() => enter('network')}>Service Network · 1440</Button>
     </div>
+    {#if pairCode}<Text as="p" variant="title" mono>{pairCode}</Text>{/if}
+    {#if !shared}
+      <form class="join" onsubmit={join}>
+        <Field label="Join code" bind:value={joinCode} mono inline disabled={busy} />
+        <Button type="submit" size="touch" disabled={busy || !joinCode.trim()}>Join</Button>
+      </form>
+    {:else if owner}
+      <div><Button variant="link" disabled={busy} onclick={reset}>Reset demo</Button></div>
+    {/if}
+    {#if failure}<Banner kind="attention" title="Shared demo unavailable">{failure}</Banner>{/if}
   </div>
 
   {#if cases?.length}
@@ -100,6 +175,7 @@
   .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rb-s-3); }
   .intro { display: grid; gap: var(--rb-s-4); max-width: 820px; }
   .entries { display: flex; flex-wrap: wrap; gap: var(--rb-s-3); }
+  .join { display: flex; flex-wrap: wrap; align-items: end; gap: var(--rb-s-3); }
   .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rb-s-4); }
   .steps :global(section) { display: grid; align-content: start; gap: var(--rb-s-2); }
   @media (max-width: 760px) {
