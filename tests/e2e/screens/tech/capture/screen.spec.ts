@@ -7,12 +7,13 @@ const fixture = readFileSync('public/demo/heat-pump/images/hp-03.png');
 const photo = { name: 'synthetic-device.png', mimeType: 'image/png', buffer: fixture };
 const note = 'Synthetic AW-9 outdoor unit: the fan rattles briefly during startup. The sound returns after a second cycle.';
 
-test('photo and note survive a return and reload; capture sends no requests', async ({ page, context }) => {
+test('Capture starts a new offline case and the original case link reopens its saved photo and note', async ({ page, context }) => {
   await page.goto('/#/tech/capture');
   const field = page.getByRole('textbox', { name: 'Field note' });
   await expect(field).toBeEnabled();
   const caseUrl = page.url();
-  expect(new URL(caseUrl).searchParams.get('case')).toBeTruthy();
+  const originalId = new URL(caseUrl).searchParams.get('case');
+  expect(originalId).toBeTruthy();
   const traffic: string[] = [];
   await context.route(/^https?:/, route => {
     traffic.push(route.request().method() + ' ' + route.request().url());
@@ -24,13 +25,23 @@ test('photo and note survive a return and reload; capture sends no requests', as
   await field.fill(note);
   await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Today' }).click();
+  await context.setOffline(true);
   await page.getByRole('link', { name: 'Capture', exact: true }).click();
-  await expect(field).toHaveValue(note);
+  await expect(page.getByText('New draft')).toBeVisible();
+  const freshId = new URL(page.url()).searchParams.get('case');
+  expect(freshId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  expect(freshId).not.toBe(originalId);
+  await expect(field).toHaveValue('');
   const img = page.getByAltText('Captured device');
-  const bytes = await img.evaluate(async el => Array.from(new Uint8Array(await (await fetch((el as HTMLImageElement).src)).arrayBuffer())));
-  expect(Buffer.from(bytes).equals(fixture)).toBe(true);
+  await expect(img).toHaveCount(0);
   expect(traffic).toEqual([]);
   await context.unrouteAll();
+  await context.setOffline(false);
+
+  await page.goto(caseUrl);
+  await expect(field).toHaveValue(note);
+  const bytes = await img.evaluate(async el => Array.from(new Uint8Array(await (await fetch((el as HTMLImageElement).src)).arrayBuffer())));
+  expect(Buffer.from(bytes).equals(fixture)).toBe(true);
 
   await context.setOffline(true);
   await field.fill(note + ' Checked offline.');
