@@ -18,14 +18,19 @@ const oldWork = 'Visual inspection before the change';
 const newWork = 'Rinsed the outdoor coil';
 const symptom = 'Outdoor fins blocked by leaves, delta T 11.2 K.';
 
+// LIVE_DECISION=1 uses the project from .env.local (App Check debug token on localhost) and the real cloud model.
+const live = process.env.LIVE_DECISION === '1';
+
 test.beforeAll(async () => {
-  // A synthetic project without App Check or sign-in: the only cloud traffic is the AI request below.
-  Object.assign(process.env, {
-    VITE_FIREBASE_API_KEY: 'test-key', VITE_FIREBASE_AUTH_DOMAIN: 'test.firebaseapp.com',
-    VITE_FIREBASE_PROJECT_ID: 'test-project', VITE_FIREBASE_APP_ID: '1:1:web:test',
-  });
+  if (!live) {
+    // A synthetic project without App Check or sign-in: the only cloud traffic is the AI request below.
+    Object.assign(process.env, {
+      VITE_FIREBASE_API_KEY: 'test-key', VITE_FIREBASE_AUTH_DOMAIN: 'test.firebaseapp.com',
+      VITE_FIREBASE_PROJECT_ID: 'test-project', VITE_FIREBASE_APP_ID: '1:1:web:test',
+    });
+  }
   server = await createServer({
-    envDir: mkdtempSync(join(tmpdir(), 'approved-version-env-')),
+    envDir: live ? undefined : mkdtempSync(join(tmpdir(), 'approved-version-env-')),
     cacheDir: '.vite/approved-version-tests', server: { host: '127.0.0.1', port: 0, hmr: false },
   });
   await server.listen();
@@ -51,12 +56,13 @@ async function intercept(page: Page) {
     if (target.origin === new URL(url).origin && request.method() === 'GET') return route.continue();
     if (target.hostname === 'firebasevertexai.googleapis.com' && target.pathname.endsWith(':generateContent')) {
       aiBodies.push(request.postData() ?? '');
+      if (live) return route.continue();
       return route.fulfill({ contentType: 'application/json', body: JSON.stringify({
         candidates: [{ content: { role: 'model', parts: [{ text: JSON.stringify(MODEL_ANSWER) }] }, finishReason: 'STOP' }],
       }) });
     }
     other.push(request.method() + ' ' + target.host + target.pathname);
-    return route.abort();
+    return live && target.hostname.endsWith('.googleapis.com') ? route.continue() : route.abort();
   });
   return { aiBodies, other };
 }
@@ -108,6 +114,18 @@ test('AI request and shared case carry the same approved version; the old versio
   await page.getByLabel('Work done').fill(newWork);
   await approve(page).click();
   await expect(page).toHaveURL(/#\/tech\/decision$/);
+  if (live) {
+    const shared: SharedCase = await page.evaluate(async ({ contextModule, caseId }) => {
+      const { useApp } = await import(contextModule);
+      return useApp().repo.get('cases', caseId);
+    }, { contextModule, caseId });
+    const { origin, ms, bytesSent, kind, fieldActionId } = shared.decision!;
+    await test.info().attach('live-decision', { body: JSON.stringify({ origin, ms, bytesSent, kind, fieldActionId, aiRequests: aiBodies.length }), contentType: 'application/json' });
+    console.log('live decision', { origin, ms, bytesSent, kind, fieldActionId, aiRequests: aiBodies.length });
+    await page.screenshot({ path: test.info().outputPath('live-decision.png'), fullPage: true });
+    expect(origin).toBe('in_cloud');
+    return;
+  }
   await expect(page.getByText('In cloud', { exact: false }).first()).toBeVisible();
 
   const saved: SharedCase = await page.evaluate(async ({ contextModule, caseId }) => {
