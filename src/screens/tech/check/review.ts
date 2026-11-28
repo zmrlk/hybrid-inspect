@@ -53,7 +53,7 @@ export async function checkOriginal(draft: ActiveCaseDraft, image: Blob) {
       privacy: read.phoneInFrame ? 'PERSONAL_DATA' : data.privacy,
       card: { ...data.card, equipment: read.model, serialNumber: read.serialNumber },
     };
-    nameplateNote = [read.errorCode && `Fault ${read.errorCode}`, ...reasons.map(reason => reasonLabel[reason])].filter(Boolean).join(' · ');
+    nameplateNote = [read.errorCode && `Fault ${read.errorCode}`, ...reasons.filter(reason => reason !== 'no_model' && reason !== 'no_serial').map(reason => reasonLabel[reason])].filter(Boolean).join(' · ');
   } catch {
     nameplateNote = 'Nameplate read failed. Verify the model and serial number by hand.';
   }
