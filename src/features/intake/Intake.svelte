@@ -17,6 +17,8 @@
   import { assertStillApproved, buildApprovedPayload, maskForCloud, PayloadRejectedError } from '../../lib/privacy/payload';
   import { canEscalate, cardAsText, recheckMaskedExport, type Recheck } from '../../lib/privacy/decide';
   import { grantCloudReviewConsent } from '../../lib/cloud/review';
+  import { deleteDraft, listDrafts, OFFLINE_DRAFTS, saveDraft, setDraftStatus, type Draft } from '../../lib/drafts';
+  import DraftList from '../drafts/DraftList.svelte';
 
   let { gateway, fixture, warmUp }: {
     gateway: InspectionGateway;
@@ -45,6 +47,10 @@
   };
   const encoder = new TextEncoder();
   let recheck = $state<Recheck | null>(null);
+  let drafts = $state<Draft[]>([]);
+  let resuming = $state<Draft | null>(null);
+  let draftNotice = $state('');
+  let online = $state(navigator.onLine);
   let maskApplied = $state(false);
   // The review of the original photo; the gate needs it even after the masked re-check replaces `run`.
   let originalReview = $state<LocalReview | null>(null);
@@ -119,7 +125,45 @@
     if (!approved) payload = null;
   });
 
+  async function refreshDrafts() {
+    if (OFFLINE_DRAFTS) drafts = await listDrafts().catch(() => []);
+  }
+
+  async function saveForLater() {
+    if (!payload) return;
+    try {
+      await saveDraft(payload.card, payload.image);
+      draftNotice = 'Saved on this device. Resume it from the start screen when you are back online.';
+      await refreshDrafts();
+    } catch (e) {
+      draftNotice = `The draft could not be saved: ${e instanceof Error ? e.message : String(e)}`;
+    }
+  }
+
+  // A resumed draft goes through the whole gate again: review, approval, re-check.
+  function resume(draft: Draft) {
+    setPhoto(draft.image);
+    note = '';
+    resuming = draft;
+  }
+
+  async function removeDraft(draft: Draft) {
+    await deleteDraft(draft.id);
+    await refreshDrafts();
+  }
+
+  $effect(() => {
+    const update = () => (online = navigator.onLine);
+    addEventListener('online', update);
+    addEventListener('offline', update);
+    return () => {
+      removeEventListener('online', update);
+      removeEventListener('offline', update);
+    };
+  });
+
   onMount(async () => {
+    refreshDrafts();
     loadDemoCases().then((c) => (cases = c));
     model = await gateway.localModelStatus().catch(() => 'unavailable' as const);
     if (model === 'available') void warmUp?.();
@@ -211,8 +255,10 @@
       verdict = await gateway.resolveWarranty(payload);
       steps = [...steps, { step: 'Warranty check', run: verdict }];
       phase = 'result';
+      if (resuming) await setDraftStatus(resuming.id, 'sent').then(refreshDrafts);
     } catch (e) {
       resolveError = `The warranty check did not finish: ${e instanceof Error ? e.message : String(e)}`;
+      if (resuming) await setDraftStatus(resuming.id, 'failed', resolveError).then(refreshDrafts);
       phase = cardPhase;
     }
   }
@@ -257,7 +303,7 @@
       originalReview = run.data;
       originalOrigin = run.origin;
       reviewedImage = photo;
-      card = { ...run.data.card };
+      card = { ...(resuming?.card ?? run.data.card) };
       approved = false;
       phase = 'review';
     } catch (e) {
@@ -288,6 +334,8 @@
 
   function retake() {
     clearReview();
+    resuming = null;
+    draftNotice = '';
     photo = null;
     original = null;
     demo = null;
@@ -319,7 +367,14 @@
     <OutboundReview image={masked} {card} version={payload?.version ?? null} bytes={payloadBytes} privacyCheck={privacyCheckLabel} photoSentWithConsent={inCloud} />
   {/if}
   {#if approved && payload}
+    {#if !online}
+      <p class="hint">You are offline. Save the card as a draft and send it when you are back online.</p>
+    {/if}
     <button class="btn primary" onclick={resolve}>Send and check warranty</button>
+    {#if OFFLINE_DRAFTS && !resuming}
+      <button class="btn link restart" onclick={saveForLater}>Save as draft and send later</button>
+    {/if}
+    {#if draftNotice}<p class="hint" role="status">{draftNotice}</p>{/if}
   {:else if approved && phase === 'manual'}
     <p class="hint">Manual cards stay on this device. To check the warranty, review the photo on a device with the on-device model.</p>
   {/if}
@@ -368,6 +423,12 @@
   <section class="side" aria-live="polite">
     {#if phase === 'capture' || phase === 'camera'}
       <ModelReadiness status={model} {progress} error={prepareError} onprepare={prepare} />
+      {#if OFFLINE_DRAFTS && drafts.length && !resuming}
+        <DraftList {drafts} onresume={resume} ondelete={removeDraft} />
+      {/if}
+      {#if resuming}
+        <p class="hint" role="status">Resuming a saved draft: review the photo again, then approve and send the card.</p>
+      {/if}
       {#if cases.length}
         <div class="block">
           <h2 class="label">Demo photos</h2>
