@@ -211,7 +211,7 @@
         {:else if !draft.review && model === 'unavailable'}
           <Banner kind="no-model" title="Manual mode · No local model" />
         {/if}
-        {#if busy}<Banner kind="info" title={busy} />{/if}
+        {#if busy && !Object.values(steps).some(Boolean)}<Banner kind="info" title={busy} />{/if}
         {#if busy && Object.values(steps).some(Boolean)}
           <LockedSteps label="Check" locked={false} progress={stepsDone + ' of 3'}>
             {#each Object.keys(stepNames) as CheckStep[] as step, i (step)}
