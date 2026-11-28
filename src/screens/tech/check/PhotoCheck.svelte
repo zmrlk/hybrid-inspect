@@ -7,7 +7,7 @@
   import type { DraftStore } from '../../../lib/drafts/activeCaseDraft';
   import { downscale, localStatus, prepareLocalModel } from '../../../lib/ai/local';
   import { measurePhoto, measuredPhotoCheck, worstPhotoCheck } from '../../../lib/ai/photoQuality';
-  import { cellToBox } from '../../../lib/redaction/geometry';
+  import { suggestedMaskBox } from '../../../lib/redaction/geometry';
   import { Badge, Banner, Button, Card, CaseCard, ListRow, MaskOverlay } from '../../../ui';
   import { caseHeader, type CaseHeader } from '../capture/caseHeader';
   import CardEditor from './CardEditor.svelte';
@@ -186,7 +186,7 @@
                 {/each}
               {:else}
                 {#each draft.review?.findings ?? [] as finding}
-                  {#if finding.cell}<MaskOverlay label={findingLabel[finding.kind]} box={cellToBox(finding.cell, natural)} imageWidth={natural.width} imageHeight={natural.height} />{/if}
+                  {#if finding.cell}<MaskOverlay label={findingLabel[finding.kind]} box={suggestedMaskBox(finding.cell, natural)} imageWidth={natural.width} imageHeight={natural.height} />{/if}
                 {/each}
               {/if}
             </span>

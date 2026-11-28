@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cellToBox } from '../../../../../src/lib/redaction/geometry';
+import { suggestedMaskBox } from '../../../../../src/lib/redaction/geometry';
 import type { MaskBox } from '../../../../../src/lib/contracts';
 import { coverRect } from '../../../../../src/screens/tech/check/cover';
 
@@ -28,12 +28,12 @@ describe('cover crop for the checked photo', () => {
     expect(contains(drawn, { x: 0, y: 0, ...frame })).toBe(true);
   });
 
-  it.each(frames)('draws a detected area inside its overlay at %o', frame => {
-    // A phone number that lies inside the reported grid cell.
-    const area = { x: 40, y: 300, width: 280, height: 100 };
-    const cell = cellToBox('left', image);
-    expect(contains(cell, area)).toBe(true);
-    expect(contains(boxInFrame(cell, image, frame), boxInFrame(area, image, frame))).toBe(true);
+  it.each(frames)('covers the whole phone note of hp-01 at %o', frame => {
+    // Measured on public/demo/heat-pump/images/hp-01.png; the model reports it in cell "left".
+    const note = { x: 209, y: 294, width: 196, height: 109 };
+    const mask = suggestedMaskBox('left', image);
+    expect(contains(mask, note)).toBe(true);
+    expect(contains(boxInFrame(mask, image, frame), boxInFrame(note, image, frame))).toBe(true);
   });
 
   it('maps the image corners onto the drawn image corners', () => {
