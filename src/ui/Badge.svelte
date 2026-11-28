@@ -14,7 +14,7 @@
 
   type Props =
     | { origin: AiOrigin; detail?: string; tone?: never; children?: never }
-    | { origin?: never; detail?: never; tone?: 'neutral' | 'success' | 'attention' | 'danger'; children: Snippet };
+    | { origin?: never; detail?: never; tone?: 'neutral' | 'success' | 'attention' | 'danger' | 'solid'; children: Snippet };
 
   let props: Props = $props();
 </script>
@@ -31,6 +31,7 @@
 <style>
   .badge { display: inline-flex; align-items: center; gap: var(--rb-s-1); min-height: 24px; padding: 0 var(--rb-s-2); border-radius: var(--rb-r-pill); font: var(--rb-t-caption); white-space: nowrap; }
   .neutral { background: var(--rb-action-soft); color: var(--rb-ink); }
+  .solid { background: var(--rb-redact); color: var(--rb-on-redact); font-weight: 600; }
   .success { background: var(--rb-ok-bg); color: var(--rb-ok); }
   .attention { background: var(--rb-warn-bg); color: var(--rb-warn); }
   .danger { background: var(--rb-stop-bg); color: var(--rb-stop); }

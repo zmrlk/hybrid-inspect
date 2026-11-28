@@ -51,6 +51,19 @@ test('the whole active case bar resumes the case on a phone', async ({ page }) =
   expect(url.searchParams.get('case')).toBe('C-2284');
 });
 
+test('phone check results use compact rows and a solid privacy badge', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/public/ui-catalog');
+  const badge = page.getByText('On phone', { exact: true });
+  const row = page.locator('.row').filter({ has: badge });
+  await expect(row).toContainText('Raw photo & GPS (2.84 MB)');
+  await expect(row).toHaveCSS('height', '32px');
+  await expect(row).toHaveCSS('box-shadow', 'none');
+  await expect(badge).toHaveCSS('background-color', 'rgb(10, 10, 10)');
+  await expect(badge).toHaveCSS('color', 'rgb(255, 255, 255)');
+});
+
 test('UI catalog sheet opens, closes with Escape and keeps one primary action', async ({ page }) => {
   await page.goto('/#/public/ui-catalog');
   await page.getByRole('button', { name: 'Open sheet' }).click();

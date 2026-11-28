@@ -1,7 +1,7 @@
 <script lang="ts">
   import {
     ActiveCaseBar, Badge, Banner, BottomBar, Button, Card, CaseCard, CheckItem, CitationCard, EmptyState,
-    Field, LockedSteps, MaskOverlay, Redacted, SavedViews, SearchHeader, SegmentedControl,
+    Field, ListRow, LockedSteps, MaskOverlay, Redacted, SavedViews, SearchHeader, SegmentedControl,
     Sheet, SideNav, Table, Tabs, Timeline, VerdictCard, VisitRow,
   } from '../../../ui';
   import { claims, events, nav, steps, tabs, visits } from './fixtures';
@@ -110,6 +110,14 @@
         <MaskOverlay label="Face" box={{x:69,y:8,width:23,height:27}} imageWidth={100} imageHeight={100} />
       </div>
       <div><Redacted label="Phone" /></div>
+      <Card>
+        <ListRow compact title="AW-9 · AW9-25-1182">
+          {#snippet trailing()}<Badge tone="success">Read</Badge>{/snippet}
+        </ListRow>
+        <ListRow compact title="Raw photo &amp; GPS (2.84 MB)">
+          {#snippet trailing()}<Badge tone="solid">On phone</Badge>{/snippet}
+        </ListRow>
+      </Card>
       <Button onclick={() => sheetOpen = true}>Open sheet</Button>
       <Sheet bind:open={sheetOpen} title="What leaves this phone">
         <Badge origin="demo_fixture" />

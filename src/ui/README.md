@@ -17,9 +17,9 @@ Components every screen builds from. Screens import from `src/ui/index.ts` only 
 |---|---|---|
 | `Button` | Actions. At most one `primary` per screen; unwanted actions are `link`. | `variant` primary · secondary · destructive · link, `size` pointer · touch, `block`, `disabled`, `href`, `icon` |
 | `Card` | One independent block: `tone` default (tonal grey), `inset` (page background inside a tonal panel), `dark` (current case with the step track), `stop` (hard stop answer); `accent` marks a network request or AI note. | `tone`, `padding`, `accent`, `label` |
-| `ListRow` | Row with leading slot, title, meta, trailing slot; whole row is the target when it has `href` or `onclick`. | `title`, `meta`, `href`, snippets `leading`, `trailing`, `below` |
+| `ListRow` | Row with leading slot, title, meta, trailing slot; `compact` removes dividers and fits a static result in 32 px. Links and buttons retain their touch target. | `title`, `meta`, `href`, snippets `leading`, `trailing`, `below` |
 | `Field` | Labelled input or textarea with hint and announced error; `search` gives the pill search box. | `label`, `value` (bindable), `hint`, `error`, `multiline`, `mono`, `search` |
-| `Badge` | State with words, or AI source. With `origin` the text comes only from `sourceLabel(origin)`, i.e. the SDK `inferenceSource`. | `tone` or `origin` + `detail` |
+| `Badge` | State with words (`solid` for “On phone”), or AI source. With `origin` the text comes only from `sourceLabel(origin)`, i.e. the SDK `inferenceSource`. | `tone` or `origin` + `detail` |
 | `Stepper` | Case steps as dots on a line (boarding pass) with `aria-current="step"`; `stop` colours the current step. | `steps`, `tone` light · dark, `stop` |
 | `Banner` | Screen state: `offline`, `no-model`, `attention`, `stop` (alert), `info`. | `kind`, `title`, snippet `action` |
 | `Sheet` | Modal on native `<dialog>`; bottom on phones, right on desktop. | `open` (bindable), `title`, snippet `footer` |
