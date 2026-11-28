@@ -25,7 +25,7 @@ Halvorn Industrial Pumps — Limited Warranty, HX Series (fictional)
 3. Exclusions
 3.1 Dry running. Damage caused by running the pump without liquid in the casing is excluded.
 3.2 Cavitation. Damage caused by vapour bubbles collapsing inside the pump is excluded.
-3.3 Thermal overload damage to the impeller is excluded. Scorch marks on an impeller vane are evidence of thermal overload.
+3.3 Thermal overload damage to the impeller is excluded. Scorch marks on a vane indicate dry running.
 3.4 Installation without the inlet strainer excludes damage caused by operating the pump in that condition.
 3.5 Damage caused by unauthorised disassembly is excluded.
 Page 3 of 5
