@@ -176,6 +176,7 @@ test('the multiline model fits its value and the address detail shares the check
   await page.evaluate(() => document.fonts.ready);
   const singleLine = (await model.boundingBox())!.height;
   expect(singleLine).toBeLessThan(32);
+  await page.locator('.field-body').filter({ has: model }).screenshot({ path: 'test-results/multiline-model-390.png' });
   await model.fill('Aurel AW-9\nAW9-25-1182\nOutdoor unit');
   expect((await model.boundingBox())!.height).toBeGreaterThan(singleLine * 2);
   expect(await model.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
@@ -186,6 +187,7 @@ test('the multiline model fits its value and the address detail shares the check
   await expect(share).toHaveAccessibleDescription('Hidden');
   await share.check();
   await expect(share).toHaveAccessibleDescription('12 Example Lane, Sampleton');
+  await page.locator('label').filter({ has: share }).screenshot({ path: 'test-results/site-detail-390.png' });
   await page.getByText('12 Example Lane, Sampleton', { exact: true }).click();
   await expect(share).not.toBeChecked();
 });
