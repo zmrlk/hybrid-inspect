@@ -72,7 +72,7 @@ export function photoRequest(visits: VisitView[], online: boolean) {
 
 export function dayBrief(visits: VisitView[], request?: VisitView) {
   if (request) return {
-    text: request.time + ' ' + (request.row.model ?? request.title) + ' needs a readable serial photo.',
+    text: request.time + ' ' + (request.row.model ?? request.title).replace(/ Mk II$/, '') + ' needs a readable serial photo.',
     origin: request.row.sharedCase?.decision?.origin,
   };
   for (const { row, time } of visits) {

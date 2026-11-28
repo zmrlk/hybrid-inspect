@@ -13,10 +13,13 @@
   const current = $derived(visits.find((v) => v.row === today.nextVisit));
   const retake = $derived(photoRequest(visits, today.online));
   const brief = $derived(dayBrief(visits, retake));
-  const count = $derived(visits.length + (visits.length === 1 ? ' visit' : ' visits'));
-  const waiting = $derived(today.pendingCount === null ? '' : today.pendingCount + ' waiting');
-  const summary = $derived(!today.online ? ['Offline', waiting].filter(Boolean).join(' · ')
-    : [count, today.pendingCount ? waiting : today.confirmedSync && today.pendingCount === 0 ? 'Synced' : ''].filter(Boolean).join(' · '));
+  const summary = $derived.by(() => {
+    const count = today.visits ? visits.length + (visits.length === 1 ? ' visit' : ' visits') : '';
+    const pending = today.pendingCount;
+    if (!today.online) return pending === null ? 'Offline' : 'Offline · ' + pending + ' waiting';
+    const status = pending ? pending + ' waiting' : today.confirmedSync && pending === 0 ? 'Synced' : '';
+    return [count, status].filter(Boolean).join(' · ') || 'Sync status';
+  });
 
   $effect(today.load);
   onMount(today.watchDay);
@@ -24,9 +27,11 @@
     const { repo, technicianId } = app;
     let active = true;
     initials = '';
-    if (technicianId) repo.get('technicians', technicianId).then((tech) => {
-      if (active && tech) initials = tech.displayName.trim().split(/\s+/).slice(0, 2).map((name) => name[0]).join('').toUpperCase();
-    }).catch(() => {});
+    if (technicianId) {
+      repo.get('technicians', technicianId).catch(() => null).then((tech) => {
+        if (active && tech) initials = tech.displayName.trim().split(/\s+/).slice(0, 2).map((name) => name[0]).join('').toUpperCase();
+      });
+    }
     return () => { active = false; };
   });
 
@@ -113,7 +118,7 @@
 
 <style>
   .today, .schedule { display: grid; align-content: start; min-width: 0; gap: var(--rb-s-3); }
-  .today { max-width: 38rem; margin-inline: auto; }
+  .today { max-width: 64ch; margin-inline: auto; }
   .heading, .brief-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); }
   h1 { font: var(--rb-t-display); }
   .summary, .brief-heading { font: var(--rb-t-caption); color: var(--rb-ink-muted); }

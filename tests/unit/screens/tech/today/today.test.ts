@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createAppContext } from '../../../../../src/app/context.svelte';
 import { createMemoryRepository } from '../../../../../src/data/memory/memoryRepository';
-import { DEMO_SEED } from '../../../../../src/data/memory/seed';
+import example from '../../../../../contracts/examples/case-1-heat-pump-fix-on-site.json';
+import type { Device, SharedCase, Visit, WorkOrder } from '../../../../../src/domain';
 import { expandAccess } from '../../../../../src/domain/access/roles';
 import { openDraftStore } from '../../../../../src/lib/drafts/activeCaseDraft';
 import { createToday } from '../../../../../src/screens/tech/today/today.svelte';
@@ -11,7 +12,14 @@ const at = (hour: number, minute = 0) => new Date(2026, 10, 30, hour, minute);
 const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 function setup() {
-  const repo = createMemoryRepository(crypto.randomUUID(), DEMO_SEED);
+  const device = example.Device[0] as Device;
+  const order = example.WorkOrder[0] as WorkOrder;
+  const visit = example.Visit[0] as Visit;
+  const repo = createMemoryRepository(crypto.randomUUID(), {
+    devices: [device],
+    workOrders: [{ ...order, reportedSymptom: 'Annual service due', site: { ...order.site!, addressLine: '20 Example Lane' } }],
+    visits: [{ ...visit, id: 'visit_0010', status: 'planned', outcome: null, caseIds: [], plannedStart: at(9).toISOString() }],
+  });
   const membership = {
     uid: 'test_owner', ...expandAccess(['tech_owner']), technicianId: 'tech_01', companyId: 'co_tech_01',
     networkId: 'net_aurel', grantedBy: null, grantedAt: at(0).toISOString(), joinCode: null,
@@ -91,5 +99,20 @@ it('opens the latest linked case or the visit id and creates a separate case wit
     today.newCase();
     expect(app.activeCaseId).toMatch(/^[\da-f-]{36}$/);
     expect(location.hash).toBe('#/tech/capture');
+  } finally { close(); }
+});
+
+
+it('keeps the visit usable and hides case details when the linked case belongs to another technician', async () => {
+  const { repo, today, close } = setup();
+  try {
+    const linked = example.SharedCase[0] as SharedCase;
+    const visit = (await repo.get('visits', 'visit_0010'))!;
+    await repo.put('visits', { ...visit, caseIds: [linked.id] });
+    await repo.put('cases', { ...linked, technicianId: 'tech_02', visitId: visit.id });
+    today.load();
+    await settled();
+    expect(today.nextVisit?.sharedCase).toBeNull();
+    expect(today.nextVisit?.model).toBe('AW-9');
   } finally { close(); }
 });

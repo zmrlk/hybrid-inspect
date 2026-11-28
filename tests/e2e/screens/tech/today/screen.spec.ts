@@ -189,7 +189,7 @@ async function prototypeDay(page: Page, worst: boolean) {
       { c: 'cases', doc: record },
     ];
   });
-  await publish(page, rows);
+  await publish(page, [...rows, { c: 'technicians', doc: { ...seed.Technician[0], displayName: 'Sam Rivera' } }]);
   await refresh(page);
 }
 
@@ -221,7 +221,7 @@ async function queueTwoDrafts(page: Page) {
 
 for (const variant of ['T01', 'W01', 'D01']) {
   test(variant + ' opens the selected case with the four synthetic visits', async ({ page, context }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 390, height: variant === 'W01' ? 1052 : 950 });
     await page.emulateMedia({ colorScheme: variant === 'D01' ? 'dark' : 'light', reducedMotion: 'reduce' });
     await openToday(page, fixtureDay);
     await prototypeDay(page, variant === 'W01');
