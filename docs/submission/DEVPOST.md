@@ -10,15 +10,16 @@ A technician standing at a broken heat pump, espresso machine or industrial pump
 
 RedactBay has two sides: a technician app (phone for photos, laptop connected to the device) and the manufacturer's service network (case queue, case, warranty claim, document library, parts). <!-- src/screens/start/Start.svelte:125-126 · src/screens/tech/today/route.ts:4 · src/screens/network/queue/route.ts:4 -->
 
-1. **Check on the device.** Gemini Nano, through Firebase AI Logic in `ONLY_ON_DEVICE` mode, checks photo quality, reads the nameplate, finds personal data on a 3×3 grid and drafts a service card. The voice note and the device log are cleaned on the device too. <!-- src/lib/ai/onDevice.ts:42-56 · src/screens/tech/check/review.ts:42-60 · src/ai/note-cleanup/clean.ts:5-10 · src/device/sanitize/sanitize.ts:1-12 -->
-2. **Mask and approve.** The technician masks what the model found. The export is a new JPEG without EXIF/GPS, checked again on the device. **What leaves** shows what stays on the device and what will be shared: six card fields and the masked image. Any change voids the approval. <!-- src/lib/redaction/mask.ts:6 · src/screens/tech/approve/preview.ts:57-65 · src/lib/privacy/payload.ts:5 · src/screens/tech/approve/Screen.svelte:303-307 -->
+1. **Check on the device.** Gemini Nano, through Firebase AI Logic in `ONLY_ON_DEVICE` mode, checks photo quality, reads the nameplate, finds personal data on a 3×3 grid and drafts a service card. The voice note and the device log are cleaned on the device too. <!-- src/lib/ai/onDevice.ts:42-56 · src/screens/tech/check/review.ts:47-72 · src/ai/note-cleanup/clean.ts:5-10 · src/device/sanitize/sanitize.ts:1-12 -->
+2. **Mask and approve.** The technician masks what the model found. The export is a new JPEG without EXIF/GPS, checked again on the device. **What leaves** shows what stays on the device and what will be shared: six card fields and the masked image. Any change voids the approval. Without Gemini Nano, code checks the export instead (masks applied, JPEG re-encoded without metadata, sharpness from the pixels), and the technician confirms the masks on the full image; the export is then labelled "Checked without on-device model · confirmed by you". <!-- src/lib/privacy/decide.ts:58-65 · src/screens/tech/mask/exportCheck.ts:14-19 · src/screens/tech/approve/Screen.svelte:322-330 · src/screens/tech/approve/Screen.svelte:349 · src/screens/tech/approve/preview.ts:44-71 -->
+   <!-- src/lib/redaction/mask.ts:6 · src/screens/tech/approve/preview.ts:63-72 · src/lib/privacy/payload.ts:5 · src/screens/tech/approve/Screen.svelte:333-337 -->
 3. **Decide in the cloud.** Only the approved export goes to cloud Gemini with the manufacturer PDFs and a parts-stock function. The answer is one next step: fix on site with an action from the network's approved catalogue, file a warranty claim, collect missing evidence, escalate, or STOP. It quotes the manual page. <!-- src/screens/tech/approve/decision.ts:66-86 · src/ai/decision/decide.ts:280-313 · src/ai/decision/decide.ts:130-136 -->
 4. **Work at the device from a laptop.** The station reads the controller log over Web Serial, sending only the export command. <!-- src/device/serial/index.ts:1-13 · src/device/serial/index.ts:103-112 · src/screens/tech/device/route.ts:4 -->
    The log is cleaned on the device: code rules drop Wi-Fi credentials, coordinates and contact data, and Gemini Nano keeps only verbatim technical fragments of notes. <!-- src/device/sanitize/sanitize.ts:1-12 -->
    Cloud Gemini diagnoses from the approved readings, and code compares them with the thresholds stored in the approved catalogue action (`FieldAction.thresholds`), citing the manual page. <!-- src/ai/device-diagnosis/diagnose.ts:94-95 · src/ai/device-diagnosis/diagnose.ts:142-146 · src/ai/decision/decide.ts:55-73 · src/domain/records.ts:189,202 -->
    A command from the action is written only after the technician confirms it, only to the in-browser simulator, never to read-only key prefixes such as identity, counters, safety cut-outs and the customer's Wi-Fi, and with its interlocks checked again against a fresh read. <!-- src/device/control/index.ts:1-5 · src/device/control/index.ts:72-86 · src/domain/device-profile/index.ts:105-106,142 · src/screens/tech/device/station.ts:38-48,159-163 -->
    A before/after table shows what the write changed. <!-- src/screens/tech/device/station.ts:50-80 · src/screens/tech/device/Station.svelte:109-110 -->
-5. **Hand over to the network.** The network sees the shared case, not the draft, and checks warranty claims against the warranty PDF. <!-- src/screens/tech/approve/preview.ts:86-100 · src/ai/claim-check/check.ts:138-159 -->
+5. **Hand over to the network.** The network sees the shared case, not the draft, and checks warranty claims against the warranty PDF. <!-- src/screens/tech/approve/preview.ts:93-107 · src/ai/claim-check/check.ts:138-159 -->
 
 Every AI result shows its source from the SDK `inferenceSource` (On device, Cloud, Manual or Demo fixture), the time and the bytes sent. <!-- src/ui/Badge.svelte:1-8 · src/lib/contracts.ts:23-26 -->
 
@@ -51,9 +52,9 @@ Every AI result shows its source from the SDK `inferenceSource` (On device, Clou
 
 ## What we learned
 
-- The privacy boundary has to be enforced in code at the call site: mode flags, an `inferenceSource` check on every response and an allow-list for the payload. <!-- src/lib/ai/onDevice.ts:64 · src/lib/privacy/payload.ts:100-113 -->
+- The privacy boundary has to be enforced in code at the call site: mode flags, an `inferenceSource` check on every response and an allow-list for the payload. <!-- src/lib/ai/onDevice.ts:64 · src/lib/privacy/payload.ts:109-122 -->
 - A model that only chooses from approved data is easier to trust and to check than one that writes repair steps. <!-- src/ai/decision/decide.ts:5-6 -->
-- Small on-device models do better with narrow questions: the review asks separate quality, presence and privacy questions. <!-- src/lib/ai/local.ts:160-162 -->
+- Small on-device models do better with narrow questions: the review asks separate quality, presence and privacy questions. <!-- src/lib/ai/local.ts:165-167 -->
 
 ## What's next
 
