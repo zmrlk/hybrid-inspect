@@ -69,5 +69,5 @@ export async function checkOriginal(draft: ActiveCaseDraft, image: Blob, onStep?
   } catch {
     nameplateNote = 'Nameplate read failed. Verify the model and serial number by hand.';
   }
-  return { review, origin, ms: Math.round(performance.now() - started), bytesSent: bytesSent ?? 0, nameplateNote, plateCell, card: mergeCard(draft.card, draft.review, review.card) };
+  return { review: { ...review, source: 'on_device' as const }, origin, ms: Math.round(performance.now() - started), bytesSent: bytesSent ?? 0, nameplateNote, plateCell, card: mergeCard(draft.card, draft.review, review.card) };
 }

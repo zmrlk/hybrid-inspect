@@ -96,7 +96,8 @@ export function canEscalate(
   payload: ApprovedPayload | null | undefined,
   { technicianConfirmed = false, originalReview = null, originalOrigin }: {
     technicianConfirmed?: boolean;
-    originalReview?: LocalReview | null;
+    /** `source: 'code_only'` marks an original reviewed without a model; only then is a code-only re-check accepted. */
+    originalReview?: (LocalReview & { source?: 'on_device' | 'code_only' }) | null;
     /** `origin` of the original photo's review; a cloud re-check needs a cloud review under consent. */
     originalOrigin?: AiOrigin;
   } = {},
@@ -110,7 +111,8 @@ export function canEscalate(
   else {
     const { origin, data } = recheck.run;
     // A code-only check (no model on the device) counts only when the technician confirms the masks.
-    if (!MODEL_ORIGINS.has(origin) && !(origin === 'manual' && payload?.privacyCheck === 'technician_confirmed')) {
+    if (!MODEL_ORIGINS.has(origin) && !(origin === 'manual' && payload?.privacyCheck === 'technician_confirmed'
+      && originalReview?.source === 'code_only')) {
       codes.push('not_a_model_check');
     }
     if (origin === 'in_cloud' && originalOrigin !== 'in_cloud') codes.push('cloud_recheck_without_consent');

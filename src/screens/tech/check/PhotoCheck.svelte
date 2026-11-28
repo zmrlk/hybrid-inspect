@@ -155,7 +155,7 @@
       // assumed present, so the export later needs masks and the technician's confirmation. The review keeps
       // the card as it was before typing, so the typed values still count as entered by hand.
       const review = previous.review ?? (model === 'unavailable' && measured
-        ? { photoCheck: measured, privacy: 'PERSONAL_DATA' as const, findings: [], card: previous.card } : null);
+        ? { photoCheck: measured, privacy: 'PERSONAL_DATA' as const, findings: [], card: previous.card, source: 'code_only' as const } : null);
       if (JSON.stringify(previous.card) !== JSON.stringify(card) || review !== previous.review) {
         const { approvalRevoked } = await persist(previous, { review, card });
         editedByHand = true;

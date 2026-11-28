@@ -245,24 +245,37 @@ describe('no on-device model', () => {
     return { recheck, payload };
   }
   const mask = [{ x: 0, y: 0, width: 1, height: 1 }];
+  const codeOnly = { ...clean, privacy: 'PERSONAL_DATA' as const, findings: [], source: 'code_only' as const };
+  const noModelGate = (...[recheck, payload, options]: Parameters<typeof canEscalate>) =>
+    canEscalate(recheck, payload, { originalReview: codeOnly, ...options });
 
   it('assumes personal data, so a code-only check never passes as model_clean', async () => {
     const { recheck, payload } = await withoutModel(mask, 'model_clean');
     expect(recheck).toMatchObject({ ok: true, run: { origin: 'manual', data: { privacy: 'PERSONAL_DATA' } } });
-    expect(codes(gate(recheck, payload))).toEqual(['not_a_model_check', 'personal_data']);
+    expect(codes(noModelGate(recheck, payload))).toEqual(['not_a_model_check', 'personal_data']);
   });
 
-  it('passes only with the technician confirmation and at least one mask', async () => {
+  it('passes for a code-only original with the technician confirmation and at least one mask', async () => {
     const confirmed = await withoutModel(mask, 'technician_confirmed');
-    expect(gate(confirmed.recheck, confirmed.payload, { technicianConfirmed: true }).allowed).toBe(true);
-    expect(codes(gate(confirmed.recheck, confirmed.payload))).toEqual(['not_confirmed']);
+    expect(noModelGate(confirmed.recheck, confirmed.payload, { technicianConfirmed: true }).allowed).toBe(true);
+    expect(codes(noModelGate(confirmed.recheck, confirmed.payload))).toEqual(['not_confirmed']);
     const unmasked = await withoutModel([], 'technician_confirmed');
-    expect(codes(gate(unmasked.recheck, unmasked.payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
+    expect(codes(noModelGate(unmasked.recheck, unmasked.payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
+  });
+
+  it('refuses a code-only re-check when a model reviewed the original, with or without findings', async () => {
+    const { recheck, payload } = await withoutModel(mask, 'technician_confirmed');
+    const modelClean = { ...clean, source: 'on_device' as const };
+    const modelFindings = { ...FIXTURE_REVIEWS.badge, source: 'on_device' as const };
+    const savedBeforeSource = { ...FIXTURE_REVIEWS.badge };
+    for (const originalReview of [modelClean, modelFindings, savedBeforeSource]) {
+      expect(codes(canEscalate(recheck, payload, { originalReview, technicianConfirmed: true }))).toContain('not_a_model_check');
+    }
   });
 
   it('keeps the blurry-original rule: the pixel check result still blocks', async () => {
     const { recheck, payload } = await withoutModel(mask, 'technician_confirmed');
-    const blurry = { ...clean, photoCheck: 'BLURRY' as const };
+    const blurry = { ...codeOnly, photoCheck: 'BLURRY' as const };
     expect(codes(canEscalate(recheck, payload, { originalReview: blurry, technicianConfirmed: true }))).toEqual(['retake_photo']);
   });
 

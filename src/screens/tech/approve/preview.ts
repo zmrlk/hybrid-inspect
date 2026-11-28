@@ -65,10 +65,10 @@ export async function preparePreview(
     throw new Error('The photo or masks changed. Check the masked photo again.');
   }
   const { image, width, height } = await finalImage(masked);
-  // The no-model path is only for a draft that no model has reviewed: a model's findings must be masked and
-  // re-checked by a model, not confirmed away.
-  if (confirmedWithoutModel && draft.review.findings.length > 0) {
-    throw new Error('A model flagged personal data in this photo. Mask it and run the on-device check again.');
+  // The no-model path is only for a draft that no model has reviewed: a model's review must be followed by a
+  // model re-check, not confirmed away.
+  if (confirmedWithoutModel && draft.review.source !== 'code_only') {
+    throw new Error('A model reviewed this photo. Run the on-device check of the masked export again.');
   }
   const approved = await buildApprovedPayload(draft.card, image, new Date(), confirmedWithoutModel ? 'technician_confirmed' : 'model_clean');
   const recheck = await recheckMaskedExport(image, approved.card,
