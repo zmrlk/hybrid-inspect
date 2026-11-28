@@ -21,7 +21,8 @@ export async function decisionInput(repo: Repository, record: SharedCase, image:
   const pack = device && await repo.get('devicePacks', device.packId);
   if (!device || !technician || !pack) throw new Error('The device pack or technician for this case is unavailable.');
   const [actions, library, stock] = await Promise.all([
-    repo.list('fieldActions', { packId: pack.id }),
+    // Firestore rules let a technician read approved actions only; an unfiltered query is refused as a whole.
+    repo.list('fieldActions', { packId: pack.id, status: 'approved' }),
     repo.list('docLibrary', { networkId: technician.networkId }),
     repo.list('partStock', { networkId: technician.networkId }),
   ]);

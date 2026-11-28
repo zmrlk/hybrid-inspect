@@ -15,7 +15,7 @@ async function publish(page: Page, collection: string, docs: unknown[]) {
 async function openSubmitted(page: Page, id: string, missing: string[] = []) {
   await page.route(/^https:\/\//, route => route.abort());
   await page.goto('/?demo=fixture&model=unavailable');
-  await page.getByRole('link', { name: 'Service network', exact: true }).click();
+  await page.getByRole('link', { name: /^Service network\b/i }).click();
   await expect(page.getByRole('table', { name: 'Case queue' })).toBeVisible();
   const shared = structuredClone(pump.SharedCase[0]);
   shared.id = id;
@@ -36,12 +36,27 @@ async function openSubmitted(page: Page, id: string, missing: string[] = []) {
 }
 
 for (const width of [1440, 390]) {
+  test(`an empty claim links directly to the queue at ${width}px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.goto('/?demo=fixture');
+    await page.getByRole('link', { name: /^Service network\b/i }).click();
+    await page.evaluate(() => { location.hash = '/network/claim'; });
+    const view = page.getByRole('region', { name: 'Warranty claim', exact: true });
+    await expect(view.getByRole('heading', { level: 1 })).toHaveText('Warranty claim');
+    const link = view.getByRole('link', { name: 'Open a claim from Cases & claims' });
+    await expect(link).toBeVisible();
+    await expect(view.getByRole('button')).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath(`empty-claim-${width}.png`) });
+    await link.click();
+    await expect(page.getByRole('table', { name: 'Case queue' })).toBeVisible();
+  });
+
   test(`officer rejects an excluded claim with its clause at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await openSubmitted(page, 'C-9906');
     await expect(page.getByRole('heading', { name: 'Evidence · 5 of 5' })).toBeVisible();
     const verdict = page.getByRole('region', { name: /^Excluded · p\. 3/ });
-    await expect(verdict).toContainText('“Scorch marks on an impeller vane are evidence of thermal overload.”');
+    await expect(verdict).toContainText(`“${pump.WarrantyClaim[0].check.clause.quote}”`);
     const primary = page.getByRole('button', { name: 'Reject & send quote' });
     await expect(primary).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('heading', { name: 'Claim · C-9906' })).toBeVisible();
@@ -71,7 +86,7 @@ test('missing evidence turns the main action into a request and the status retur
 test('a claim the technician has not sent yet cannot be decided', async ({ page }) => {
   await page.route(/^https:\/\//, route => route.abort());
   await page.goto('/?demo=fixture&model=unavailable&case=C-2291');
-  await page.getByRole('link', { name: 'Service network', exact: true }).click();
+  await page.getByRole('link', { name: /^Service network\b/i }).click();
   await expect(page.getByRole('table', { name: 'Case queue' })).toBeVisible();
   await page.evaluate(() => { location.hash = '/network/claim'; });
   await expect(page.getByRole('heading', { name: 'Claim · C-2291' })).toBeVisible();

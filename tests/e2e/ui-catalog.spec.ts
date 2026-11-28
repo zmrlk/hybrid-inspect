@@ -24,10 +24,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const styles = await card.evaluate((element) => {
       const style = getComputedStyle(element);
       const panel = element.parentElement!;
+      let surface = panel.parentElement!;
+      while (getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)' && surface.parentElement) {
+        surface = surface.parentElement;
+      }
       return {
         background: style.backgroundColor,
         panelBackground: getComputedStyle(panel).backgroundColor,
-        pageBackground: getComputedStyle(panel.parentElement!).backgroundColor,
+        pageBackground: getComputedStyle(surface).backgroundColor,
         radius: style.borderTopLeftRadius,
         mediumRadius: style.getPropertyValue('--rb-r-md').trim(),
       };
@@ -96,8 +100,12 @@ test('saved views filter the compact table and keyboard selection follows the re
   const table = page.getByRole('table', { name: 'Cases & claims' });
   await expect(table.getByRole('button')).toHaveCount(2);
   const select = table.getByRole('button', { name: 'C-2284' });
+  const activity = page.getByRole('region', { name: 'Case activity', exact: true });
+  await expect(activity).not.toHaveAttribute('aria-current');
   await select.focus();
   await page.keyboard.press('Enter');
+  await expect(activity).toHaveAttribute('aria-current', 'true');
+  await expect(activity).toHaveCSS('outline-width', '1px');
   await expect(select).toHaveAttribute('aria-pressed', 'true');
 });
 
