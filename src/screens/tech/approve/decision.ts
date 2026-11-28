@@ -16,7 +16,7 @@ async function packDocument(entry: DocLibraryEntry): Promise<PackDocument> {
 }
 
 /** Everything the decision may use, read from the repository the case was approved in. */
-export async function decisionInput(repo: Repository, record: SharedCase, image: Blob | null): Promise<DecisionInput> {
+export async function decisionInput(repo: Repository, record: SharedCase, image: Blob | null, loadDocuments = true): Promise<DecisionInput> {
   const [device, technician] = await Promise.all([repo.get('devices', record.deviceId), repo.get('technicians', record.technicianId)]);
   const pack = device && await repo.get('devicePacks', device.packId);
   if (!device || !technician || !pack) throw new Error('The device pack or technician for this case is unavailable.');
@@ -25,7 +25,8 @@ export async function decisionInput(repo: Repository, record: SharedCase, image:
     repo.list('docLibrary', { networkId: technician.networkId }),
     repo.list('partStock', { networkId: technician.networkId }),
   ]);
-  const documents = await Promise.all(library.filter(entry => pack.docIds.includes(entry.id)).map(packDocument));
+  const entries = library.filter(entry => pack.docIds.includes(entry.id));
+  const documents = loadDocuments ? await Promise.all(entries.map(packDocument)) : entries.map(entry => ({ entry, pdf: null, pages: null }));
   return { payload: record.payload, image, pack, actions, library, documents, technician, stock, now: new Date().toISOString() };
 }
 
@@ -71,7 +72,8 @@ export async function requestDecision(repo: Repository, record: SharedCase, imag
   const shared = await sharedVersion(repo, record);
   // Re-approving the same version must not ask the gateway again.
   if (shared.decision) return shared.decision;
-  const input = await decisionInput(repo, record, image);
+  // The fixture never reads documents: it cites only sources the network already verified, and stays offline.
+  const input = await decisionInput(repo, record, image, !fixture);
   const decision = fixture
     ? asFixture((await decideOnSite(input, fixtureDeps(input))).decision)
     : (await runCloud(async () => {

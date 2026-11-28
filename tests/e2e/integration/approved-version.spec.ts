@@ -70,7 +70,7 @@ async function intercept(page: Page) {
 async function seed(page: Page) {
   await page.goto(url + '?case=' + caseId);
   await page.evaluate(async ({ caseId, contextModule, maskModule, rawNote, oldWork, symptom }) => {
-    const card = { equipment: 'Aurel AW-9 outdoor heat pump', symptom, serialNumber: 'AW9-SYN-441', workDone: oldWork, nextStep: null, severity: 'LOW' as const };
+    const card = { equipment: 'Aurel AW-9 outdoor heat pump', symptom, serialNumber: 'AW9-25-1182', workDone: oldWork, nextStep: null, severity: 'LOW' as const };
     Object.defineProperty(window, 'LanguageModel', { configurable: true, value: {
       availability: async () => 'available',
       create: async () => ({
@@ -126,7 +126,7 @@ test('AI request and shared case carry the same approved version; the old versio
     expect(origin).toBe('in_cloud');
     return;
   }
-  await expect(page.getByText('In cloud', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText(/Cloud · \d+\.\d s · \d+ KB/)).toBeVisible();
 
   const saved: SharedCase = await page.evaluate(async ({ contextModule, caseId }) => {
     const { useApp } = await import(contextModule);
@@ -153,5 +153,7 @@ test('AI request and shared case carry the same approved version; the old versio
   });
   for (const leaked of [rawNote, oldWork, raw]) expect(aiBodies[0]).not.toContain(leaked);
   expect(JSON.stringify(saved)).not.toContain(rawNote);
-  expect(other.filter(r => !/firebase(installations|remoteconfig)\.googleapis\.com/.test(r))).toEqual([]);
+  // Besides the AI request only config reads and the public manufacturer library may be requested.
+  expect(other.filter(r => !/firebase(installations|remoteconfig)\.googleapis\.com/.test(r)
+    && !/^GET hybrid-inspect-2026\.web\.app\/demo\//.test(r))).toEqual([]);
 });

@@ -16,7 +16,7 @@ describe('decision after approval', () => {
   let repo: ReturnType<typeof setup>;
   beforeEach(() => {
     repo = setup();
-    // Manuals are fetched as PDF and page text; offline they are skipped and only verified quotes stay.
+    // Any request from the fixture would be a network call the demo mode promises not to make.
     vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 404 })));
   });
   afterEach(() => { repo.close(); vi.unstubAllGlobals(); });
@@ -28,14 +28,13 @@ describe('decision after approval', () => {
     expect(decision.docAnswer.origin).toBe('demo_fixture');
     expect(decision.docAnswer.citations[0]?.docId).toBe('doc_aw9_manual');
     expect((await repo.get('cases', CASE_ID))?.decision).toEqual(decision);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('returns the stored decision for the same version without asking again', async () => {
     const record = (await repo.get('cases', CASE_ID))!;
     const first = await requestDecision(repo, record, null, true);
-    const fetches = vi.mocked(fetch).mock.calls.length;
     expect(await requestDecision(repo, record, null, true)).toEqual(first);
-    expect(vi.mocked(fetch).mock.calls.length).toBe(fetches);
   });
 
   it('does not attach a decision to a different shared version', async () => {

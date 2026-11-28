@@ -25,7 +25,7 @@ const version = (page: Page) => page.locator('article.approval').getAttribute('d
 const shareSite = (page: Page) => page.getByText('Share site address', { exact: true }).click();
 
 async function seed(page: Page, options: { note?: string; id?: string; detached?: boolean; workDone?: string; serial?: string } = {}) {
-  const { note = 'Synthetic local-only service observation', id = caseId, detached = false, workDone = 'Visual inspection', serial = 'AW9-SYN-441' } = options;
+  const { note = 'Synthetic local-only service observation', id = caseId, detached = false, workDone = 'Visual inspection', serial = 'AW9-25-1182' } = options;
   const address = url + '?demo=fixture&case=' + id;
   if (page.url().split('#')[0] !== address) await page.goto(address);
   await page.evaluate(async ({ id, equipment, symptom, note, detached, workDone, serial, contextModule, maskModule }) => {
@@ -117,8 +117,8 @@ test('sends exactly the previewed card, separately selected site, version and JP
   const saved = await record(page);
   expect(saved?.payload).toMatchObject({
     version: expectedVersion, imageSha256: hash, imageStored: true, maskCount: 2, privacyCheck: 'model_clean',
-    card: { equipment, symptom, serialNumber: 'AW9-SYN-441', workDone: 'Visual inspection', nextStep: null, severity: 'LOW' },
-    device: { model: 'AW-9', serialNumber: 'AW9-SYN-441' },
+    card: { equipment, symptom, serialNumber: 'AW9-25-1182', workDone: 'Visual inspection', nextStep: null, severity: 'LOW' },
+    device: { model: 'AW-9', serialNumber: 'AW9-25-1182' },
     site: { addressLine: '12 Synthetic Lane', postalCode: '00000', city: 'Demo City', contactName: 'Service desk', contactPhone: '555-010-0200', accessNotes: null },
   });
   expect(JSON.stringify(saved)).not.toContain('Synthetic local-only');
@@ -146,7 +146,7 @@ test('attaches a standalone capture to an assigned visit before sharing', async 
   await expect(approve(page)).toHaveCount(0);
   await page.getByRole('button', { name: /wo_0010/ }).click();
   await approve(page).click();
-  await expect(page).toHaveURL(/#\/tech\/decision$/);
+  await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
   expect(await record(page)).toMatchObject({ deviceId: 'dev_0010', visitId: 'visit_0010', workOrderId: 'wo_0010' });
 });
 
