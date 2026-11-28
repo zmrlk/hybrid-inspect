@@ -30,6 +30,14 @@ describe('decision after approval', () => {
     expect((await repo.get('cases', CASE_ID))?.decision).toEqual(decision);
   });
 
+  it('returns the stored decision for the same version without asking again', async () => {
+    const record = (await repo.get('cases', CASE_ID))!;
+    const first = await requestDecision(repo, record, null, true);
+    const fetches = vi.mocked(fetch).mock.calls.length;
+    expect(await requestDecision(repo, record, null, true)).toEqual(first);
+    expect(vi.mocked(fetch).mock.calls.length).toBe(fetches);
+  });
+
   it('does not attach a decision to a different shared version', async () => {
     const record = (await repo.get('cases', CASE_ID))!;
     const stale = { ...record, payload: { ...record.payload, version: 'older-version' } };

@@ -113,7 +113,7 @@ test('sends exactly the previewed card, separately selected site, version and JP
   });
   await expect(page.locator('.hash')).toHaveAttribute('title', hash);
   await approve(page).click();
-  await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/#\/tech\/decision$/);
   const saved = await record(page);
   expect(saved?.payload).toMatchObject({
     version: expectedVersion, imageSha256: hash, imageStored: true, maskCount: 2, privacyCheck: 'model_clean',
@@ -146,7 +146,7 @@ test('attaches a standalone capture to an assigned visit before sharing', async 
   await expect(approve(page)).toHaveCount(0);
   await page.getByRole('button', { name: /wo_0010/ }).click();
   await approve(page).click();
-  await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/#\/tech\/decision$/);
   expect(await record(page)).toMatchObject({ deviceId: 'dev_0010', visitId: 'visit_0010', workOrderId: 'wo_0010' });
 });
 
@@ -170,7 +170,7 @@ for (const change of ['card', 'mask', 'bytes', 'site'] as const) {
 test('a retry preserves the first approval and a later export cannot overwrite it', async ({ page }) => {
   await seed(page);
   await approve(page).click();
-  await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/#\/tech\/decision$/);
   const first = await record(page);
   const draftAfterSending = await page.evaluate(async ({ contextModule, caseId }) => {
     const { useApp } = await import(contextModule);
@@ -184,7 +184,7 @@ test('a retry preserves the first approval and a later export cannot overwrite i
   };
   await reopen();
   await approve(page).click();
-  await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/#\/tech\/decision$/);
   expect(await record(page)).toEqual(first);
 
   await reopen('A later, different repair');
@@ -210,7 +210,7 @@ test('a serial that differs from the device record can be replaced before approv
   await page.getByRole('button', { name: 'Use ' + device.serialNumber }).click();
   await expect(page.getByRole('button', { name: 'Re-approve & get decision' })).toBeVisible();
   await approve(page).click();
-  await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/#\/tech\/decision$/);
   expect((await record(page))?.payload.card.serialNumber).toBe(device.serialNumber);
 });
 
@@ -224,7 +224,7 @@ for (const width of [1440, 390]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await screenshot(page, info, 'approve-' + width);
     await approve(page).click();
-    await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/#\/tech\/decision$/);
     expect((await record(page))?.payload.site).toBeNull();
 
     const privateNoteCase = caseId + '_private_note';

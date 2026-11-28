@@ -55,6 +55,12 @@ const asFixture = (decision: ServiceDecision): ServiceDecision => {
   return { ...decision, ...fixture, docAnswer: { ...decision.docAnswer, ...fixture } };
 };
 
+async function sharedVersion(repo: Repository, record: SharedCase): Promise<SharedCase> {
+  const current = await repo.get('cases', record.id);
+  if (!current || current.payload.version !== record.payload.version) throw new Error('A different version of this case was shared.');
+  return current;
+}
+
 /**
  * Sends the approved export, and nothing else from the draft, to the decision gateway and stores the
  * checked decision on the case. Without a connection the decision comes from the on-device catalogue
@@ -62,6 +68,9 @@ const asFixture = (decision: ServiceDecision): ServiceDecision => {
  * @throws CloudError when the gateway fails; the case then stays without a decision.
  */
 export async function requestDecision(repo: Repository, record: SharedCase, image: Blob | null, fixture: boolean): Promise<ServiceDecision> {
+  const shared = await sharedVersion(repo, record);
+  // Re-approving the same version must not ask the gateway again.
+  if (shared.decision) return shared.decision;
   const input = await decisionInput(repo, record, image);
   const decision = fixture
     ? asFixture((await decideOnSite(input, fixtureDeps(input))).decision)
@@ -70,8 +79,6 @@ export async function requestDecision(repo: Repository, record: SharedCase, imag
       if (navigator.onLine) await ensureSignedIn();
       return decideOnSite(input, defaultDeps);
     })).decision;
-  const current = await repo.get('cases', record.id);
-  if (!current || current.payload.version !== record.payload.version) throw new Error('A different version of this case was shared.');
-  await repo.put('cases', { ...current, decision });
+  await repo.put('cases', { ...await sharedVersion(repo, record), decision });
   return decision;
 }
