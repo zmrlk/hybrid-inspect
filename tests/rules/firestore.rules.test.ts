@@ -127,6 +127,22 @@ describe('demo sandbox', () => {
     await denied(updateDoc(ref, { extra: true }));
   });
 
+  it('accepts optional field action thresholds and enforces their shape', async () => {
+    const ref = doc(ownerA, 'demos/demo_a/fieldActions/example_thresholds');
+    const { thresholds, ...action } = hp.FieldAction[0];
+    await setDoc(ref, { ...action, id: ref.id, status: 'ai_draft', approvedBy: null });
+    await updateDoc(ref, { thresholds });
+    expect((await getDoc(ref)).data()?.thresholds).toEqual(thresholds);
+    const [t] = thresholds as { source: { quote: string } }[];
+    await updateDoc(ref, { thresholds: [] });
+    await denied(updateDoc(ref, { thresholds: [{ ...t, op: 'eq' }] }));
+    await denied(updateDoc(ref, { thresholds: [{ ...t, value: '8.0' }] }));
+    await denied(updateDoc(ref, { thresholds: [{ ...t, extra: true }] }));
+    await denied(updateDoc(ref, { thresholds: [{ ...t, source: { pdfPage: 0, quote: t.source.quote } }] }));
+    await denied(updateDoc(ref, { thresholds: [t, t, t, t, t] }));
+    await denied(updateDoc(ref, { thresholds: 'lt 8' }));
+  });
+
   it('accepts stop rules with or without a display code and enforces its type and length', async () => {
     const { displayCode, ...rule } = ip.StopRule[0];
     const ref = doc(ownerA, 'demos/demo_a/stopRules/' + rule.id);

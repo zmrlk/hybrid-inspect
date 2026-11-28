@@ -46,7 +46,7 @@ PAGES = [
         f"2.1 {Q_GASKET}",
         f"2.2 {Q_ONE_PER_GROUP} A two-group machine holds two gaskets.",
         "2.3 Safety first: " + "; ".join(SAFETY) + ".",
-        "2.4 Procedure: " + "; ".join(STEPS) + ".",
+        "2.4 Procedure FA-208: " + "; ".join(STEPS) + ".",
     ]),
     ("3. Spare parts", [
         [["Part number", "Name", "Fits models"]] + [[p["partNumber"], p["name"], "Duo 2"] for p in PARTS],

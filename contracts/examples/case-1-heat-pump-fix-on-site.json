@@ -47,6 +47,18 @@
     {
       "id": "fa_aw9_clean_hx",
       "displayCode": "FA-104",
+      "thresholds": [
+        {
+          "reading": "sensor.evaporator_delta_k",
+          "op": "lt",
+          "value": 8.0,
+          "unit": "K",
+          "source": {
+            "pdfPage": 14,
+            "quote": "Procedure FA-104. Rinse outdoor coil at low pressure and verify ΔT drops below 8.0 K."
+          }
+        }
+      ],
       "packId": "pack_aurel_aw",
       "title": "Clean outdoor heat exchanger and check fan",
       "steps": [
