@@ -263,8 +263,8 @@ interface Proposal {
   origin: 'on_device' | 'in_cloud';
   ms: number;
   bytesSent: number;
-  /** The warranty status and reason of an earlier answer that came without a valid clause; set only after the retry. */
-  unsupportedPosition?: { status: string; reason: string };
+  /** The warranty status, reason and failed quote of an earlier answer without a valid clause; set only after the retry. */
+  unsupportedPosition?: { status: string; reason: string; quote: string | null };
 }
 
 function readProposal(raw: Record<string, unknown>): Pick<Proposal, 'kind' | 'fieldActionId' | 'summary'> {
@@ -374,7 +374,10 @@ async function retryForClause(
     if (!isOffline(e)) throw e;
     second = 'not_in_cloud';
   }
-  const unsupportedPosition = { status: String(first.warranty?.status), reason: typeof first.warranty?.reason === 'string' ? first.warranty.reason : '' };
+  const w = first.warranty;
+  const unsupportedPosition = {
+    status: String(w?.status), reason: typeof w?.reason === 'string' ? w.reason : '', quote: typeof w?.quote === 'string' ? w.quote : null,
+  };
   if (second === 'not_in_cloud') return { ...first, unsupportedPosition };
   return {
     ...second, unsupportedPosition,
@@ -415,23 +418,32 @@ function build(proposal: Proposal, payload: ApprovedPayloadRecord, input: Decisi
       return false;
     }
   });
+  const { verdict: warranty, unsupported } = warrantyOf(proposal, docs, offline);
+  // A failed warranty clause repeated as a citation, from either answer, already ends in "No citation".
   const w = proposal.warranty;
-  const unsupportedClause = w && typeof w.quote === 'string' && warrantyClause(w, docs) === null ? norm(w.quote) : null;
+  const failedClauses = new Set([
+    proposal.unsupportedPosition?.quote,
+    w && typeof w.quote === 'string' && warrantyClause(w, docs) === null ? w.quote : null,
+  ].filter((q): q is string => typeof q === 'string').map(norm));
   for (const c of proposal.citations) {
-    // The failed warranty clause repeated as a citation already ends in "No citation"; it must not reject the decision too.
-    if (unsupportedClause !== null && typeof c.quote === 'string' && norm(c.quote) === unsupportedClause) continue;
-    add(checkCitation(c, docs, verified));
+    if (typeof c.quote === 'string' && failedClauses.has(norm(c.quote))) continue;
+    try {
+      add(checkCitation(c, docs, verified));
+    } catch (e) {
+      // Without a confirmed clause the decision is already left for review, so a failing quote is dropped, not fatal.
+      if (!unsupported) throw e;
+    }
   }
 
   const missingEvidence = proposal.missingEvidence.map((m) =>
     EVIDENCE_KINDS.includes(m as EvidenceKind) ? (m as EvidenceKind) : reject(`unknown evidence kind ${String(m)}`, proposal));
 
-  const { verdict: warranty, unsupported } = warrantyOf(proposal, docs, offline);
-  let summary = [proposal.summary, ...findings.map(describeFinding)].join(' ');
-  if (unsupported && kind === 'file_warranty_claim') {
-    kind = 'escalate';
-    summary = UNSUPPORTED_CLAIM;
-  }
+  // A claim needs a confirmed clause whatever status came with it, NEEDS_REVIEW and offline included.
+  const claimWithoutClause = kind === 'file_warranty_claim' && warranty.quote === null;
+  let summary = unsupported || claimWithoutClause
+    ? unsupportedSummary(kind, action, missingEvidence, findings)
+    : [proposal.summary, ...findings.map(describeFinding)].join(' ');
+  if (claimWithoutClause) kind = 'escalate';
   let qualified = true;
   if (action) {
     const gaps = eligibilityGaps(input.technician, action, input.now.slice(0, 10));
@@ -487,10 +499,23 @@ const takesPosition = (status: unknown) => WARRANTY_STATUSES.includes(status as 
 
 /** Shorter quotes match some page by chance, so they do not count as a clause. */
 const MIN_CLAUSE_CHARS = 20;
-/** A page that never names warranty or coverage cannot hold the clause; this does not judge what the clause means. */
-const WARRANTY_WORD = /\b(?:warrant|guarante|cover(?:s|ed|age)?\b)/i;
-/** Replaces a claim the model proposed on a warranty position that no clause supports. */
-const UNSUPPORTED_CLAIM = `${NO_CITATION}: no warranty clause was found in the pack documentation, so no claim is filed. Ask the network to review the warranty.`;
+/**
+ * A page that never names warranty or coverage cannot hold the clause; this does not judge what the clause
+ * means. Whole words only: "warranted" and "remove the cover" are not about warranty.
+ */
+const WARRANTY_WORD = /\b(?:warranty|warranties|guarantee|guaranteed|coverage)\b/i;
+const UNSUPPORTED_NOTE = `${NO_CITATION}: no warranty clause was confirmed in the pack documentation, so no warranty claim is filed. Ask the network to review the warranty.`;
+
+/**
+ * The summary of a decision whose warranty position or claim has no confirmed clause. Code writes all of
+ * it from data, because the model's own text may still propose the claim or call the repair covered.
+ */
+function unsupportedSummary(kind: DecisionKind, action: FieldAction | null, missing: readonly EvidenceKind[], findings: ThresholdFinding[]): string {
+  const lead = kind === 'fix_on_site' && action ? `${action.title}.`
+    : kind === 'collect_evidence' && missing.length ? `Collect: ${missing.map((m) => m.replaceAll('_', ' ')).join(', ')}.`
+      : '';
+  return [lead, ...findings.map(describeFinding), UNSUPPORTED_NOTE].filter(Boolean).join(' ');
+}
 
 /**
  * The clause behind a warranty position: a quote of at least {@link MIN_CLAUSE_CHARS} characters copied

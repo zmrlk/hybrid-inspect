@@ -273,7 +273,9 @@ test('live model: collect evidence on a new visit photo (case-05) with an unread
   const listed = await main.locator('p').allInnerTexts();
   expect(listed.map(t => t.trim()).filter(t => missing.includes(t)).length).toBeGreaterThan(0);
   // The warranty position is either quoted with its page from the pack documentation or says it has no citation.
-  await expect(main.getByText('Warranty terms').or(main.getByText(/^No citation:/)).first()).toBeVisible();
+  const terms = main.getByText('Warranty terms', { exact: true });
+  if (await terms.count()) await expect(terms.first().locator('xpath=..')).toContainText(/p\. \d+/);
+  else await expect(main.getByText(/^No citation:/).first()).toBeVisible();
 });
 
 test('a device outside the sandbox and a technician on network screens are refused', async ({ browser, baseURL }) => {
