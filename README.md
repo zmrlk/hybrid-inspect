@@ -18,7 +18,9 @@ Demo: **https://redactbay.web.app** The on-device path needs desktop Chrome with
 
 **Sandbox.** **Open side-by-side demo** signs in anonymously and seeds a separate demo session in Firestore that expires after 7 days. The owner can pair a second device with a join code valid for 10 minutes (phone as technician, laptop as network) and use **Reset demo** to start over with fresh data. Firestore rules only allow members of a live session to read or write it. <!-- src/data/demo-session/seed.ts:94-106 · src/data/demo-session/join.ts:33-38 · src/screens/start/Start.svelte:123,135 · firestore.rules:44-47 -->
 
-**On-device model.** Desktop Chrome needs `chrome://flags/#prompt-api-multimodal-input` and `chrome://flags/#prompt-api` set to Enabled, then a restart (older Chrome: `#prompt-api-for-gemini-nano-multimodal-input`). Without Gemini Nano, the Check screen switches to manual mode and the technician fills in the card by hand. <!-- src/features/setup/ModelReadiness.svelte:40-42 · src/screens/tech/check/PhotoCheck.svelte:197-198 -->
+**On-device model.** Desktop Chrome needs `chrome://flags/#prompt-api-multimodal-input` and `chrome://flags/#prompt-api` set to Enabled, then a restart (older Chrome: `#prompt-api-for-gemini-nano-multimodal-input`). <!-- src/features/setup/ModelReadiness.svelte:40-42 -->
+
+**Without Gemini Nano** (the usual case for a judge's browser) the whole flow still works. The Check screen switches to manual mode: the technician fills in the card, and personal data is assumed present, with sharpness measured from the pixels. <!-- src/screens/tech/check/PhotoCheck.svelte:155-160 · src/screens/tech/check/PhotoCheck.svelte:217 · src/screens/tech/check/PhotoCheck.svelte:235 · src/lib/privacy/decide.ts:58-65 --> After masking, code checks the export: masks applied, JPEG re-encoded without metadata. On **What leaves** the technician looks at the full masked image and confirms that the masks cover all personal data before the preview appears. <!-- src/screens/tech/mask/exportCheck.ts:14-19 · src/lib/redaction/mask.ts:6 · src/screens/tech/approve/Screen.svelte:147-150 · src/screens/tech/approve/Screen.svelte:322-330 --> The export is then labelled "Checked without on-device model · confirmed by you". <!-- src/screens/tech/approve/Screen.svelte:349 · src/screens/tech/approve/preview.ts:44-71 · src/lib/privacy/decide.ts:111-115 -->
 
 **Without network calls.** Add `?demo=fixture` to the URL: the decision comes from a stand-in that passes the same catalogue, citation and STOP checks and is labelled **Demo fixture**. <!-- src/screens/tech/approve/session.ts:23 · src/screens/tech/approve/decision.ts:34-58 -->
 
@@ -39,11 +41,11 @@ flowchart LR
 | Step | What runs | Code |
 |---|---|---|
 | Photo and note check | Gemini Nano through Firebase AI Logic in `InferenceMode.ONLY_ON_DEVICE`; the JSON shape goes in `responseConstraint`. The guard refuses to build the model when Chrome has no `LanguageModel` API, and rejects any answer whose `inferenceSource` is not on-device. | <!-- src/lib/ai/onDevice.ts:42-56 · src/lib/ai/onDevice.ts:61-67 --> `src/lib/ai/onDevice.ts` |
-| Review result | Photo quality, personal-data findings with a 3×3 grid cell, nameplate read (model and serial), draft card. | <!-- src/screens/tech/check/review.ts:42-60 · src/lib/ai/local.ts:233-241 --> `src/screens/tech/check/review.ts` |
+| Review result | Photo quality, personal-data findings with a 3×3 grid cell, nameplate read (model and serial), draft card. | <!-- src/screens/tech/check/review.ts:47-72 · src/lib/ai/local.ts:243-251 --> `src/screens/tech/check/review.ts` |
 | Voice note | Speech-to-text forced to run locally, then code rules and Gemini Nano clean the note; no audio or raw note goes to the network. | <!-- src/ai/note-cleanup/clean.ts:5-10 --> `src/ai/note-cleanup/clean.ts` |
 | Device log (laptop) | An RB-HP-1 export read over Web Serial or from a file. Code rules drop every `config` value (Wi-Fi name and password, coordinates) and cut phones, e-mails and entry codes; Gemini Nano keeps only verbatim technical fragments of notes. Without the local model a note is withheld. | <!-- src/device/serial/index.ts:2,13 · src/device/sanitize/sanitize.ts:1-12 --> `src/device/sanitize/sanitize.ts` |
-| Masking | Rectangles are painted into new JPEG bytes without the source EXIF or GPS metadata. Only blobs produced by the mask function are accepted for approval. | <!-- src/lib/redaction/mask.ts:6,25-29 · src/lib/privacy/payload.ts:20-30 · src/lib/privacy/payload.ts:105-113 --> `src/lib/privacy/payload.ts` |
-| Re-check and approval | The masked export is checked again on the device; the cloud gate stays closed until it passes. The shared case is built from an allow-list of six card fields plus the masked image, its SHA-256 and a version hash; any change to card, photo or masks needs a new approval. | <!-- src/screens/tech/approve/preview.ts:57-65 · src/lib/privacy/payload.ts:5 · src/screens/tech/approve/preview.ts:78-100 · src/lib/privacy/payload.ts:130-135 --> `src/screens/tech/approve/preview.ts` |
+| Masking | Rectangles are painted into new JPEG bytes without the source EXIF or GPS metadata. Only blobs produced by the mask function are accepted for approval. | <!-- src/lib/redaction/mask.ts:6,25-29 · src/lib/privacy/payload.ts:20-30 · src/lib/privacy/payload.ts:114-122 --> `src/lib/privacy/payload.ts` |
+| Re-check and approval | The masked export is checked again on the device; the cloud gate stays closed until it passes. The shared case is built from an allow-list of six card fields plus the masked image, its SHA-256 and a version hash; any change to card, photo or masks needs a new approval. | <!-- src/screens/tech/approve/preview.ts:63-72 · src/lib/privacy/payload.ts:5 · src/screens/tech/approve/preview.ts:85-107 · src/lib/privacy/payload.ts:139-144 --> `src/screens/tech/approve/preview.ts` |
 
 ### In the cloud
 
@@ -62,11 +64,11 @@ flowchart LR
 |---|---|
 | Raw photo, its EXIF/GPS metadata, the raw note, voice audio, the raw device log, the private case draft | Six card fields (equipment, serial number, symptom, work done, next step, severity), the masked JPEG, its SHA-256, the version hash, mask count and approval time |
 
-<!-- src/lib/privacy/payload.ts:5 · src/screens/tech/approve/preview.ts:87-100 · src/screens/tech/approve/preview.ts:86 · src/screens/tech/approve/Screen.svelte:303-307 -->
+<!-- src/lib/privacy/payload.ts:5 · src/screens/tech/approve/preview.ts:94-107 · src/screens/tech/approve/preview.ts:93 · src/screens/tech/approve/Screen.svelte:333-337 -->
 
-The network needs an identified device and a description of the fault to decide; it does not need a customer's face, badge or Wi-Fi password. The **What leaves** screen shows both columns before approval. <!-- src/screens/tech/approve/Screen.svelte:303-307 -->
+The network needs an identified device and a description of the fault to decide; it does not need a customer's face, badge or Wi-Fi password. The **What leaves** screen shows both columns before approval. <!-- src/screens/tech/approve/Screen.svelte:333-337 -->
 
-Every AI result carries a source badge whose text comes only from the SDK `inferenceSource` (or **Manual** / **Demo fixture**), with measured time and bytes sent. <!-- src/ui/Badge.svelte:1-8 · src/lib/contracts.ts:23-26 · src/screens/tech/check/PhotoCheck.svelte:124-125 -->
+Every AI result carries a source badge whose text comes only from the SDK `inferenceSource` (or **Manual** / **Demo fixture**), with measured time and bytes sent. <!-- src/ui/Badge.svelte:1-8 · src/lib/contracts.ts:23-26 · src/screens/tech/check/PhotoCheck.svelte:136-137 -->
 
 ### Measured
 
