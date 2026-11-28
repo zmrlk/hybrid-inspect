@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
+import { findContactData } from '../../../src/lib/privacy/payload';
 import type { Visit } from '../../../src/domain';
 import { createMemoryRepository } from '../../../src/data/memory/memoryRepository';
 import { buildSeed, DEMO_SEED } from '../../../src/data/memory/seed';
 import { PROTOTYPE_QUEUE, PROTOTYPE_REPLY, prototypeQueueEntry } from '../../../src/data/memory/seed/prototype';
 import { firstTimeFixRate } from '../../../src/data/memory/seed/visits';
-import type { CollectionName, DemoSeed } from '../../../src/data/repository';
+import { COLLECTIONS, type CollectionName, type DemoSeed } from '../../../src/data/repository';
 
 const ids = (seed: DemoSeed, c: CollectionName) => new Set((seed[c] ?? []).map((d) => (d as { id?: string; uid?: string }).id ?? (d as { uid: string }).uid));
 
@@ -64,7 +66,7 @@ describe('demo seed', () => {
     ]);
     for (const c of s.cases!) {
       expect(c.decision).toMatchObject({ origin: 'demo_fixture', docAnswer: { origin: 'demo_fixture' } });
-      expect(c.payload.imageStored).toBe(false);
+      expect(c.payload.imageStored).toBe(true);
     }
     const stop = s.cases!.find(c => c.id === 'C-2291')!;
     expect(stop.decision).toMatchObject({ kind: 'stop', steps: [], stopRuleIds: ['stop_dry_run'] });
@@ -89,7 +91,7 @@ describe('demo seed', () => {
 
   it('keeps the thread, activity and unsent reply distinct and stocks the technician van', () => {
     const c = s.cases!.find(c => c.id === 'C-2284')!;
-    expect(c.payload.site).toMatchObject({ addressLine: '12 Example Lane', city: 'Sampleton', contactPhone: '555-0142' });
+    expect(c.payload.site).toMatchObject({ addressLine: '12 Example Lane', city: 'Sampleton', contactName: null, contactPhone: null, accessNotes: null });
     expect(s.messages!.filter(m => m.caseId === c.id).map(m => m.from.role)).toEqual(['tech_owner', 'net_admin']);
     expect(s.messages!.map(m => m.text)).not.toContain(PROTOTYPE_REPLY['C-2284']);
     expect(s.auditEvents!.filter(e => e.target.id === c.id).map(e => e.action)).toEqual(['payload.approved', 'decision.made', 'device.read']);
@@ -97,10 +99,59 @@ describe('demo seed', () => {
     expect([stock('AW9-HC-01', 'tech_01'), stock('AW9-HC-01', 'net_aurel'), stock('BRV-GSK-58', 'tech_01')]).toEqual([1, 8, 2]);
   });
 
+  it('shares only the site address and contains no phone number in a shared case', () => {
+    for (const record of s.cases!) {
+      expect(record.payload.site?.contactPhone ?? null).toBeNull();
+      const findings = findContactData({ ...record.payload.card, symptom: JSON.stringify(record) });
+      expect(findings.filter(f => f.kind === 'phone'), record.id).toEqual([]);
+    }
+  });
+
+  it('reads the approved JPEG and privacy counts for every walkthrough case', async () => {
+    const repo = createMemoryRepository('approved-fixture-images', structuredClone(s));
+    try {
+      const hashes = new Set<string>();
+      for (const record of s.cases!) {
+        const image = await repo.getCaseImage(record.id);
+        expect(image, record.id).toBeTruthy();
+        const { jpeg, width, height, sha256 } = image!;
+        expect(Array.from(jpeg.slice(0, 3))).toEqual([0xff, 0xd8, 0xff]);
+        expect(Math.max(width, height)).toBeLessThanOrEqual(1280);
+        expect(jpeg.length).toBeLessThanOrEqual(700 * 1024);
+        expect(createHash('sha256').update(jpeg).digest('hex')).toBe(sha256);
+        const masks = record.id === 'C-2284' ? 2 : 0;
+        expect(record.payload).toMatchObject({ imageSha256: sha256, maskCount: masks, imageStored: true });
+        expect(record.privacyStats).toMatchObject({ bytesSent: jpeg.length, masksApplied: masks,
+          findingsByKind: masks ? { face: 1, phone_number: 1 } : {} });
+        hashes.add(sha256);
+      }
+      expect(hashes.size).toBe(4);
+    } finally {
+      repo.close();
+    }
+  });
+
+  it('keeps fixture images out of cases with a different approval', async () => {
+    const cases = structuredClone(s.cases!);
+    cases[0].payload.imageSha256 = cases[1].payload.imageSha256;
+    cases[1].payload.imageStored = false;
+    const repo = createMemoryRepository('different-approval', { cases });
+    try {
+      expect(await repo.getCaseImage(cases[0].id)).toBeNull();
+      expect(await repo.getCaseImage(cases[1].id)).toBeNull();
+    } finally {
+      repo.close();
+    }
+  });
+
   it('every document is valid and every id is unique within its collection', () => {
     const repo = createMemoryRepository('seed-valid', s);
     repo.close();
-    for (const [c, docs] of Object.entries(s) as [CollectionName, unknown[]][]) expect(ids(s, c).size, c).toBe(docs.length);
+    for (const [collection, docs] of Object.entries(s)) {
+      expect(Object.hasOwn(COLLECTIONS, collection)).toBe(true);
+      expect(Array.isArray(docs)).toBe(true);
+      expect(ids(s, collection as CollectionName).size, collection).toBe(docs.length);
+    }
   });
 
   it('every reference leads to an existing record', () => {
