@@ -70,21 +70,21 @@ Every AI result carries a source badge whose text comes only from the SDK `infer
 
 ### Measured
 
-| Run | Result | Source |
-|---|---|---|
-| Cloud decision, AW-9 heat-pump case | 2.0 s, 64 KB sent | MOJE-540 |
-| Cloud decision, case C-2290 | 3.6 s, 565 KB sent | MOJE-540 |
-| On-device review with Gemini Nano | [TBD-NANO], 0 B sent from the device | <!-- src/ai/decision/decide.ts:346 · docs/evidence/nano-flow.md --> |
+| Run | Result |
+|---|---|
+| Cloud decision, AW-9 heat-pump case | 2.0 s, 64 KB sent |
+| Cloud decision, case C-2290 | 3.6 s, 565 KB sent |
+| On-device review with Gemini Nano | [TBD-NANO], 0 B sent from the device <!-- src/ai/decision/decide.ts:346 · docs/evidence/nano-flow.md --> |
 
 ### Firebase products
 
 | Product | Use | Code |
 |---|---|---|
 | Firebase AI Logic | `ONLY_ON_DEVICE` (Gemini Nano), `PREFER_ON_DEVICE`, `PREFER_IN_CLOUD`, `ONLY_IN_CLOUD`, function calling, PDF input | <!-- src/lib/ai/onDevice.ts:47 · src/ai/queue-triage/triage.ts:141 · src/ai/decision/decide.ts:503 · src/ai/claim-check/check.ts:159 --> |
-| App Check | reCAPTCHA Enterprise; the debug token only in local dev on `localhost` and dropped from production builds | <!-- src/lib/firebase/app.ts:33-46 --> |
-| Authentication | Anonymous sign-in before cloud calls, when `VITE_ENABLE_ANON_AUTH=true` | <!-- src/lib/firebase/auth.ts:4-16 · package.json:15 --> |
-| Cloud Firestore | Demo sessions, shared cases, catalogue, library, parts stock; access by membership and permission | <!-- firestore.rules:39-61 · src/screens/tech/approve/decision.ts:23-28 --> |
-| Remote Config | Cloud model name and a kill switch for sending approved cases to the cloud | <!-- remoteconfig.template.json:2-12 · src/lib/firebase/remote-config.ts:7-23 · src/ai/decision/decide.ts:514-519 --> |
+| App Check | reCAPTCHA Enterprise, started on the first cloud call (`startAppCheck`), so screens that stay on the device never load the reCAPTCHA script; the debug token only in local dev on `localhost` and dropped from production builds | <!-- src/lib/firebase/app.ts:33-37 · src/lib/firebase/app.ts:45-64 · src/lib/firebase/app.ts:66-72 · src/lib/firebase/auth.ts:13 · src/lib/firebase/remote-config.ts:15 --> |
+| Authentication | Anonymous sign-in before cloud calls, when `VITE_ENABLE_ANON_AUTH=true` | <!-- src/lib/firebase/auth.ts:4-17 · package.json:15 --> |
+| Cloud Firestore | Demo sessions, shared cases, catalogue, library, parts stock; access by membership and permission. Approving a case and deciding a claim are accepted only with their audit event written in the same batch | <!-- firestore.rules:39-61 · firestore.rules:82-90 · firestore.rules:327 · firestore.rules:382 · src/screens/tech/approve/decision.ts:23-28 --> |
+| Remote Config | Cloud model name and a kill switch for sending approved cases to the cloud | <!-- remoteconfig.template.json:2-12 · src/lib/firebase/remote-config.ts:7-25 · src/ai/decision/decide.ts:514-519 --> |
 | Hosting | Single-page app from `dist` | <!-- firebase.json:6-21 --> |
 
 ## Build and test locally
@@ -97,7 +97,7 @@ cp .env.example .env.local   # Firebase web config, reCAPTCHA Enterprise site ke
 npm run dev                  # Vite dev server
 ```
 
-Without `VITE_FIREBASE_*` values the app runs on a placeholder config: on-device features work, cloud calls fail with a clear error. <!-- src/lib/firebase/app.ts:4-26 · src/lib/firebase/app.ts:48-53 -->
+Without `VITE_FIREBASE_*` values the app runs on a placeholder config: on-device features work, cloud calls fail with a clear error. <!-- src/lib/firebase/app.ts:4-26 · src/lib/firebase/app.ts:66-72 -->
 
 | Command | What it does |
 |---|---|
