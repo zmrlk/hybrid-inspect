@@ -73,7 +73,7 @@ Every AI result carries a source badge whose text comes only from the SDK `infer
 | Run | Result |
 |---|---|
 | Cloud decision on https://redactbay.web.app, heat-pump path without Gemini Nano, action FA-104 | 3.1 s, 61 KB request, as shown on the badge |
-| Cloud decision on https://redactbay.web.app, case C-2290 (collect evidence) | 2.1 s, 114 KB request, as shown on the badge |
+| Cloud decision on https://redactbay.web.app, new visit photo case-05 with an unreadable nameplate (collect evidence) | 2.1 s, 114 KB request, as shown on the badge |
 | On-device photo check with Gemini Nano (Check screen, Chrome 158, 390 px wide) | 15.4 s and 18.8 s warm, 36.4 s cold start; 0 B sent from the device |
 
 The cloud times come from one automated run of `tests/e2e/integration/hosted.spec.ts` against the live model on 28 November 2026; the request size is counted before the SDK sends it (see above). The Gemini Nano times were measured on one machine for MOJE-540 (PR #171); `docs/evidence/nano-flow.md` is an earlier run on an older build with different timings.

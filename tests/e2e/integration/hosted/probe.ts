@@ -21,7 +21,7 @@ const DRAFTS = {
       symptom: 'E-HP stop after 20 min; outdoor fins blocked by leaves, delta T 11.2 K.', workDone: null, nextStep: null,
     },
   },
-  // The noon visit of the walkthrough (case C-2290): nameplate unreadable, no commissioning record on file.
+  // A new visit photo (case-05): nameplate unreadable, no commissioning record on file.
   unreadable_nameplate: {
     photo: '/demo/images/case-05.png', note: 'Drip under the pump since this morning.', visitId: 'visit_0010', workOrderId: 'wo_0010', deviceId: 'dev_0010',
     masks: [{ x: 0, y: 0, width: 40, height: 40 }],
