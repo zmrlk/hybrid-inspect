@@ -94,8 +94,8 @@
 <section class="claim" aria-label="Warranty claim">
   <header>
     <div class="title">
-      <Button variant="link" icon="back" href="#/network/queue" onclick={back}>Queue</Button>
-      <Text as="h1" variant="title">Claim · {code || '—'}</Text>
+      {#if shared}<Button variant="link" icon="back" href="#/network/queue" onclick={back}>Queue</Button>{/if}
+      <Text as="h1" variant="title">{shared ? 'Claim · ' + code : 'Warranty claim'}</Text>
       {#if origin}<Badge {origin} />{/if}
       {#if claim && !open}<Badge tone={claim.status === 'accepted' ? 'success' : claim.status === 'needs_info' || claim.status === 'draft' ? 'attention' : 'danger'}>{statusLabels[claim.status]}</Badge>{/if}
     </div>
@@ -127,7 +127,9 @@
 
   {#if !ready}
     <p role="status">Loading claim…</p>
-  {:else if !shared || !claim}
+  {:else if !shared}
+    <div><Button variant="link" href="#/network/queue">Open a claim from Cases &amp; claims</Button></div>
+  {:else if !claim}
     <EmptyState title="No warranty claim for this case">
       {#snippet action()}<Button href="#/network/queue" onclick={back}>Back to queue</Button>{/snippet}
     </EmptyState>

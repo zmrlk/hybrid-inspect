@@ -5,7 +5,7 @@ for (const side of ['tech', 'network'] as const) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/?case=C-2284#/');
     if (side === 'network') {
-      await page.getByRole('link', { name: 'Service network', exact: true }).click();
+      await page.getByRole('link', { name: /^Service network\b/i }).click();
     }
     await page.evaluate(path => { location.hash = path; }, side === 'tech' ? '/tech/messages' : '/network/case');
     const message = page.getByRole('list', { name: 'Conversation' })
