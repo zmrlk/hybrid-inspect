@@ -1,13 +1,13 @@
 <script lang="ts">
   import type { Message, SharedCase } from '../../../domain';
-  import { Badge, Button, Card, EmptyState, Field, Icon, ListRow } from '../../../ui';
+  import { ActiveCaseBar, Badge, Button, Card, EmptyState, Field, Icon, ListRow } from '../../../ui';
   import { useMessages } from './useMessages.svelte';
 
   const inbox = useMessages();
   const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 
-  const title = (item: SharedCase) =>
-    item.id + ' · ' + (item.payload.device.model || item.payload.card.equipment || item.deviceId);
+  const model = (item: SharedCase) => item.payload.device.model || item.payload.card.equipment || item.deviceId;
+  const title = (item: SharedCase) => item.id + ' · ' + model(item);
 
   type Tone = 'success' | 'attention' | 'danger' | 'neutral';
   const verdicts: Record<NonNullable<SharedCase['decision']>['kind'], { tone: Tone; text: string }> = {
@@ -23,9 +23,7 @@
 
 <div class="screen">
   {#if inbox.selected}
-    <Card tone="dark" padding="none" label="Active case">
-      <a class="active" href="#/tech/case"><span>Active · {title(inbox.selected)}</span><span class="resume">Resume →</span></a>
-    </Card>
+    <ActiveCaseBar caseId={inbox.selected.id} model={model(inbox.selected)} href="#/tech/case" />
   {/if}
 
   <h1>Messages</h1>
@@ -58,7 +56,9 @@
           {:else if inbox.messages}
             <ol aria-label="Conversation">
               {#each inbox.messages as message (message.id)}
-                <li class:request={message.kind === 'info_request'}>{sender(message)} ({clock.format(new Date(message.at))}): {message.text}</li>
+                <li>
+                  <Card tone="inset" accent={message.kind === 'info_request' ? 'info' : 'none'}>{sender(message)} ({clock.format(new Date(message.at))}): {message.text}</Card>
+                </li>
               {/each}
             </ol>
           {/if}
@@ -82,17 +82,13 @@
   .screen, .thread { display: grid; gap: var(--rb-s-4); }
   .thread { gap: var(--rb-s-3); }
   h1 { margin: 0; font: var(--rb-t-display); }
-  .active, .head { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); }
-  .active { min-height: var(--rb-hit); padding: 0 var(--rb-s-4); font: var(--rb-t-body-strong); color: var(--rb-on-dark); text-decoration: none; }
-  .active:active { color: var(--rb-on-dark-muted); }
-  .resume { text-decoration: underline; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); }
   .eyebrow { font: var(--rb-t-caption); color: var(--rb-ink-muted); }
   .photo { display: inline-flex; align-items: center; gap: var(--rb-s-1); min-height: var(--rb-hit); font: var(--rb-t-body-strong); color: var(--rb-ink); }
   .photo:active { color: var(--rb-ink-muted); }
   a:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
   ol { display: grid; gap: var(--rb-s-2); margin: 0; padding: 0; list-style: none; }
-  li { padding: var(--rb-s-3); border-radius: var(--rb-r-md); background: var(--rb-bg); overflow-wrap: anywhere; }
-  li.request { box-shadow: inset 4px 0 0 var(--rb-ai); }
+  li { overflow-wrap: anywhere; }
   .muted { margin: 0; font: var(--rb-t-caption); color: var(--rb-ink-muted); }
   @media (prefers-reduced-motion: reduce) { a { transition: none; } }
 </style>
