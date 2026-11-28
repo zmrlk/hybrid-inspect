@@ -10,6 +10,8 @@ import { seedDemoSession } from '../../../../src/data/demo-session/seed';
 import type { ActiveCaseDraft } from '../../../../src/domain';
 import { openDraftStore } from '../../../../src/lib/drafts/activeCaseDraft';
 import { maskForCloud } from '../../../../src/lib/privacy/payload';
+// The approved C-2290 photo of the walkthrough: case-03 with the glare that hides the serial.
+import c2290Photo from '../../../../src/data/memory/seed/images/C-2290.jpg?url';
 
 /** The two drafts the hosted spec sends to the decision gateway: a clear repair and a claim with missing evidence. */
 const DRAFTS = {
@@ -23,7 +25,7 @@ const DRAFTS = {
   },
   // The noon visit of the walkthrough (case C-2290): nameplate unreadable, no commissioning record on file.
   unreadable_nameplate: {
-    photo: '/demo/images/case-05.png', note: 'Drip under the pump since this morning.', visitId: 'visit_0010', workOrderId: 'wo_0010', deviceId: 'dev_0010',
+    photo: c2290Photo, note: 'Drip under the pump since this morning.', visitId: 'visit_0010', workOrderId: 'wo_0010', deviceId: 'dev_0010',
     masks: [{ x: 0, y: 0, width: 40, height: 40 }],
     card: {
       equipment: 'Halvorn HX-1200 Mk II circulation pump', serialNumber: null, severity: 'MEDIUM' as const,

@@ -21,7 +21,7 @@ const authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
 const firestoreHost = process.env.FIRESTORE_EMULATOR_HOST;
 const PREFIX = '/__hosted-probe/';
 const LOOPBACK = new Set(['localhost', '127.0.0.1']);
-const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript' };
+const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg' };
 const FA_104 = heatPump.FieldAction.find((a) => a.id === 'fa_aw9_clean_hx')!;
 
 /** The service card the probe stores with the D1 draft; the on-device stand-in reads the same card back. */
@@ -257,14 +257,17 @@ test('live model: an unreadable nameplate asks for evidence instead of a repair 
   await open(tech, 'tech/approve', caseId);
   await tech.getByRole('button', { name: /^(Re-)?approve & get decision$/i }).click();
   await expect(tech).toHaveURL(/#\/tech\/decision$/, { timeout: 90_000 });
-  const source = tech.locator('main').getByText(/(Cloud|On device)\s*· (<0\.1|\d+\.\d) s · \d+ KB/).first();
+  // The decision must come from the cloud model, not from the on-device fallback.
+  const source = tech.locator('main').getByText(/^Cloud\s*· (<0\.1|\d+\.\d) s · \d+ KB/).first();
   await expect(source).toBeVisible({ timeout: 90_000 });
   const shown = await tech.locator('main').innerText();
   await test.info().attach('c2290-live-decision', { body: shown, contentType: 'text/plain' });
   await evidence(tech, 'c2290-live-decision-390');
-  // No serial and no commissioning record: the gateway must not hand out repair steps.
+  // No legible serial: the gateway asks for it instead of handing out repair steps.
+  await expect(tech.getByText('Collect missing evidence', { exact: true }).first()).toBeVisible();
   await expect(tech.getByRole('checkbox', { name: 'Remove the side panel' })).toHaveCount(0);
-  expect(shown).toMatch(/evidence|nameplate|serial/i);
+  const missingSerial = tech.locator('main p').filter({ hasText: /^(nameplate photo|serial matches card)$/ });
+  await expect(missingSerial.first()).toBeVisible();
 });
 
 test('a device outside the sandbox and a technician on network screens are refused', async ({ browser, baseURL }) => {
