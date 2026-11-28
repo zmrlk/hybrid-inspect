@@ -4,7 +4,7 @@
 
 <script lang="ts">
   import { onDestroy, tick } from 'svelte';
-  import { Badge, Banner, Button, Card, FilePicker, Icon, Photo } from '../../../ui';
+  import { Badge, Banner, Button, Card, FilePicker, Icon, Photo, Text } from '../../../ui';
 
   let { photo, disabled, mode, plate, onphoto }: {
     photo: Blob | null; disabled: boolean; mode: CaptureMode; plate: string; onphoto: (photo: Blob) => void;
@@ -106,7 +106,7 @@
         {#if stream}
           <video bind:this={video} muted playsinline onloadeddata={() => ready = true}></video>
         {:else}
-          <div class="guide"><Icon name="camera" size={24} /><p>{guide[mode]}</p></div>
+          <div class="guide"><Icon name="camera" size={24} /><Text as="p" variant="body">{guide[mode]}</Text></div>
         {/if}
       </div>
     </Card>
