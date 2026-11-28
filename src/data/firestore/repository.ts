@@ -1,7 +1,7 @@
 import {
-  Bytes, Timestamp, collection, doc, getDoc, getDocs, onSnapshot, query, where as fsWhere, writeBatch,
+  Bytes, Timestamp, collection, doc, getDoc, getDocFromCache, getDocs, onSnapshot, query, waitForPendingWrites, where as fsWhere, writeBatch,
   deleteDoc, setDoc, type DocumentData, type DocumentReference, type DocumentSnapshot, type Firestore,
-  type Query,
+  type Query, type QuerySnapshot,
 } from 'firebase/firestore';
 import { CaseImageSpec, parse, type CaseImage } from '../../domain';
 import {
@@ -193,7 +193,16 @@ export function createFirestoreRepository(db: Firestore, demoId: string, uid: st
 
     subscribe(c, w, onChange) {
       const q = toQuery(c, w);
-      return track(onSnapshot(q, (s) => guarded(onChange, () => s.docs.map((d) => decode(c, d.data()))), onError));
+      const deliver = (s: QuerySnapshot) => guarded(onChange, () => s.docs.map((d) => decode(c, d.data())));
+      if (c !== 'messages') return track(onSnapshot(q, deliver, onError));
+      // The messages rule reads the parent case on the server. A case approved on this device is in the local
+      // cache before the server has it, so its messages open once this device's writes are acknowledged.
+      let stop: Unsubscribe | null = null;
+      let stopped = false;
+      getDocFromCache(docRef('cases', caseIdOf(c, w)))
+        .then((s) => (s.metadata.hasPendingWrites ? waitForPendingWrites(db) : undefined), () => undefined)
+        .then(() => { if (!stopped) stop = onSnapshot(q, deliver, onError); }, onError);
+      return track(() => { stopped = true; stop?.(); });
     },
 
     subscribeDoc(c, key, onChange) {

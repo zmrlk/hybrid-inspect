@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
-  Timestamp, connectFirestoreEmulator, doc, getFirestore, setDoc, terminate, writeBatch, type Firestore,
+  Timestamp, connectFirestoreEmulator, disableNetwork, doc, enableNetwork, getFirestore, setDoc, terminate, writeBatch, type Firestore,
 } from 'firebase/firestore';
 import { DEFAULT_ROLES, permissionsFor, type AuditEvent, type RoleId, type SharedCase } from '../../src/domain';
-import { createFirestoreRepository, type FirestoreRepository } from '../../src/data/firestore/repository';
+import { createFirestoreRepository, type ConnectionStatus, type FirestoreRepository } from '../../src/data/firestore/repository';
 import { newDemoId } from '../../src/data/demo-session/join';
 
 const PROJECT_ID = 'carnet-c6be0';
@@ -14,6 +14,7 @@ const UID = 'uid-decision-tech';
 let app: FirebaseApp;
 let db: Firestore;
 let repo: FirestoreRepository;
+let sandboxId: string;
 
 const example = (name: string) =>
   JSON.parse(readFileSync(`contracts/examples/${name}.json`, 'utf8')) as Record<string, Record<string, unknown>[]>;
@@ -32,6 +33,7 @@ beforeAll(async () => {
   db = getFirestore(app);
   connectFirestoreEmulator(db, host, Number(port), { mockUserToken: { sub: UID, user_id: UID } });
   const demoId = newDemoId();
+  sandboxId = demoId;
   const at = (path: string) => doc(db, `demos/${demoId}/${path}`);
   const b = writeBatch(db);
   b.set(doc(db, `demos/${demoId}`), { ...net.Demo[0], id: demoId, ownerUid: UID, expiresAt: Timestamp.fromMillis(Date.now() + 3_600_000) });
@@ -81,4 +83,32 @@ it('a technician gets and stores the decision within the Firestore rules', async
   const decision = await requestDecision(repo, shared, null, true);
   expect(decision).toMatchObject({ kind: 'fix_on_site', fieldActionId: hp.FieldAction[0].id, origin: 'demo_fixture' });
   expect((await repo.get('cases', shared.id))?.decision).toEqual(decision);
+});
+
+it('the messages of a case approved on this device open without an error before the case reaches the server', async () => {
+  const id = 'case_pending_' + Date.now().toString(36);
+  // A fresh repository for the technician-only member; the one above was released by the role change.
+  const tech = createFirestoreRepository(db, sandboxId, UID);
+  const states: ConnectionStatus[] = [];
+  tech.watchStatus((s) => states.push(s));
+  // As on the phone: the approval is still a local write when the inbox sees the case and opens its messages.
+  await disableNetwork(db);
+  const b = writeBatch(db);
+  const at = (path: string) => doc(db, `demos/${sandboxId}/${path}`);
+  b.set(at(`cases/${id}`), { ...shared, id });
+  b.set(at(`auditEvents/${id}__approved`), {
+    id: `${id}__approved`, networkId: 'net_aurel', action: 'payload.approved', at: shared.payload.approvedAt,
+    actor: { uid: UID, roleIds: ['technician'], technicianId: 'tech_01' },
+    target: { kind: 'case', id }, summary: 'Technician approved the shared case.', before: null, after: 'approved',
+  });
+  const committed = b.commit();
+  const delivered: number[] = [];
+  const stop = tech.subscribe('messages', { caseId: id }, (rows) => delivered.push(rows.length));
+  await enableNetwork(db);
+  await committed;
+  await vi.waitFor(() => expect(delivered.length).toBeGreaterThan(0));
+  await new Promise((r) => setTimeout(r, 500));
+  stop();
+  tech.close();
+  expect(states.filter((s) => s.error)).toEqual([]);
 });
