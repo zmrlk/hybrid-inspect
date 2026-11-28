@@ -18,9 +18,18 @@ async function packDocument(entry: DocLibraryEntry): Promise<PackDocument> {
   }
 }
 
-/** Names the manuals that did not reach the model, so the decision never reads as if it had them. */
-export function withUnattachedManuals(decision: ServiceDecision, documents: readonly PackDocument[]): ServiceDecision {
-  const missing = documents.filter(d => d.pdf === null).map(d => d.entry.title);
+/**
+ * Names the manuals that did not reach the model, so the decision never reads as if it had them: a pack
+ * document missing from the library is named by its id, one that did not load by its title.
+ */
+export function withUnattachedManuals(
+  decision: ServiceDecision, { pack, documents }: Pick<DecisionInput, 'pack' | 'documents'>,
+): ServiceDecision {
+  const listed = new Set(documents.map(d => d.entry.id));
+  const missing = [
+    ...pack.docIds.filter(id => !listed.has(id)),
+    ...documents.filter(d => d.pdf === null).map(d => d.entry.title),
+  ];
   if (!missing.length) return decision;
   return { ...decision, summary: `${MANUAL_NOT_ATTACHED}: ${missing.join(', ')}. ${decision.summary}` };
 }
@@ -91,7 +100,7 @@ export async function requestDecision(repo: Repository, record: SharedCase, imag
       // Offline, sign-in would fail before the on-device catalogue choice gets its turn.
       if (navigator.onLine) await ensureSignedIn();
       return decideOnSite(input, defaultDeps);
-    })).decision, input.documents);
+    })).decision, input);
   await repo.put('cases', { ...await sharedVersion(repo, record), decision });
   return decision;
 }
