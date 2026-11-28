@@ -1,6 +1,6 @@
-import { readable, writable } from 'svelte/store';
+import { readable, writable, type Writable } from 'svelte/store';
 import { manualDraft, openReply, ReplyRejectedError, sendReply } from '../../../ai/reply-draft/reply';
-import type { Repository } from '../../../data/repository';
+import type { Repository, Unsubscribe } from '../../../data/repository';
 import type { Message, SharedCase } from '../../../domain';
 
 /** Only the technician's approved cases can be selected as conversations. */
@@ -100,4 +100,84 @@ function createComposer(repo: Repository, key: string, caseId: string, from: Mes
   }
 
   return { subscribe: state.subscribe, edit, send };
+}
+
+/** Case id to the time of the newest message the technician has opened on this device. */
+type ReadMarks = Record<string, string>;
+const readMarks = new Map<string, Writable<ReadMarks>>();
+
+function marksFor(repo: Repository, uid: string) {
+  const key = 'redactbay:read:' + JSON.stringify([repo.demoId, uid]);
+  let marks = readMarks.get(key);
+  if (!marks) {
+    let initial: ReadMarks = {};
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem(key) ?? '{}');
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        initial = Object.fromEntries(Object.entries(value).filter(([, at]) => typeof at === 'string'));
+      }
+    } catch { /* Without device storage the marks last for this tab only. */ }
+    marks = writable(initial);
+    marks.subscribe((value) => {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Same as above. */ }
+    });
+    readMarks.set(key, marks);
+  }
+  return marks;
+}
+
+const fromNetwork = (message: Message) => message.from.role.startsWith('net_');
+
+/** Opening a case marks its conversation as read on this device, up to the newest message shown. */
+export function markCaseRead(repo: Repository, uid: string, caseId: string, messages: Message[]) {
+  const newest = Math.max(...messages.map((message) => Date.parse(message.at)));
+  if (!Number.isFinite(newest)) return;
+  marksFor(repo, uid).update((marks) => (Date.parse(marks[caseId] ?? '') >= newest ? marks : { ...marks, [caseId]: new Date(newest).toISOString() }));
+}
+
+/**
+ * Network messages in this technician's cases that were not opened on this device. The read state is
+ * local to the device and never written to the repository.
+ */
+export function unreadMessageCount(repo: Repository, uid: string, technicianId: string | null) {
+  return readable(0, (set) => {
+    if (!technicianId) return set(0);
+    const byCase = new Map<string, Message[]>();
+    const stops = new Map<string, Unsubscribe>();
+    let marks: ReadMarks = {};
+    const recount = () => {
+      let count = 0;
+      for (const [caseId, messages] of byCase) {
+        const seen = Date.parse(marks[caseId] ?? '') || -Infinity;
+        count += messages.filter((message) => fromNetwork(message) && Date.parse(message.at) > seen).length;
+      }
+      set(count);
+    };
+    const stopMarks = marksFor(repo, uid).subscribe((value) => {
+      marks = value;
+      recount();
+    });
+    const stopCases = repo.subscribe('cases', { technicianId }, (cases) => {
+      const ids = new Set(cases.map((item) => item.id));
+      for (const [caseId, stop] of stops) {
+        if (ids.has(caseId)) continue;
+        stop();
+        stops.delete(caseId);
+        byCase.delete(caseId);
+      }
+      for (const caseId of ids) {
+        if (stops.has(caseId)) continue;
+        stops.set(caseId, repo.subscribe('messages', { caseId }, (messages) => {
+          byCase.set(caseId, messages);
+          recount();
+        }));
+      }
+      recount();
+    });
+    return () => {
+      stopCases();
+      stopMarks();
+      for (const stop of stops.values()) stop();
+    };
+  });
 }

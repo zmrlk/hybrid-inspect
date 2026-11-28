@@ -2,7 +2,7 @@ import { get } from 'svelte/store';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createMemoryRepository } from '../../../../../src/data/memory/memoryRepository';
 import { DEMO_SEED } from '../../../../../src/data/memory/seed';
-import { caseComposer, caseMessages, technicianCases } from '../../../../../src/screens/tech/messages/inbox';
+import { caseComposer, caseMessages, markCaseRead, technicianCases, unreadMessageCount } from '../../../../../src/screens/tech/messages/inbox';
 
 const actor = { role: 'technician', id: 'tech_01' } as const;
 const caseId = 'C-2284';
@@ -12,6 +12,7 @@ const composer = (id = caseId, uid = 'uid') => caseComposer(repo, uid, id, actor
 
 beforeEach(() => {
   sessionStorage.clear();
+  localStorage.clear();
   repo = createRepo();
 });
 afterEach(() => {
@@ -93,4 +94,48 @@ it('retries with the original message identity after a write error and ignores a
   expect(save.mock.calls[1]).toEqual(save.mock.calls[0]);
   expect(get(other)).toMatchObject({ phase: 'draft', text: 'Separate draft' });
   expect(get(first)).toMatchObject({ phase: 'sent', text: '' });
+});
+
+const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+async function watchUnread(uid: string, technicianId: string | null = actor.id) {
+  let value = -1;
+  const stop = unreadMessageCount(repo, uid, technicianId).subscribe((count) => { value = count; });
+  await settle();
+  return { get value() { return value; }, stop };
+}
+
+it('counts network messages not opened on this device and clears them when the case is opened', async () => {
+  const network = { from: { role: 'net_support', id: 'support' }, kind: 'text', draftOrigin: null } as const;
+  const unread = await watchUnread('uid');
+  const initial = unread.value;
+  expect(initial).toBeGreaterThan(0);
+  await repo.put('messages', { ...network, id: 'm_new', caseId, text: 'Send the reading.', at: '2099-01-01T08:00:00Z' });
+  await repo.put('messages', { ...network, id: 'm_own', caseId, from: actor, text: 'Done.', at: '2099-01-01T08:01:00Z' });
+  await repo.put('messages', { ...network, id: 'm_foreign', caseId: 'not_my_case', text: 'Other.', at: '2099-01-01T08:02:00Z' });
+  await settle();
+  expect(unread.value).toBe(initial + 1);
+  markCaseRead(repo, 'uid', caseId, await repo.list('messages', { caseId }));
+  const afterOpen = unread.value;
+  expect(afterOpen).toBeLessThan(initial);
+  const other = await watchUnread('other_uid');
+  expect(other.value).toBe(initial + 1);
+  const none = await watchUnread('uid', null);
+  expect(none.value).toBe(0);
+  await repo.put('messages', { ...network, id: 'm_later', caseId, text: 'One more.', at: '2099-01-01T09:00:00Z' });
+  await settle();
+  expect(unread.value).toBe(afterOpen + 1);
+  for (const watcher of [unread, other, none]) watcher.stop();
+});
+
+it('keeps the read state on the device across a new repository instance', async () => {
+  markCaseRead(repo, 'uid', caseId, await repo.list('messages', { caseId }));
+  const before = await watchUnread('uid');
+  before.stop();
+  expect(Object.keys(localStorage).filter((key) => key.startsWith('redactbay:read:'))).toHaveLength(1);
+  repo.close();
+  repo = createRepo();
+  const after = await watchUnread('uid');
+  expect(after.value).toBe(before.value);
+  after.stop();
 });

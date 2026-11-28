@@ -1,6 +1,6 @@
 import { fromStore } from 'svelte/store';
 import { useApp } from '../../../app/context.svelte';
-import { caseComposer, caseMessages, technicianCases } from './inbox';
+import { caseComposer, caseMessages, markCaseRead, technicianCases } from './inbox';
 
 /** Binds the inbox to the current role and sandbox. Only a case visible to this technician can be opened. */
 export function useMessages() {
@@ -13,6 +13,10 @@ export function useMessages() {
     ? caseComposer(app.repo, app.session.uid, selected.id, { role: app.session.role.id, id: technicianId })
     : null);
   const reply = $derived(composer ? fromStore(composer) : null);
+
+  $effect(() => {
+    if (selected && messages.current) markCaseRead(app.repo, app.session.uid, selected.id, messages.current);
+  });
 
   return {
     get cases() { return cases.current; },
