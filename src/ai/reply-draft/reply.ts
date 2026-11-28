@@ -197,7 +197,8 @@ export async function sendReply(session: ReplySession, text: string, ctx: SendCo
 
 /** PREFER_ON_DEVICE model; the badge comes from each response's `inferenceSource`. Imports the Firebase app lazily. */
 export async function createReplyModel(cloudModel: string): Promise<GenerativeModel> {
-  const { firebaseApp } = await import('../../lib/firebase/app');
+  const { firebaseApp, startAppCheck } = await import('../../lib/firebase/app');
+  startAppCheck();
   return getGenerativeModel(getAI(firebaseApp, { backend: new GoogleAIBackend() }), {
     mode: InferenceMode.PREFER_ON_DEVICE,
     onDeviceParams: { createOptions: CREATE_OPTIONS, promptOptions: { responseConstraint: REPLY_CONSTRAINT } },
