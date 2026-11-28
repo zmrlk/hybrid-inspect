@@ -10,10 +10,11 @@
 
 {#snippet tab(item: TabItem)}
   {@const unread = item.badge ?? item.count ?? 0}
-  <a class="tab" href={item.href} aria-current={item.current ? 'page' : undefined}>
+  <a class="tab" href={item.href} aria-current={item.current ? 'page' : undefined}
+    aria-label={unread > 0 ? item.label : undefined} aria-description={unread > 0 ? unread + ' unread' : undefined}>
     <span class="pill"><Icon name={item.icon} /></span>
     <span>{item.label}</span>
-    {#if unread > 0}<span class="dot" aria-label="{unread} unread">{unread}</span>{/if}
+    {#if unread > 0}<span class="dot" aria-hidden="true">{unread}</span>{/if}
   </a>
 {/snippet}
 

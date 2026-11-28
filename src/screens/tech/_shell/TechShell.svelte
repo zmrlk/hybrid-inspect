@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { fromStore } from 'svelte/store';
   import RoleSwitcher from '../../../app/RoleSwitcher.svelte';
   import { useApp } from '../../../app/context.svelte';
   import { routes } from '../../../app/router';
   import { BottomBar, type IconName } from '../../../ui';
   import { shellState } from './shellState';
+  import { unreadMessageCount } from '../messages/inbox';
 
   let { path, children }: { path: string; children: Snippet } = $props();
   const app = useApp();
@@ -12,7 +14,11 @@
   const icons: Record<string, IconName> = {
     Today: 'home', Customers: 'customers', Messages: 'messages', Profile: 'profile',
   };
-  const items = $derived(shell.tabs.filter(tab => tab.label !== 'Capture').map(tab => ({ ...tab, icon: icons[tab.label] })));
+  const technicianId = $derived(app.session.role.side === 'technician' && app.session.can('case.read_own') ? app.technicianId : null);
+  const unread = $derived(fromStore(unreadMessageCount(app.repo, app.session.uid, technicianId)));
+  const items = $derived(shell.tabs.filter(tab => tab.label !== 'Capture').map(tab => ({
+    ...tab, icon: icons[tab.label], badge: tab.label === 'Messages' ? unread.current : undefined,
+  })));
   let nextId = $state(crypto.randomUUID());
   const destination = $derived(shell.tabs.find(tab => tab.label === 'Capture'));
   const capture = $derived.by(() => {

@@ -7,6 +7,20 @@ import { createServer, type ViteDevServer } from 'vite';
 const tabs = ['Today', 'Customers', 'Capture', 'Messages', 'Profile'];
 const caseId = 'field-visit-303';
 const note = 'The circulation pump stops after a long defrost cycle.';
+
+test('Messages counts incoming unread replies and remembers when the technician reads a case', async ({ page }) => {
+  await page.goto('/?case=C-2284#/tech/today');
+  const messages = page.getByRole('navigation', { name: 'Technician' }).getByRole('link', { name: 'Messages', exact: true });
+  await expect(messages).toHaveAccessibleDescription('1 unread');
+  await expect(messages).toHaveText('Messages1');
+  await messages.click();
+  await expect(page.getByRole('list', { name: 'Conversation' })).toContainText('Procedure FA-104 confirmed');
+  await expect(messages).toHaveText('Messages');
+  await page.goto('/?case=C-2284#/tech/today');
+  await page.reload();
+  await expect(messages).toHaveText('Messages');
+  await expect(messages).toHaveAccessibleDescription('');
+});
 let server: ViteDevServer;
 let origin: string;
 let cacheDir: string;
