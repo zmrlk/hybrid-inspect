@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Badge, Banner, Button, CaseCard, CheckItem, Field } from '../../../ui';
+  import { Badge, Banner, Button, Card, CaseCard, CheckItem, Field } from '../../../ui';
   import { PAYLOAD_CARD_FIELDS } from '../../../lib/privacy/payload';
   import { useApp } from '../../../app/context.svelte';
   import type { ActiveCaseDraft, Device, SiteContact, Visit } from '../../../domain';
@@ -266,15 +266,15 @@
       </section>
     {/if}
     {#if preview && card}
-      <section class="receipt" aria-label="What leaves">
+      <Card padding="none" label="What leaves">
         <div class="zone">
           <div class="eyebrow">Stays on phone</div>
           <div class="chips">
-            <span class="redact">Raw {size(preview.keptBytes)}</span>
+            <Badge tone="solid">Raw {size(preview.keptBytes)}</Badge>
             {#if !include && (site.contactName || site.contactPhone)}
-              <span class="redact">{[site.contactName, site.contactPhone].filter(Boolean).join(' · ')}</span>
+              <Badge tone="solid">{[site.contactName, site.contactPhone].filter(Boolean).join(' · ')}</Badge>
             {/if}
-            <span class="redact">{masks(preview.masks)}</span>
+            <Badge tone="solid">{masks(preview.masks)}</Badge>
           </div>
         </div>
         <div class="divider"><span>Leaves to network · {size(preview.approved.image.size)}</span></div>
@@ -305,7 +305,7 @@
           <p class="site-line">{include ? [site.addressLine, site.city].filter(Boolean).join(', ') || 'Hidden' : 'Hidden'}</p>
           {#if include}<Site bind:site disabled={busy} />{/if}
         </div>
-      </section>
+      </Card>
       {#if include && !siteValid}<p class="status" role="status">Enter the street address, postal code and city.</p>{/if}
       <Button variant="primary" size="touch" block disabled={busy || (!dirty && !version) || !siteValid} onclick={approve}>
         {busy && preview ? 'Sending…' : reset ? 'Re-approve & get decision' : 'Approve & get decision'}
