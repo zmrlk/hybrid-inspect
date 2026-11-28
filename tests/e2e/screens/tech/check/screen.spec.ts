@@ -83,13 +83,13 @@ test('correcting an uncertain SDK nameplate read selects another pack and withdr
   await expect(page.getByText('Brevaro · Duo 2 · v1')).toBeVisible();
   expect(await approval(page)).toBe(false);
   await page.reload();
-  await expect(page.getByText('BD2-26-1042')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Check results' }).getByText('BD2-26-1042')).toBeVisible();
   await expect(page.getByText('Brevaro · Duo 2 · v1')).toBeVisible();
   expect(await approval(page, true)).toBe(true);
   await page.getByRole('button', { name: 'Edit card' }).click();
   await page.getByLabel('Serial number', { exact: true }).fill('BD2-26-1043');
   await page.getByRole('button', { name: 'Save card on this device' }).click();
-  await expect(page.getByText('BD2-26-1043')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Check results' }).getByText('BD2-26-1043')).toBeVisible();
   await expect(page.getByRole('status')).toContainText('Previous approval withdrawn.');
   expect(await approval(page)).toBe(false);
   await page.getByRole('link', { name: 'Review what leaves →' }).click();
