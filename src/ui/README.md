@@ -6,29 +6,47 @@ Components every screen builds from. Screens import from `src/ui/index.ts` only 
 
 | File | Role |
 |---|---|
-| `src/ui/tokens.css` | All raw values as `--rb-*` variables: colour (light and dark), type, spacing, radius, shadow, motion, target size. Owned by the look slice (MOJE-231). |
+| `src/ui/tokens.css` | All raw values as `--rb-*` variables: colour (light and dark), type, spacing, radius, shadow, motion, target size. Based on the approved Gemini prototype at `07964bc`. |
 | `src/ui/*.svelte` | Components. They read `--rb-*` variables only; no hex, no pixel sizes outside the 4 px grid. |
 | `src/ui/index.ts` | Public API. The names exported here are the contract with screens. |
-| `src/screens/public/ui-catalog/` | Catalog at `#/public/ui-catalog`: every component in every state, worst-case data, two example screens. |
+| `src/screens/public/ui-catalog/` | Catalog at `#/public/ui-catalog`: technician and network examples, decision controls, privacy and offline states. |
 
 ## Components
 
 | Component | Use | Key props |
 |---|---|---|
 | `Button` | Actions. At most one `primary` per screen; unwanted actions are `link`. | `variant` primary · secondary · destructive · link, `size` pointer · touch, `block`, `disabled`, `href`, `icon` |
-| `Card` | One independent block. `accent` carries meaning: `danger` hard stop, `info` request or AI answer. | `padding`, `accent`, `label` |
+| `Card` | One independent block: `tone` default (tonal grey), `dark` (current case with the step track), `stop` (hard stop answer); `accent` marks a network request or AI note. | `tone`, `padding`, `accent`, `label` |
 | `ListRow` | Row with leading slot, title, meta, trailing slot; whole row is the target when it has `href` or `onclick`. | `title`, `meta`, `href`, snippets `leading`, `trailing`, `below` |
-| `Field` | Labelled input or textarea with hint and announced error. | `label`, `value` (bindable), `hint`, `error`, `multiline`, `mono` |
+| `Field` | Labelled input or textarea with hint and announced error; `search` gives the pill search box. | `label`, `value` (bindable), `hint`, `error`, `multiline`, `mono`, `search` |
 | `Badge` | State with words, or AI source. With `origin` the text comes only from `sourceLabel(origin)`, i.e. the SDK `inferenceSource`. | `tone` or `origin` + `detail` |
-| `Stepper` | Case steps as a segmented bar with `aria-current="step"`. | `steps`, `labels` |
+| `Stepper` | Case steps as dots on a line (boarding pass) with `aria-current="step"`; `stop` colours the current step. | `steps`, `tone` light · dark, `stop` |
 | `Banner` | Screen state: `offline`, `no-model`, `attention`, `stop` (alert), `info`. | `kind`, `title`, snippet `action` |
 | `Sheet` | Modal on native `<dialog>`; bottom on phones, right on desktop. | `open` (bindable), `title`, snippet `footer` |
 | `EmptyState` | One sentence, one action, a real device photo. | `title`, `image`, snippet `action` |
 | `Table` | Network panel lists; numeric columns right-aligned, scrolls inside its own box. | `caption`, `columns`, `rows`, `rowKey`, `selected`, snippet `cell` |
+| `Tabs` | Sections inside a record (Documentation, Steps, Messages, Device); arrow keys move between tabs. | `label`, `tabs`, `active` (bindable), snippet `panel` |
 | `SideNav` | Dark desktop menu. | `brand`, `label`, `items` |
-| `BottomBar` | Phone tabs around a large Capture. | `label`, `items`, `capture` |
+| `BottomBar` | Phone tabs around a large Capture; Capture is optional for roles without capture rights. | `label`, `items`, `capture` (`href`, `label`, `current`) |
 | `Redacted` | Ink bar for data that stays on the device; always labelled. | `label`, `width` |
 | `Icon` | One stroke icon set on a 24 px grid. | `name`, `size`, `label` |
+
+## Prototype components
+
+| Component | Props |
+|---|---|
+| `CaseCard` | `caseId, time, model, serial, symptom?, steps, tone?, next?, href?`. Each step has a label, state and optional destination. Tones are success, attention and stop. |
+| `VisitRow` | `time, title, status, serial?, image?, href, tone?`. Neutral, success, attention and stop each have a time shape. |
+| `SearchHeader` | `searchHref, profileHref, initials, label?`. The search and profile destinations are independent links. |
+| `VerdictCard` | `tone, label, code?, title, detail?`. Tones are success, attention and stop. |
+| `CitationCard` | `title, page, quote, href?`. Supply the document URL including its page fragment. |
+| `CheckItem` | `label, checked, number?, disabled?, onchange(checked)`. The caller owns the check state. |
+| `LockedSteps` | `label?, locked, progress?, children`. The fieldset disables nested controls while locked. |
+| `SegmentedControl` | `label, options, value, onchange?`. Options have a value and label. The selected value is bindable. |
+| `SavedViews` | `label, items, value, onchange?`. Each item has a value, label and count. |
+| `Timeline` | `events` in display order, each with id, initials, title, time and optional detail, avatar and emphasis. |
+| `MaskOverlay` | `label, box, imageWidth, imageHeight`. Place inside a positioned wrapper fitted to the whole image. Use source pixels for all dimensions. This is a preview. Use the redaction pipeline for exported pixels. |
+| `Table` compact mode | Add `compact, hideCaption, onselect(row)` to the existing table props. The first cell contains the keyboard selection button. Compact records stack on phones. |
 
 ## Rules the components enforce
 
