@@ -1,6 +1,6 @@
 import type { ActiveCaseDraft } from '../../../domain';
 import type { PackMatchReason } from '../../../domain/packs/match';
-import type { FindingKind, LocalReview, PhotoCheck, ServiceCard } from '../../../lib/contracts';
+import type { FindingKind, GridCell, LocalReview, PhotoCheck, ServiceCard } from '../../../lib/contracts';
 import { reviewLocally } from '../../../lib/ai/local';
 import { readNameplate, retakeReasons, type RetakeReason } from '../../../lib/ai/prompts/nameplate';
 import { worstPhotoCheck } from '../../../lib/ai/photoQuality';
@@ -42,6 +42,7 @@ function mergeCard(previous: ServiceCard, previousRead: LocalReview | null, sugg
 export async function checkOriginal(draft: ActiveCaseDraft, image: Blob) {
   const { data, origin, ms, bytesSent } = await reviewLocally(image, draft.note);
   let nameplateNote: string;
+  let plateCell: GridCell | null = null;
   let review = data;
   try {
     const plate = await readNameplate(image);
@@ -53,9 +54,10 @@ export async function checkOriginal(draft: ActiveCaseDraft, image: Blob) {
       privacy: read.phoneInFrame ? 'PERSONAL_DATA' : data.privacy,
       card: { ...data.card, equipment: read.model, serialNumber: read.serialNumber },
     };
+    plateCell = read.cell ?? null;
     nameplateNote = [read.errorCode && `Fault ${read.errorCode}`, ...reasons.filter(reason => reason !== 'no_model' && reason !== 'no_serial').map(reason => reasonLabel[reason])].filter(Boolean).join(' · ');
   } catch {
     nameplateNote = 'Nameplate read failed. Verify the model and serial number by hand.';
   }
-  return { review, origin, ms, bytesSent: bytesSent ?? 0, nameplateNote, card: mergeCard(draft.card, draft.review, review.card) };
+  return { review, origin, ms, bytesSent: bytesSent ?? 0, nameplateNote, plateCell, card: mergeCard(draft.card, draft.review, review.card) };
 }

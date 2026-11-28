@@ -76,7 +76,7 @@ test('correcting an uncertain SDK nameplate read selects another pack and withdr
   await expect(page.getByText('Serial number missing', { exact: false }).first()).toBeVisible();
   await expect(page.getByText('Name · photo left')).toBeVisible();
   expect(await approval(page, true)).toBe(true);
-  await page.getByRole('button', { name: 'Edit card' }).click();
+  await page.getByRole('region', { name: 'Check results' }).getByRole('button').click();
   await page.getByLabel('Model', { exact: true }).fill('Duo 2');
   await page.getByLabel('Serial number', { exact: true }).fill('BD2-26-1042');
   await page.getByRole('button', { name: 'Save card on this device' }).click();
@@ -86,7 +86,7 @@ test('correcting an uncertain SDK nameplate read selects another pack and withdr
   await expect(page.getByRole('region', { name: 'Check results' }).getByText('BD2-26-1042')).toBeVisible();
   await expect(page.getByText('Brevaro · Duo 2 · v1')).toBeVisible();
   expect(await approval(page, true)).toBe(true);
-  await page.getByRole('button', { name: 'Edit card' }).click();
+  await page.getByRole('region', { name: 'Check results' }).getByRole('button').click();
   await page.getByLabel('Serial number', { exact: true }).fill('BD2-26-1043');
   await page.getByRole('button', { name: 'Save card on this device' }).click();
   await expect(page.getByRole('region', { name: 'Check results' }).getByText('BD2-26-1043')).toBeVisible();
@@ -142,7 +142,7 @@ for (const width of [390, 1440]) {
 test('a failed card save retains the previous record and keeps the correction available', async ({ page }) => {
   await seed(page, '/demo/images/case-01.png');
   await openCheck(page);
-  await page.getByRole('button', { name: 'Edit card' }).click();
+  await page.getByRole('region', { name: 'Check results' }).getByRole('button').click();
   await page.getByLabel('Model', { exact: true }).fill('AW-9');
   await page.evaluate(() => {
     IDBObjectStore.prototype.put = function () { throw new DOMException('Storage full', 'QuotaExceededError'); };
