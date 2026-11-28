@@ -21,10 +21,10 @@ describe('technician shell', () => {
   });
 
   it.each([
-    ['/tech/case', 'Today'], ['/tech/docs', 'Today'], ['/tech/mask', 'Capture'],
-    ['/tech/approve', 'Capture'], ['/tech/close', 'Capture'], ['/tech/device', 'Capture'],
-  ])('selects the parent for %s', (path, label) => {
-    expect(shellState(app, routes, path).tabs.filter(tab => tab.current).map(tab => tab.label)).toEqual([label]);
+    '/tech/case', '/tech/docs', '/tech/mask', '/tech/capture', '/tech/check', '/tech/approve',
+    '/tech/decision', '/tech/close', '/tech/device', '/tech/legacy-intake',
+  ])('selects only Today on the case route %s', (path) => {
+    expect(shellState(app, routes, path).tabs.filter(tab => tab.current).map(tab => tab.label)).toEqual(['Today']);
   });
 
   it('omits missing routes and hides restricted tabs', () => {
