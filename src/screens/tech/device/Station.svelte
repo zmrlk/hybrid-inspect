@@ -57,7 +57,7 @@
     ? { ...station.diagnosis, kind: station.diagnosis.nextStep }
     : record?.decision ?? null);
   const action = watchRecord(repo, 'fieldActions', () => decision?.fieldActionId ?? null);
-  const manual = watchRecord(repo, 'docLibrary', () => action.current?.source.docId ?? null);
+  const manual = watchRecord(repo, 'docLibrary', () => action.current?.source.docId ?? station.diagnosis?.citation.docId ?? null);
   const profile = $derived(station.profile);
   const value = (key: string) => station.imported?.readings.find(r => r.key === key)?.value;
 
@@ -232,18 +232,21 @@
           <div class="stack">
             <VerdictCard tone={decision.kind === 'fix_on_site' ? 'success' : 'stop'}
               label={[KIND_LABELS[decision.kind], action.current?.displayCode, warrantyLabel(decision.warranty.status)].filter(Boolean).join(' · ')}
-              title={action.current?.title ?? decision.summary} detail={reason ?? decision.summary} />
+              title={action.current?.title ?? decision.summary} detail={reason ?? (action.current ? decision.summary : undefined)} />
             {#if action.current}
               <CitationCard title={manual.current?.title ?? 'Manual'} page={action.current.source.pdfPage ?? '—'}
                 quote={action.current.source.quote} href={action.current.source.pdfPage ? `${action.current.source.url}#page=${action.current.source.pdfPage}` : undefined} />
+            {:else if station.diagnosis}
+              {@const c = station.diagnosis.citation}
+              <CitationCard title={manual.current?.title ?? 'Manual'} page={c.pdfPage ?? '—'} quote={c.quote} href={c.pdfPage ? `${c.url}#page=${c.pdfPage}` : undefined} />
             {/if}
             {#if decision.warranty.quote}
               <CitationCard title="Warranty terms" page="{decision.warranty.pdfPage ?? '—'} · {warrantyLabel(decision.warranty.status)}" quote={decision.warranty.quote} />
             {/if}
           </div>
         </Card>
+        {#if action.current}
         <Card label="Steps">
-          {#if action.current}
             <Card tone="inset">
               <div class="stack">
                 <div class="between">
@@ -261,8 +264,8 @@
                 </ol>
               </div>
             </Card>
-          {/if}
         </Card>
+        {/if}
 
       {:else if step === '/tech/device/write' && profile}
         <Card label="Supervised write">
