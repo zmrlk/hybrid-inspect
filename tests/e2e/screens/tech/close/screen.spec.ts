@@ -164,7 +164,13 @@ for (const width of [1440, 390]) {
     }
     await submit.click();
     await expect(page.getByRole('alert')).toHaveText(/Choose the visit outcome/);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect(submit).toBeInViewport({ ratio: 1 });
+    // The fixed bottom navigation must not cover the primary action.
+    expect(await submit.evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      return b.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 2));
+    })).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     const path = process.env.CLOSE_SCREENSHOTS ? join(process.env.CLOSE_SCREENSHOTS, 'close-' + width + '.png') : info.outputPath('close.png');
     await page.screenshot({ path });

@@ -27,7 +27,7 @@
   const outcomes = $derived(flow.completed && flow.data.visit.outcome ? [flow.data.visit.outcome] : closeOutcomes);
   const chosen = $derived(flow.completed ? flow.data.visit.outcome : form.outcome);
 
-  function failedPartNote(text: string, evidence: string) {
+  function failedPartNote(text: string, evidence: string | null) {
     return evidence === 'failed_part_kept' && flow.claim?.evidence.failed_part_kept.note === 'Failed part discarded.' ? 'Failed part discarded.' : text;
   }
 </script>
