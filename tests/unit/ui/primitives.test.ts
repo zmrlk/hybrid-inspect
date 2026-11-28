@@ -2,10 +2,14 @@
 // so the client runtime is imported by path to mount them in jsdom.
 // @ts-expect-error The client entry has no declaration file of its own; its API is the one declared for `svelte`.
 import * as clientRuntime from '../../../node_modules/svelte/src/index-client.js';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import ActiveCaseBar from '../../../src/ui/ActiveCaseBar.svelte';
 import Badge from '../../../src/ui/Badge.svelte';
 import Button from '../../../src/ui/Button.svelte';
+import FilePicker from '../../../src/ui/FilePicker.svelte';
+import ListRow from '../../../src/ui/ListRow.svelte';
+import Photo from '../../../src/ui/Photo.svelte';
+import Text from '../../../src/ui/Text.svelte';
 import Stepper from '../../../src/ui/Stepper.svelte';
 
 const { createRawSnippet, flushSync, mount, unmount } = clientRuntime as typeof import('svelte');
@@ -21,6 +25,44 @@ const html = (component: any, props: Record<string, unknown>) => {
 const text = (value: string) => createRawSnippet(() => ({ render: () => `<span>${value}</span>` }));
 
 describe('UI primitives', () => {
+  it('opens the hidden file picker from its button and returns the selected file', async () => {
+    const target = document.createElement('div');
+    document.body.append(target);
+    const onpick = vi.fn();
+    const app = mount(FilePicker, { target, props: { accept: 'image/png', label: 'Choose file', onpick } });
+    try {
+      flushSync();
+      const input = target.querySelector('input')!;
+      expect(input.hidden).toBe(true);
+      expect(input.accept).toBe('image/png');
+      const open = vi.spyOn(input, 'click');
+      target.querySelector('button')!.click();
+      expect(open).toHaveBeenCalledOnce();
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(onpick).not.toHaveBeenCalled();
+      const file = new File(['example'], 'example.png', { type: 'image/png' });
+      Object.defineProperty(input, 'files', { value: [file] });
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(onpick).toHaveBeenCalledWith(file);
+    } finally {
+      await unmount(app);
+      target.remove();
+    }
+  });
+
+  it('limits descriptive previews only and keeps numeric text out of the clamp', () => {
+    const row = html(ListRow, { lines: 2, title: 'Outdoor fins blocked', meta: 'AW9-25-1182' });
+    expect(row.querySelector('.title')?.classList.contains('preview')).toBe(true);
+    expect(row.querySelector('.meta')?.classList.contains('preview')).toBe(false);
+    expect(row.textContent).toContain('AW9-25-1182');
+  });
+
+  it('preserves the semantic title and the overlay within the stage photo', () => {
+    expect(html(Text, { as: 'h2', variant: 'eyebrow', children: text('Case activity') }).querySelector('h2')?.textContent).toBe('Case activity');
+    const photo = html(Photo, { src: '/demo/example.png', alt: 'Device', width: 240, stage: true, children: text('Mask') });
+    expect(photo.querySelector('.stage > img')?.getAttribute('alt')).toBe('Device');
+    expect(photo.querySelector('.stage')?.textContent).toContain('Mask');
+  });
   it('lets the caller name the active case link while preserving its destination and visible text', () => {
     const el = html(ActiveCaseBar, { caseId: 'C-2291', model: 'BRV-8', href: '#/tech/case', label: 'Resume case C-2291' });
     const link = el.querySelector('a');
