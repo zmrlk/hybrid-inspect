@@ -5,7 +5,7 @@ test.use({ serviceWorkers: 'block' });
 
 const fixture = readFileSync('public/demo/heat-pump/images/hp-03.png');
 const photo = { name: 'synthetic-device.png', mimeType: 'image/png', buffer: fixture };
-const openNote = (page: Page) => page.getByRole('button', { name: 'Edit voice note' }).click();
+const openNote = (page: Page) => page.getByRole('region', { name: 'Voice note' }).getByRole('button').first().click();
 const note = 'Synthetic AW-9 outdoor unit: the fan rattles briefly during startup. The sound returns after a second cycle.';
 
 test('Capture starts a new offline case and the original case link reopens its saved photo and note', async ({ page, context }) => {

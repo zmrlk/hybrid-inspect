@@ -169,29 +169,31 @@
   {#if header}<CaseCard {...header} tone={retake ? 'attention' : 'success'} />{/if}
   {#if error}<Banner kind="stop" title={error} />{/if}
   {#if loading}
-    <p role="status">Opening the local draft…</p>
+    <Banner kind="info" title="Opening the local draft…" />
   {:else if !draft}
     <Banner kind="attention" title="No active draft" />
     <Button variant="primary" size="touch" block href="#/tech/capture">Open Capture</Button>
   {:else}
     <div class="body">
       {#if photoUrl}
+        <Card tone="dark" padding="none">
         <figure bind:clientWidth={frameWidth} bind:clientHeight={frameHeight}>
-          <img src={photoUrl} alt="Equipment captured during this visit" onload={(e) => { const img = e.currentTarget as HTMLImageElement; natural = { width: img.naturalWidth, height: img.naturalHeight }; }} />
-          {#if layer}
-            <span class="masks" style:left="{layer.x}px" style:top="{layer.y}px" style:width="{layer.width}px" style:height="{layer.height}px">
-              {#if draft.masks.length}
-                {#each draft.masks as box}
-                  <MaskOverlay label="Masked" {box} imageWidth={natural.width} imageHeight={natural.height} />
-                {/each}
-              {:else}
-                {#each draft.review?.findings ?? [] as finding}
-                  {#if finding.cell}<MaskOverlay label={findingLabel[finding.kind]} box={suggestedMaskBox(finding.cell, natural)} imageWidth={natural.width} imageHeight={natural.height} />{/if}
-                {/each}
-              {/if}
-            </span>
-          {/if}
-        </figure>
+            <img src={photoUrl} alt="Equipment captured during this visit" onload={(e) => { const img = e.currentTarget as HTMLImageElement; natural = { width: img.naturalWidth, height: img.naturalHeight }; }} />
+            {#if layer}
+              <span class="masks" style:left="{layer.x}px" style:top="{layer.y}px" style:width="{layer.width}px" style:height="{layer.height}px">
+                {#if draft.masks.length}
+                  {#each draft.masks as box}
+                    <MaskOverlay label="Masked" {box} imageWidth={natural.width} imageHeight={natural.height} />
+                  {/each}
+                {:else}
+                  {#each draft.review?.findings ?? [] as finding}
+                    {#if finding.cell}<MaskOverlay label={findingLabel[finding.kind]} box={suggestedMaskBox(finding.cell, natural)} imageWidth={natural.width} imageHeight={natural.height} />{/if}
+                  {/each}
+                {/if}
+              </span>
+            {/if}
+          </figure>
+        </Card>
       {/if}
       <div class="side">
         {#if retake}
@@ -201,7 +203,7 @@
         {:else if !draft.review && model === 'unavailable'}
           <Banner kind="no-model" title="Manual mode · No local model" />
         {/if}
-        {#if busy}<p role="status">{busy}</p>{/if}
+        {#if busy}<Banner kind="info" title={busy} />{/if}
         <Card padding="md" label="Check results">
           {#if draft.review}
             {#each draft.review.findings as finding}
@@ -226,7 +228,7 @@
             </ListRow>
           {/if}
         </Card>
-        {#if saved}<p role="status">{saved}</p>{/if}
+        {#if saved}<Banner kind="info" title={saved} />{/if}
         {#if retake || !photoUrl}
           <Button variant="primary" size="touch" block href="#/tech/capture">{retake ? 'Retake photo' : 'Add photo'}</Button>
         {:else if draft.review}
@@ -248,11 +250,10 @@
 
 <style>
   .check, .body, .side { display: grid; gap: var(--rb-s-3); align-content: start; min-width: 0; }
-  .check { max-width: 640px; margin-inline: auto; color: var(--rb-ink); }
+  .check { max-width: 640px; margin-inline: auto; }
   .top { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); flex-wrap: wrap; }
   .links { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--rb-s-2); }
-  p { font: var(--rb-t-body); color: var(--rb-ink-muted); }
-  figure { position: relative; margin: 0; overflow: hidden; aspect-ratio: 4 / 3; border-radius: var(--rb-r-xl); background: var(--rb-card-dark); }
+  figure { position: relative; margin: 0; overflow: hidden; aspect-ratio: 4 / 3; }
   img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .masks { position: absolute; }
   @media (max-width: 760px) { figure { aspect-ratio: auto; height: 212px; } }

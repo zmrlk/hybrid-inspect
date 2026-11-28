@@ -4,7 +4,7 @@
 
 <script lang="ts">
   import { onDestroy, tick } from 'svelte';
-  import { Banner, Button, Icon } from '../../../ui';
+  import { Badge, Banner, Button, Card, Icon } from '../../../ui';
 
   let { photo, disabled, mode, plate, onphoto }: {
     photo: Blob | null; disabled: boolean; mode: CaptureMode; plate: string; onphoto: (photo: Blob) => void;
@@ -99,16 +99,18 @@
 </script>
 
 <section class="photo" aria-label="Device photo">
-  <div class="frame">
-    {#if stream}
-      <video bind:this={video} muted playsinline onloadeddata={() => ready = true}></video>
-    {:else if preview}
-      <img src={preview} alt="Captured device" />
-      {#if plate}<span class="plate"><Icon name="check" size={16} /> {plate}</span>{/if}
-    {:else}
-      <div class="guide"><Icon name="camera" size={24} /><p>{guide[mode]}</p></div>
-    {/if}
-  </div>
+  <Card tone="dark" padding="none">
+    <div class="frame">
+      {#if stream}
+        <video bind:this={video} muted playsinline onloadeddata={() => ready = true}></video>
+      {:else if preview}
+        <img src={preview} alt="Captured device" />
+        {#if plate}<span class="plate"><Badge tone="solid"><Icon name="check" size={16} /> {plate}</Badge></span>{/if}
+      {:else}
+        <div class="guide"><Icon name="camera" size={24} /><p>{guide[mode]}</p></div>
+      {/if}
+    </div>
+  </Card>
   <div class="controls photo-controls">
     {#if stream}
       <Button variant="primary" size="touch" block icon="camera" disabled={!ready || busy} onclick={takePhoto}>Take photo</Button>
@@ -124,12 +126,9 @@
 
 <style>
   .photo { display: contents; }
-  .frame { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16/10; overflow: hidden; border-radius: var(--rb-r-xl); background: var(--rb-card-dark); color: var(--rb-on-dark); }
+  .frame { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16/10; }
   img, video { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; }
-  .guide { display: grid; place-items: center; align-content: center; gap: var(--rb-s-3); text-align: center; padding: var(--rb-s-4); font: var(--rb-t-body-strong); }
-  .guide::before, .guide::after { content: ''; position: absolute; width: var(--rb-s-5); height: var(--rb-s-5); border: 0 solid var(--rb-line-dark); }
-  .guide::before { top: 16%; left: 12%; border-width: 2px 0 0 2px; }
-  .guide::after { bottom: 16%; right: 12%; border-width: 0 2px 2px 0; }
-  .plate { position: absolute; left: var(--rb-s-2); bottom: var(--rb-s-2); display: inline-flex; align-items: center; gap: var(--rb-s-1); max-width: calc(100% - var(--rb-s-4)); padding: var(--rb-s-1) var(--rb-s-3); border-radius: var(--rb-r-pill); background: var(--rb-card-dark); color: var(--rb-on-dark); font: var(--rb-t-caption); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .guide { display: grid; place-items: center; gap: var(--rb-s-3); padding: var(--rb-s-4); text-align: center; }
+  .plate { position: absolute; left: var(--rb-s-2); bottom: var(--rb-s-2); max-width: calc(100% - var(--rb-s-4)); }
   .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--rb-s-2); }
 </style>
