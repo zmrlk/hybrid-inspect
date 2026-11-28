@@ -256,15 +256,14 @@ interface Proposal {
   kind: DecisionKind;
   fieldActionId: string | null;
   summary: string;
-  citations: { docId: unknown; pdfPage: unknown; quote: unknown }[];
+  /** As the model gave them, so entries may be malformed; {@link screen} sorts them out. */
+  citations: unknown[];
   warranty: { status: unknown; reason: unknown; docId: unknown; pdfPage: unknown; quote: unknown } | null;
   missingEvidence: unknown[];
   checkedParts: string[];
   origin: 'on_device' | 'in_cloud';
   ms: number;
   bytesSent: number;
-  /** The warranty status, reason and failed quote of an earlier answer without a valid clause; set only after the retry. */
-  unsupportedPosition?: { status: string; reason: string; quote: string | null };
 }
 
 function readProposal(raw: Record<string, unknown>): Pick<Proposal, 'kind' | 'fieldActionId' | 'summary'> {
@@ -358,29 +357,20 @@ function isOffline(e: unknown): boolean {
   return toCloudError(e).kind === 'network';
 }
 
-/**
- * Asks the cloud model once more after it took a warranty position without a valid clause. The badge
- * counts both calls. The result remembers the first position, so {@link warrantyOf} still says
- * "No citation" when the second answer has no clause either, drops the position, or does not come
- * from the cloud.
- */
-async function retryForClause(
+/** Asks the cloud model once more with {@link CITATION_CORRECTION}; the badge counts both calls. */
+async function askAgain(
   model: ModelHandle, first: Proposal, payload: ApprovedPayloadRecord, input: DecisionInput, catalogue: FieldAction[], docs: PackDocument[],
-): Promise<Proposal> {
+): Promise<Proposal | 'not_in_cloud'> {
   let second: Proposal | 'not_in_cloud';
   try {
-    second = await proposeInCloud(model, payload, input, catalogue, docs, CLAUSE_CORRECTION);
+    second = await proposeInCloud(model, payload, input, catalogue, docs, CITATION_CORRECTION);
   } catch (e) {
     if (!isOffline(e)) throw e;
-    second = 'not_in_cloud';
+    return 'not_in_cloud';
   }
-  const w = first.warranty;
-  const unsupportedPosition = {
-    status: String(w?.status), reason: typeof w?.reason === 'string' ? w.reason : '', quote: typeof w?.quote === 'string' ? w.quote : null,
-  };
-  if (second === 'not_in_cloud') return { ...first, unsupportedPosition };
+  if (second === 'not_in_cloud') return second;
   return {
-    ...second, unsupportedPosition,
+    ...second,
     checkedParts: [...new Set([...first.checkedParts, ...second.checkedParts])],
     ms: first.ms + second.ms, bytesSent: first.bytesSent + second.bytesSent,
   };
@@ -388,7 +378,11 @@ async function retryForClause(
 
 // ---- Turning a checked proposal into the decision.
 
-function build(proposal: Proposal, payload: ApprovedPayloadRecord, input: DecisionInput, target: DocTarget, catalogue: FieldAction[], docs: PackDocument[], offline: boolean): ServiceDecision {
+function build(
+  screened: Screened, cause: string | null, payload: ApprovedPayloadRecord, input: DecisionInput, target: DocTarget,
+  catalogue: FieldAction[], docs: PackDocument[], offline: boolean,
+): ServiceDecision {
+  const { proposal } = screened;
   let { kind } = proposal;
   let action: FieldAction | null = null;
   if (proposal.fieldActionId !== null) {
@@ -401,8 +395,7 @@ function build(proposal: Proposal, payload: ApprovedPayloadRecord, input: Decisi
   }
   if (kind === 'fix_on_site' && !action) reject('fix_on_site without a catalogue action', proposal);
 
-  // Threshold quotes are part of approved actions, so they count as verified like the action source.
-  const verified = catalogue.flatMap((a) => [a.source, ...(a.thresholds ?? []).map((t) => ({ ...a.source, ...t.source }))]);
+  const verified = verifiedQuotes(catalogue);
   const citations: DocCitation[] = [];
   const add = (c: DocCitation | null) => {
     if (c && !citations.some((x) => x.docId === c.docId && x.pdfPage === c.pdfPage && norm(x.quote) === norm(c.quote))) citations.push(c);
@@ -418,32 +411,18 @@ function build(proposal: Proposal, payload: ApprovedPayloadRecord, input: Decisi
       return false;
     }
   });
-  const { verdict: warranty, unsupported } = warrantyOf(proposal, docs, offline);
-  // A failed warranty clause repeated as a citation, from either answer, already ends in "No citation".
-  const w = proposal.warranty;
-  const failedClauses = new Set([
-    proposal.unsupportedPosition?.quote,
-    w && typeof w.quote === 'string' && warrantyClause(w, docs) === null ? w.quote : null,
-  ].filter((q): q is string => typeof q === 'string').map(norm));
-  for (const c of proposal.citations) {
-    if (typeof c.quote === 'string' && failedClauses.has(norm(c.quote))) continue;
-    try {
-      add(checkCitation(c, docs, verified));
-    } catch (e) {
-      // Without a confirmed clause the decision is already left for review, so a failing quote is dropped, not fatal.
-      if (!unsupported) throw e;
-    }
-  }
+  screened.citations.forEach(add);
 
   const missingEvidence = proposal.missingEvidence.map((m) =>
     EVIDENCE_KINDS.includes(m as EvidenceKind) ? (m as EvidenceKind) : reject(`unknown evidence kind ${String(m)}`, proposal));
 
-  // A claim needs a confirmed clause whatever status came with it, NEEDS_REVIEW and offline included.
-  const claimWithoutClause = kind === 'file_warranty_claim' && warranty.quote === null;
-  let summary = unsupported || claimWithoutClause
-    ? unsupportedSummary(kind, action, missingEvidence, findings)
-    : [proposal.summary, ...findings.map(describeFinding)].join(' ');
-  if (claimWithoutClause) kind = 'escalate';
+  const warranty = warrantyOf(screened, cause, offline);
+  // Without a confirmed clause the model's text may still propose the claim or call the repair covered.
+  const confirmed = warranty.quote !== null;
+  let summary = confirmed
+    ? [proposal.summary, ...findings.map(describeFinding)].join(' ')
+    : summaryWithoutClause(kind, action, missingEvidence, findings, cause !== null);
+  if (!confirmed && kind === 'file_warranty_claim') kind = 'escalate';
   let qualified = true;
   if (action) {
     const gaps = eligibilityGaps(input.technician, action, input.now.slice(0, 10));
@@ -501,20 +480,16 @@ const takesPosition = (status: unknown) => WARRANTY_STATUSES.includes(status as 
 const MIN_CLAUSE_CHARS = 20;
 /**
  * A page that never names warranty or coverage cannot hold the clause; this does not judge what the clause
- * means. Whole words only: "warranted" and "remove the cover" are not about warranty.
+ * means. Whole words only, in any script: "warranted", "remove the cover" and "précoverage" do not count.
  */
-const WARRANTY_WORD = /\b(?:warranty|warranties|guarantee|guaranteed|coverage)\b/i;
-const UNSUPPORTED_NOTE = `${NO_CITATION}: no warranty clause was confirmed in the pack documentation, so no warranty claim is filed. Ask the network to review the warranty.`;
+const WARRANTY_WORD = /(?<![\p{L}\p{N}])(?:warranty|warranties|guarantee|guaranteed|coverage)(?![\p{L}\p{N}])/iu;
+const NO_CITATION_NOTE = `${NO_CITATION}: no warranty clause was confirmed in the pack documentation, so no warranty claim is filed. Ask the network to review the warranty.`;
+const NO_CLAUSE_NOTE = 'No warranty clause confirms this case, so no warranty claim is filed. Ask the network to review it.';
+const CITATION_CORRECTION = `Your previous answer quoted text that is not on the cited page, or took a warranty status without a clause. Answer again: copy every quote verbatim from the page you cite, give docId, pdfPage and the quote of the clause for any warranty status other than NEEDS_REVIEW, or use NEEDS_REVIEW.`;
 
-/**
- * The summary of a decision whose warranty position or claim has no confirmed clause. Code writes all of
- * it from data, because the model's own text may still propose the claim or call the repair covered.
- */
-function unsupportedSummary(kind: DecisionKind, action: FieldAction | null, missing: readonly EvidenceKind[], findings: ThresholdFinding[]): string {
-  const lead = kind === 'fix_on_site' && action ? `${action.title}.`
-    : kind === 'collect_evidence' && missing.length ? `Collect: ${missing.map((m) => m.replaceAll('_', ' ')).join(', ')}.`
-      : '';
-  return [lead, ...findings.map(describeFinding), UNSUPPORTED_NOTE].filter(Boolean).join(' ');
+/** Threshold quotes are part of approved actions, so they count as verified like the action source. */
+function verifiedQuotes(catalogue: readonly FieldAction[]): DocCitation[] {
+  return catalogue.flatMap((a) => [a.source, ...(a.thresholds ?? []).map((t) => ({ ...a.source, ...t.source }))]);
 }
 
 /**
@@ -522,7 +497,7 @@ function unsupportedSummary(kind: DecisionKind, action: FieldAction | null, miss
  * verbatim from the page text of a pack document, on a page that names warranty or coverage: the stated
  * page, or else the page where it is. The technician judges what it says. Any document kind counts, because
  * some manuals carry the warranty terms as a section. A document without page text never counts, not even
- * with a quote the network verified. Never throws: a bad clause is just missing.
+ * with a quote the network verified.
  */
 function warrantyClause(w: NonNullable<Proposal['warranty']>, docs: readonly PackDocument[]): { pdfPage: number; quote: string } | null {
   const doc = docs.find((d) => d.entry.id === w.docId);
@@ -537,42 +512,84 @@ function warrantyClause(w: NonNullable<Proposal['warranty']>, docs: readonly Pac
   return index < 0 ? null : { pdfPage: index + 1, quote: w.quote.trim() };
 }
 
-function lacksWarrantyClause(proposal: Proposal, docs: readonly PackDocument[]): boolean {
-  const w = proposal.warranty;
-  return !!w && takesPosition(w.status) && warrantyClause(w, docs) === null;
+/** A model answer after the check at the model boundary. */
+interface Screened {
+  proposal: Proposal;
+  /** The citations that passed {@link checkCitation}. */
+  citations: DocCitation[];
+  /** Citations and warranty quotes that were malformed or not found in the pack documentation. */
+  rejected: number;
+  /** The confirmed clause of a warranty position; null for NEEDS_REVIEW and for an unconfirmed position. */
+  clause: { pdfPage: number; quote: string } | null;
 }
 
-const CLAUSE_CORRECTION = `Your previous answer took the warranty status without a clause from the warranty terms. Answer again: give docId, pdfPage and a quote copied verbatim from that page for the status, or use NEEDS_REVIEW.`;
+/**
+ * The single check of every model answer, first or retried. A malformed or invented citation or warranty
+ * quote is dropped and counted, never thrown: it is the model's invention, so the caller asks once more.
+ * A citation without page text that the network never verified is dropped without counting.
+ */
+function screen(proposal: Proposal, docs: readonly PackDocument[], verified: readonly DocCitation[]): Screened {
+  let rejected = 0;
+  const citations: DocCitation[] = [];
+  for (const c of proposal.citations) {
+    try {
+      if (typeof c !== 'object' || c === null) throw new TypeError('citation is not an object');
+      const cited = checkCitation(c as { docId: unknown; pdfPage: unknown; quote: unknown }, docs, verified);
+      if (cited) citations.push(cited);
+    } catch {
+      rejected++;
+    }
+  }
+  const w = proposal.warranty;
+  const clause = w && w.quote !== null && w.quote !== undefined ? warrantyClause(w, docs) : null;
+  if (w && w.quote !== null && w.quote !== undefined && !clause) rejected++;
+  return { proposal, citations, rejected, clause: w && takesPosition(w.status) ? clause : null };
+}
+
+const reasonOf = (w: Proposal['warranty']) => (typeof w?.reason === 'string' ? w.reason : '');
+
+/** Why the answer cannot back a warranty position, or null when it can. */
+function positionShortfall({ proposal: { warranty: w }, clause }: Screened): string | null {
+  if (!w || !takesPosition(w.status) || clause) return null;
+  return `the model gave ${String(w.status)} without a clause found in the pack documentation. ${reasonOf(w)}`.trim();
+}
+
+function shortfall(s: Screened): string | null {
+  if (s.rejected === 0) return positionShortfall(s);
+  return positionShortfall(s) ?? `the model quoted text that is not in the pack documentation. ${reasonOf(s.proposal.warranty)}`.trim();
+}
 
 /**
- * A warranty position only with a checked clause; without one the claim is left for review and says so.
- * `unsupported` marks that fallback, so the decision can stop proposing a claim.
+ * The summary of a decision without a confirmed warranty clause. Code writes all of it from data, because
+ * the model's own text may still propose the claim or call the repair covered.
  */
-function warrantyOf(proposal: Proposal, docs: PackDocument[], offline: boolean): { verdict: WarrantyVerdict; unsupported: boolean } {
-  const review = (reason: string) => ({
-    verdict: { status: 'NEEDS_REVIEW', reason, pdfPage: null, quote: null, parts: [], repairSteps: [], missingEvidence: [] } as WarrantyVerdict,
-    unsupported: false,
-  });
-  const noCitation = ({ status, reason }: { status: string; reason: string }) => ({
-    ...review(`${NO_CITATION}: the model gave ${status} without a clause found in the pack documentation. ${reason}`.trim()),
-    unsupported: true,
-  });
+function summaryWithoutClause(
+  kind: DecisionKind, action: FieldAction | null, missing: readonly EvidenceKind[], findings: ThresholdFinding[], noCitation: boolean,
+): string {
+  const lead = kind === 'fix_on_site' && action ? `${action.title}.`
+    : kind === 'collect_evidence' && missing.length ? `Collect: ${missing.map((m) => m.replaceAll('_', ' ')).join(', ')}.`
+      : '';
+  const note = noCitation ? NO_CITATION_NOTE : lead ? '' : NO_CLAUSE_NOTE;
+  return [lead, ...findings.map(describeFinding), note].filter(Boolean).join(' ');
+}
+
+/**
+ * A warranty position only with a confirmed clause. With `cause` set the answer failed the citation check
+ * even after the retry, so the warranty is left for review and says "No citation".
+ */
+function warrantyOf({ proposal, clause }: Screened, cause: string | null, offline: boolean): WarrantyVerdict {
+  const review = (reason: string): WarrantyVerdict =>
+    ({ status: 'NEEDS_REVIEW', reason, pdfPage: null, quote: null, parts: [], repairSteps: [], missingEvidence: [] });
   if (offline) return review(OFFLINE_NOTICE);
   const w = proposal.warranty;
   if (w && !WARRANTY_STATUSES.includes(w.status as WarrantyVerdict['status'])) reject(`unknown warranty status ${String(w.status)}`, w);
-  const clause = w && takesPosition(w.status) ? warrantyClause(w, docs) : null;
-  // A retry that drops the position must not hide that the first answer took it without a clause.
-  if (proposal.unsupportedPosition && !clause) return noCitation(proposal.unsupportedPosition);
+  if (cause) return review(`${NO_CITATION}: ${cause}`);
   if (!w) return review('The model gave no warranty assessment.');
   const status = w.status as WarrantyVerdict['status'];
-  const reason = typeof w.reason === 'string' ? w.reason : '';
-  if (takesPosition(status) && !clause) return noCitation({ status, reason });
+  if (takesPosition(status) && !clause) return review(`${NO_CITATION}: the model gave ${status} without a clause found in the pack documentation.`);
   return {
-    verdict: {
-      status, reason, pdfPage: clause?.pdfPage ?? null, quote: clause?.quote ?? null,
-      parts: [], repairSteps: [], missingEvidence: proposal.missingEvidence.map(String),
-    },
-    unsupported: false,
+    status, reason: reasonOf(w), pdfPage: clause?.pdfPage ?? null, quote: clause?.quote ?? null,
+    parts: [], repairSteps: [], missingEvidence: proposal.missingEvidence.map(String),
   };
 }
 
@@ -582,7 +599,8 @@ function warrantyOf(proposal: Proposal, docs: PackDocument[], offline: boolean):
  * Decides the next step for an approved case. With a connection the cloud model reads the pack
  * PDFs and checks stock through function calling; without one, Gemini Nano picks from the saved
  * catalogue only and the result carries {@link OFFLINE_NOTICE}.
- * @throws DecisionRejectedError when the device, an action or a quote fails the checks.
+ * @throws DecisionRejectedError when the device or an action fails the checks; an invented quote never
+ *   throws, it leads to one retry and then to a warranty with "No citation".
  * @throws CloudError (via the caller's `runCloud`) for cloud failures other than lost connectivity.
  */
 export async function decideOnSite(input: DecisionInput, deps: DecisionDeps = defaultDeps): Promise<OnSiteDecision> {
@@ -591,22 +609,22 @@ export async function decideOnSite(input: DecisionInput, deps: DecisionDeps = de
   const catalogue = catalogueOf(input, target);
   const docs = packDocs(input, target);
 
-  let proposal: Proposal | 'not_in_cloud' = 'not_in_cloud';
+  const verified = verifiedQuotes(catalogue);
+
+  let answer: { screened: Screened; cause: string | null } | null = null;
   if (deps.online()) {
     try {
       const model = await deps.cloudModel();
-      proposal = await proposeInCloud(model, payload, input, catalogue, docs);
-      if (proposal !== 'not_in_cloud' && lacksWarrantyClause(proposal, docs)) {
-        proposal = await retryForClause(model, proposal, payload, input, catalogue, docs);
-      }
+      const first = await proposeInCloud(model, payload, input, catalogue, docs);
+      if (first !== 'not_in_cloud') answer = await settle(screen(first, docs, verified), model, payload, input, catalogue, docs, verified);
     } catch (e) {
       if (!isOffline(e)) throw e;
     }
   }
-  const offline = proposal === 'not_in_cloud';
-  if (offline) proposal = await proposeOnDevice(deps.localModel(), payload, input, catalogue);
+  const offline = answer === null;
+  if (!answer) answer = { screened: screen(await proposeOnDevice(deps.localModel(), payload, input, catalogue), docs, verified), cause: null };
 
-  const decision = build(proposal as Proposal, payload, input, target, catalogue, docs, offline);
+  const decision = build(answer.screened, answer.cause, payload, input, target, catalogue, docs, offline);
   const stopRules = (input.stopRulePacks ?? STOP_RULE_PACKS).filter((p) => p.packId === input.pack.id).flatMap((p) => p.rules);
   try {
     checkDecision(decision, input.actions, stopRules);
@@ -614,6 +632,24 @@ export async function decideOnSite(input: DecisionInput, deps: DecisionDeps = de
   } catch (e) {
     return reject((e as Error).message, decision);
   }
+}
+
+/**
+ * One retry when the first answer has a shortfall; a shortfall that remains becomes the "No citation"
+ * cause. A first warranty position without a clause stays the cause, with its own reason, even when the
+ * retry drops the position.
+ */
+async function settle(
+  first: Screened, model: ModelHandle, payload: ApprovedPayloadRecord, input: DecisionInput,
+  catalogue: FieldAction[], docs: PackDocument[], verified: readonly DocCitation[],
+): Promise<{ screened: Screened; cause: string | null }> {
+  if (shortfall(first) === null) return { screened: first, cause: null };
+  const again = await askAgain(model, first.proposal, payload, input, catalogue, docs);
+  if (again === 'not_in_cloud') return { screened: first, cause: shortfall(first) };
+  const second = screen(again, docs, verified);
+  const firstPosition = positionShortfall(first);
+  if (shortfall(second) !== null) return { screened: second, cause: firstPosition ?? shortfall(second) };
+  return { screened: second, cause: firstPosition && !second.clause ? firstPosition : null };
 }
 
 /** Cloud model for decisions; the name and the kill switch come from Remote Config. */

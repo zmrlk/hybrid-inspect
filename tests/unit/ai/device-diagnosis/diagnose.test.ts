@@ -95,11 +95,12 @@ describe('approved controller diagnosis', () => {
     }
   });
 
-  it('rejects missing evidence, fabricated citations, and an unverified document', async () => {
+  it('rejects missing evidence and an unverified document; a fabricated citation leaves the warranty for review', async () => {
     const card = buildDiagnosticCard(await clean(), profile, pack);
     approveDiagnosticCard(card);
     await expect(diagnose(card, context, cloud({ line: 29 }).factory)).rejects.toThrow('approved reading');
-    await expect(diagnose(card, context, cloud({ quote: 'Fabricated' }).factory)).rejects.toThrow('quote');
+    const fabricated = await diagnose(card, context, cloud({ quote: 'Fabricated' }).factory);
+    expect(fabricated.warranty).toMatchObject({ status: 'NEEDS_REVIEW', pdfPage: null });
     const model = cloud();
     await expect(diagnose(card, { ...context, documents: [] }, model.factory)).rejects.toThrow('verified pack PDF');
     expect(model.factory).not.toHaveBeenCalled();

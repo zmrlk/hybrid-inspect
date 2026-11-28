@@ -247,10 +247,15 @@ describe('decideOnSite offline', () => {
 });
 
 describe('decideOnSite gate', () => {
-  it('a quote that is in no page of the PDF blocks the decision', async () => {
-    await expect(decideOnSite(hxBase(), deps([{ text: cloudAnswer({
-      citations: [{ docId: hxDoc.id, pdfPage: 1, quote: 'Seals are covered for life.' }],
-    }) }]))).rejects.toThrow(DecisionRejectedError);
+  it('a quote that is in no page of the PDF never reaches the technician: one retry, then no citation', async () => {
+    const answer = cloudAnswer({ citations: [{ docId: hxDoc.id, pdfPage: 1, quote: 'Seals are covered for life.' }] });
+    const log: unknown[] = [];
+    const { decision } = await decideOnSite(hxBase(), deps([{ text: answer }, { text: answer }], [], log));
+    expect(log).toHaveLength(2);
+    expect(decision.docAnswer.citations).toEqual([]);
+    expect(decision.warranty).toMatchObject({ status: 'NEEDS_REVIEW', quote: null });
+    expect(decision.warranty.reason.startsWith(`${NO_CITATION}: the model quoted text that is not in the pack documentation`)).toBe(true);
+    expect(decision.kind).toBe('escalate');
   });
 
   it('a quote on another page gets the page where it really is', async () => {
@@ -271,10 +276,13 @@ describe('decideOnSite gate', () => {
     expect(decision.warranty).toMatchObject({ status: 'NEEDS_REVIEW', quote: null });
   });
 
-  it('a citation of a document outside the pack blocks the decision', async () => {
-    await expect(decideOnSite(hxBase(), deps([{ text: cloudAnswer({
-      citations: [{ docId: 'doc_aw9_manual', pdfPage: 14, quote: hpAction.source.quote }],
-    }) }]))).rejects.toThrow(/not a verified document of this pack/);
+  it('a citation of a document outside the pack is dropped, and the retry answers', async () => {
+    const { decision } = await decideOnSite(hxBase(), deps([
+      { text: cloudAnswer({ citations: [{ docId: 'doc_aw9_manual', pdfPage: 14, quote: hpAction.source.quote }] }) },
+      { text: cloudAnswer() },
+    ]));
+    expect(decision.docAnswer.citations.map((c) => c.docId)).toEqual([hxDoc.id]);
+    expect(decision.warranty).toMatchObject({ status: 'COVERED', pdfPage: 1 });
   });
 
   it('a device that is not in the pack blocks the decision before any model call', async () => {
@@ -315,69 +323,49 @@ describe('decideOnSite gate', () => {
 });
 
 describe('decideOnSite warranty clause', () => {
+  const serialClause = { docId: hxDoc.id, pdfPage: 2, quote: 'A legible serial number is required for any claim.' };
   const position = (status: string, clause: Record<string, unknown> = { docId: null, pdfPage: null, quote: null }) => cloudAnswer({
     kind: 'collect_evidence', summary: 'Retake the nameplate photo.', citations: [], missingEvidence: ['nameplate_photo'],
     warranty: { status, reason: 'Coverage cannot be determined because the serial number is not visible.', ...clause },
   });
-  const serialClause = { docId: hxDoc.id, pdfPage: 2, quote: 'A legible serial number is required for any claim.' };
+  const expectNoCitation = (decision: { warranty: { status: string; reason: string; quote: string | null } }, status: string) => {
+    expect(decision.warranty).toMatchObject({ status: 'NEEDS_REVIEW', quote: null });
+    expect(decision.warranty.reason.startsWith(`${NO_CITATION}: the model gave ${status}`)).toBe(true);
+  };
 
   it('a warranty position with a clause found on the page passes on the first call', async () => {
     const log: unknown[] = [];
     const { decision } = await decideOnSite(hxBase(), deps([{ text: position('INSUFFICIENT_EVIDENCE', serialClause) }], [], log));
     expect(log).toHaveLength(1);
     expect(decision.warranty).toMatchObject({ status: 'INSUFFICIENT_EVIDENCE', pdfPage: 2, quote: serialClause.quote });
+    expect(decision.summary).toBe('Retake the nameplate photo.');
   });
 
-  it('a warranty position without a clause is asked once more, and the retried clause is checked', async () => {
+  it('a position without a clause is asked once more, and the retried clause gets the page where it is', async () => {
     const log: unknown[] = [];
     const { decision } = await decideOnSite(hxBase(), deps([
       { text: position('INSUFFICIENT_EVIDENCE') },
       { text: position('INSUFFICIENT_EVIDENCE', { ...serialClause, pdfPage: 3 }) },
     ], [], log));
     expect(log).toHaveLength(2);
-    expect(JSON.stringify(log[1])).toContain('without a clause from the warranty terms');
+    expect(JSON.stringify(log[1])).toContain('Answer again: copy every quote verbatim');
     expect(decision.warranty).toMatchObject({ status: 'INSUFFICIENT_EVIDENCE', pdfPage: 2, quote: serialClause.quote });
     expect(decision.bytesSent).toBeGreaterThan(bytesOf(log[0]));
   });
 
-  it.each(['INSUFFICIENT_EVIDENCE', 'COVERED', 'NOT_COVERED'])('%s without a clause after the retry becomes NEEDS_REVIEW with no citation', async (status) => {
-    const log: unknown[] = [];
-    const { decision } = await decideOnSite(hxBase(), deps([{ text: position(status) }, { text: position(status) }], [], log));
-    expect(log).toHaveLength(2);
-    expect(decision.kind).toBe('collect_evidence');
-    expect(decision.warranty).toMatchObject({ status: 'NEEDS_REVIEW', pdfPage: null, quote: null, parts: [] });
-    expect(decision.warranty.reason.startsWith(`${NO_CITATION}:`)).toBe(true);
-    expect(decision.warranty.reason).toContain(status);
-  });
-
-  const expectNoCitation = (decision: { warranty: { status: string; reason: string; quote: string | null } }, status: string) => {
-    expect(decision.warranty).toMatchObject({ status: 'NEEDS_REVIEW', quote: null });
-    expect(decision.warranty.reason.startsWith(`${NO_CITATION}: the model gave ${status}`)).toBe(true);
-  };
-
-  it.each([
-    ['empty', { ...serialClause, quote: '' }],
-    ['blank', { ...serialClause, quote: '   ' }],
-    ['on no page', { ...serialClause, quote: 'Any serial number is accepted for a claim.' }],
-    ['a single character', { ...serialClause, quote: 'A' }],
-    ['a short fragment', { ...serialClause, quote: 'serial number' }],
-    ['in a document outside the pack', { ...serialClause, docId: 'doc_aw9_manual' }],
-  ])('a clause %s is asked once more and then left with no citation, never thrown', async (_, clause) => {
-    const log: unknown[] = [];
-    const { decision } = await decideOnSite(hxBase(), deps([
-      { text: position('INSUFFICIENT_EVIDENCE', clause) }, { text: position('INSUFFICIENT_EVIDENCE', clause) },
-    ], [], log));
-    expect(log).toHaveLength(2);
+  it('a retry that drops the position keeps the first status with its own reason', async () => {
+    const second = { ...position('NEEDS_REVIEW'), warranty: { status: 'NEEDS_REVIEW', reason: 'Second answer: needs a person.', docId: null, pdfPage: null, quote: null } };
+    const { decision } = await decideOnSite(hxBase(), deps([{ text: position('INSUFFICIENT_EVIDENCE') }, { text: second }]));
     expectNoCitation(decision, 'INSUFFICIENT_EVIDENCE');
+    expect(decision.warranty.reason).toContain('serial number is not visible');
+    expect(decision.warranty.reason).not.toContain('Second answer');
   });
 
   it('warranty terms kept as a section of a manual count when the quote is in its page text', async () => {
     const manual = { ...hxDoc, kind: 'manual' } as DocLibraryEntry;
     const input = { ...hxBase(), library: [manual], documents: [{ ...hxBase().documents[0], entry: manual }] };
-    const log: unknown[] = [];
-    const { decision } = await decideOnSite(input, deps([{ text: position('INSUFFICIENT_EVIDENCE', serialClause) }], [], log));
-    expect(log).toHaveLength(1);
-    expect(decision.warranty).toMatchObject({ status: 'INSUFFICIENT_EVIDENCE', pdfPage: 2, quote: serialClause.quote });
+    const { decision } = await decideOnSite(input, deps([{ text: position('INSUFFICIENT_EVIDENCE', serialClause) }]));
+    expect(decision.warranty).toMatchObject({ status: 'INSUFFICIENT_EVIDENCE', pdfPage: 2 });
   });
 
   it('without page text even a quote the network verified is not a warranty clause', async () => {
@@ -386,98 +374,10 @@ describe('decideOnSite warranty clause', () => {
     expectNoCitation(decision, 'COVERED');
   });
 
-  it('a retry that drops the position to NEEDS_REVIEW keeps the first status with its own reason', async () => {
-    const second = { ...position('NEEDS_REVIEW'), warranty: { status: 'NEEDS_REVIEW', reason: 'Second answer: needs a person.', docId: null, pdfPage: null, quote: null } };
-    const { decision } = await decideOnSite(hxBase(), deps([{ text: position('INSUFFICIENT_EVIDENCE') }, { text: second }]));
-    expectNoCitation(decision, 'INSUFFICIENT_EVIDENCE');
-    expect(decision.warranty.reason).toContain('serial number is not visible');
-    expect(decision.warranty.reason).not.toContain('Second answer');
-  });
-
-  it('a quote copied from a page that never names warranty or coverage is not a clause', async () => {
-    const table = 'Pump curve table for HX-850 at 50 Hz nominal speed.';
-    const input = { ...hxBase(), documents: [{ ...hxBase().documents[0], pages: [...pages, table] }] };
-    const clause = { docId: hxDoc.id, pdfPage: pages.length + 1, quote: table };
-    const { decision } = await decideOnSite(input, deps([{ text: position('COVERED', clause) }, { text: position('COVERED', clause) }]));
-    expectNoCitation(decision, 'COVERED');
-  });
-
-  it('a claim on a position without a clause becomes escalate, and no text says it is covered', async () => {
-    const claim = cloudAnswer({ warranty: { status: 'COVERED', reason: 'Seal leak within 24 months.', docId: null, pdfPage: null, quote: null } });
-    const { decision } = await decideOnSite(hxBase(), deps([{ text: claim }, { text: claim }]));
-    expect(decision.kind).toBe('escalate');
-    expectNoCitation(decision, 'COVERED');
-    expect(decision.warranty.parts).toEqual([]);
-    expect(decision.summary.startsWith(`${NO_CITATION}:`)).toBe(true);
-    expect(decision.docAnswer.answer).toBe(decision.summary);
-    expect(decision.summary).not.toMatch(/covered|file a claim/i);
-  });
-
-  const invented = { docId: hxDoc.id, pdfPage: 1, quote: 'Every seal is covered for the life of the pump.' };
-  const withCitations = (answer: Record<string, unknown>, citations: unknown[]) => ({ ...answer, citations });
-
-  it.each([
-    ['withdraws the clause but repeats the first one as a citation', position('NEEDS_REVIEW'), [invented]],
-    ['gives another invented clause and an invented citation', position('COVERED', { ...invented, quote: 'Seals are always covered.' }),
-      [{ ...invented, quote: 'Seals are always covered.' }, { docId: hxDoc.id, pdfPage: 2, quote: 'Claims need no serial number at all.' }]],
-    ['takes no warranty position and cites the first invention', { ...position('NEEDS_REVIEW'), warranty: undefined }, [invented]],
-  ])('the retry %s: failing quotes are dropped, the decision is left with no citation', async (_, second, citations) => {
-    const { decision } = await decideOnSite(hxBase(), deps([
-      { text: withCitations(position('COVERED', invented), [invented]) },
-      { text: withCitations(second as Record<string, unknown>, citations as unknown[]) },
-    ]));
-    expectNoCitation(decision, 'COVERED');
-    expect(decision.docAnswer.citations).toEqual([]);
-  });
-
-  it('a retry with a checked clause still drops the first invention from its citations', async () => {
-    const { decision } = await decideOnSite(hxBase(), deps([
-      { text: withCitations(position('INSUFFICIENT_EVIDENCE', invented), [invented]) },
-      { text: withCitations(position('INSUFFICIENT_EVIDENCE', serialClause), [invented, serialClause]) },
-    ]));
-    expect(decision.warranty).toMatchObject({ status: 'INSUFFICIENT_EVIDENCE', pdfPage: 2 });
-    expect(decision.docAnswer.citations.map((c) => c.quote)).toEqual([serialClause.quote]);
-  });
-
-  it('outside the no-citation path an invented citation still blocks the decision', async () => {
-    await expect(decideOnSite(hxBase(), deps([
-      { text: withCitations(position('INSUFFICIENT_EVIDENCE', serialClause), [invented]) },
-    ]))).rejects.toThrow(DecisionRejectedError);
-  });
-
-  it.each([
-    ['escalate', {}, ''],
-    ['collect_evidence', {}, 'Collect: nameplate photo. '],
-  ])('with no citation the %s summary is written by code, never the model', async (kind, over, lead) => {
-    const answer = { ...position('COVERED'), kind, summary: 'Covered by warranty: file a claim now.', ...over };
-    const { decision } = await decideOnSite(hxBase(), deps([{ text: answer }, { text: answer }]));
-    expect(decision.summary).toBe(`${lead}${NO_CITATION}: no warranty clause was confirmed in the pack documentation, so no warranty claim is filed. Ask the network to review the warranty.`);
-    expect(decision.docAnswer.answer).toBe(decision.summary);
-  });
-
-  it('with no citation a repair keeps the catalogue action title and its steps, and says the warranty is not confirmed', async () => {
-    const answer = { ...position('COVERED'), kind: 'fix_on_site', fieldActionId: hxSealAction.id, summary: 'Covered: replace the seal under warranty.' };
-    const { decision } = await decideOnSite(hxBase(), deps([{ text: answer }, { text: answer }]));
-    expect(decision.kind).toBe('fix_on_site');
-    expect(decision.steps).toEqual(hxSealAction.steps);
-    expect(decision.summary.startsWith(`${hxSealAction.title}. ${NO_CITATION}:`)).toBe(true);
-    expect(decision.summary).not.toContain('under warranty');
-  });
-
-  it('a claim the model left at NEEDS_REVIEW without a clause is never filed', async () => {
-    const answer = { ...cloudAnswer(), summary: 'Covered: file a claim.', warranty: { status: 'NEEDS_REVIEW', reason: 'Unsure.', docId: null, pdfPage: null, quote: null } };
-    const log: unknown[] = [];
-    const { decision } = await decideOnSite(hxBase(), deps([{ text: answer }], [], log));
-    expect(log).toHaveLength(1);
-    expect(decision.kind).toBe('escalate');
-    expect(decision.summary.startsWith(`${NO_CITATION}:`)).toBe(true);
-    expect(decision.docAnswer.answer).toBe(decision.summary);
-    expect(decision.warranty).toMatchObject({ status: 'NEEDS_REVIEW', reason: 'Unsure.' });
-  });
-
   it.each([
     ['"warranted"', 'Further inspection is warranted when the seal weeps after the first hour.'],
     ['"remove the cover"', 'Remove the cover and inspect the seal faces for scoring marks.'],
+    ['"précoverage"', 'The précoverage test runs before the seal faces are inspected.'],
   ])('a page whose only warranty-like word is %s does not hold a clause', async (_, line) => {
     const input = { ...hxBase(), documents: [{ ...hxBase().documents[0], pages: [...pages, line] }] };
     const clause = { docId: hxDoc.id, pdfPage: pages.length + 1, quote: line };
@@ -485,27 +385,13 @@ describe('decideOnSite warranty clause', () => {
     expectNoCitation(decision, 'INSUFFICIENT_EVIDENCE');
   });
 
-  it('an invented clause repeated in the citations ends in no citation, not in an exception', async () => {
-    const answer = position('COVERED', invented);
-    answer.citations = [invented];
+  it('NEEDS_REVIEW with nothing invented needs no retry, and the summary is written by code', async () => {
     const log: unknown[] = [];
-    const { decision } = await decideOnSite(hxBase(), deps([{ text: answer }, { text: answer }], [], log));
-    expect(log).toHaveLength(2);
-    expectNoCitation(decision, 'COVERED');
-    expect(decision.docAnswer.citations.map((c) => c.quote)).not.toContain(invented.quote);
-  });
-
-  it('a retry with no warranty assessment at all keeps the cause too', async () => {
-    const { decision } = await decideOnSite(hxBase(), deps([{ text: position('NOT_COVERED') }, { text: { ...position('NOT_COVERED'), warranty: undefined } }]));
-    expectNoCitation(decision, 'NOT_COVERED');
-  });
-
-  it('NEEDS_REVIEW takes no position and needs no clause and no retry', async () => {
-    const log: unknown[] = [];
-    const { decision } = await decideOnSite(hxBase(), deps([{ text: position('NEEDS_REVIEW') }], [], log));
+    const { decision } = await decideOnSite(hxBase(), deps([{ text: { ...position('NEEDS_REVIEW'), summary: 'Covered: file a claim now.' } }], [], log));
     expect(log).toHaveLength(1);
     expect(decision.warranty).toMatchObject({ status: 'NEEDS_REVIEW', quote: null });
     expect(decision.warranty.reason.startsWith(NO_CITATION)).toBe(false);
+    expect(decision.summary).toBe('Collect: nameplate photo.');
   });
 
   it('lost connectivity during the retry keeps the first answer with no citation', async () => {
@@ -516,8 +402,54 @@ describe('decideOnSite warranty clause', () => {
     } }) };
     const { decision, offline } = await decideOnSite(hxBase(), flaky);
     expect(offline).toBe(false);
-    expect(decision.warranty.status).toBe('NEEDS_REVIEW');
-    expect(decision.warranty.reason.startsWith(NO_CITATION)).toBe(true);
+    expectNoCitation(decision, 'INSUFFICIENT_EVIDENCE');
+  });
+
+  // Every first answer and every retry take each value of each dimension; the invariants hold for every pair.
+  it('invariants hold for every pair of first answer and retry', async () => {
+    const offTopic = 'Pump curve table for HX-850 at 50 Hz nominal speed and flow.';
+    const docPages = [...pages, offTopic];
+    const invented = { docId: hxDoc.id, pdfPage: 1, quote: 'Every seal is covered for the life of the pump.' };
+    const clauses: Record<string, Record<string, unknown>> = {
+      good: serialClause, invented, empty: { ...serialClause, quote: '' }, missing: { docId: null, pdfPage: null, quote: null },
+      short: { ...serialClause, quote: 'serial number' }, offTopic: { docId: hxDoc.id, pdfPage: docPages.length, quote: offTopic },
+    };
+    const citationSets = ['none', 'good', 'invented', 'null', 'repeatedClause'] as const;
+    const statuses = ['COVERED', 'NOT_COVERED', 'INSUFFICIENT_EVIDENCE', 'NEEDS_REVIEW'];
+    const kinds = ['fix_on_site', 'file_warranty_claim', 'collect_evidence', 'escalate'];
+    const variants = statuses.flatMap((status) => kinds.flatMap((kind) => Object.keys(clauses).flatMap((clause) =>
+      citationSets.map((cites) => ({ status, kind, clause, cites })))));
+    const answer = (v: (typeof variants)[number]) => ({
+      kind: v.kind, fieldActionId: v.kind === 'fix_on_site' ? hxSealAction.id : null,
+      summary: 'Covered by warranty: file a claim now.', missingEvidence: ['nameplate_photo'],
+      warranty: { status: v.status, reason: 'Model reason.', ...clauses[v.clause] },
+      citations: { none: [], good: [serialClause], invented: [invented], null: [null], repeatedClause: [clauses[v.clause]] }[v.cites],
+    });
+    const simple = (t: string) => t.toLowerCase().replace(/\s+/g, ' ').trim();
+    const onPage = (page: number, quote: string) => simple(docPages[page - 1] ?? '').includes(simple(quote));
+    const input = { ...hxBase(), documents: [{ ...hxBase().documents[0], pages: docPages }] };
+
+    const problems: string[] = [];
+    for (const [i, first] of variants.entries()) {
+      const second = variants[(i * 97 + 13) % variants.length];
+      const label = `${JSON.stringify(first)} then ${JSON.stringify(second)}`;
+      const log: unknown[] = [];
+      try {
+        const { decision: d } = await decideOnSite(input, deps([{ text: answer(first) }, { text: answer(second) }], [], log));
+        if (log.length > 2) problems.push(`${label}: ${log.length} model calls`);
+        if (d.warranty.quote === null) {
+          if (d.kind === 'file_warranty_claim') problems.push(`${label}: claim without a confirmed clause`);
+          if (/covered|file a claim/i.test(d.summary) || /covered|file a claim/i.test(d.docAnswer.answer)) problems.push(`${label}: model text without a clause`);
+        }
+        if (d.warranty.status !== 'NEEDS_REVIEW' && !(d.warranty.quote && d.warranty.pdfPage && onPage(d.warranty.pdfPage, d.warranty.quote))) {
+          problems.push(`${label}: position ${d.warranty.status} without a confirmed clause`);
+        }
+        for (const c of d.docAnswer.citations) if (c.pdfPage === null || !onPage(c.pdfPage, c.quote)) problems.push(`${label}: citation not on its page: ${c.quote}`);
+      } catch (e) {
+        problems.push(`${label}: threw ${(e as Error).message}`);
+      }
+    }
+    expect(problems).toEqual([]);
   });
 });
 
@@ -552,20 +484,20 @@ describe('thresholds from the pack data', () => {
     expect(decision.kind).toBe('fix_on_site');
     expect(decision.steps).toEqual(hpAction.steps);
     expect(decision.docAnswer.citations).toEqual([hpAction.source, thresholdCitation]);
-    expect(decision.summary).toBe(`Clean the heat exchanger. ${threshold.reading} reads 11.2 K; the manual requires below 8 K (p. 14).`);
+    expect(decision.summary).toBe(`${hpAction.title}. ${threshold.reading} reads 11.2 K; the manual requires below 8 K (p. 14).`);
   });
 
   it('a threshold whose quote is not on the manual page is not compared and does not block the decision', async () => {
     const input = { ...hpBase(), readings: [{ key: threshold.reading, value: 11.2, unit: 'K' }] };
     input.documents = [{ ...input.documents[0], pages: ['Unrelated page text.'] }];
     const { decision } = await decideOnSite(input, fixHx());
-    expect(decision.summary).toBe('Clean the heat exchanger.');
+    expect(decision.summary).toBe(`${hpAction.title}.`);
     expect(decision.steps).toEqual(hpAction.steps);
   });
 
   it('without readings the decision is the same as before', async () => {
     const { decision } = await decideOnSite(hpBase(), fixHx());
-    expect(decision.summary).toBe('Clean the heat exchanger.');
+    expect(decision.summary).toBe(`${hpAction.title}.`);
     expect(decision.docAnswer.citations).toEqual([hpAction.source]);
   });
 });
