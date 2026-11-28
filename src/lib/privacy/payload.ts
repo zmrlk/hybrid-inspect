@@ -49,6 +49,7 @@ export function maskCount(image: Blob): number {
 const CONTACT_PATTERNS: [ContactKind, RegExp][] = [
   ['email', /[^\s@]+@[^\s@]+\.[a-z]{2,}/i],
   ['phone', /(?<![\p{L}\d-])\+?\d(?:[\s().-]?\d){8,14}(?![\p{L}\d])/u],
+  ['phone', /(?<![\p{L}\d.-])\d{3}[-.]\d{4}(?![\p{L}\d.-])/u],
   ['address', /\b\d{1,5}\s+(?:\p{Lu}\p{Ll}+\s+){1,3}(?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Boulevard|Blvd|Drive|Dr|Way|Court|Ct|Place|Pl)\b/u],
   ['address', /\b(?:ul|al|os|pl)\.\s*\p{Lu}/u],
   ['address', /\b\d{2}-\d{3}\s+\p{Lu}\p{Ll}+/u],

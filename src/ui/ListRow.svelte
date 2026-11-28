@@ -11,6 +11,7 @@
 
   type Props = {
     title: string;
+    compact?: boolean;
     meta?: string;
     href?: string;
     onclick?: (event: MouseEvent) => void;
@@ -19,7 +20,7 @@
     below?: Snippet;
   };
 
-  let { title, meta, href, onclick, leading, trailing, below }: Props = $props();
+  let { title, compact = false, meta, href, onclick, leading, trailing, below }: Props = $props();
   const interactive = $derived(Boolean(href || onclick));
 </script>
 
@@ -37,11 +38,11 @@
 {/snippet}
 
 {#if href}
-  <a class="row" {href} {onclick}>{@render body()}</a>
+  <a class="row" class:compact {href} {onclick}>{@render body()}</a>
 {:else if onclick}
-  <button class="row" type="button" {onclick}>{@render body()}</button>
+  <button class="row" class:compact type="button" {onclick}>{@render body()}</button>
 {:else}
-  <div class="row">{@render body()}</div>
+  <div class="row" class:compact>{@render body()}</div>
 {/if}
 
 <style>
@@ -50,7 +51,11 @@
     min-height: var(--rb-hit); padding: var(--rb-s-3) var(--rb-s-4);
     border: 0; background: none; color: inherit; text-align: left; text-decoration: none; font: var(--rb-t-body);
   }
-  .row + :global(.row) { box-shadow: inset 0 1px 0 var(--rb-line-subtle); }
+  .row + :global(.row:not(.compact)) { box-shadow: inset 0 1px 0 var(--rb-line-subtle); }
+  .compact { box-sizing: border-box; align-items: center; padding: var(--rb-s-1) 0; }
+  div.compact { min-height: var(--rb-s-6); }
+  .compact .title { font: var(--rb-t-body); }
+  .compact .trail { display: flex; }
   a.row, button.row { cursor: pointer; transition: background-color var(--rb-dur-fast) var(--rb-ease); }
   a.row:active, button.row:active { background: var(--rb-surface-strong); }
   .row:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: -2px; }

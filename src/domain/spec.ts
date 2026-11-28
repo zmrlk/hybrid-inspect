@@ -5,15 +5,19 @@
  */
 
 export type Spec =
-  | { kind: 'string'; minLength?: number; pattern?: string; format?: 'date-time' | 'date' }
+  | { kind: 'string'; minLength?: number; maxLength?: number; pattern?: string; format?: 'date-time' | 'date' }
   | { kind: 'number'; min?: number; integer?: boolean }
   | { kind: 'boolean' }
   | { kind: 'enum'; values: readonly string[] }
   | { kind: 'nullable'; inner: Spec }
   | { kind: 'array'; items: Spec; minItems?: number }
-  | { kind: 'object'; fields: Record<string, Spec> }
+  | { kind: 'object'; fields: Record<string, Spec>; optionalKeys: readonly string[] }
   | { kind: 'record'; keys: readonly string[]; value: Spec; partial: boolean }
   | { kind: 'bytes' };
+
+type ObjectValue<F, Optional> =
+  { [K in Exclude<keyof F, Optional>]: Infer<F[K]> } &
+  { [K in Extract<keyof F, Optional>]?: Infer<F[K]> };
 
 export type Infer<S> = S extends { kind: 'string' }
   ? string
@@ -27,8 +31,8 @@ export type Infer<S> = S extends { kind: 'string' }
           ? Infer<I> | null
           : S extends { kind: 'array'; items: infer I }
             ? Infer<I>[]
-            : S extends { kind: 'object'; fields: infer F }
-              ? { [K in keyof F]: Infer<F[K]> }
+            : S extends { kind: 'object'; fields: infer F; optionalKeys: readonly (infer O)[] }
+              ? ObjectValue<F, O>
               : S extends { kind: 'record'; keys: readonly (infer K extends string)[]; value: infer V; partial: true }
                 ? Partial<Record<K, Infer<V>>>
                 : S extends { kind: 'record'; keys: readonly (infer K extends string)[]; value: infer V }
@@ -41,7 +45,7 @@ const ISO_DATE = '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?Z$'
 const ISO_DAY = '^\\d{4}-\\d{2}-\\d{2}$';
 const ID = '^[A-Za-z0-9_-]{1,64}$';
 
-export const str = (minLength = 0) => ({ kind: 'string', minLength }) as const;
+export const str = (minLength = 0, maxLength?: number) => ({ kind: 'string', minLength, maxLength }) as const;
 /** ISO 8601 timestamp in UTC, e.g. `2026-11-28T09:15:00Z`. */
 export const isoDate = () => ({ kind: 'string', pattern: ISO_DATE, format: 'date-time' }) as const;
 /** Calendar day, e.g. `2026-03-14`. */
@@ -54,7 +58,14 @@ export const bool = () => ({ kind: 'boolean' }) as const;
 export const oneOf = <const V extends readonly string[]>(values: V) => ({ kind: 'enum', values }) as const;
 export const nullable = <S extends Spec>(inner: S) => ({ kind: 'nullable', inner }) as const;
 export const arr = <S extends Spec>(items: S, minItems = 0) => ({ kind: 'array', items, minItems }) as const;
-export const obj = <F extends Record<string, Spec>>(fields: F) => ({ kind: 'object', fields }) as const;
+type ObjectSpec<F, K> = { kind: 'object'; fields: F; optionalKeys: readonly K[] };
+export function obj<F extends Record<string, Spec>>(fields: F): ObjectSpec<F, never>;
+export function obj<F extends Record<string, Spec>, K extends keyof F & string>(
+  fields: F, optionalKeys: readonly K[],
+): ObjectSpec<F, K>;
+export function obj(fields: Record<string, Spec>, optionalKeys: readonly string[] = []) {
+  return { kind: 'object', fields, optionalKeys } as const;
+}
 /** Every key of `keys` must be present. */
 export const recordOf = <const K extends readonly string[], S extends Spec>(keys: K, value: S) =>
   ({ kind: 'record', keys, value, partial: false }) as const;
@@ -82,6 +93,7 @@ function check(spec: Spec, v: unknown, path: string, raw: unknown): unknown {
     case 'string':
       if (typeof v !== 'string') return fail('expected string');
       if (spec.minLength && v.length < spec.minLength) return fail(`expected at least ${spec.minLength} characters`);
+      if (spec.maxLength !== undefined && [...v].length > spec.maxLength) return fail(`expected at most ${spec.maxLength} characters`);
       if (spec.pattern && !new RegExp(spec.pattern).test(v)) return fail(`does not match ${spec.pattern}`);
       return v;
     case 'number':
@@ -107,7 +119,10 @@ function check(spec: Spec, v: unknown, path: string, raw: unknown): unknown {
       if (extra.length) return fail(`unexpected field ${extra[0]}`);
       const out: Record<string, unknown> = {};
       for (const [k, s] of Object.entries(spec.fields)) {
-        if (!(k in v)) throw new DomainValidationError(`${path}.${k}`, 'missing field', raw);
+        if (!(k in v)) {
+          if (spec.optionalKeys.includes(k)) continue;
+          throw new DomainValidationError(`${path}.${k}`, 'missing field', raw);
+        }
         out[k] = check(s, v[k], `${path}.${k}`, raw);
       }
       return out;
@@ -145,6 +160,7 @@ export function toJsonSchema(spec: Spec): JsonSchema {
       return {
         type: 'string',
         ...(spec.minLength ? { minLength: spec.minLength } : {}),
+        ...(spec.maxLength !== undefined ? { maxLength: spec.maxLength } : {}),
         ...(spec.pattern ? { pattern: spec.pattern } : {}),
         ...(spec.format ? { format: spec.format } : {}),
       };
@@ -162,7 +178,7 @@ export function toJsonSchema(spec: Spec): JsonSchema {
       return {
         type: 'object',
         properties: Object.fromEntries(Object.entries(spec.fields).map(([k, s]) => [k, toJsonSchema(s)])),
-        required: Object.keys(spec.fields),
+        required: Object.keys(spec.fields).filter((k) => !spec.optionalKeys.includes(k)),
         additionalProperties: false,
       };
     case 'record':
