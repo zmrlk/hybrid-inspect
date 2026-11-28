@@ -775,12 +775,13 @@
     position: absolute;
     background: var(--k-redact);
     color: var(--k-on-redact);
-    border-radius: var(--r-12);
-    padding: var(--s-4) var(--s-8);
+    border-radius: var(--r-8);
+    padding: 0 var(--s-8);
     display: grid;
     place-items: center;
     text-align: center;
     font: var(--t-12s);
+    white-space: nowrap;
     box-shadow: var(--sh-float);
     overflow: hidden;
   }
@@ -835,10 +836,16 @@
     border: 1px solid var(--k-line);
   }
   .field-inline label { font: var(--t-12); color: var(--k-muted); }
-  .field-inline input {
+  .field-inline input,
+  .field-inline textarea {
     font: var(--t-15m);
     width: 100%;
     min-height: 28px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    resize: none;
+    outline: none;
   }
 
   /* Case Tabs (Decision, Documentation, Device, Messages) */
@@ -1882,7 +1889,7 @@ const SCENARIOS = {
     cardSerial: 'AW9-25-1182',
     commissioned: '14 Mar 2025',
     warrantyUntil: '14 Mar 2029',
-    symptom: 'E-HP stop after 20 min',
+    symptom: 'E-HP stop after 20 min; fins blocked',
     workDone: 'Cleaned outdoor coil, checked fan',
     photo: '../../public/demo/heat-pump/images/hp-01.png',
     blurPhoto: '../../public/demo/heat-pump/images/hp-02.png',
@@ -1890,8 +1897,8 @@ const SCENARIOS = {
     voiceClean: 'High pressure E-HP after 20 min; outdoor fins blocked.',
     removedVoice: 'Mira Halden · 555-0142',
     masks: [
-      { id: 'm1', short: 'Phone hidden', label: 'Phone note masked', style: 'left:18%;top:36%;width:24%;height:19%;', active: true },
-      { id: 'm2', short: 'Face hidden', label: 'Window face masked', style: 'left:69%;top:8%;width:23%;height:27%;', active: true }
+      { id: 'm1', short: 'Phone', label: 'Phone note masked', style: 'left:18%;top:36%;width:24%;height:19%;', active: true },
+      { id: 'm2', short: 'Face', label: 'Window face masked', style: 'left:69%;top:8%;width:23%;height:27%;', active: true }
     ],
     plateStyle: 'left:58%;top:35%;width:17%;height:31%;',
     aiDeviceBadge: 'On device · 0.4 s · 0 B',
@@ -1921,7 +1928,16 @@ const SCENARIOS = {
     siteContact: '+00 000 000 000',
     bytesKept: '2.84 MB',
     bytesSent: '96 KB',
-    sha256: '9b1d0c4e…3b4c5d6e'
+    sha256: '9b1d0c4e…3b4c5d6e',
+    techMessage: 'Sam Rivera (08:35): Uploaded masked photo and controller log for AW-9. Outdoor fins blocked by leaves; ΔT at 11.2 K.',
+    netMessage: 'Elena Rostova (08:38): Procedure FA-104 confirmed for AW9-25-1182. Rinse outdoor coil at low pressure and verify ΔT drops below 8.0 K.',
+    techReplyDraft: 'Coil cleaned, ΔT dropped to 5.1 K, E-HP cleared.',
+    netReplyDraft: 'Procedure FA-104 verified (ΔT 11.2 K → 5.1 K, E-HP cleared). Warranty valid to 2029; case C-2284 ready to close.',
+    timeline: [
+      ['08:48', 'RB', 'Controller read-back verified', 'E-HP cleared · ΔT 11.2 K → 5.1 K · Fan 780 rpm'],
+      ['08:36', 'AI', 'Cloud diagnosis · Procedure FA-104', 'Cited AW-9 Manual p. 14 & Warranty p. 3 (Covered)'],
+      ['08:34', 'SR', 'Masked export approved (96 KB)', '2 masks applied · 2.84 MB raw photo & Wi-Fi keys kept on device']
+    ]
   },
   es: {
     id: 'C-2288',
@@ -1935,7 +1951,7 @@ const SCENARIOS = {
     cardSerial: 'BD2-24-0457',
     commissioned: '02 Sep 2024',
     warrantyUntil: '02 Sep 2028',
-    symptom: 'Group 2 leaking during shot',
+    symptom: 'Group 2 leaking; gasket hardened',
     workDone: 'Replaced 8.5 mm group 2 gasket',
     photo: '../../public/demo/espresso/images/leak.png',
     blurPhoto: '../../public/demo/espresso/images/nameplate-glare.png',
@@ -1943,7 +1959,7 @@ const SCENARIOS = {
     voiceClean: 'Group 2 leaking during extraction; gasket hardened.',
     removedVoice: 'Marco Rossi',
     masks: [
-      { id: 'm1', short: 'Name hidden', label: 'Barista badge masked', style: 'left:12%;top:14%;width:26%;height:18%;', active: true }
+      { id: 'm1', short: 'Name', label: 'Barista badge masked', style: 'left:12%;top:14%;width:26%;height:18%;', active: true }
     ],
     plateStyle: 'left:36%;top:24%;width:30%;height:18%;',
     aiDeviceBadge: 'On device · 0.3 s · 0 B',
@@ -1973,7 +1989,16 @@ const SCENARIOS = {
     siteContact: 'Back entrance',
     bytesKept: '1.91 MB',
     bytesSent: '81 KB',
-    sha256: '1a2b3c4d…6e7f8091'
+    sha256: '1a2b3c4d…6e7f8091',
+    techMessage: 'Sam Rivera (10:05): Group head 2 leaking during extraction; 8.5 mm gasket hardened.',
+    netMessage: 'Elena Rostova (10:08): Procedure FA-208 confirmed. Replace BRV-GSK-58 from van stock.',
+    techReplyDraft: 'Fitted BRV-GSK-58 from van, 9-bar test OK.',
+    netReplyDraft: 'FA-208 confirmed for C-2288. Van restock order for 1× BRV-GSK-58 queued.',
+    timeline: [
+      ['10:18', 'SR', '9-bar extraction test passed', 'Used 1× BRV-GSK-58 from van stock'],
+      ['10:07', 'AI', 'Cloud diagnosis · Procedure FA-208', 'Cited Brevaro Duo 2 Manual p. 2 (Wear part covered)'],
+      ['10:04', 'SR', 'Masked export approved (81 KB)', '1 mask applied · 1.91 MB raw photo kept on phone']
+    ]
   },
   ip: {
     id: 'C-2291',
@@ -1995,7 +2020,7 @@ const SCENARIOS = {
     voiceClean: 'Opened HX-850; impeller vanes scorched from dry running.',
     removedVoice: 'Alex Sample · +1 555 0100',
     masks: [
-      { id: 'm1', short: 'ID badge hidden', label: 'ID badge masked', style: 'left:66%;top:11%;width:30%;height:26%;', active: true }
+      { id: 'm1', short: 'Badge', label: 'ID badge masked', style: 'left:66%;top:11%;width:30%;height:26%;', active: true }
     ],
     plateStyle: 'left:49%;top:37%;width:46%;height:29%;',
     aiDeviceBadge: 'On device · 0.4 s · 0 B',
@@ -2020,7 +2045,16 @@ const SCENARIOS = {
     siteContact: 'Pump room desk',
     bytesKept: '3.12 MB',
     bytesSent: '102 KB',
-    sha256: 'c0ffee00…00c0ffee'
+    sha256: 'c0ffee00…00c0ffee',
+    techMessage: 'Sam Rivera (10:20): Pump isolated with LOTO. Scorched impeller locked in site maintenance cage.',
+    netMessage: 'Warranty Desk (10:25): Claim C-2291 is 5/5 complete. Dry-running excluded under Clause 3.3 (p. 3).',
+    techReplyDraft: 'Impeller locked in site cage, awaiting HX-IMP-850.',
+    netReplyDraft: 'Claim C-2291 complete (5/5). Dry-running excluded (Clause 3.3, p. 3); quote #Q-884 and impeller HX-IMP-850 shipped.',
+    timeline: [
+      ['10:25', 'WD', 'Warranty claim evaluated (5/5)', 'Clause 3.3 dry-running exclusion · Quote #Q-884 prepared'],
+      ['10:19', 'AI', 'Hard STOP · Rule SR-04 triggered', '0 repair steps · Keep pump isolated and locked out'],
+      ['10:17', 'SR', 'Masked export approved (102 KB)', '1 ID badge masked · 3.12 MB raw photo kept on phone']
+    ]
   }
 };
 
@@ -2102,6 +2136,7 @@ function currentData() {
 function setScenario(sc) {
   state.scenario = sc;
   state.approvalDirty = false;
+  if (SCENARIOS[sc]) state.netSelectedId = SCENARIOS[sc].id;
   if (sc === 'ip' && state.phoneScreen === 'decision') state.phoneScreen = 'stop';
   if (sc !== 'ip' && state.phoneScreen === 'stop') state.phoneScreen = 'decision';
   ['1', '2', '3'].forEach((n, idx) => {
@@ -2236,6 +2271,9 @@ function renderPhoneScreen(scr) {
 
   if (scr === 'today') {
     const stepIdx = d.decisionKind === 'stop' ? 4 : 3;
+    const isHpActive = state.scenario === 'hp';
+    const isEsActive = state.scenario === 'es';
+    const isIpActive = state.scenario === 'ip';
     return `${statusBar}
     <div class="phone-scroll">
       <div class="top-search-row">
@@ -2262,19 +2300,19 @@ function renderPhoneScreen(scr) {
         <p style="font:var(--t-15);">${state.worstCase ? '12:00 HX-1200 needs a readable serial photo.' : 'Gasket BRV-GSK-58 (2 in van) ready for 10:00.'}</p>
       </div>
       <div class="visit-list">
-        <button type="button" class="visit-row" onclick="setScenario('hp');goPhone('decision')">
-          <span class="state-shape ok">08:30</span>
+        <button type="button" class="visit-row" onclick="setScenario('hp');goPhone('approve')">
+          <span class="state-shape ${isHpActive ? 'warn' : 'ok'}">08:30</span>
           <div class="visit-body">
             <div class="visit-title">Aurel AW-9</div>
-            <div class="visit-meta">Fixed · <span class="mono nw">AW9-25-1182</span></div>
+            <div class="visit-meta">${isHpActive ? 'In progress · Leaves' : 'Fixed'} · <span class="mono nw">AW9-25-1182</span></div>
           </div>
           <img class="visit-thumb" src="../../public/demo/heat-pump/images/hp-01.png" alt="">
         </button>
         <button type="button" class="visit-row" onclick="setScenario('es');goPhone('decision')">
-          <span class="state-shape ok">10:00</span>
+          <span class="state-shape ${isEsActive ? 'warn' : isIpActive ? 'ok' : ''}">10:00</span>
           <div class="visit-body">
             <div class="visit-title">Brevaro Duo 2</div>
-            <div class="visit-meta">In progress · <span class="mono nw">BD2-24-0457</span></div>
+            <div class="visit-meta">${isEsActive ? 'In progress · Leaves' : isIpActive ? 'Fixed' : 'Scheduled'} · <span class="mono nw">BD2-24-0457</span></div>
           </div>
           <img class="visit-thumb" src="../../public/demo/espresso/images/leak.png" alt="">
         </button>
@@ -2282,7 +2320,7 @@ function renderPhoneScreen(scr) {
           <span class="state-shape stop">10:15</span>
           <div class="visit-body">
             <div class="visit-title">Halvorn HX-850</div>
-            <div class="visit-meta">STOP · <span class="mono nw">HX850-26-0186</span></div>
+            <div class="visit-meta">${isIpActive ? 'In progress · STOP' : 'STOP · Claim ready'} · <span class="mono nw">HX850-26-0186</span></div>
           </div>
           <img class="visit-thumb" src="../../public/demo/images/case-10.png" alt="">
         </button>
@@ -2424,7 +2462,7 @@ function renderPhoneScreen(scr) {
           </div>
           <div class="field-inline">
             <label>Symptom</label>
-            <input type="text" value="${d.voiceClean}" aria-label="Symptom" oninput="state.approvalDirty=true;renderAll()">
+            <textarea rows="2" aria-label="Symptom" oninput="state.approvalDirty=true;renderAll()">${d.symptom}</textarea>
           </div>
           <button type="button" class="check-item" style="min-height:48px;background:var(--k-bg);border:1px solid var(--k-line);" onclick="state.shareSite=!state.shareSite;state.approvalDirty=true;renderAll()">
             <span class="check-box ${state.shareSite ? 'on' : ''}">${state.shareSite ? ic('check', 's16') : ''}</span>
@@ -2643,6 +2681,16 @@ function renderPhoneScreen(scr) {
       ${renderActiveCaseStrip(d)}
       <h2 class="h-display">Messages</h2>
       <div class="visit-list">
+        <button type="button" class="visit-row" onclick="setScenario('hp');renderAll()">
+          <img class="visit-thumb" src="../../public/demo/heat-pump/images/hp-01.png" alt="">
+          <div class="visit-body">
+            <div style="display:flex;justify-content:space-between;">
+              <span class="visit-title">C-2284 · AW-9</span>
+              <span class="tag ok">FA-104</span>
+            </div>
+            <div class="visit-meta">Clean outdoor coil; verify ΔT &lt; 8.0 K.</div>
+          </div>
+        </button>
         <button type="button" class="visit-row" onclick="setScenario('ip');renderAll()">
           <img class="visit-thumb" src="../../public/demo/images/case-10.png" alt="">
           <div class="visit-body">
@@ -2653,25 +2701,16 @@ function renderPhoneScreen(scr) {
             <div class="visit-meta">Dry-running excluded (p. 3). HX-IMP-850 shipped.</div>
           </div>
         </button>
-        <button type="button" class="visit-row" onclick="setWorstCase(true);renderAll()">
-          <img class="visit-thumb" src="../../public/demo/images/case-05.png" alt="">
-          <div class="visit-body">
-            <div style="display:flex;justify-content:space-between;">
-              <span class="visit-title">C-2290 · HX-1200</span>
-              <span class="tag warn">Photo needed</span>
-            </div>
-            <div class="visit-meta">Send glare-free nameplate photo.</div>
-          </div>
-        </button>
       </div>
       <div class="info-box" style="gap:var(--s-12);">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <span class="eyebrow">${d.id} · ${d.shortModel}</span>
           <button type="button" class="act-link" onclick="goPhone('capture')">${ic('cam', 's16')} Photo</button>
         </div>
+        <div style="background:var(--k-bg);padding:var(--s-12);border-radius:var(--r-12);font:var(--t-15);">${d.netMessage}</div>
         <div class="field-inline">
           <label>Reply</label>
-          <input type="text" value="${state.worstCase ? 'Call Mira Halden +00 555 0142' : state.replyDraft}" aria-label="Reply">
+          <textarea rows="2" aria-label="Reply">${state.worstCase ? 'Call Mira Halden +00 555 0142' : d.techReplyDraft}</textarea>
         </div>
         ${state.worstCase ? `
         <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -3154,47 +3193,78 @@ function renderNetworkScreen(scr) {
 
   if (scr === 'case') {
     const d = currentData();
+    const timelineHtml = (d.timeline || []).map(([tm, who, title, sub]) => `
+      <div class="tl-item">
+        <span class="tl-dot ${who === 'AI' ? 'ink' : ''}">${who}</span>
+        <div>
+          <div style="display:flex;justify-content:space-between;gap:var(--s-12);">
+            <b>${title}</b>
+            <span class="mono muted num">${tm}</span>
+          </div>
+          <div class="muted" style="font:var(--t-12);">${sub}</div>
+        </div>
+      </div>`).join('');
     return `<div class="desk-frame">${sideRail}<div class="desk-work">
       <header class="desk-topbar">
         <div style="display:flex;align-items:center;gap:var(--s-12);">
           <button type="button" class="act-link" onclick="goNetwork('queue')">${ic('back')} Queue</button>
           <h2 class="h-title">${d.id} · ${d.model}</h2>
           <span class="tag neutral mono">${d.serial}</span>
+          <span class="tag ${d.decisionKind === 'stop' ? 'stop' : 'ok'}">${d.outcomeLabel}</span>
         </div>
         <button type="button" class="btn-primary btn-compact" onclick="goNetwork('claim')">Send reply →</button>
       </header>
       <div class="desk-body">
         <div class="desk-split">
           <div class="panel-card">
-            <div class="eyebrow">Approved export (${d.bytesSent})</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="eyebrow">Approved export (${d.bytesSent})</span>
+              <span class="mono muted">${d.sha256}</span>
+            </div>
             <div style="display:flex;gap:var(--s-16);align-items:flex-start;">
-              <div class="photo-stage" style="width:240px;height:160px;flex:none;">
+              <div class="photo-stage" style="width:260px;height:176px;flex:none;">
                 <img src="${d.photo}" alt="Masked case evidence">
-                ${d.masks.map(m => `<div class="mask-overlay" style="${m.style}">${m.short || m.label}</div>`).join('')}
+                ${d.masks.map(m => `<div class="mask-overlay" style="${m.style}">${m.short}</div>`).join('')}
               </div>
               <div style="display:grid;gap:var(--s-8);font:var(--t-15);">
                 <div><b>${d.model}</b> · <span class="mono">${d.serial}</span> <button type="button" class="act-link" onclick="goNetwork('device')">History →</button></div>
                 <div><span class="muted">Symptom:</span> ${d.symptom}</div>
                 <div><span class="muted">Work done:</span> ${d.workDone}</div>
                 <div><span class="muted">Site:</span> ${d.siteAddress}</div>
+                <div><span class="muted">Warranty:</span> Valid until ${d.warrantyUntil}</div>
               </div>
             </div>
             <div class="panel-card-white" style="font:var(--t-12);">
-              <div><b>Received:</b> Masked JPEG (${d.masks.length} mask) + 6-field card</div>
-              <div><b>Stays on phone:</b> Raw ${d.bytesKept} photo, GPS, ${d.removedVoice}</div>
-            </div>
-          </div>
-          <div class="panel-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span class="eyebrow">Thread · Sam Rivera</span>
-              <span class="ai-badge">${ic('cpu', 's16')} On device</span>
+              <div><b>Received (${d.bytesSent}):</b> Masked JPEG (${d.masks.length} mask) + 6-field card</div>
+              <div><b>Stays on phone (${d.bytesKept}):</b> Raw photo, GPS, ${d.removedVoice}</div>
             </div>
             <div class="panel-card-white">
-              <p style="font:var(--t-15);"><b>Sam Rivera (09:48):</b> Pump isolated, impeller locked in maintenance cage.</p>
+              <div class="eyebrow">Case activity (${d.id})</div>
+              <div class="timeline">${timelineHtml}</div>
             </div>
-            <div class="field-inline">
-              <label>Reply</label>
-              <input type="text" value="Claim C-2291 is 5/5. Dry-running excluded (p. 3); quote #Q-884 and impeller HX-IMP-850 shipped." aria-label="Reply">
+          </div>
+          <div class="panel-card" style="display:flex;flex-direction:column;justify-content:space-between;">
+            <div style="display:grid;gap:var(--s-12);">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="eyebrow">Thread · Sam Rivera (${d.id})</span>
+                <span class="ai-badge">${ic('cpu', 's16')} On device</span>
+              </div>
+              <div class="panel-card-white">
+                <p style="font:var(--t-15);">${d.techMessage}</p>
+              </div>
+              <div class="panel-card-white">
+                <p style="font:var(--t-15);">${d.netMessage}</p>
+              </div>
+              <div class="panel-card-white" style="font:var(--t-12);">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span><b>Part:</b> ${d.parts[0].name} (<span class="mono">${d.parts[0].code}</span>)</span>
+                  <span class="tag ${d.parts[0].inVan > 0 ? 'ok' : 'warn'}">Van: ${d.parts[0].inVan} · Wh: ${d.parts[0].inWh}</span>
+                </div>
+              </div>
+            </div>
+            <div class="field-inline" style="margin-top:var(--s-12);">
+              <label>Reply to Sam Rivera (${d.id})</label>
+              <textarea rows="3" aria-label="Reply">${d.netReplyDraft}</textarea>
             </div>
           </div>
         </div>
