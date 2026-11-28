@@ -18,7 +18,8 @@ const rule = bundle.StopRule[0];
 const pages = Array.from({ length: 32 }, () => '');
 pages[13] = action.source.quote;
 pages[14] = rule.source.quote;
-pages[2] = 'Cleaning is routine maintenance.';
+const maintenanceClause = 'Cleaning is routine maintenance.';
+pages[2] = `Warranty terms\n${maintenanceClause}`;
 const context = {
   pack, actions: [action], technician: example.Technician[0] as Technician, stock: [], now: '2026-11-27T20:00:00Z',
   documents: [{ entry: bundle.DocLibraryEntry[0] as DocLibraryEntry, pages, pdf: new Blob(['fixture'], { type: 'application/pdf' }) }],
@@ -41,7 +42,7 @@ function cloud(options: { tool?: string; source?: string; line?: number; quote?:
       text: () => JSON.stringify({
         kind: 'fix_on_site', fieldActionId: action.id, summary: 'Use the catalogue action.', evidenceLine: options.line ?? 10,
         citations: [{ ...action.source, quote: options.quote ?? action.source.quote }],
-        warranty: { status: 'NOT_COVERED', reason: 'Maintenance.', docId: action.source.docId, pdfPage: 3, quote: pages[2] },
+        warranty: { status: 'NOT_COVERED', reason: 'Maintenance.', docId: action.source.docId, pdfPage: 3, quote: maintenanceClause },
         missingEvidence: [],
       }),
     } };
