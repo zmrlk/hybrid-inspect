@@ -97,7 +97,7 @@
       </div>
     {:else}
       <button class="quote" class:empty={!draft?.note} type="button" aria-label="Edit voice note" disabled={!draft} onclick={() => noteOpen = true}>
-        {draft?.note ? '“' + draft.note + '”' : 'Add a voice note'}
+        <span>{draft?.note ? '“' + draft.note + '”' : 'Add a voice note'}</span>
       </button>
     {/if}
     {#if status === 'error'}
@@ -122,10 +122,10 @@
   .label { display: inline-flex; align-items: center; gap: var(--rb-s-1); font: var(--rb-t-caption); font-weight: 600; }
   .note-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); flex-wrap: wrap; }
   .quote {
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
-    min-height: var(--rb-hit); padding: 0; border: 0; background: none; color: inherit; text-align: left;
-    font: var(--rb-t-body-strong); overflow-wrap: anywhere; cursor: pointer; transition: color var(--rb-dur-fast) var(--rb-ease);
+    display: grid; align-items: center; min-height: var(--rb-hit); padding: 0; border: 0; background: none; color: inherit; text-align: left;
+    font: var(--rb-t-body-strong); cursor: pointer; transition: color var(--rb-dur-fast) var(--rb-ease);
   }
+  .quote span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
   .quote.empty { color: var(--rb-ink-muted); }
   .quote:active { color: var(--rb-ink-muted); }
   .quote:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
