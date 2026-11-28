@@ -2,7 +2,7 @@ import { get } from 'svelte/store';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createMemoryRepository } from '../../../../../src/data/memory/memoryRepository';
 import { DEMO_SEED } from '../../../../../src/data/memory/seed';
-import { caseComposer, caseMessages, markCaseRead, technicianCases, unreadMessageCount } from '../../../../../src/screens/tech/messages/inbox';
+import { caseComposer, caseMessages, catalogCodes, markCaseRead, technicianCases, unreadMessageCount } from '../../../../../src/screens/tech/messages/inbox';
 
 const actor = { role: 'technician', id: 'tech_01' } as const;
 const caseId = 'C-2284';
@@ -138,4 +138,14 @@ it('keeps the read state on the device across a new repository instance', async 
   const after = await watchUnread('uid');
   expect(after.value).toBe(before.value);
   after.stop();
+});
+
+it('maps catalog field actions and stop rules to their short codes', async () => {
+  let codes: ReadonlyMap<string, string> = new Map();
+  const stop = catalogCodes(repo).subscribe((value) => { codes = value; });
+  await settle();
+  expect(codes.get('fa_aw9_clean_hx')).toBe('FA-104');
+  expect([...codes.values()]).toContain('SR-04');
+  expect([...codes.values()]).not.toContain('');
+  stop();
 });

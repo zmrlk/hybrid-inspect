@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { build } from 'vite';
+import { caseCode } from '../../../../../src/lib/format/caseCode';
 
 const firstCase = 'C-2284';
 const probe = new URL('../../../integration/two-roles/probe.ts', import.meta.url);
@@ -35,7 +36,7 @@ test('a network reply and status reach the selected case without leaking into th
   await peer.getByRole('button', { name: 'Create case' }).click();
   await expect(peer.locator('#case-id')).toHaveText(/^case_probe_/);
   const caseId = (await peer.locator('#case-id').innerText()).trim();
-  await page.getByRole('button', { name: new RegExp(caseId) }).click();
+  await page.getByRole('button', { name: new RegExp(caseCode({ id: caseId })) }).click();
   await openProbe(peer, 'net_support');
   await expect(peer.locator('#case-id')).toHaveText(caseId);
   await peer.getByRole('button', { name: 'Reply to latest case' }).click();

@@ -13,6 +13,27 @@ export function technicianCases(repo: Repository, technicianId: string | null) {
   });
 }
 
+/** Short codes of catalog field actions and stop rules by ID; a record without a code is left out. */
+export function catalogCodes(repo: Repository) {
+  return readable<ReadonlyMap<string, string>>(new Map(), (set) => {
+    let actions: [string, string][] = [];
+    let rules: [string, string][] = [];
+    const publish = () => set(new Map([...actions, ...rules].filter(([, code]) => code)));
+    const stopActions = repo.subscribe('fieldActions', {}, (docs) => {
+      actions = docs.map((doc) => [doc.id, doc.displayCode ?? '']);
+      publish();
+    });
+    const stopRules = repo.subscribe('stopRules', {}, (docs) => {
+      rules = docs.map((doc) => [doc.id, doc.displayCode ?? '']);
+      publish();
+    });
+    return () => {
+      stopActions();
+      stopRules();
+    };
+  });
+}
+
 /** The subscription and its first snapshot belong exclusively to the selected case. */
 export function caseMessages(repo: Repository, caseId: string | undefined) {
   return readable<Message[] | null>(null, (set) => {

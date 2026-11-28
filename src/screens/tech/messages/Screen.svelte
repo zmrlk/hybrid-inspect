@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Message, SharedCase } from '../../../domain';
+  import { caseCode } from '../../../lib/format/caseCode';
   import { ActiveCaseBar, Badge, Button, Card, EmptyState, Field, Icon, ListRow } from '../../../ui';
   import { useMessages } from './useMessages.svelte';
 
@@ -7,7 +8,7 @@
   const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 
   const model = (item: SharedCase) => item.payload.device.model || item.payload.card.equipment || item.deviceId;
-  const title = (item: SharedCase) => item.id + ' · ' + model(item);
+  const title = (item: SharedCase) => caseCode(item) + ' · ' + model(item);
 
   type Tone = 'success' | 'attention' | 'danger' | 'neutral';
   const verdicts: Record<NonNullable<SharedCase['decision']>['kind'], { tone: Tone; text: string }> = {
@@ -18,12 +19,19 @@
     stop: { tone: 'danger', text: 'Stop' },
   };
 
+  function verdict(item: SharedCase) {
+    if (!item.decision) return null;
+    const { tone, text } = verdicts[item.decision.kind];
+    const source = item.decision.kind === 'stop' ? item.decision.stopRuleIds[0] : item.decision.fieldActionId;
+    return { tone, text: (source && inbox.codes.get(source)) || text };
+  }
+
   const sender = (message: Message) => message.from.role.startsWith('net_') ? 'Network' : 'You';
 </script>
 
 <div class="screen">
   {#if inbox.selected}
-    <ActiveCaseBar caseId={inbox.selected.id} model={model(inbox.selected)} href="#/tech/case" />
+    <ActiveCaseBar caseId={caseCode(inbox.selected)} model={model(inbox.selected)} href="#/tech/case" />
   {/if}
 
   <h1>Messages</h1>
@@ -33,7 +41,7 @@
   {:else if inbox.cases}
     <Card padding="none" label="Case conversations">
       {#each inbox.cases as item (item.id)}
-        {@const badge = item.decision && verdicts[item.decision.kind]}
+        {@const badge = verdict(item)}
         <ListRow title={title(item)} meta={item.decision?.summary || item.payload.card.nextStep || undefined} onclick={() => inbox.open(item.id)}>
           {#snippet trailing()}
             {#if badge}<Badge tone={badge.tone}>{badge.text}</Badge>{/if}
@@ -43,7 +51,7 @@
     </Card>
 
     {#if inbox.selected}
-      <Card label="Conversation for {inbox.selected.id}">
+      <Card label="Conversation for {caseCode(inbox.selected)}">
         <div class="thread">
           <div class="head">
             <span class="eyebrow">{title(inbox.selected)}</span>
