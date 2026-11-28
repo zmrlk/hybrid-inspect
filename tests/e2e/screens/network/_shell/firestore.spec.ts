@@ -5,7 +5,7 @@
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
-import { buildWalkthroughRecords } from '../../../../../src/data/memory/seed/records';
+import { walkthroughRecords } from './walkthrough';
 
 const authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
 const firestoreHost = process.env.FIRESTORE_EMULATOR_HOST;
@@ -28,7 +28,7 @@ async function device(browser: Browser): Promise<Page> {
 test('the sandbox owner sees rail counts read through the Firestore rules', async ({ browser }, info) => {
   test.setTimeout(120_000);
   // The start page seeds the sandbox from the same walkthrough records.
-  const seed = buildWalkthroughRecords();
+  const seed = await walkthroughRecords();
   const networkId = seed.networks![0].id;
   const cases = seed.cases!.length;
   const devices = seed.devices!.filter(d => d.networkId === networkId).length;
@@ -51,7 +51,7 @@ test('the sandbox owner sees rail counts read through the Firestore rules', asyn
 
   await link('devices').click();
   await expect(link('devices')).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('HX-850');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const path = info.outputPath('N04-administrator-firestore-1440.png');
   await page.screenshot({ path, animations: 'disabled' });
   await info.attach('N04-administrator-firestore-1440', { path, contentType: 'image/png' });

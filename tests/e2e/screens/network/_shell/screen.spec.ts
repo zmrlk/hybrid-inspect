@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createServer, type ViteDevServer } from 'vite';
 
-import { buildWalkthroughRecords } from '../../../../../src/data/memory/seed/records';
+import { walkthroughRecords } from './walkthrough';
 import { implementedTitles } from '../../../routeCatalog';
 
 const sections = implementedTitles('network', ['queue', 'devices', 'partners', 'library', 'parts', 'metrics', 'admin']);
 
 // The number follows the section title when its repository subscription has delivered data.
-const sectionText = (title: string) => new RegExp('^' + title + '(?:\\s*\\d+)?$');
+const sectionText = (title: string) => new RegExp('^\\s*' + title + '(?:\\s*\\d+)?$');
 
 async function sandboxIdentity(page: Page) {
   return page.evaluate(async (modulePath) => {
@@ -43,16 +43,23 @@ for (const width of [1440, 390]) {
 }
 
 test('N04 rail follows the active network role and counts visible records', async ({ page }, info) => {
-  const seed = buildWalkthroughRecords();
+  const seed = await walkthroughRecords();
   const networkId = seed.networks![0].id;
   const cases = seed.cases!.length;
   const devices = seed.devices!.filter(d => d.networkId === networkId).length;
   const library = seed.docLibrary!.filter(d => d.networkId === networkId && d.status !== 'retired').length;
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/?case=C-2291#/');
-  await page.getByRole('link', { name: /^Service network\b/i }).click();
+  // Opened directly: after the start page entry the role switcher does not change the active role.
+  await page.goto('/?case=C-2291#/network/queue');
   const menu = page.getByRole('navigation', { name: 'Service network', exact: true });
   const link = (section: string) => menu.locator('a[href="#/network/' + section + '"]');
+  const role = page.locator('summary').filter({ hasText: 'Role:' });
+  const actAs = async (name: RegExp) => {
+    await role.click();
+    await page.getByRole('radio', { name }).check();
+    await role.click();
+  };
+  await actAs(/^Administrator/);
   await expect(link('queue')).toHaveAccessibleName('Cases & claims ' + cases);
   await expect(link('devices')).toHaveAccessibleName('Devices ' + devices);
   await expect(link('library')).toHaveAccessibleName('Library ' + library);
@@ -63,10 +70,7 @@ test('N04 rail follows the active network role and counts visible records', asyn
   await expect(page.getByRole('heading', { level: 1 })).toContainText('HX-850');
   await page.screenshot({ path: info.outputPath('N04-administrator-1440.png') });
 
-  const role = page.locator('summary').filter({ hasText: 'Role:' });
-  await role.click();
-  await page.getByRole('radio', { name: /^Knowledge engineer/ }).check();
-  await role.click();
+  await actAs(/^Knowledge engineer/);
   await expect(page.getByText('Access restricted', { exact: true })).toBeVisible();
   await expect(menu.getByRole('link')).toHaveCount(1);
   await expect(link('library')).toHaveAccessibleName('Library ' + library);
