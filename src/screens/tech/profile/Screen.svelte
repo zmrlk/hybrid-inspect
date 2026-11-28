@@ -5,7 +5,7 @@
   import { localStatus } from '../../../lib/ai/local';
   import type { LocalModelStatus } from '../../../lib/contracts';
   import { caseCode } from '../../../lib/format/caseCode';
-  import { ActiveCaseBar, Badge, Banner, Button, Card, EmptyState, SegmentedControl, Sheet } from '../../../ui';
+  import { ActiveCaseBar, Badge, Banner, Button, Card, EmptyState, ListRow, SegmentedControl, Sheet } from '../../../ui';
   import { caseHref, visitView } from '../today/presentation';
   import { readSchedule } from '../today/schedule';
   import { authorizationLabel, certificateLabel, initials, localDay, modelState, validity } from './presentation';
@@ -103,7 +103,7 @@
         {#if company}<p class="eyebrow">{company.name}</p>{/if}
         <h1>{technician.displayName}</h1>
       </div>
-      <span class="avatar" aria-hidden="true">{initials(technician.displayName)}</span>
+      <span aria-hidden="true"><Badge tone="neutral">{initials(technician.displayName)}</Badge></span>
     </header>
 
     {#if roles.length > 1}
@@ -116,11 +116,12 @@
       <ul>
         {#each credentials as c (c.key)}
           <li data-expired={c.expired || undefined}>
-            <span class="name"><b>{c.title}</b>{#if c.number} · <span class="mono">{c.number}</span>{/if}</span>
-            <Badge tone={c.tone}>{c.text}</Badge>
+            <ListRow compact title={c.number ? c.title + ' · ' + c.number : c.title}>
+              {#snippet trailing()}<Badge tone={c.tone}>{c.text}</Badge>{/snippet}
+            </ListRow>
           </li>
         {:else}
-          <li>No certificates on file</li>
+          <li><ListRow compact title="No certificates on file" /></li>
         {/each}
       </ul>
     </Card>
@@ -130,13 +131,14 @@
       {#if stock === null}
         <p role="status">Loading stock…</p>
       {:else if !stock.length}
-        <p class="empty">Van is empty</p>
+        <ListRow compact title="Van is empty" />
       {:else}
         <ul>
           {#each stock as s (s.id)}
             <li>
-              <span class="name">{s.name} (<span class="mono">{s.partNumber}</span>)</span>
-              {#if s.qty === 0}<Badge tone="attention">0</Badge>{:else}<b class="num">{s.qty}</b>{/if}
+              <ListRow compact title={s.name + ' (' + s.partNumber + ')'}>
+                {#snippet trailing()}<Badge tone={s.qty === 0 ? 'attention' : 'neutral'}>{s.qty}</Badge>{/snippet}
+              </ListRow>
             </li>
           {/each}
         </ul>
@@ -145,8 +147,8 @@
 
     <Card label="This device">
       <ul>
-        <li><span class="name">Gemini Nano</span><Badge tone={device.tone}>{device.text}</Badge></li>
-        <li><span class="name">Offline drafts</span><b class="num">{app.pendingCaseCount ?? 'Unavailable'}</b></li>
+        <li><ListRow compact title="Gemini Nano">{#snippet trailing()}<Badge tone={device.tone}>{device.text}</Badge>{/snippet}</ListRow></li>
+        <li><ListRow compact title="Offline drafts">{#snippet trailing()}<Badge tone="neutral">{app.pendingCaseCount ?? 'Unavailable'}</Badge>{/snippet}</ListRow></li>
       </ul>
     </Card>
 
@@ -164,7 +166,7 @@
       {#snippet action()}<Button variant="link" size="touch" onclick={pair}>Retry</Button>{/snippet}
     </Banner>
   {:else if pairing.code}
-    <p class="code mono" aria-label="Join code">{pairing.code}</p>
+    <p class="code" aria-label="Join code">{pairing.code}</p>
   {/if}
 </Sheet>
 
@@ -175,16 +177,7 @@
   h1 { font: var(--rb-t-display); overflow-wrap: anywhere; }
   .eyebrow { margin: 0 0 var(--rb-s-2); font: var(--rb-t-caption); color: var(--rb-ink-muted); text-transform: uppercase; }
   .who .eyebrow { margin: 0; }
-  .avatar {
-    flex: none; display: grid; place-items: center; width: var(--rb-hit); height: var(--rb-hit);
-    border-radius: var(--rb-r-pill); background: var(--rb-surface-strong); font: var(--rb-t-caption);
-  }
-  ul { display: grid; gap: var(--rb-s-2); margin: 0; padding: 0; list-style: none; }
-  li { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); }
-  .name { min-width: 0; overflow-wrap: anywhere; }
-  .mono { font-family: var(--rb-font-mono); white-space: nowrap; }
-  .num { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .empty { margin: 0; color: var(--rb-ink-muted); }
-  .code { margin: 0; white-space: nowrap; user-select: all; }
+  ul { display: grid; margin: 0; padding: 0; list-style: none; }
+  .code { white-space: nowrap; user-select: all; }
   @media (prefers-reduced-motion: reduce) { .profile * { transition: none; } }
 </style>
