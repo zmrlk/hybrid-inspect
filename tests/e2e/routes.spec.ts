@@ -10,10 +10,15 @@ test('every catalog screen opens at its address', async ({ page }) => {
   for (const side of ['tech', 'network', 'public'] as const) {
     const role = roleFor[side];
     if (role) {
-      await page.goto(side === 'tech' ? '/#/tech/profile' : '/#/network/queue');
-      await page.getByText(/^Role: /).click();
-      await page.getByRole('radio', { name: new RegExp(`^${role}`) }).check();
-      await page.getByText(/^Role: /).click();
+      if (side === 'tech') {
+        await page.goto('/#/tech/profile');
+        await page.getByRole('group', { name: 'Role', exact: true }).getByRole('radio', { name: role, exact: true }).check();
+      } else {
+        await page.goto('/#/network/queue');
+        await page.getByText(/^Role: /).click();
+        await page.getByRole('radio', { name: new RegExp(`^${role}`) }).check();
+        await page.getByText(/^Role: /).click();
+      }
     }
     for (const screen of screens.filter((s) => s.side === side)) {
       await page.evaluate((p) => { location.hash = `#${p}`; }, screen.path);
