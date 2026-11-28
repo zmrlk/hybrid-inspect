@@ -10,6 +10,7 @@ interface Example {
   Visit: DocOf<'visits'>[];
   DocLibraryEntry: DocOf<'docLibrary'>[];
   FieldAction: DocOf<'fieldActions'>[];
+  StopRule: DocOf<'stopRules'>[];
 }
 function fixture<T>(name: string): T {
   return JSON.parse(readFileSync('contracts/examples/' + name + '.json', 'utf8')) as T;
@@ -101,6 +102,24 @@ test('manual, log and chat retain the active case', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Reply' })).toHaveAttribute('href', '#/tech/messages');
   await page.getByRole('tab', { name: 'Steps' }).click();
   await expect(steps(page)).toHaveCount(0);
+});
+
+test('legacy catalog records show their titles when a display code is absent', async ({ page }) => {
+  const action = { ...example.FieldAction.find(a => a.id === decision.fieldActionId)! };
+  await expect(page.getByText('FA-104', { exact: true })).toBeVisible();
+  delete action.displayCode;
+  await put(page, 'fieldActions', action);
+  await expect(page.getByText('FA-104', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(action.title, { exact: true })).toBeVisible();
+  await expect(page.getByText(action.id, { exact: true })).toHaveCount(0);
+
+  await page.goto('/?case=C-2291#/tech/decision');
+  await expect(page.getByRole('region', { name: 'STOP · Rule SR-04' })).toBeVisible();
+  const rule = { ...stopped.StopRule.find(r => r.id === stopped.SharedCase[0].decision!.stopRuleIds[0])! };
+  delete rule.displayCode;
+  await put(page, 'stopRules', rule);
+  await expect(page.getByRole('region', { name: 'STOP · ' + rule.title })).toBeVisible();
+  await expect(page.getByRole('alert')).not.toContainText(rule.id);
 });
 
 test('keeps another technician’s approved case private', async ({ page }) => {
@@ -196,15 +215,33 @@ async function capture(page: Page, info: TestInfo, name: string) {
   await page.setViewportSize(viewport);
 }
 
+async function viewport(page: Page, width: number) {
+  await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+}
+
+async function checkAccessibility(page: Page) {
+  const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations.map(v => v.id)).toEqual([]);
+}
+
 for (const width of [390, 1440]) {
-  test('decision, stop and missing authorization fit at ' + width, async ({ page }, info) => {
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.getByText(decision.safetyFirst[0], { exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Save: Fixed on first visit' })).toBeEnabled();
+  test('decision and missing authorization fit at ' + width, async ({ page }, info) => {
+    await viewport(page, width);
+    const firstCheck = page.getByText(decision.safetyFirst[0], { exact: true });
+    const save = page.getByRole('button', { name: 'Save: Fixed on first visit' });
+    await firstCheck.click();
+    await expect(save).toBeEnabled();
+    if (width === 390) {
+      for (const control of [firstCheck, save, page.getByText('Parts needed', { exact: true }), page.getByRole('tab', { name: 'Steps' })]) {
+        const bounds = await control.boundingBox();
+        expect(bounds?.width).toBeGreaterThanOrEqual(56);
+        expect(bounds?.height).toBeGreaterThanOrEqual(56);
+      }
+      await expect(save).toHaveCSS('transition-duration', '0s');
+    }
     await capture(page, info, 'T05-' + width);
-    const scan = () => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-    expect((await scan()).violations.map(v => v.id)).toEqual([]);
+    await checkAccessibility(page);
 
     const tech = example.Technician.find(t => t.id === heat.technicianId)!;
     await put(page, 'technicians', { ...tech, authorizations: [] });
@@ -213,13 +250,16 @@ for (const width of [390, 1440]) {
     await expect(approve(page)).toHaveCount(0);
     await expect(page.getByText('Review before repair')).toBeVisible();
     await capture(page, info, 'authorization-' + width);
+  });
 
+  test('stop fits at ' + width, async ({ page }, info) => {
+    await viewport(page, width);
     await page.goto('/?case=C-2291#/tech/decision');
     await expect(page.getByRole('region', { name: /STOP · Rule/ })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Claim evidence' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ask network' })).toBeEnabled();
     await expect(page.getByRole('group', { name: 'Repair steps' })).toHaveCount(0);
     await capture(page, info, 'T06-' + width);
-    expect((await scan()).violations.map(v => v.id)).toEqual([]);
+    await checkAccessibility(page);
   });
 }

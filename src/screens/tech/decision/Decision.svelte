@@ -1,9 +1,10 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import type { Message, VisitOutcome } from '../../../domain';
+  import { caseCode } from '../../../lib/format/caseCode';
   import { Badge, Button, Card, CaseCard, CheckItem, CitationCard, LockedSteps, SegmentedControl, Tabs, VerdictCard } from '../../../ui';
   import { useDecision, type DecisionInput } from './controller.svelte';
-  import { allOutcomeOptions, displayCode, outcomeLabels, progress, repairOutcomes } from './presentation';
+  import { allOutcomeOptions, outcomeLabels, progress, repairOutcomes } from './presentation';
   import StopHandoff from './StopHandoff.svelte';
   import StopEvidence from './StopEvidence.svelte';
   import Citation from './Citation.svelte';
@@ -19,7 +20,9 @@
   const warranty = $derived(decision.warranty);
   const tone = $derived(model.halted ? 'stop' : model.repair && !model.reason ? 'success' : 'attention');
   const showAction = $derived(model.repair && !model.loading && !model.reason && model.action && model.manual);
-  const label = $derived(model.halted ? 'STOP' + (decision.stopRuleIds.length ? ' · Rule ' + decision.stopRuleIds.map(displayCode).join(', ') : '')
+  const stopLabel = $derived(['STOP', ...model.stopRules.map(rule =>
+    rule.displayCode?.trim() ? 'Rule ' + rule.displayCode.trim() : rule.title)].join(' · '));
+  const label = $derived(model.halted ? stopLabel
     : showAction ? 'Fix on site · ' + warranty.status.replaceAll('_', ' ').toLowerCase() : model.title);
   const title = $derived(model.halted ? (decision.kind === 'stop' && model.safety[0] || 'Stop work on site')
     : showAction && model.action ? model.action.title : model.repair ? model.reason ?? 'Checking repair conditions…' : decision.summary);
@@ -56,9 +59,9 @@
     <Button variant="link" size="touch" href="#/tech/approve" icon="back">Leaves</Button>
     <Badge origin={decision.origin} {detail} />
   </header>
-  <CaseCard caseId={props.record.id} {time} model={equipment} {serial} steps={progress} {tone} />
+  <CaseCard caseId={caseCode(props.record)} {time} model={equipment} {serial} steps={progress} {tone} />
   <div role={model.halted ? 'alert' : undefined}>
-    <VerdictCard {label} {title} {tone} code={model.halted ? '0 STEPS' : showAction && model.action ? displayCode(model.action.id) : undefined}
+    <VerdictCard {label} {title} {tone} code={model.halted ? '0 STEPS' : showAction ? model.action?.displayCode?.trim() : undefined}
       detail={model.halted ? (decision.kind === 'stop' ? decision.summary : 'A stop rule applies to this case.') : undefined} />
   </div>
 

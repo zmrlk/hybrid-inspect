@@ -1,6 +1,6 @@
 import type { AppSession } from '../../../app/context.svelte';
 import type { Repository } from '../../../data/repository';
-import type { SharedCase, ServiceDecision, VisitOutcome } from '../../../domain';
+import type { SharedCase, ServiceDecision, StopRule, VisitOutcome } from '../../../domain';
 import { requestDecisionReview, recordVisitOutcome } from './actions';
 import { headings, reviewAction } from './review';
 import { watchRecord } from './record.svelte';
@@ -27,6 +27,16 @@ export function useDecision(input: () => DecisionInput) {
   const action = watchRecord(repo, 'fieldActions', () => decision.fieldActionId);
   const manual = watchRecord(repo, 'docLibrary', () => action.current?.source.docId ?? decision.docAnswer.citations[0]?.docId ?? null);
   const visit = watchRecord(repo, 'visits', () => record.visitId);
+  let stopRules = $state.raw<StopRule[]>([]);
+  $effect(() => {
+    const ids = decision.stopRuleIds;
+    const packId = device.current?.packId;
+    stopRules = [];
+    if (!packId || !ids.length) return;
+    return repository.subscribe('stopRules', { packId }, rules => {
+      stopRules = rules.filter(rule => ids.includes(rule.id));
+    });
+  });
   let day = $state(new Date().toISOString().slice(0, 10));
   $effect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -104,7 +114,7 @@ export function useDecision(input: () => DecisionInput) {
   return {
     get title() { return inspectionTitle; }, get reason() { return issue; }, get loading() { return loading; },
     get repair() { return repair; }, get halted() { return halted; }, get safety() { return repair ? safety : decision.safetyFirst; },
-    get action() { return action.current; }, get manual() { return manual.current; },
+    get action() { return action.current; }, get manual() { return manual.current; }, get stopRules() { return stopRules; },
     get mayConfirm() { return mayConfirm; }, get steps() { return confirmed && mayConfirm ? action.current?.steps ?? [] : []; },
     get checked() { return checked; }, checkSafety,
     confirm() { if (mayConfirm && !safety.length) confirmed = true; },
