@@ -5,7 +5,7 @@ export const screenStyleExceptions: Record<string, Record<string, number>> = {
   "network/queue/Screen.svelte": { "color": 3, "font-family": 2, "background": 1 },
   "public/ui-catalog/UiCatalog.svelte": { "background": 4, "color": 4, "border-radius": 6 },
   "start/Start.svelte": { "color": 3, "border-radius": 1, "background": 4 },
-  "tech/_shell/TechShell.svelte": { "background": 2, "color": 3 },
+  "tech/_shell/TechShell.svelte": { "background": 2, "color": 1 },
   "tech/capture/Capture.svelte": { "color": 2, "background": 1, "border-radius": 1 },
   // TODO(MOJE-521): MOJE-316 replaces the hidden Choose file input with FilePicker.
   "tech/capture/Photo.svelte": { "border-radius": 1, "background": 1, "color": 1, "hidden-file-input": 1 },

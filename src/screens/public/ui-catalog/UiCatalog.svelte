@@ -1,7 +1,7 @@
 <script lang="ts">
   import {
     ActiveCaseBar, Badge, Banner, BottomBar, Button, Card, CaseCard, CheckItem, CitationCard, EmptyState,
-    Field, Highlight, Photo, Text, ListRow, LockedSteps, MaskOverlay, Redacted, SavedViews, SearchHeader, SegmentedControl,
+    Field, Highlight, NumberSafeText, Photo, Text, ListRow, LockedSteps, MaskOverlay, Redacted, SavedViews, SearchHeader, SegmentedControl,
     Sheet, SideNav, Table, Tabs, Timeline, VerdictCard, VisitRow,
   } from '../../../ui';
   import { claims, events, nav, steps, tabs, visits } from './fixtures';
@@ -36,6 +36,7 @@
 
 <div class="catalog">
   <h1>UI catalog</h1>
+  <Text as="p" variant="body"><NumberSafeText text="Procedure FA-104 confirmed for AW9-25-1182." /></Text>
   <Text as="h2" variant="hero">Keep the customer <Highlight>on the device</Highlight>. Send the network a complete case.</Text>
   <div class="showcase">
     <div class="phone" aria-label="Technician example">

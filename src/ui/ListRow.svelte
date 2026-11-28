@@ -7,7 +7,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
-  import { unbreakableParts } from './unbreakable';
+  import NumberSafeText from './NumberSafeText.svelte';
 
   type Props = {
     title: string;
@@ -27,14 +27,12 @@
   const interactive = $derived(Boolean(href || onclick));
 </script>
 
-{#snippet words(text: string)}{#each unbreakableParts(text) as part, i (i)}{#if part.keep}<span class="keep">{part.text}</span>{:else}{part.text}{/if}{/each}{/snippet}
-
 {#snippet body()}
   {#if image}<img class="thumbnail" src={image.src} alt={image.alt} />{/if}
   {#if leading}<span class="lead">{@render leading()}</span>{/if}
   <span class="text">
-    <span class="title" class:preview={lines === 2 && !/\p{Number}/u.test(title)}>{@render words(title)}</span>
-    {#if meta}<span class="meta" class:preview={lines === 2 && !/\p{Number}/u.test(meta)}>{@render words(meta)}</span>{/if}
+    <span class="title" class:preview={lines === 2 && !/\p{Number}/u.test(title)}><NumberSafeText text={title} /></span>
+    {#if meta}<span class="meta" class:preview={lines === 2 && !/\p{Number}/u.test(meta)}><NumberSafeText text={meta} /></span>{/if}
     {#if below}<span class="below">{@render below()}</span>{/if}
   </span>
   {#if trailing}<span class="trail" class:strong={trailingStrong}>{@render trailing()}</span>{/if}
@@ -63,7 +61,6 @@
   a.row, button.row { cursor: pointer; transition: background-color var(--rb-dur-fast) var(--rb-ease); }
   a.row:active, button.row:active { background: var(--rb-surface-strong); }
   .row:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: -2px; }
-  .keep { white-space: nowrap; }
   .lead { flex: none; display: flex; align-items: center; }
   .text { flex: 1; min-width: 0; display: grid; gap: var(--rb-s-1); }
   .title { font: var(--rb-t-body-strong); overflow-wrap: break-word; }

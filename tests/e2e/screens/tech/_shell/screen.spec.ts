@@ -117,9 +117,10 @@ for (const width of [390, 1440]) {
 }
 
 test('the shell respects role permissions after switching roles', async ({ page }) => {
-  await page.goto('/#/tech/profile');
+  await page.goto('/#/network/queue');
   await page.getByText(/^Role: /).click();
   await page.getByRole('radio', { name: /^Warehouse/ }).check();
+  await page.evaluate(() => { location.hash = '/tech/profile'; });
   const nav = page.getByRole('navigation', { name: 'Technician' });
   await expect(nav.getByRole('link', { name: 'Capture' })).toHaveCount(0);
   await expect(nav.locator('[aria-current]')).toHaveCount(implementedTitles('tech', ['profile']).length);

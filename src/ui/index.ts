@@ -32,6 +32,7 @@ export { default as SavedViews } from './SavedViews.svelte';
 export { default as Timeline } from './Timeline.svelte';
 export { default as MaskOverlay } from './MaskOverlay.svelte';
 export { default as Photo } from './Photo.svelte';
+export { default as NumberSafeText } from './NumberSafeText.svelte';
 export { default as Text } from './Text.svelte';
 export type { IconName } from './icons';
 export type { NavItem, StepState, TabItem } from './types';

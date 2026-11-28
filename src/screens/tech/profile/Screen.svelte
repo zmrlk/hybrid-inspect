@@ -5,7 +5,7 @@
   import { localStatus } from '../../../lib/ai/local';
   import type { LocalModelStatus } from '../../../lib/contracts';
   import { caseCode } from '../../../lib/format/caseCode';
-  import { ActiveCaseBar, Badge, Banner, Button, Card, EmptyState, ListRow, SegmentedControl, Sheet, Text } from '../../../ui';
+  import { ActiveCaseBar, Avatar, Badge, Banner, Button, Card, EmptyState, ListRow, SegmentedControl, Sheet, Text } from '../../../ui';
   import { caseHref, visitView } from '../today/presentation';
   import { readSchedule } from '../today/schedule';
   import { authorizationLabel, certificateLabel, initials, localDay, modelState, validity } from './presentation';
@@ -104,7 +104,7 @@
         {#if company}<Text as="p" variant="eyebrow">{company.name}</Text>{/if}
         <Text as="h2" variant="title">{technician.displayName}</Text>
       </div>
-      <span aria-hidden="true"><Badge tone="neutral">{initials(technician.displayName)}</Badge></span>
+      <span aria-hidden="true"><Avatar initials={initials(technician.displayName)} size="lg" /></span>
     </header>
 
     {#if roles.length > 1}
@@ -140,8 +140,8 @@
         <ul>
           {#each stock as s (s.id)}
             <li>
-              <ListRow compact title={s.name + ' (' + s.partNumber + ')'}>
-                {#snippet trailing()}<Badge tone={s.qty === 0 ? 'attention' : 'neutral'}>{s.qty}</Badge>{/snippet}
+              <ListRow compact trailingStrong title={s.name + ' (' + s.partNumber + ')'}>
+                {#snippet trailing()}{#if s.qty === 0}<Badge tone="attention">{s.qty}</Badge>{:else}{s.qty}{/if}{/snippet}
               </ListRow>
             </li>
           {/each}
