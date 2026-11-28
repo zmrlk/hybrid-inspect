@@ -156,26 +156,23 @@ const fixtureDay = '2026-12-14';
 
 async function addSerialMismatch(page: Page) {
   await expect(page.getByRole('region', { name: 'Current case C-2284' })).toBeVisible();
-  const { record, device } = await page.evaluate(() => new Promise<{ record: SharedCase; device: Device }>((resolve, reject) => {
+  const record = await page.evaluate(() => new Promise<SharedCase>((resolve, reject) => {
     const peer = new BroadcastChannel('redactbay-demo:local');
     peer.onmessage = ({ data }) => {
       if (data.t !== 'state') return;
       peer.close();
       const collections = Object.fromEntries(data.docs);
       const record = (collections.cases as SharedCase[]).find((c) => c.id === 'C-2284');
-      const device = (collections.devices as Device[]).find((d) => d.id === record?.deviceId);
-      if (record && device) resolve({ record, device });
-      else reject(new Error('The current case and device must be present in the demo seed.'));
+      if (record) resolve(record);
+      else reject(new Error('The current case must be present in the demo seed.'));
     };
     peer.postMessage({ t: 'hello' });
   }));
   const model = 'Halvorn HX-1200 Mk II Variable-Speed Dual-Seal';
   const symptom = 'Pressure swing; glare on plate ID_REF_99887766554433221100';
-  record.payload.card = { ...record.payload.card, equipment: model, symptom };
-  await publish(page, [
-    { c: 'devices', doc: { ...device, model, serialNumber: 'HX850-26-0168', serialOnWarrantyCard: 'HX850-26-0186' } },
-    { c: 'cases', doc: record },
-  ]);
+  record.payload.device = { model, serialNumber: 'HX850-26-0168' };
+  record.payload.card = { ...record.payload.card, equipment: model, serialNumber: 'HX850-26-0168', symptom };
+  await publish(page, [{ c: 'cases', doc: record }]);
   await refresh(page);
 }
 
@@ -220,6 +217,7 @@ for (const variant of ['T01', 'W01', 'D01']) {
       await context.setOffline(true);
       await expect(summary(page)).toContainText('Offline · 2 waiting');
       await expect(current.getByText('S/N MISMATCH')).toBeVisible();
+      await expect(schedule(page).first()).toContainText('Aurel AW-9');
       await expect(brief).toContainText('needs a readable serial photo.');
       await expect(page.getByText('C-2290 · Missing photo')).toBeVisible();
     } else {
@@ -233,6 +231,11 @@ for (const variant of ['T01', 'W01', 'D01']) {
     await expect(captureTab(page)).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     await capture(page, variant + '-390');
+    if (variant === 'T01') {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await capture(page, 'T01-1440');
+      await page.setViewportSize({ width: 390, height: 950 });
+    }
     if (variant === 'W01') {
       await page.getByRole('link', { name: /Retake/ }).click();
       await expect(page).toHaveURL(/case=C-2290#\/tech\/capture$/);

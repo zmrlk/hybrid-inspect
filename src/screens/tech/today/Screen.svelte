@@ -77,7 +77,7 @@
         </Banner>
       {/if}
       {#if current}
-        <CaseCard caseId={current.caseId} time={current.time} model={current.title}
+        <CaseCard caseId={current.caseId} time={current.time} model={current.row.sharedCase?.payload.card.equipment || current.title}
           serial={current.row.serialMismatch ? 'S/N MISMATCH' : current.serial ?? 'Serial unreadable'}
           symptom={current.symptom} steps={current.steps}
           tone={current.cardTone} next={current.next} href={current.resume} />

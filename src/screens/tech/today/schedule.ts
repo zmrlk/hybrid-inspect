@@ -32,11 +32,13 @@ export async function readSchedule(repo: Repository, technicianId: string, day: 
     const record = caseId && order ? await repo.get('cases', caseId).catch(() => null) : null;
     const sharedCase = record?.technicianId === technicianId && record.visitId === visit.id
       && record.workOrderId === order?.id && record.deviceId === order.deviceId ? record : null;
+    const capturedSerial = sharedCase?.payload.device.serialNumber;
+    const expectedSerial = device?.serialOnWarrantyCard ?? device?.serialNumber;
     return {
       visit,
       model: device?.model ?? null,
       serial: device?.serialNumber ?? null,
-      serialMismatch: Boolean(device?.serialOnWarrantyCard && device.serialNumber !== device.serialOnWarrantyCard),
+      serialMismatch: Boolean(expectedSerial && (capturedSerial ?? device?.serialNumber) !== expectedSerial),
       sharedCase,
       symptom: order?.reportedSymptom ?? null,
       address: site ? [site.addressLine, site.postalCode, site.city].join(', ') : null,
