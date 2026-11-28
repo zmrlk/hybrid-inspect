@@ -46,7 +46,8 @@ export function keptOnPhone(c: SharedCase): string {
   const kinds = Object.entries(c.privacyStats.findingsByKind)
     .filter(([, n]) => (n ?? 0) > 0)
     .map(([kind]) => FINDING_LABELS[kind as keyof typeof FINDING_LABELS]);
-  return ['Raw photo', ...kinds].join(', ');
+  const kept = [c.privacyStats.bytesKeptOnDevice > 0 ? 'Raw photo' : '', ...kinds].filter(Boolean);
+  return kept.length ? kept.join(', ') : 'Nothing';
 }
 
 export function timeline(c: SharedCase, technician: string | null) {
