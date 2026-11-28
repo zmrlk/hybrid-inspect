@@ -1,10 +1,13 @@
 import type { Repository } from '../../../data/repository';
-import type { Visit } from '../../../domain';
+import type { SharedCase, Visit } from '../../../domain';
 
 export interface ScheduledVisit {
   visit: Visit;
   model: string | null;
   symptom: string | null;
+  serial: string | null;
+  serialMismatch: boolean;
+  sharedCase: SharedCase | null;
   address: string | null;
 }
 
@@ -20,14 +23,23 @@ export async function readSchedule(repo: Repository, technicianId: string, day: 
   const deviceIds = new Set(today.flatMap((v) => byId.get(v.workOrderId)?.deviceId ?? []));
   const devices = new Map(await Promise.all(Array.from(deviceIds, async (id) => [id, await repo.get('devices', id)] as const)));
 
-  return today.map((visit) => {
+  return Promise.all(today.map(async (visit) => {
     const order = byId.get(visit.workOrderId);
     const site = order?.site;
+    const device = order && devices.get(order.deviceId);
+    const caseId = visit.caseIds.at(-1);
+    // A local case can still be awaiting approval or unavailable offline.
+    const record = caseId && order ? await repo.get('cases', caseId).catch(() => null) : null;
+    const sharedCase = record?.technicianId === technicianId && record.visitId === visit.id
+      && record.workOrderId === order?.id && record.deviceId === order.deviceId ? record : null;
     return {
       visit,
-      model: order ? devices.get(order.deviceId)?.model ?? null : null,
+      model: device?.model ?? null,
+      serial: device?.serialNumber ?? null,
+      serialMismatch: Boolean(device?.serialOnWarrantyCard && device.serialNumber !== device.serialOnWarrantyCard),
+      sharedCase,
       symptom: order?.reportedSymptom ?? null,
       address: site ? [site.addressLine, site.postalCode, site.city].join(', ') : null,
     };
-  });
+  }));
 }

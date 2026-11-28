@@ -37,6 +37,7 @@ export function createToday(app: AppContext = useApp()) {
     get failed() { return failed; },
     get online() { return online; },
     get technicianId() { return app.technicianId; },
+    get confirmedSync() { return app.lastConfirmedSync; },
     get canCapture() { return app.session.can('case.capture'); },
     get pendingCount() { return app.pendingCaseCount; },
     get lastRefresh() { return schedule ? clock.format(schedule.readAt) : 'Unavailable'; },
@@ -73,9 +74,9 @@ export function createToday(app: AppContext = useApp()) {
       online = navigator.onLine;
       if (online) refresh();
     },
-    openVisit({ visit }: ScheduledVisit) {
+    openVisit({ visit }: ScheduledVisit, path = '/tech/case') {
       app.openCase(visit.caseIds.at(-1) ?? visit.id);
-      location.hash = '/tech/case';
+      location.hash = path;
     },
     newCase() {
       if (!app.session.can('case.capture')) return;
