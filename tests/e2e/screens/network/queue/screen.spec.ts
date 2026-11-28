@@ -35,6 +35,16 @@ for (const width of [1440, 390]) {
   test(`urgent STOP opens its case without a model at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await enterQueue(page);
+    const more = page.getByRole('button', { name: 'More filters', exact: true });
+    const target = await more.boundingBox();
+    expect(Math.min(target?.width ?? 0, target?.height ?? 0)).toBeGreaterThanOrEqual(width === 390 ? 56 : 44);
+    await more.click();
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+    for (const name of [/^Urgent/, /^Complete/, /^Suggested unjustified/]) {
+      await expect(page.getByRole('button', { name })).toBeVisible();
+    }
+    await more.click();
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
     const stop = structuredClone(pump.SharedCase[0]);
     stop.id = 'C-9901';
     stop.payload.card.equipment = longName;
