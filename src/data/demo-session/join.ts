@@ -18,7 +18,7 @@ export async function signInDemoClient(): Promise<DemoClient> {
 
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const SEGMENT = /^[2-9A-HJ-NP-Z]{12}$/;
-export const DEMO_TECHNICIAN = { technicianId: 'tech_01', companyId: 'co_tech_01', networkId: 'net_aurel' };
+export const DEMO_TECHNICIAN = { technicianId: 'tech_01', companyId: 'co_tech_01', networkId: 'net_tavmelby' };
 
 /** Twelve uniformly random base-32 characters. The sandbox locator and invite secret are independent. */
 export function newDemoId(): string {

@@ -57,7 +57,7 @@ beforeAll(async () => {
   b.set(doc(db, `demos/${demoId}`), { ...net.Demo[0], id: demoId, ownerUid: ENGINEER, expiresAt: Timestamp.fromMillis(Date.now() + 3_600_000) });
   b.set(at(`memberships/${ENGINEER}`), membership(ENGINEER, ['net_admin']));
   for (const role of DEFAULT_ROLES) b.set(at(`roles/${role.id}`), role);
-  b.set(at('networks/net_aurel'), net.Network[0]);
+  b.set(at('networks/net_tavmelby'), net.Network[0]);
   b.set(at(`devicePacks/${hp.DevicePack[0].id}`), hp.DevicePack[0]);
   b.set(at(`docLibrary/${hp.DocLibraryEntry[0].id}`), hp.DocLibraryEntry[0]);
   b.set(at(`docLibrary/${proposed.id}`), proposed);

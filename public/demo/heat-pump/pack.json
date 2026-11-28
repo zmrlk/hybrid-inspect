@@ -2,8 +2,8 @@
   "DocLibraryEntry": [
     {
       "id": "doc_aw9_manual",
-      "networkId": "net_aurel",
-      "manufacturer": "Aurel",
+      "networkId": "net_tavmelby",
+      "manufacturer": "Tavmelby",
       "models": [
         "AW-9"
       ],
@@ -28,9 +28,9 @@
   ],
   "DevicePack": [
     {
-      "id": "pack_aurel_aw",
+      "id": "pack_tavmelby_aw",
       "family": "heat_pump",
-      "manufacturer": "Aurel",
+      "manufacturer": "Tavmelby",
       "models": [
         "AW-9"
       ],
@@ -59,7 +59,7 @@
           }
         }
       ],
-      "packId": "pack_aurel_aw",
+      "packId": "pack_tavmelby_aw",
       "title": "Clean outdoor heat exchanger and check fan",
       "steps": [
         "Remove the side panel",
@@ -84,7 +84,7 @@
         "quote": "E-HP: check the outdoor heat exchanger for dirt and the fan for free rotation."
       },
       "filterBy": {
-        "manufacturer": "Aurel",
+        "manufacturer": "Tavmelby",
         "family": "heat_pump"
       },
       "status": "approved",
@@ -100,7 +100,7 @@
     },
     {
       "id": "fa_aw9_replace_fan",
-      "packId": "pack_aurel_aw",
+      "packId": "pack_tavmelby_aw",
       "title": "Replace outdoor fan motor",
       "steps": [
         "Disconnect fan connector X4",
@@ -131,7 +131,7 @@
         "quote": "E-FN: replace the outdoor fan motor AW9-FM-01 if the fan does not turn with power applied."
       },
       "filterBy": {
-        "manufacturer": "Aurel",
+        "manufacturer": "Tavmelby",
         "family": "heat_pump"
       },
       "status": "approved",
@@ -147,7 +147,7 @@
     },
     {
       "id": "fa_aw9_clear_condensate",
-      "packId": "pack_aurel_aw",
+      "packId": "pack_tavmelby_aw",
       "title": "Clear condensate drain",
       "steps": [
         "Remove ice from the base by hand",
@@ -169,7 +169,7 @@
         "quote": "Ice at the base of the unit means a blocked condensate drain: clear the drain and the heater cable."
       },
       "filterBy": {
-        "manufacturer": "Aurel",
+        "manufacturer": "Tavmelby",
         "family": "heat_pump"
       },
       "status": "approved",
@@ -187,7 +187,7 @@
   "StopRule": [
     {
       "id": "stop_aw9_refrigerant_leak",
-      "packId": "pack_aurel_aw",
+      "packId": "pack_tavmelby_aw",
       "title": "Refrigerant leak signs",
       "when": {
         "symptomKeywords": [
@@ -209,7 +209,7 @@
     },
     {
       "id": "stop_aw9_compressor",
-      "packId": "pack_aurel_aw",
+      "packId": "pack_tavmelby_aw",
       "title": "Compressor protection",
       "when": {
         "symptomKeywords": [
@@ -231,7 +231,7 @@
   "PartStock": [
     {
       "id": "stock_wh_main_aw9_fm_01",
-      "networkId": "net_aurel",
+      "networkId": "net_tavmelby",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "AW9-FM-01",
@@ -245,7 +245,7 @@
     },
     {
       "id": "stock_wh_main_aw9_fb_01",
-      "networkId": "net_aurel",
+      "networkId": "net_tavmelby",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "AW9-FB-01",
@@ -259,7 +259,7 @@
     },
     {
       "id": "stock_wh_main_aw9_ts_01",
-      "networkId": "net_aurel",
+      "networkId": "net_tavmelby",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "AW9-TS-01",
@@ -273,7 +273,7 @@
     },
     {
       "id": "stock_wh_main_aw9_hc_01",
-      "networkId": "net_aurel",
+      "networkId": "net_tavmelby",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "AW9-HC-01",
@@ -287,7 +287,7 @@
     },
     {
       "id": "stock_wh_main_aw9_ps_01",
-      "networkId": "net_aurel",
+      "networkId": "net_tavmelby",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "AW9-PS-01",

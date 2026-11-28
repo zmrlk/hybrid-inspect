@@ -2,8 +2,8 @@
   "DocLibraryEntry": [
     {
       "id": "doc_aw9_manual",
-      "networkId": "net_aurel",
-      "manufacturer": "Aurel",
+      "networkId": "net_tavmelby",
+      "manufacturer": "Tavmelby",
       "models": [
         "AW-9"
       ],
@@ -28,9 +28,9 @@
   ],
   "DevicePack": [
     {
-      "id": "pack_aurel_aw",
+      "id": "pack_tavmelby_aw",
       "family": "heat_pump",
-      "manufacturer": "Aurel",
+      "manufacturer": "Tavmelby",
       "models": [
         "AW-9"
       ],
@@ -59,7 +59,7 @@
           }
         }
       ],
-      "packId": "pack_aurel_aw",
+      "packId": "pack_tavmelby_aw",
       "title": "Clean outdoor heat exchanger and check fan",
       "steps": [
         "Remove the side panel",
@@ -84,7 +84,7 @@
         "quote": "E-HP: check the outdoor heat exchanger for dirt and the fan for free rotation."
       },
       "filterBy": {
-        "manufacturer": "Aurel",
+        "manufacturer": "Tavmelby",
         "family": "heat_pump"
       },
       "status": "approved",
@@ -103,12 +103,12 @@
   "Technician": [
     {
       "id": "tech_01",
-      "networkId": "net_aurel",
+      "networkId": "net_tavmelby",
       "companyId": "co_tech_01",
       "displayName": "Ana K.",
       "authorizations": [
         {
-          "manufacturer": "Aurel",
+          "manufacturer": "Tavmelby",
           "family": "heat_pump",
           "level": "installer_service",
           "validUntil": "2027-12-31",
@@ -148,8 +148,8 @@
   "Device": [
     {
       "id": "dev_hp_0001",
-      "networkId": "net_aurel",
-      "packId": "pack_aurel_aw",
+      "networkId": "net_tavmelby",
+      "packId": "pack_tavmelby_aw",
       "family": "heat_pump",
       "model": "AW-9",
       "serialNumber": "AW9-25-1182",
@@ -170,7 +170,7 @@
   "WorkOrder": [
     {
       "id": "wo_hp_0001",
-      "networkId": "net_aurel",
+      "networkId": "net_tavmelby",
       "deviceId": "dev_hp_0001",
       "status": "resolved",
       "priority": "normal",
@@ -223,7 +223,7 @@
       "payload": {
         "version": "c42aee0fb80c38cf",
         "card": {
-          "equipment": "Aurel AW-9 outdoor unit",
+          "equipment": "Tavmelby AW-9 outdoor unit",
           "serialNumber": "AW9-25-1182",
           "symptom": "High pressure error E-HP after 20 minutes",
           "workDone": "Cleaned the outdoor heat exchanger and checked the fan",

@@ -72,7 +72,7 @@ export function applyWalkthrough(seed: DemoSeed, day: Date): void {
   const site = { ...heatOrder.site!, contactPhone: '555-0142' };
   hp.payload.site = { addressLine: site.addressLine, postalCode: site.postalCode, city: site.city,
     contactName: null, contactPhone: null, accessNotes: null };
-  hp.payload.card = { ...hp.payload.card, equipment: 'Aurel AW-9', symptom: 'E-HP stop after 20 min; fins blocked',
+  hp.payload.card = { ...hp.payload.card, equipment: 'Tavmelby AW-9', symptom: 'E-HP stop after 20 min; fins blocked',
     workDone: 'Cleaned outdoor coil, checked fan', nextStep: 'Clean outdoor coil and check fan' };
   hp.decision!.partsAvailability = [{ partNumber: 'AW9-HC-01', name: 'Drain heater cable', inVan: 1, inWarehouse: 8 }];
   es.decision!.partsAvailability[0] = { ...es.decision!.partsAvailability[0], name: 'Gasket', inWarehouse: 0 };

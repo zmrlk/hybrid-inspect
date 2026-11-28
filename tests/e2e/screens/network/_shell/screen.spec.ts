@@ -171,7 +171,7 @@ test.describe('sandbox membership', () => {
       const restricted = page.getByRole('status').filter({ hasText: 'Access restricted' });
       await expect(restricted).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Visits and technicians' })).toBeVisible();
-      await expect(page.getByText('Aurel Regional Service Centre for Heat Pumps, Espresso Systems and Industrial Pump Maintenance')).toBeInViewport();
+      await expect(page.getByText('Tavmelby Regional Service Centre for Heat Pumps, Espresso Systems and Industrial Pump Maintenance')).toBeInViewport();
       await expect(page.getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0);
       const recover = page.getByRole('link', { name: 'Choose workspace' });
       await expect(recover).toBeInViewport();

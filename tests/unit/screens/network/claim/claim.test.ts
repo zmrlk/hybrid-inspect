@@ -5,7 +5,7 @@ import { InvalidTransitionError, permissionsFor, type WarrantyClaim } from '../.
 import { applyAction, evidenceRows, verdict, type Officer } from '../../../../../src/screens/network/claim/claim';
 
 const officer: Officer = {
-  uid: 'uid_officer', role: 'net_warranty', roleIds: ['net_warranty'], networkId: 'net_aurel', permissions: permissionsFor(['net_warranty']), technicianId: null,
+  uid: 'uid_officer', role: 'net_warranty', roleIds: ['net_warranty'], networkId: 'net_tavmelby', permissions: permissionsFor(['net_warranty']), technicianId: null,
 };
 
 function load(caseId: string) {

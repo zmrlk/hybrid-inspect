@@ -74,7 +74,7 @@ def citation(quote):
 def pack_records():
     return {
         "DocLibraryEntry": [{
-            "id": "doc_bd2_manual", "networkId": "net_aurel", "manufacturer": "Brevaro", "models": ["Duo 2"],
+            "id": "doc_bd2_manual", "networkId": "net_tavmelby", "manufacturer": "Brevaro", "models": ["Duo 2"],
             "kind": "manual", "title": TITLE, "url": f"{BASE_URL}/{MANUAL_FILE}", "language": "en",
             "version": MANUAL_VERSION, "source": "library", "status": "verified",
             "proposedBy": {"role": "net_knowledge", "id": "net_eng_01", "at": "2026-11-20T09:00:00Z"},
@@ -95,16 +95,16 @@ def pack_records():
         }],
         "StopRule": [],
         "Device": [{
-            "id": "dev_es_0002", "networkId": "net_aurel", "packId": "pack_brevaro_duo", "family": "espresso_machine",
+            "id": "dev_es_0002", "networkId": "net_tavmelby", "packId": "pack_brevaro_duo", "family": "espresso_machine",
             "model": "Duo 2", "serialNumber": "BD2-24-0457", "serialOnWarrantyCard": "BD2-24-0457",
             "purchaseDate": "2024-09-02", "commissionedAt": "2024-09-02", "commissioningRecord": True,
             "serviceHistory": [{"date": "2024-09-02", "kind": "commissioning", "visitId": None}],
             "warrantyUntil": "2028-09-02",
         }],
         "PartStock": [
-            {"id": "stock_van_tech02_gsk58", "networkId": "net_aurel", "location": "van", "ownerId": "tech_02",
+            {"id": "stock_van_tech02_gsk58", "networkId": "net_tavmelby", "location": "van", "ownerId": "tech_02",
              **GASKET, "qty": 2, "fits": ["Duo 2"], "updatedAt": "2026-11-27T08:00:00Z"},
-            {"id": "stock_wh_aurel_gsk58", "networkId": "net_aurel", "location": "warehouse", "ownerId": "net_aurel",
+            {"id": "stock_wh_tavmelby_gsk58", "networkId": "net_tavmelby", "location": "warehouse", "ownerId": "net_tavmelby",
              **GASKET, "qty": 40, "fits": ["Duo 2"], "updatedAt": "2026-11-27T08:00:00Z"},
         ],
     }

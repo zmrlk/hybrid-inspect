@@ -26,7 +26,7 @@ async function setup(roleId: RoleId = 'net_knowledge', extra: FieldAction[] = [d
   const repo = createMemoryRepository(crypto.randomUUID(), { ...seed, fieldActions: [...seed.fieldActions!, ...extra] });
   cleanups.push(repo.close);
   const role = DEFAULT_ROLES.find(r => r.id === roleId)!;
-  const membership = { uid: 'eng_1', roleIds: [roleId], technicianId: null, networkId: 'net_aurel' };
+  const membership = { uid: 'eng_1', roleIds: [roleId], technicianId: null, networkId: 'net_tavmelby' };
   const session = { uid: 'eng_1', role, membership, can: p => !p || role.permissions.includes(p) } as AppSession;
   const library = openLibrary({ repo, session });
   cleanups.push(library.dispose);
@@ -49,8 +49,8 @@ describe('network library', () => {
     const view = get(library);
     const noQuote = { ...draft, source: { ...draft.source, quote: ' ' } };
     const outside = { ...draft, source: { ...draft.source, docId: proposed.id, url: proposed.url } };
-    expect(approvalBlock(noQuote, view.docs, view.packs, 'net_aurel')).toMatch(/quotes no manual page/);
-    expect(approvalBlock(outside, view.docs, view.packs, 'net_aurel')).toMatch(/is not a verified library document/);
+    expect(approvalBlock(noQuote, view.docs, view.packs, 'net_tavmelby')).toMatch(/quotes no manual page/);
+    expect(approvalBlock(outside, view.docs, view.packs, 'net_tavmelby')).toMatch(/is not a verified library document/);
     await expect(library.approve(noQuote, view)).rejects.toThrow();
   });
 

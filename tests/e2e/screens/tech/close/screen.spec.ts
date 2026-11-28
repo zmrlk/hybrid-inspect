@@ -212,7 +212,7 @@ test('the demo heat pump case arrives from the decision as fixed at 390 px', asy
   });
   await page.goto('/?case=C-2284#/tech/close');
   await expect(page.getByRole('heading', { name: 'Close visit' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Current case C-2284' })).toContainText('Aurel AW-9');
+  await expect(page.getByRole('region', { name: 'Current case C-2284' })).toContainText('Tavmelby AW-9');
   await expect(page.getByRole('checkbox', { name: 'Fixed on first visit' })).toBeChecked();
   await expect(page.getByRole('button', { name: /^Drain heater cable/ })).toContainText('1 from van · Restock');
   await expect(page.getByRole('button', { name: /^Customer PDF/ })).toBeVisible();

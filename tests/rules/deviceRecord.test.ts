@@ -46,7 +46,7 @@ function membership(uid: string, roleIds: RoleId[], technicianId: string | null,
 }
 
 const warehouseLine = {
-  id: 'stock_wh_main_imp850', networkId: 'net_aurel', location: 'warehouse', ownerId: 'wh_main', partNumber: 'HX-IMP-850',
+  id: 'stock_wh_main_imp850', networkId: 'net_tavmelby', location: 'warehouse', ownerId: 'wh_main', partNumber: 'HX-IMP-850',
   name: 'Impeller HX-850', qty: 3, priceEur: 410, fits: ['HX-850'], updatedAt: '2026-11-28T08:00:00Z',
 };
 
@@ -56,7 +56,7 @@ let findDevices: typeof import('../../src/screens/network/devices/deviceRecord')
 let loadDeviceRecord: typeof import('../../src/screens/network/devices/deviceRecord').loadDeviceRecord;
 const viewerOf = (r: RoleId) => {
   const { permissions } = expandAccess([r]);
-  return { networkId: 'net_aurel', permissions, technicianId: null };
+  return { networkId: 'net_tavmelby', permissions, technicianId: null };
 };
 
 beforeAll(async () => {
@@ -70,7 +70,7 @@ beforeAll(async () => {
   b.set(doc(owner, `demos/${DEMO}`), { ...net.Demo[0], id: DEMO, ownerUid: OWNER, expiresAt: inMs(3_600_000) });
   b.set(at(owner, `memberships/${OWNER}`), membership(OWNER, OWNER_ROLES, 'tech_03', 'co_tech_03', null));
   for (const role of DEFAULT_ROLES) b.set(at(owner, `roles/${role.id}`), role);
-  b.set(at(owner, 'networks/net_aurel'), net.Network[0]);
+  b.set(at(owner, 'networks/net_tavmelby'), net.Network[0]);
   b.set(at(owner, 'networks/net_other'), { ...net.Network[0], id: 'net_other' });
   b.set(at(owner, 'companies/co_tech_03'), { ...net.Company[0], id: 'co_tech_03', name: 'CM Pump Works', ownerTechnicianId: 'tech_03' });
   b.set(at(owner, 'technicians/tech_03'), technician);
@@ -110,7 +110,7 @@ describe('network device record in Firestore rules', () => {
     it(`loads the record for ${r}, without the warehouse card`, async () => {
       const repo = repoOf.get(r)!;
       expect(await deviceOfCase(repo, sharedCase.id as string)).toBe(device.id);
-      expect((await findDevices(repo, 'net_aurel', 'hx850-26-0186')).map((d) => d.id)).toEqual([device.id]);
+      expect((await findDevices(repo, 'net_tavmelby', 'hx850-26-0186')).map((d) => d.id)).toEqual([device.id]);
 
       const record = (await loadDeviceRecord(repo, viewerOf(r), device.id as string))!;
       expect(record.pack?.id).toBe(pack.id);

@@ -193,13 +193,13 @@ test('the multiline model fits its value and the address detail shares the check
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/public/ui-catalog');
   const model = page.getByRole('textbox', { name: 'Model', exact: true });
-  await expect(model).toHaveValue('Aurel AW-9');
+  await expect(model).toHaveValue('Tavmelby AW-9');
   await expect(model).toHaveCSS('resize', 'none');
   await page.evaluate(() => document.fonts.ready);
   const singleLine = (await model.boundingBox())!.height;
   expect(singleLine).toBeLessThan(32);
   await page.locator('.field-body').filter({ has: model }).screenshot({ path: 'test-results/multiline-model-390.png' });
-  await model.fill('Aurel AW-9\nAW9-25-1182\nOutdoor unit');
+  await model.fill('Tavmelby AW-9\nAW9-25-1182\nOutdoor unit');
   expect((await model.boundingBox())!.height).toBeGreaterThan(singleLine * 2);
   expect(await model.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
   await model.fill('');
@@ -251,7 +251,7 @@ test('activity time moves below the title only in a timeline narrower than 360 p
 test('the cropped stage keeps masks aligned with the centered source image', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/public/ui-catalog');
-  const photo = page.getByRole('img', { name: 'Aurel AW-9', exact: true }).locator('..').filter({ hasText: 'Phone' });
+  const photo = page.getByRole('img', { name: 'Tavmelby AW-9', exact: true }).locator('..').filter({ hasText: 'Phone' });
   await expect(photo.locator('img')).toHaveCSS('object-fit', 'cover');
   await expect(photo.locator('img')).toHaveCSS('object-position', '50% 50%');
   const frame = (await photo.boundingBox())!;

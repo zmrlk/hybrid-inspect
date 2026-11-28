@@ -61,7 +61,7 @@ async function seed(db: Firestore, uid: string, demoId: string, expiresInMs = 3_
   b.set(doc(db, `demos/${demoId}`), { ...net.Demo[0], id: demoId, ownerUid: uid, expiresAt: inMs(expiresInMs) });
   b.set(at(`memberships/${uid}`), membership(uid, OWNER_ROLES, 'tech_01'));
   for (const role of DEFAULT_ROLES) b.set(at(`roles/${role.id}`), role);
-  b.set(at('networks/net_aurel'), net.Network[0]);
+  b.set(at('networks/net_tavmelby'), net.Network[0]);
   b.set(at('companies/co_tech_01'), net.Company[0]);
   for (const t of [...hp.Technician, ...ip.Technician]) b.set(at(`technicians/${t.id}`), t);
   b.set(at(`devices/${hp.Device[0].id}`), hp.Device[0]);
@@ -74,7 +74,7 @@ async function seed(db: Firestore, uid: string, demoId: string, expiresInMs = 3_
   b.set(at(`visits/${hp.Visit[0].id}`), hp.Visit[0]);
   for (let i = 0; i < extraStock; i++) {
     b.set(at(`partStock/s${i}`), {
-      id: `s${i}`, networkId: 'net_aurel', location: 'warehouse', ownerId: 'wh_main', partNumber: `P-${i}`, name: 'Part',
+      id: `s${i}`, networkId: 'net_tavmelby', location: 'warehouse', ownerId: 'wh_main', partNumber: `P-${i}`, name: 'Part',
       qty: 1, priceEur: 1, fits: [], updatedAt: '2026-11-28T08:00:00Z',
     });
   }
@@ -188,7 +188,7 @@ describe('demo sandbox', () => {
     await denied(setDoc(doc(ownerB, 'demos/demo_a/memberships/uid-owner-b'), membership('uid-owner-b', OWNER_ROLES, 'tech_01')));
     await denied(setDoc(doc(ownerB, 'demos/demo_a/technicians/tech_99'), { ...hp.Technician[0], id: 'tech_99' }));
     await denied(approveCase(ownerB, 'uid-owner-b', 'demo_a'));
-    await denied(getDoc(doc(ownerA, 'demos/demo_b/networks/net_aurel')));
+    await denied(getDoc(doc(ownerA, 'demos/demo_b/networks/net_tavmelby')));
   });
 
   it('lets nobody list sandboxes or read join codes', async () => {

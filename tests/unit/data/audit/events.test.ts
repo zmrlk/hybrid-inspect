@@ -15,7 +15,7 @@ const sandbox = (id: string) => {
 afterEach(() => open.splice(0).forEach((r) => r.close()));
 
 const officer: AuditContext = {
-  networkId: 'net_aurel', at: '2026-11-28T10:30:00Z',
+  networkId: 'net_tavmelby', at: '2026-11-28T10:30:00Z',
   actor: { uid: 'uid_net_warranty_01', roleIds: ['net_warranty'], technicianId: null },
 };
 const CONTACT_NOTE = 'Call Alex Doe +1 555 0100, 12 Elm Street';

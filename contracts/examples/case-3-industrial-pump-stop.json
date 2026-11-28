@@ -2,7 +2,7 @@
   "DocLibraryEntry": [
     {
       "id": "doc_halvorn_warranty",
-      "networkId": "net_aurel",
+      "networkId": "net_tavmelby",
       "manufacturer": "Halvorn Industrial Pumps",
       "models": [
         "HX-450",
@@ -76,7 +76,7 @@
   "Technician": [
     {
       "id": "tech_03",
-      "networkId": "net_aurel",
+      "networkId": "net_tavmelby",
       "companyId": "co_tech_03",
       "displayName": "Cleo M.",
       "authorizations": [
@@ -110,7 +110,7 @@
   "Device": [
     {
       "id": "dev_ip_0003",
-      "networkId": "net_aurel",
+      "networkId": "net_tavmelby",
       "packId": "pack_halvorn_hx",
       "family": "industrial_pump",
       "model": "HX-850",
@@ -132,7 +132,7 @@
   "WorkOrder": [
     {
       "id": "wo_ip_0003",
-      "networkId": "net_aurel",
+      "networkId": "net_tavmelby",
       "deviceId": "dev_ip_0003",
       "status": "resolved",
       "priority": "urgent",
@@ -277,7 +277,7 @@
   "WarrantyClaim": [
     {
       "id": "claim_ip_0003",
-      "networkId": "net_aurel",
+      "networkId": "net_tavmelby",
       "workOrderId": "wo_ip_0003",
       "deviceId": "dev_ip_0003",
       "technicianId": "tech_03",
@@ -386,7 +386,7 @@
   "PartShipment": [
     {
       "id": "ship_ip_0003",
-      "networkId": "net_aurel",
+      "networkId": "net_tavmelby",
       "caseId": "case_ip_0003",
       "workOrderId": "wo_ip_0003",
       "partNumber": "HX-IMP-850",
@@ -401,7 +401,7 @@
   "AuditEvent": [
     {
       "id": "audit_0003",
-      "networkId": "net_aurel",
+      "networkId": "net_tavmelby",
       "action": "claim.decided",
       "actor": {
         "uid": "uid_net_warranty_01",

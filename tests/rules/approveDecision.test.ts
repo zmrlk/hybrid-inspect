@@ -39,7 +39,7 @@ beforeAll(async () => {
   b.set(doc(db, `demos/${demoId}`), { ...net.Demo[0], id: demoId, ownerUid: UID, expiresAt: Timestamp.fromMillis(Date.now() + 3_600_000) });
   b.set(at(`memberships/${UID}`), membership(['net_admin', 'tech_owner']));
   for (const role of DEFAULT_ROLES) b.set(at(`roles/${role.id}`), role);
-  b.set(at('networks/net_aurel'), net.Network[0]);
+  b.set(at('networks/net_tavmelby'), net.Network[0]);
   b.set(at('companies/co_tech_01'), net.Company[0]);
   for (const t of hp.Technician) b.set(at(`technicians/${t.id}`), t);
   b.set(at(`devices/${hp.Device[0].id}`), hp.Device[0]);
@@ -51,7 +51,7 @@ beforeAll(async () => {
   const approved = hp.FieldAction[0];
   b.set(at(`fieldActions/${approved.id}`), approved);
   b.set(at(`auditEvents/${approved.id}__approved`), {
-    id: `${approved.id}__approved`, networkId: 'net_aurel', action: 'fieldaction.approved', at: '2026-11-28T10:00:00Z',
+    id: `${approved.id}__approved`, networkId: 'net_tavmelby', action: 'fieldaction.approved', at: '2026-11-28T10:00:00Z',
     actor: { uid: UID, roleIds: ['net_admin', 'tech_owner'], technicianId: 'tech_01' },
     target: { kind: 'fieldAction', id: approved.id }, summary: 'Engineer approved the action.', before: null, after: 'approved',
   });
@@ -60,7 +60,7 @@ beforeAll(async () => {
 
   repo = createFirestoreRepository(db, demoId, UID);
   const audit = {
-    id: `${shared.id}__approved`, networkId: 'net_aurel', action: 'payload.approved', at: shared.payload.approvedAt,
+    id: `${shared.id}__approved`, networkId: 'net_tavmelby', action: 'payload.approved', at: shared.payload.approvedAt,
     actor: { uid: UID, roleIds: ['net_admin', 'tech_owner'], technicianId: 'tech_01' },
     target: { kind: 'case', id: shared.id }, summary: 'Technician approved the shared case.', before: null, after: 'approved',
   } as AuditEvent;
@@ -117,7 +117,7 @@ it('the messages of a case approved on this device open without an error before 
   const at = (path: string) => doc(db, `demos/${sandboxId}/${path}`);
   b.set(at(`cases/${id}`), { ...shared, id });
   b.set(at(`auditEvents/${id}__approved`), {
-    id: `${id}__approved`, networkId: 'net_aurel', action: 'payload.approved', at: shared.payload.approvedAt,
+    id: `${id}__approved`, networkId: 'net_tavmelby', action: 'payload.approved', at: shared.payload.approvedAt,
     actor: { uid: UID, roleIds: ['technician'], technicianId: 'tech_01' },
     target: { kind: 'case', id }, summary: 'Technician approved the shared case.', before: null, after: 'approved',
   });
