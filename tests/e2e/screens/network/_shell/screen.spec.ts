@@ -49,7 +49,6 @@ test('N04 rail follows the active network role and counts visible records', asyn
   const devices = seed.devices!.filter(d => d.networkId === networkId).length;
   const library = seed.docLibrary!.filter(d => d.networkId === networkId && d.status === 'verified').length;
   await page.setViewportSize({ width: 1440, height: 900 });
-  // Opened directly: after the start page entry the role switcher does not change the active role.
   await page.goto('/?case=C-2291#/network/queue');
   const menu = page.getByRole('navigation', { name: 'Service network', exact: true });
   const link = (section: string) => menu.locator('a[href="#/network/' + section + '"]');
@@ -79,6 +78,23 @@ test('N04 rail follows the active network role and counts visible records', asyn
   await expect(page.getByRole('heading', { name: 'Library', exact: true })).toBeVisible();
   await expect(link('library')).toHaveAttribute('aria-current', 'page');
   await page.screenshot({ path: info.outputPath('N05-knowledge-engineer-1440.png') });
+});
+
+test('the role switcher changes the rail after entering the network from the start page', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/?case=C-2291#/');
+  await page.getByRole('link', { name: /^Service network\b/i }).click();
+  const menu = page.getByRole('navigation', { name: 'Service network', exact: true });
+  const role = page.locator('summary').filter({ hasText: 'Role:' });
+  await expect(role).toHaveText('Role: Administrator');
+  await expect(menu.getByRole('link')).toHaveText(sections.map(sectionText));
+  for (const [name, titles] of [['Knowledge engineer', ['Library']], ['Coordinator', ['Cases & claims', 'Devices']], ['Administrator', sections]] as const) {
+    await role.click();
+    await page.getByRole('radio', { name: new RegExp('^' + name) }).check();
+    await role.click();
+    await expect(role).toHaveText('Role: ' + name);
+    await expect(menu.getByRole('link')).toHaveText(titles.map(sectionText));
+  }
 });
 
 test.describe('sandbox membership', () => {
