@@ -206,10 +206,12 @@
             <VerdictCard tone={selected.stop ? 'stop' : selected.fixed ? 'success' : 'attention'}
               label={selected.badge} title={selected.model} code={selected.serial}
               detail={citation ? `${citation.pdfPage ? `p. ${citation.pdfPage}: ` : ''}“${citation.quote}”` : selected.summary} />
-            <div class="timeline">
-              <h2 class="eyebrow">Timeline</h2>
-              <Timeline events={caseEvents(selected)} />
-            </div>
+            <Card tone="inset">
+              <div class="timeline">
+                <h2 class="eyebrow">Timeline</h2>
+                <Timeline events={caseEvents(selected)} />
+              </div>
+            </Card>
             {#if selected.triage?.origin && !selected.stop}
               <small>{selected.urgent ? 'Urgent' : 'Normal priority'} · {selected.triage.reason}</small>
             {/if}
@@ -250,7 +252,6 @@
   .identity small { font-family: var(--rb-font-mono); }
   .device { row-gap: var(--rb-s-1); margin-bottom: var(--rb-s-1); overflow-wrap: anywhere; }
   .eyebrow { text-transform: uppercase; }
-  .timeline { padding: var(--rb-s-4); border: 1px solid var(--rb-line); border-radius: var(--rb-r-md); background: var(--rb-bg); }
   .empty { display: grid; justify-items: start; }
   :is(a, button, input):focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
   :is(.identity, .more):active { background: var(--rb-surface-strong); }
