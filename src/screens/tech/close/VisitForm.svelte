@@ -3,7 +3,7 @@
   import type { AppSession } from '../../../app/context.svelte';
   import type { Repository } from '../../../data/repository';
   import type { DraftStore } from '../../../lib/drafts/activeCaseDraft';
-  import { Badge, Banner, Button, Card, CaseCard, CheckItem, Field, ListRow, SegmentedControl, Sheet, type StepState } from '../../../ui';
+  import { Text, Badge, Banner, Button, Card, CaseCard, CheckItem, Field, ListRow, SegmentedControl, Sheet, type StepState } from '../../../ui';
   import { caseCode } from '../../../lib/format/caseCode';
   import { createVisitFlow } from './flow.svelte';
   import { closeOutcomes, outcomeLabels, type FailedPart, type VisitData } from './visit';
@@ -94,7 +94,7 @@
       {#if flow.gaps.length}<ul>{#each flow.gaps as gap}<li>{failedPartNote(gap.text, gap.evidence)}</li>{/each}</ul>{/if}
     </Card>
     {#if flow.canSend && !form.editingEvidence}<Button variant="link" onclick={flow.editEvidence}>Edit removed part</Button>{/if}
-  {:else if flow.completed}<p class="muted">No claim attached.</p>{/if}
+  {:else if flow.completed}<Text as="p" variant="body" tone="muted">No claim attached.</Text>{/if}
 
   {#if flow.error}<Banner kind="stop" title={flow.error} />{/if}
 
@@ -124,5 +124,4 @@
   .top, .pair { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); }
   h1 { font: var(--rb-t-title); margin-top: var(--rb-s-2); }
   ul { margin: var(--rb-s-2) 0 0; padding-left: var(--rb-s-5); display: grid; gap: var(--rb-s-1); }
-  .muted { color: var(--rb-ink-muted); }
 </style>

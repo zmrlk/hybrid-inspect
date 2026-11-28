@@ -33,3 +33,4 @@ export { default as Photo } from './Photo.svelte';
 export { default as Text } from './Text.svelte';
 export type { IconName } from './icons';
 export type { NavItem, StepState, TabItem } from './types';
+export { default as Thumbnail } from './Thumbnail.svelte';

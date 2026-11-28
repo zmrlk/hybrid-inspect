@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Repository } from '../../../data/repository';
   import type { SharedCase } from '../../../domain';
-  import { Badge, Card, Icon } from '../../../ui';
+  import { Text, Badge, Card, Icon } from '../../../ui';
   import { watchRecord } from './record.svelte';
 
   let { repository, record }: { repository: Repository; record: SharedCase } = $props();
@@ -27,7 +27,7 @@
 {#if claim || missing.length}
   <Card label="Claim evidence">
     <div class="summary">
-      <h2>Claim evidence</h2>
+      <Text as="h2" variant="eyebrow">Claim evidence</Text>
       {#if claim}<Badge tone={rows.every(r => r.present) ? 'success' : 'attention'}>{rows.filter(r => r.present).length} of {rows.length}</Badge>{/if}
     </div>
     {#each rows as item}
@@ -41,6 +41,5 @@
 <style>
   .summary, .evidence { display: flex; align-items: center; gap: var(--rb-s-2); }
   .summary { justify-content: space-between; margin-bottom: var(--rb-s-2); }
-  h2 { margin: 0; font: var(--rb-t-caption); color: var(--rb-ink-muted); text-transform: uppercase; }
   .evidence { font: var(--rb-t-caption); padding-block: var(--rb-s-1); }
 </style>
