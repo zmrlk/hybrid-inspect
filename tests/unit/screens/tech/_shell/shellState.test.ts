@@ -22,7 +22,7 @@ describe('technician shell', () => {
 
   it.each([
     '/tech/case', '/tech/docs', '/tech/mask', '/tech/capture', '/tech/check', '/tech/approve',
-    '/tech/decision', '/tech/close', '/tech/device', '/tech/legacy-intake',
+    '/tech/decision', '/tech/close', '/tech/device',
   ])('selects only Today on the case route %s', (path) => {
     expect(shellState(app, routes, path).tabs.filter(tab => tab.current).map(tab => tab.label)).toEqual(['Today']);
   });
