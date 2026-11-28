@@ -62,6 +62,7 @@ beforeAll(async () => {
   b.set(at(`docLibrary/${hp.DocLibraryEntry[0].id}`), hp.DocLibraryEntry[0]);
   b.set(at(`docLibrary/${proposed.id}`), proposed);
   b.set(at(`fieldActions/${draft.id}`), draft);
+  b.set(at('fieldActions/fa_aw9_unaudited'), { ...draft, id: 'fa_aw9_unaudited', displayCode: 'FA-110' });
   await b.commit();
   // Technical support joins with a code, as a second person would in the app.
   const code = 'SUPPORT0001';
@@ -103,11 +104,26 @@ describe('network library on Firestore rules', () => {
     await lib.verify(get(lib).docs.find((d) => d.id === proposed.id)!);
     expect(await repo.get('docLibrary', proposed.id)).toMatchObject({ status: 'verified', verifiedBy: { id: ENGINEER } });
 
+    // The screen's own code path: the rules accept a status change only after its `{id}__{status}` event exists.
+    const writes: string[] = [];
+    const put = repo.put.bind(repo);
+    vi.spyOn(repo, 'put').mockImplementation(async (c, d) => {
+      await put(c, d);
+      writes.push(`${c}/${(d as { id: string }).id}`);
+    });
     await lib.approve(draft, get(lib));
     expect(await repo.get('fieldActions', draft.id)).toMatchObject({ status: 'approved', approvedBy: { engineerId: ENGINEER } });
-
     await lib.withdraw((await repo.get('fieldActions', draft.id))!);
     expect((await repo.get('fieldActions', draft.id))?.status).toBe('withdrawn');
+    expect(writes).toEqual([
+      `auditEvents/${draft.id}__approved`, `fieldActions/${draft.id}`,
+      `auditEvents/${draft.id}__withdrawn`, `fieldActions/${draft.id}`,
+    ]);
+
+    // Control: the same engineer changing a status without its audit event is refused.
+    const unaudited = (await repo.get('fieldActions', 'fa_aw9_unaudited'))!;
+    await expect(put('fieldActions', { ...unaudited, status: 'approved', approvedBy: { engineerId: ENGINEER, at: '2026-11-28T10:00:00Z' } }))
+      .rejects.toThrow(/permission/i);
     lib.dispose();
   });
 });
