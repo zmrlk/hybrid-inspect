@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatDuration } from '../../../lib/components/aiSource';
   import { onDestroy } from 'svelte';
   import type { Message, VisitOutcome } from '../../../domain';
   import { caseCode } from '../../../lib/format/caseCode';
@@ -27,7 +28,7 @@
   const title = $derived(model.halted ? (decision.kind === 'stop' && model.safety[0] || 'Stop work on site')
     : showAction && model.action ? model.action.title : model.repair ? model.reason ?? 'Checking repair conditions…' : decision.summary);
   const detail = $derived(decision.origin === 'in_cloud' || decision.origin === 'on_device'
-    ? (decision.ms / 1000).toFixed(1) + ' s · ' + Math.round(decision.bytesSent / 1000) + ' KB' : undefined);
+    ? formatDuration(decision.ms) + ' · ' + Math.round(decision.bytesSent / 1000) + ' KB' : undefined);
   const tabs = ['Steps', 'Manual', 'Log', 'Chat'];
   let activeTab = $state('Steps');
   let lastMessage = $state.raw<Message | null>(null);

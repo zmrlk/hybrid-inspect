@@ -12,7 +12,7 @@
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "test:rules": "JAVA_TOOL_OPTIONS=\"$JAVA_TOOL_OPTIONS -Duser.language=en -Duser.country=US\" firebase emulators:exec --only firestore --project carnet-c6be0 \"vitest run --config tests/rules/vitest.config.ts\"",
-    "deploy": "firebase deploy --only hosting --project carnet-c6be0",
+    "deploy": "VITE_ENABLE_ANON_AUTH=true VITE_APPCHECK_DEBUG_TOKEN= VITE_APPCHECK_PROVIDER= firebase deploy --only hosting --project carnet-c6be0",
     "contracts:schemas": "UPDATE_SCHEMAS=1 vitest run tests/unit/domain/schemas.test.ts"
   },
   "dependencies": {

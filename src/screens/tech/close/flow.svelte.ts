@@ -1,5 +1,5 @@
 import type { AppContext, AppSession } from '../../../app/context.svelte';
-import type { Repository } from '../../../data/repository';
+import type { DocOf, Repository } from '../../../data/repository';
 import type { SharedCase, VisitOutcome } from '../../../domain';
 import type { DraftStore } from '../../../lib/drafts/activeCaseDraft';
 import { completeVisit, saveDraftEvidence, sendClaim } from './save';
@@ -16,19 +16,39 @@ export function createVisitLoader(app: AppContext) {
       previous = version;
     };
   };
-  // A second local tab may receive the case or the outcome saved on the decision screen after its first read.
+  // A second local tab may receive the case or the outcome saved on the decision screen after its first read;
+  // the network decides the claim, which changes only the claim document.
   $effect(() => {
-    let stopVisit: (() => void) | undefined;
-    let visitId: string | undefined;
+    const follow = <C extends 'visits' | 'workOrders' | 'claims'>(collection: C) => {
+      let id: string | undefined;
+      let stop: (() => void) | undefined;
+      return {
+        to(next: string | null | undefined, onDoc: (doc: DocOf<C> | null) => void = onChange()) {
+          if ((next ?? undefined) === id) return;
+          stop?.();
+          id = next ?? undefined;
+          stop = id ? app.repo.subscribeDoc(collection, id, onDoc) : undefined;
+        },
+        stop: () => stop?.(),
+      };
+    };
+    const visit = follow('visits');
+    const order = follow('workOrders');
+    const claim = follow('claims');
+    let caseClaimId: string | null = null;
     const caseChanged = onChange();
+    const orderChanged = onChange();
     const stopCase = app.repo.subscribeDoc('cases', app.activeCaseId, (record: SharedCase | null) => {
       caseChanged(record);
-      if (record?.visitId === visitId) return;
-      stopVisit?.();
-      visitId = record?.visitId;
-      stopVisit = visitId ? app.repo.subscribeDoc('visits', visitId, onChange()) : undefined;
+      caseClaimId = record?.claimId ?? null;
+      visit.to(record?.visitId);
+      order.to(record?.workOrderId, (doc) => {
+        orderChanged(doc);
+        claim.to(caseClaimId ?? doc?.claimId);
+      });
+      if (caseClaimId) claim.to(caseClaimId);
     });
-    return () => { stopCase(); stopVisit?.(); };
+    return () => { stopCase(); visit.stop(); order.stop(); claim.stop(); };
   });
   const result = $derived.by(() => {
     void revision;

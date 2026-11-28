@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import type { CollectionName, DocOf } from '../../../../../src/data/repository';
 import type { ServiceDecision } from '../../../../../src/domain';
 
@@ -231,9 +231,10 @@ async function checkAccessibility(page: Page) {
 for (const width of [390, 1440]) {
   test('decision and missing authorization fit at ' + width, async ({ page }, info) => {
     await viewport(page, width);
-    const firstCheck = page.getByText(decision.safetyFirst[0], { exact: true });
+    const firstCheck = approve(page);
     const save = page.getByRole('button', { name: 'Save: Fixed on first visit' });
-    await firstCheck.click();
+    await firstCheck.click({ position: { x: 4, y: 4 } });
+    await expect(firstCheck).toBeChecked();
     await expect(page.getByRole('region', { name: 'FIX ON SITE · COVERED', exact: true })).toBeVisible();
     await expect(page.getByText('4 steps', { exact: true })).toBeVisible();
     await expect(steps(page)).toHaveCount(0);
@@ -267,7 +268,8 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole('link', { name: 'Ask network' })).toHaveAttribute('href', '#/tech/messages');
     const handoff = page.getByRole('region', { name: 'Approved export' });
     await expect(handoff).toContainText('To: Halvorn Warranty Desk');
-    await expect(handoff).toContainText('102 KB');
+    const jpegBytes = statSync('src/data/memory/seed/images/C-2291.jpg').size;
+    await expect(handoff).toContainText(`Approved JPEG · ${Math.ceil(jpegBytes / 1000)} KB`);
     await expect(handoff.getByRole('img')).toHaveJSProperty('complete', true);
     expect(await handoff.getByRole('img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     await expect(page.getByText('Van 0 · Warehouse 2')).toBeVisible();

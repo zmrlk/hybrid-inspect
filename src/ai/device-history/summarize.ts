@@ -166,7 +166,8 @@ export function parseSummary(raw: string, events: readonly HistoryEvent[]): Devi
 
 /** PREFER_ON_DEVICE: Gemini Nano when Chrome has it, the cloud model otherwise. The input is approved shared data only. */
 export async function createHistoryModel(events: readonly HistoryEvent[], modelName = DEFAULT_HISTORY_CLOUD_MODEL): Promise<GenerativeModel> {
-  const { firebaseApp } = await import('../../lib/firebase/app');
+  const { firebaseApp, startAppCheck } = await import('../../lib/firebase/app');
+  startAppCheck();
   const schema = summarySchema(events);
   return getGenerativeModel(getAI(firebaseApp, { backend: new GoogleAIBackend() }), {
     mode: InferenceMode.PREFER_ON_DEVICE,

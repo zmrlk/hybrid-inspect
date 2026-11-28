@@ -1,5 +1,5 @@
 import { fetchAndActivate, getBoolean, getRemoteConfig, getString } from 'firebase/remote-config';
-import { firebaseApp, isPlaceholderConfig } from './app';
+import { firebaseApp, isPlaceholderConfig, startAppCheck } from './app';
 
 export interface CloudConfig { cloudModel: string; escalationEnabled: boolean }
 
@@ -12,6 +12,7 @@ let loaded: Promise<CloudConfig> | undefined;
 export function getCloudConfig(): Promise<CloudConfig> {
   return (loaded ??= (async () => {
     if (isPlaceholderConfig) return CLOUD_CONFIG_DEFAULTS;
+    startAppCheck();
     const rc = getRemoteConfig(firebaseApp);
     rc.settings.minimumFetchIntervalMillis = import.meta.env.DEV ? 0 : 5 * 60_000;
     rc.defaultConfig = { cloud_model: CLOUD_CONFIG_DEFAULTS.cloudModel, escalation_enabled: CLOUD_CONFIG_DEFAULTS.escalationEnabled };

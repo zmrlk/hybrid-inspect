@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatDuration } from '../../../lib/components/aiSource';
   import { onMount } from 'svelte';
   import type { ActiveCaseDraft, DevicePack } from '../../../domain';
   import { matchPack } from '../../../domain/packs/match';
@@ -125,7 +126,7 @@
       if (!mounted) return;
       await persist(previous, { review: result.review, card: result.card });
       origin = result.origin;
-      runDetail = (result.ms < 100 ? '<0.1' : (result.ms / 1000).toFixed(1)) + ' s · ' + result.bytesSent + ' B';
+      runDetail = formatDuration(result.ms) + ' · ' + result.bytesSent + ' B';
       plateCell = result.plateCell;
       nameplateNote = result.nameplateNote;
     } catch {
