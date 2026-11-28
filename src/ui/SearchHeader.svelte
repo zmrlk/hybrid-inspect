@@ -7,7 +7,7 @@
 
 <div class="search-header">
   <a class="search" href={searchHref}><Icon name="search" size={20} />{label}</a>
-  <a class="profile" href={profileHref} aria-label="Profile">{initials}</a>
+  <a class="profile" href={profileHref} aria-label={'Profile · ' + initials}>{initials}</a>
 </div>
 
 <style>

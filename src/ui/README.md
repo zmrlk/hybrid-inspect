@@ -6,10 +6,10 @@ Components every screen builds from. Screens import from `src/ui/index.ts` only 
 
 | File | Role |
 |---|---|
-| `src/ui/tokens.css` | All raw values as `--rb-*` variables: colour (light and dark), type, spacing, radius, shadow, motion, target size. Owned by the look slice (MOJE-231). |
+| `src/ui/tokens.css` | All raw values as `--rb-*` variables: colour (light and dark), type, spacing, radius, shadow, motion, target size. Based on the approved Gemini prototype at `07964bc`. |
 | `src/ui/*.svelte` | Components. They read `--rb-*` variables only; no hex, no pixel sizes outside the 4 px grid. |
 | `src/ui/index.ts` | Public API. The names exported here are the contract with screens. |
-| `src/screens/public/ui-catalog/` | Catalog at `#/public/ui-catalog`: every component in every state, worst-case data, two example screens. |
+| `src/screens/public/ui-catalog/` | Catalog at `#/public/ui-catalog`: technician and network examples, decision controls, privacy and offline states. |
 
 ## Components
 
@@ -30,6 +30,23 @@ Components every screen builds from. Screens import from `src/ui/index.ts` only 
 | `BottomBar` | Phone tabs around a large Capture; Capture is optional for roles without capture rights. | `label`, `items`, `capture` (`href`, `label`, `current`) |
 | `Redacted` | Ink bar for data that stays on the device; always labelled. | `label`, `width` |
 | `Icon` | One stroke icon set on a 24 px grid. | `name`, `size`, `label` |
+
+## Prototype components
+
+| Component | Props |
+|---|---|
+| `CaseCard` | `caseId, time, model, serial, symptom?, steps, tone?, next?, href?`. Each step has a label, state and optional destination. Tones are success, attention and stop. |
+| `VisitRow` | `time, title, status, serial?, image?, href, tone?`. Neutral, success, attention and stop each have a time shape. |
+| `SearchHeader` | `searchHref, profileHref, initials, label?`. The search and profile destinations are independent links. |
+| `VerdictCard` | `tone, label, code?, title, detail?`. Tones are success, attention and stop. |
+| `CitationCard` | `title, page, quote, href?`. Supply the document URL including its page fragment. |
+| `CheckItem` | `label, checked, number?, disabled?, onchange(checked)`. The caller owns the check state. |
+| `LockedSteps` | `label?, locked, progress?, children`. The fieldset disables nested controls while locked. |
+| `SegmentedControl` | `label, options, value, onchange?`. Options have a value and label. The selected value is bindable. |
+| `SavedViews` | `label, items, value, onchange?`. Each item has a value, label and count. |
+| `Timeline` | `events` in display order, each with id, initials, title, time and optional detail, avatar and emphasis. |
+| `MaskOverlay` | `label, box, imageWidth, imageHeight`. Place inside a positioned wrapper fitted to the whole image. Use source pixels for all dimensions. This is a preview. Use the redaction pipeline for exported pixels. |
+| `Table` compact mode | Add `compact, hideCaption, onselect(row)` to the existing table props. The first cell contains the keyboard selection button. Compact records stack on phones. |
 
 ## Rules the components enforce
 
