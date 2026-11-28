@@ -174,6 +174,9 @@ test('the jury headline uses the phone and desktop type sizes and marks its priv
     await page.setViewportSize({ width, height: 900 });
     await expect(hero).toHaveCSS('font-size', size + 'px');
     await expect(hero.locator('mark')).toHaveText('on the device');
+    const heading = page.getByRole('heading', { name: 'Today', exact: true });
+    await expect(heading).toHaveCSS('font-size', '30px');
+    await expect(heading).toHaveCSS('line-height', '36px');
   }
 });
 

@@ -41,7 +41,7 @@
     <div class="phone" aria-label="Technician example">
       <div class="phone-body">
         <SearchHeader searchHref="#/tech/customers" profileHref="#/tech/profile" initials="SR" />
-        <div class="heading"><h2>Today</h2><span>4 visits · Synced</span></div>
+        <div class="heading"><Text as="h2" variant="display">Today</Text><span>4 visits · Synced</span></div>
         <CaseCard caseId="C-2284" time="08:30" model="Aurel AW-9" serial="AW9-25-1182" symptom="E-HP stop after 20 min; fins blocked"
           {steps} next="Clean outdoor coil and check fan" href="#/tech/decision" />
         <Card label="Day brief">
@@ -157,7 +157,7 @@
 <style>
   .catalog { padding: var(--rb-s-5); background: var(--rb-bg); color: var(--rb-ink); font: var(--rb-t-body); border-radius: var(--rb-r-lg); }
   h1, h2, h3, p { margin: 0; }
-  h1, .heading h2 { font: var(--rb-t-display); letter-spacing: -.025em; }
+  h1 { font: var(--rb-t-display); letter-spacing: -.025em; }
   h1 { margin-bottom: var(--rb-s-5); }
   h2 { font: var(--rb-t-title); }
   h3, .brief { font: var(--rb-t-caption); color: var(--rb-ink-muted); }

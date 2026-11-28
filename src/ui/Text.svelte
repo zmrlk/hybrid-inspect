@@ -3,7 +3,7 @@
 
   let { as = 'span', variant, tone = 'default', mono = false, children }: {
     as?: 'h1' | 'h2' | 'p' | 'span' | 'dt' | 'dd';
-    variant: 'hero' | 'title' | 'eyebrow' | 'body' | 'caption';
+    variant: 'hero' | 'display' | 'title' | 'eyebrow' | 'body' | 'caption';
     tone?: 'default' | 'muted';
     mono?: boolean;
     children: Snippet;
@@ -16,6 +16,7 @@
   .text { margin: 0; color: inherit; overflow-wrap: anywhere; }
   .hero { font: var(--rb-t-hero); letter-spacing: -.03em; }
   @media (max-width: 760px) { .hero { font: var(--rb-t-display); } }
+  .display { font: var(--rb-t-display); letter-spacing: -.025em; }
   .title { font: var(--rb-t-title); }
   .body { font: var(--rb-t-body); }
   .eyebrow, .caption { font: var(--rb-t-caption); }
