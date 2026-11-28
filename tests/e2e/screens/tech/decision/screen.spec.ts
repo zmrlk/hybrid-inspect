@@ -10,7 +10,6 @@ interface Example {
   Visit: DocOf<'visits'>[];
   DocLibraryEntry: DocOf<'docLibrary'>[];
   FieldAction: DocOf<'fieldActions'>[];
-  WarrantyClaim: DocOf<'claims'>[];
 }
 function fixture<T>(name: string): T {
   return JSON.parse(readFileSync('contracts/examples/' + name + '.json', 'utf8')) as T;
@@ -46,7 +45,6 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-28T12:00:00Z'));
   await page.goto('/?case=C-2284#/tech/decision');
   await expect(page.getByRole('heading', { name: 'Decision', level: 1 })).toBeAttached();
-  await put(page, 'cases', { ...heat, decision });
   await expect(approve(page)).toBeEnabled();
 });
 
@@ -192,8 +190,6 @@ for (const width of [390, 1440]) {
   test('decision, stop and missing authorization fit at ' + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const visit = example.Visit.find(v => v.id === heat.visitId)!;
-    await put(page, 'visits', { ...visit, status: 'on_site', outcome: null, completedAt: null });
     await approve(page).check();
     await expect(page.getByRole('button', { name: 'Save: Fixed on first visit' })).toBeEnabled();
     await capture(page, info, 'T05-' + width);
@@ -208,14 +204,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByText('Review before repair')).toBeVisible();
     await capture(page, info, 'authorization-' + width);
 
-    const examplePump = stopped.SharedCase[0];
-    const pump = { ...examplePump, id: 'C-2291', payload: { ...examplePump.payload,
-      card: { ...examplePump.payload.card, equipment: 'Halvorn HX-850' } } };
-    await page.goto('/?case=' + pump.id + '#/tech/decision');
-    await expect(page.getByRole('heading', { name: 'Decision', level: 1 })).toBeAttached();
-    await put(page, 'cases', { ...pump, technicianId: heat.technicianId,
-      decision: { ...pump.decision!, origin: 'demo_fixture', ms: 0, bytesSent: 0 } });
-    await put(page, 'claims', { ...stopped.WarrantyClaim[0], caseIds: [pump.id], technicianId: heat.technicianId });
+    await page.goto('/?case=C-2291#/tech/decision');
     await expect(page.getByRole('region', { name: /STOP · Rule/ })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Claim evidence' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ask network' })).toBeEnabled();
