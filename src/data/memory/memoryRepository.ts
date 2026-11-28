@@ -1,4 +1,4 @@
-import { CaseImageSpec, parse, type CaseImage } from '../../domain';
+import { CaseImageSpec, checkCaseImage, parse, type CaseImage } from '../../domain';
 import {
   COLLECTIONS, checkApproval, keyOf, matches, planCloseVisit,
   type CollectionName, type DemoSeed, type DocOf, type Repository, type Unsubscribe, type Where,
@@ -76,8 +76,18 @@ export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): Mem
     notify(c, before, undefined);
   };
 
-  for (const [c, docs] of Object.entries(seed) as [CollectionName, unknown[]][]) {
+  for (const c of Object.keys(COLLECTIONS) as CollectionName[]) {
+    const docs = seed[c] ?? [];
     for (const doc of docs) store.get(c)!.set(keyOf(c, validate(c, doc)), validate(c, doc));
+  }
+
+  for (const c of seed.cases ?? []) {
+    const image = seed.caseImages?.[c.id];
+    if (image) {
+      const copy = imageFrom(image);
+      checkCaseImage(c, copy);
+      images.set(c.id, copy);
+    }
   }
 
   if (channel) {

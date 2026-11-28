@@ -70,7 +70,8 @@ export function applyWalkthrough(seed: DemoSeed, day: Date): void {
   }, 'C-2290', at(12, 1), at(12, 2));
 
   const site = { ...heatOrder.site!, contactPhone: '555-0142' };
-  hp.payload.site = site;
+  hp.payload.site = { addressLine: site.addressLine, postalCode: site.postalCode, city: site.city,
+    contactName: null, contactPhone: null, accessNotes: null };
   hp.payload.card = { ...hp.payload.card, equipment: 'Aurel AW-9', symptom: 'E-HP stop after 20 min; fins blocked',
     workDone: 'Cleaned outdoor coil, checked fan', nextStep: 'Clean outdoor coil and check fan' };
   hp.decision!.partsAvailability = [{ partNumber: 'AW9-HC-01', name: 'Drain heater cable', inVan: 1, inWarehouse: 8 }];
@@ -81,12 +82,10 @@ export function applyWalkthrough(seed: DemoSeed, day: Date): void {
   const model = 'HX-1200 Mk II';
   const reason = 'Glare on nameplate';
   retake.payload = {
-    ...retake.payload, site: null, maskCount: 0,
-    imageSha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', device: { model, serialNumber: null },
+    ...retake.payload, site: null, device: { model, serialNumber: null },
     card: { equipment: 'Halvorn ' + model, serialNumber: null, symptom: reason, workDone: null,
       nextStep: 'Request readable nameplate and commissioning protocol.', severity: null },
   };
-  retake.privacyStats = { bytesKeptOnDevice: 0, bytesSent: 0, masksApplied: 0, findingsByKind: {} };
   const decision = retake.decision!;
   decision.summary = retake.payload.card.nextStep!;
   decision.missingEvidence = [...missing];
@@ -139,7 +138,7 @@ export function applyWalkthrough(seed: DemoSeed, day: Date): void {
     actor: { uid: 'uid_owner', roleIds: ['tech_owner'], technicianId }, before: null, after: null,
   });
   seed.auditEvents = [
-    event(hp.id + '__approved', 'payload.approved', hp.createdAt, 'Masked export approved (96 KB). 2 masks applied; 2.84 MB kept on device.'),
+    event(hp.id + '__approved', 'payload.approved', hp.createdAt, 'Technician approved the masked export.'),
     event(hp.id + '__diagnosed', 'decision.made', at(8, 36), 'Procedure FA-104. AW-9 Manual p. 14 and Warranty p. 3 (Covered).'),
     event(hp.id + '__verified', 'device.read', at(8, 48), 'Controller read-back verified. E-HP cleared · ΔT 11.2 K → 5.1 K · Fan 780 rpm.'),
   ];

@@ -1,7 +1,7 @@
 import {
-  doc, getDocFromServer, Timestamp, writeBatch, type DocumentReference, type WriteBatch,
+  Bytes, doc, getDocFromServer, Timestamp, writeBatch, type DocumentReference, type WriteBatch,
 } from 'firebase/firestore';
-import { permissionsFor, type AuditEvent, type Membership } from '../../domain';
+import { checkCaseImage, permissionsFor, type AuditEvent, type Membership } from '../../domain';
 import { buildSeed } from '../memory/seed';
 import { demoDocument, DEMO_TECHNICIAN, newDemoId, type DemoClient } from './join';
 
@@ -44,6 +44,11 @@ function writeFixtures(batch: WriteBatch, demo: DocumentReference, owner: Member
     audited({ kind: 'fieldAction', id: action.id }, 'approved', 'fieldaction.approved');
   }
   for (const c of seed.cases ?? []) {
+    const image = seed.caseImages?.[c.id];
+    if (image) {
+      checkCaseImage(c, image);
+      batch.set(doc(demo, 'cases', c.id, 'image', 'main'), { ...image, jpeg: Bytes.fromUint8Array(image.jpeg) });
+    }
     if (!seed.auditEvents?.some(e => e.id === c.id + '__approved')) {
       audited({ kind: 'case', id: c.id }, 'approved', 'payload.approved');
     }
