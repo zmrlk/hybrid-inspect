@@ -83,7 +83,12 @@ export async function continueVisit(app: AppContext, displayed: VisitCase) {
   const action = nextAction(current);
   if (!action || action !== nextAction(displayed)) return '';
   if (action === actions.arrive) {
-    assertTransition('visit', current.visit.status, 'on_site', app.session.membership.permissions);
+    // Close requires the work order in progress as well as the visit on site; other order states stay as they are.
+    const { permissions } = app.session.membership;
+    const startOrder = current.order.status === 'open' || current.order.status === 'scheduled';
+    assertTransition('visit', current.visit.status, 'on_site', permissions);
+    if (startOrder) assertTransition('workOrder', current.order.status, 'in_progress', permissions);
+    if (startOrder) await repo.put('workOrders', { ...current.order, status: 'in_progress' });
     await repo.put('visits', { ...current.visit, status: 'on_site', arrivedAt: new Date().toISOString() });
   }
   if (!current.shared) await bindDraft(app, current);

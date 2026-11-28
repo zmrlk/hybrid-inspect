@@ -132,7 +132,19 @@ test('arrival at a planned shared case moves the visit on site and a STOP case s
   await expect(page.getByRole('heading', { name: 'Confirm arrival' })).toBeVisible();
   await page.getByRole('button', { name: 'Confirm arrival' }).click();
   await expect.poll(() => peer.evaluate(async () => (await window.visitRepo.get('visits', 'visit_es_0002'))?.status)).toBe('on_site');
+  expect(await peer.evaluate(async () => {
+    const visit = (await window.visitRepo.get('visits', 'visit_es_0002'))!;
+    return (await window.visitRepo.get('workOrders', visit.workOrderId))?.status;
+  })).toBe('in_progress');
   await expect(page.getByRole('heading', { name: 'Record the visit outcome' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open Close' }).click();
+  await expect(page.getByRole('heading', { name: 'Close visit' })).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Fixed on first visit' }).check();
+  const gasket = page.getByRole('button', { name: /BRV-GSK-58/ });
+  if (!(await gasket.textContent())?.includes('from van')) await gasket.click();
+  await expect(gasket).toContainText('1 from van · Restock');
+  await page.getByRole('button', { name: 'Close visit' }).click();
+  await expect(page.getByRole('heading', { name: 'Visit closed' })).toBeVisible();
   await page.goto(caseUrl('C-2291'));
   await expect(page.getByRole('heading', { name: 'Review the service decision' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Case progress' }).locator('[aria-current="step"]')).toHaveText('Decision');
