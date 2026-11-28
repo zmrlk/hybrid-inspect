@@ -5,7 +5,7 @@
   type Capture = { href: string; label: string; current?: boolean; onclick?: (event: MouseEvent) => void };
   let { label, items, capture }: { label: string; items: TabItem[]; capture?: Capture } = $props();
   const half = $derived(Math.ceil(items.length / 2));
-  const columns = $derived(items.length + (capture ? 1 : 0));
+  const columns = $derived(capture ? half * 2 + 1 : items.length);
 </script>
 
 {#snippet tab(item: TabItem)}
