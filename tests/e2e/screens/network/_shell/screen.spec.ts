@@ -46,6 +46,7 @@ test.describe('sandbox membership', () => {
     // Serve the same app with contract identities supplied by the test, including on reload.
     server = await createServer({
       cacheDir: workerInfo.project.outputDir + '/member-vite-cache-' + workerInfo.workerIndex,
+      optimizeDeps: { entries: ['tests/e2e/screens/network/_shell/sandbox-entry.ts'] },
       server: { host: '127.0.0.1', port: 0, strictPort: true, hmr: false },
       plugins: [{
         name: 'sandbox-test-entry',
@@ -64,7 +65,7 @@ test.describe('sandbox membership', () => {
   test('owner switches both ways with only the two granted roles', async ({ page }) => {
     await page.exposeFunction('fixtureUser', () => 'uid_owner');
     await page.goto(sandboxUrl + '?case=case_heat_pump');
-    await expect(page.getByRole('heading', { name: 'RedactBay', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'RedactBay', exact: true })).toBeVisible({ timeout: 15_000 });
     const identity = await sandboxIdentity(page);
     expect(identity).toEqual({ uid: 'uid_owner', demo: 'demo_jury_01', repo: 'demo_jury_01', caseId: 'case_heat_pump' });
     await page.getByRole('link', { name: 'Service network', exact: true }).click();
