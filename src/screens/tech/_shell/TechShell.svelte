@@ -41,7 +41,16 @@
       <p role="status">{shell.queueStatus}</p>
     {/if}
     {@render children()}
-    {#if path === '/tech/profile'}<div class="role"><RoleSwitcher /></div>{/if}
+    {#if path === '/tech/profile'}
+      <div class="role">
+        <a href="#/">RedactBay</a>
+        {#if app.session.uid === app.session.ownerUid && app.session.roles.length > 1}
+          <RoleSwitcher />
+        {:else}
+          <span>Role: {app.session.role.label}</span>
+        {/if}
+      </div>
+    {/if}
   </main>
   <div class="dock"><BottomBar label="Technician" {items} {capture} /></div>
 </div>
@@ -53,6 +62,9 @@
   p { margin: 0 0 var(--rb-s-3); font: var(--rb-t-caption); color: var(--rb-ink-muted); }
   .dock { position: fixed; z-index: 100; inset: auto 0 0; padding-bottom: env(safe-area-inset-bottom); background: var(--rb-surface); }
   .dock :global(nav) { max-width: 640px; margin: auto; }
-  .role { display: flex; justify-content: flex-end; }
+  .role { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); }
+  .role a { display: inline-grid; align-items: center; min-height: var(--rb-hit); color: inherit; }
+  .role a:active { color: var(--rb-ink-muted); }
+  .role a:focus-visible { outline: 2px solid var(--rb-focus); }
   .role :global(summary) { min-height: var(--rb-hit-pointer); font: var(--rb-t-body); }
 </style>
