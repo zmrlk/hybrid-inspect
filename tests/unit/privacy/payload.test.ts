@@ -62,7 +62,7 @@ describe('buildApprovedPayload', () => {
     ['nextStep', 'phone', 'Ring 555.0142 on arrival'],
     ['workDone', 'email', 'Sent report to tech.contact@example.test'],
     ['nextStep', 'address', 'Return to 42 Harbour Road next week'],
-    ['nextStep', 'address', 'Deliver to ul. Przykładowa 5'],
+    ['nextStep', 'address', 'Deliver to ul. Przyk\u0142adowa 5'],
     ['symptom', 'address', 'Site at 00-950 Warszawa'],
   ])('blocks a %s with a %s', async (field, kind, text) => {
     const op = buildApprovedPayload({ ...card, [field]: text }, await maskForCloud(raw, []), now);

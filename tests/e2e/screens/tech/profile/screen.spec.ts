@@ -4,7 +4,7 @@ import seed from '../../../../../contracts/examples/case-1-heat-pump-fix-on-site
 
 test.use({ timezoneId: 'Europe/Warsaw' });
 const base = seed.Technician[0] as Technician;
-const longName = 'Maximiliana Konstantinopolitańska-Wierzbięta';
+const longName = 'Maximiliana Konstantinopolita\u0144ska-Wierzbi\u0119ta';
 
 // The browser decides the real Gemini Nano status; each test pins the one it checks.
 async function openProfile(page: Page, width: number, model: string | null) {

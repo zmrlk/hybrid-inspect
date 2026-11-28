@@ -1,4 +1,4 @@
-# Hybrid Inspect demo fixtures
+# RedactBay demo fixtures
 
 Twelve 1024×768 synthetic illustrations test pump identification, photo quality, and privacy detection.
 Each entry in `cases.json` pairs the image and technician note with the expected checks and service card.

@@ -19,7 +19,7 @@ and the parts list to plan the repair.
 
 5
 00:00:20,000 --> 00:00:26,000
-Let’s try Hybrid Inspect on this pump.
+Let’s try RedactBay on this pump.
 There’s a badge beside the nameplate.
 
 6
