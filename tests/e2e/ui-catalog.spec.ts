@@ -166,3 +166,13 @@ test('the tab bar renders the supplied unread count and hides zero', async ({ pa
   await expect(bar.getByRole('link', { name: /^Messages/ }).getByText('2')).toBeVisible();
   await expect(bar.getByRole('link', { name: 'Profile', exact: true })).toHaveText('Profile');
 });
+
+test('the jury headline uses the phone and desktop type sizes and marks its privacy phrase', async ({ page }) => {
+  await page.goto('/#/public/ui-catalog');
+  const hero = page.getByRole('heading', { name: 'Keep the customer on the device. Send the network a complete case.' });
+  for (const [width, size] of [[390, 30], [1440, 44]]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(hero).toHaveCSS('font-size', size + 'px');
+    await expect(hero.locator('mark')).toHaveText('on the device');
+  }
+});
