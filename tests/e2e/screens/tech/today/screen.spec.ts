@@ -2,8 +2,6 @@ import { expect, test, type Page } from '@playwright/test';
 import type { ActiveCaseDraft, SharedCase, Visit, WorkOrder, Device } from '../../../../../src/domain';
 import seed from '../../../../../contracts/examples/case-1-heat-pump-fix-on-site.json' with { type: 'json' };
 
-import espresso from '../../../../../contracts/examples/case-2-espresso-fix-on-site.json' with { type: 'json' };
-import pump from '../../../../../contracts/examples/case-3-industrial-pump-stop.json' with { type: 'json' };
 import { materialHash } from '../../../../../src/lib/drafts/activeCaseDraft';
 
 test.use({ timezoneId: 'Europe/Warsaw' });
@@ -100,6 +98,7 @@ for (const width of [390, 1440]) {
     await map.close();
     await sheet(page).getByRole('button', { name: 'Close' }).click();
 
+    await expect(summary(page)).toHaveText('2 visits · Synced');
     const rows = schedule(page);
     await expect(rows).toHaveCount(2);
     await expect(rows.first()).toContainText(longModel);
@@ -155,41 +154,28 @@ test('planned visit without a case opens by visit id', async ({ page }) => {
 
 const fixtureDay = '2026-12-14';
 
-async function prototypeDay(page: Page, worst: boolean) {
-  const scenarios = [seed, espresso, pump, pump];
-  const models = ['AW-9', 'Duo 2', 'HX-850', 'HX-1200 Mk II'];
-  const times = ['07:30', '09:00', '09:15', '11:00'];
-  const ids = ['C-2284', 'C-2288', 'C-2291', 'C-2290'];
-  const rows = scenarios.flatMap((example, i) => {
-    const deviceId = 'fixture_device_' + i;
-    const workOrderId = 'fixture_order_' + i;
-    const visitId = 'fixture_visit_' + i;
-    const model = worst && !i ? 'Halvorn HX-1200 Mk II Variable-Speed Dual-Seal' : models[i];
-    const symptom = i ? example.WorkOrder[0].reportedSymptom : worst
-      ? 'Pressure swing; glare on plate ID_REF_99887766554433221100' : 'E-HP stop after 20 min; fins blocked';
-    const record = structuredClone(example.SharedCase[0]) as SharedCase;
-    Object.assign(record, { id: ids[i], technicianId: visit.technicianId, workOrderId, visitId, deviceId });
-    if (record.decision) {
-      record.decision.origin = 'demo_fixture';
-      if (i === 1) record.decision.partsAvailability[0].name = 'Gasket';
-      if (i === 3) {
-        record.decision.kind = 'collect_evidence';
-        record.decision.missingEvidence = worst ? ['nameplate_photo'] : [];
-      }
-    }
-    if (!i) Object.assign(record.payload.card, { nextStep: 'Clean outdoor coil and check fan', symptom });
-    return [
-      { c: 'devices', doc: { ...example.Device[0], id: deviceId, model,
-        ...(i === 3 ? { serialNumber: 'Unreadable', serialOnWarrantyCard: null } : {}),
-        ...(worst && !i ? { serialNumber: 'HX850-26-0168', serialOnWarrantyCard: 'HX850-26-0186' } : {}),
-      } },
-      { c: 'workOrders', doc: { ...example.WorkOrder[0], id: workOrderId, deviceId, assignedTechnicianId: visit.technicianId, reportedSymptom: symptom } },
-      { c: 'visits', doc: { ...visit, id: visitId, workOrderId, caseIds: [ids[i]], plannedStart: fixtureDay + 'T' + times[i] + ':00Z',
-        status: i ? 'planned' : 'on_site', outcome: null, completedAt: null } },
-      { c: 'cases', doc: record },
-    ];
-  });
-  await publish(page, [...rows, { c: 'technicians', doc: { ...seed.Technician[0], displayName: 'Sam Rivera' } }]);
+async function addSerialMismatch(page: Page) {
+  await expect(page.getByRole('region', { name: 'Current case C-2284' })).toBeVisible();
+  const { record, device } = await page.evaluate(() => new Promise<{ record: SharedCase; device: Device }>((resolve, reject) => {
+    const peer = new BroadcastChannel('redactbay-demo:local');
+    peer.onmessage = ({ data }) => {
+      if (data.t !== 'state') return;
+      peer.close();
+      const collections = Object.fromEntries(data.docs);
+      const record = (collections.cases as SharedCase[]).find((c) => c.id === 'C-2284');
+      const device = (collections.devices as Device[]).find((d) => d.id === record?.deviceId);
+      if (record && device) resolve({ record, device });
+      else reject(new Error('The current case and device must be present in the demo seed.'));
+    };
+    peer.postMessage({ t: 'hello' });
+  }));
+  const model = 'Halvorn HX-1200 Mk II Variable-Speed Dual-Seal';
+  const symptom = 'Pressure swing; glare on plate ID_REF_99887766554433221100';
+  record.payload.card = { ...record.payload.card, equipment: model, symptom };
+  await publish(page, [
+    { c: 'devices', doc: { ...device, model, serialNumber: 'HX850-26-0168', serialOnWarrantyCard: 'HX850-26-0186' } },
+    { c: 'cases', doc: record },
+  ]);
   await refresh(page);
 }
 
@@ -223,8 +209,9 @@ for (const variant of ['T01', 'W01', 'D01']) {
   test(variant + ' opens the selected case with the four synthetic visits', async ({ page, context }) => {
     await page.setViewportSize({ width: 390, height: variant === 'W01' ? 1052 : 950 });
     await page.emulateMedia({ colorScheme: variant === 'D01' ? 'dark' : 'light', reducedMotion: 'reduce' });
-    await openToday(page, fixtureDay);
-    await prototypeDay(page, variant === 'W01');
+    await page.clock.setFixedTime(new Date(fixtureDay + 'T08:41:00Z'));
+    await page.goto('/?demo=fixture#/tech/today');
+    if (variant === 'W01') await addSerialMismatch(page);
     await expect(schedule(page)).toHaveCount(4);
     const current = page.getByRole('region', { name: 'Current case C-2284' });
     const brief = page.getByRole('region', { name: 'Day brief' });
@@ -236,7 +223,8 @@ for (const variant of ['T01', 'W01', 'D01']) {
       await expect(brief).toContainText('needs a readable serial photo.');
       await expect(page.getByText('C-2290 · Missing photo')).toBeVisible();
     } else {
-      await expect(summary(page)).toContainText('4 visits · Synced');
+      await expect(summary(page)).toHaveText('4 visits');
+      await expect(current.getByText('Clean outdoor coil and check fan', { exact: false })).toBeVisible();
       await expect(brief).toContainText('Gasket BRV-GSK-58 (2 in van) ready for 10:00.');
       await expect(page.getByText('C-2290 · Missing photo')).toHaveCount(0);
     }
