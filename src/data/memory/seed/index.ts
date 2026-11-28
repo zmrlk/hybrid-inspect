@@ -9,6 +9,7 @@ import network from '../../../../contracts/examples/network.json';
 import { DEFAULT_ROLES, type Device } from '../../../domain';
 import type { CollectionName, DemoSeed } from '../../repository';
 import { EXTRA_COMPANIES, EXTRA_PART_STOCK, EXTRA_TECHNICIANS } from './network';
+import { applyWalkthrough } from './walkthrough';
 import { plannedRecords } from './visits';
 
 /** Record names used in `contracts/examples` mapped to sandbox collections. */
@@ -20,7 +21,7 @@ const COLLECTION_OF: Record<string, CollectionName> = {
 };
 
 /** Builds a fresh copy on every call, so a reset never reuses records mutated by a previous run. */
-export function buildSeed(): DemoSeed {
+export function buildExampleSeed(): DemoSeed {
   const seed: Record<string, unknown[]> = { roles: [...DEFAULT_ROLES] };
   for (const file of [network, case1, case2, case3] as Record<string, unknown[]>[]) {
     for (const [name, records] of Object.entries(file)) {
@@ -36,6 +37,13 @@ export function buildSeed(): DemoSeed {
   seed.workOrders = [...seed.workOrders, ...planned.workOrders];
   seed.visits = [...seed.visits, ...planned.visits];
   return structuredClone(seed) as DemoSeed;
+}
+
+/** The four walkthrough visits start on the local calendar day the sandbox is created. */
+export function buildSeed(day = new Date()): DemoSeed {
+  const seed = buildExampleSeed();
+  applyWalkthrough(seed, day);
+  return seed;
 }
 
 export const DEMO_SEED: DemoSeed = buildSeed();
