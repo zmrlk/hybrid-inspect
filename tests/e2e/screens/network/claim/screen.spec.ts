@@ -56,7 +56,7 @@ for (const width of [1440, 390]) {
     await openSubmitted(page, 'C-9906');
     await expect(page.getByRole('heading', { name: 'Evidence · 5 of 5' })).toBeVisible();
     const verdict = page.getByRole('region', { name: /^Excluded · p\. 3/ });
-    await expect(verdict).toContainText('“Scorch marks on an impeller vane are evidence of thermal overload.”');
+    await expect(verdict).toContainText(`“${pump.WarrantyClaim[0].check.clause.quote}”`);
     const primary = page.getByRole('button', { name: 'Reject & send quote' });
     await expect(primary).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('heading', { name: 'Claim · C-9906' })).toBeVisible();
