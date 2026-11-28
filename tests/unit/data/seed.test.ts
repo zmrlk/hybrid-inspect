@@ -51,6 +51,7 @@ describe('demo seed', () => {
     }
     const stop = s.cases!.find(c => c.id === 'C-2291')!;
     expect(stop.decision).toMatchObject({ kind: 'stop', steps: [], stopRuleIds: ['stop_dry_run'] });
+    expect(s.stopRules!.find(rule => rule.id === stop.decision!.stopRuleIds[0])?.displayCode).toBe('SR-04');
     expect(s.claims!.find(cl => cl.id === stop.claimId)).toMatchObject({ status: 'draft', caseIds: [stop.id] });
     expect(s.cases!.find(c => c.id === 'C-2290')!.decision!.missingEvidence).toEqual(['nameplate_photo', 'commissioning_record']);
   });

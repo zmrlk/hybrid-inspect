@@ -193,10 +193,10 @@ export const FieldActionSpec = obj({
 }, ['displayCode']);
 
 export const StopRuleSpec = obj({
-  id: id(), packId: id(), title: str(1), when: StopConditionSpec, message: str(1),
+  id: id(), displayCode: str(0, 16), packId: id(), title: str(1), when: StopConditionSpec, message: str(1),
   decision: oneOf(['escalate', 'file_warranty_claim', 'stop'] as const),
   source: obj({ pdfPage: int(1), quote: str(1) }),
-});
+}, ['displayCode']);
 
 export const MessageSpec = obj({
   id: id(), caseId: id(), from: actor, text: str(1),

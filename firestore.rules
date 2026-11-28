@@ -60,6 +60,9 @@ service cloud.firestore {
       function changed() { return data().diff(resource.data).affectedKeys(); }
       function shape(fields) { return data().keys().hasOnly(fields) && data().keys().hasAll(fields); }
       function idIs(id) { return data().id == id; }
+      function validDisplayCode() {
+        return !('displayCode' in data()) || (data().displayCode is string && data().displayCode.size() <= 16);
+      }
 
       // An action that must leave a trace writes its AuditEvent in the same batch under
       // `{targetId}__{verb}`; the rule checks the entry exists once the batch is applied.
@@ -177,7 +180,7 @@ service cloud.firestore {
         allow read: if (col in ['networks', 'companies', 'technicians', 'devices', 'devicePacks', 'stopRules'] && isMember())
           || (col == 'partStock' && can('parts.read'));
         allow create, update: if col in ['networks', 'companies', 'technicians', 'devices', 'devicePacks', 'stopRules', 'partStock']
-          && writerOf(col) && idIs(id);
+          && writerOf(col) && idIs(id) && (col != 'stopRules' || validDisplayCode());
         // The owner technician keeps their own company's card; its networks and owner stay with the network.
         allow update: if col == 'companies' && canW('company.manage') && id == meW().companyId && idIs(id)
           && changed().hasOnly(['name']);
@@ -209,7 +212,7 @@ service cloud.firestore {
                           'voidsWarranty', 'parts', 'source', 'filterBy', 'status', 'draftedBy', 'approvedBy',
                           'withdrawnReason'];
           return idIs(id) && data().keys().hasAll(required) && data().keys().hasOnly(required.concat(['displayCode']))
-            && (!('displayCode' in data()) || (data().displayCode is string && data().displayCode.size() <= 16));
+            && validDisplayCode();
         }
         allow read: if can('fieldaction.draft') || can('fieldaction.approve')
           || (isMember() && resource.data.status == 'approved');
