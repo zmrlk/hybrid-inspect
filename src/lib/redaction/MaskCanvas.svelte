@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { GridCell, MaskBox } from '../contracts';
-  import { cellToBox, clampBox, toImageBox } from './geometry';
+  import { clampBox, suggestedMaskBox, toImageBox } from './geometry';
   import { applyMasks } from './mask';
 
   interface Props {
@@ -121,7 +121,7 @@
   {#if size}
     <svg viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true">
       {#each suggestedCells as cell}
-        {@const hint = cellToBox(cell, size)}
+        {@const hint = suggestedMaskBox(cell, size)}
         <rect class="hint" {...hint} />
       {/each}
       {#each boxes as box}
@@ -135,7 +135,7 @@
 </div>
 {#if error}<p role="alert">{error}</p>{/if}
 <div class="actions">
-  <button type="button" disabled={busy || !!drag || !size || !suggestedCells.length} onclick={() => boxes = [...boxes, ...suggestedCells.map((c) => cellToBox(c, size!))]}>Mask suggested areas</button>
+  <button type="button" disabled={busy || !!drag || !size || !suggestedCells.length} onclick={() => boxes = [...boxes, ...suggestedCells.map((c) => suggestedMaskBox(c, size!))]}>Mask suggested areas</button>
   <button type="button" disabled={busy || !!drag || !boxes.length} onclick={() => boxes = boxes.slice(0, -1)}>Undo</button>
   <button type="button" disabled={busy || !!drag || !boxes.length} onclick={() => boxes = []}>Clear</button>
   <button type="button" disabled={busy || !!drag || !boxes.length} onclick={apply}>Apply mask</button>
