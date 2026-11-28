@@ -58,6 +58,8 @@ describe('buildApprovedPayload', () => {
 
   it.each([
     ['symptom', 'phone', 'Customer asks for a call on +48 512 345 678'],
+    ['workDone', 'phone', 'Call the owner at 555-0142 before the visit'],
+    ['nextStep', 'phone', 'Ring 555.0142 on arrival'],
     ['workDone', 'email', 'Sent report to tech.contact@example.test'],
     ['nextStep', 'address', 'Return to 42 Harbour Road next week'],
     ['nextStep', 'address', 'Deliver to ul. Przykładowa 5'],
@@ -72,6 +74,7 @@ describe('buildApprovedPayload', () => {
 describe('findContactData', () => {
   it('does not flag serial numbers, part numbers or measurements', () => {
     expect(findContactData({ ...card, symptom: 'Pressure 10-120 bar, 1450 rpm, 2026-11-27, part HX-SEAL-1200' })).toEqual([]);
+    expect(findContactData({ ...card, symptom: 'AW9-25-1182, BD2-24-0457, HX850-26-0186, BRV-GSK-58, AW9-HC-01 at 08:30, dT 11.2 K to 5.1 K, 780 rpm' })).toEqual([]);
   });
 });
 

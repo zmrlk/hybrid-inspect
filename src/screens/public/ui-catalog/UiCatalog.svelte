@@ -1,7 +1,7 @@
 <script lang="ts">
   import {
-    Badge, Banner, BottomBar, Button, Card, CaseCard, CheckItem, CitationCard, EmptyState,
-    Field, LockedSteps, MaskOverlay, Redacted, SavedViews, SearchHeader, SegmentedControl,
+    ActiveCaseBar, Badge, Banner, BottomBar, Button, Card, CaseCard, CheckItem, CitationCard, EmptyState,
+    Field, ListRow, LockedSteps, MaskOverlay, Redacted, SavedViews, SearchHeader, SegmentedControl,
     Sheet, SideNav, Table, Tabs, Timeline, VerdictCard, VisitRow,
   } from '../../../ui';
   import { claims, events, nav, steps, tabs, visits } from './fixtures';
@@ -45,6 +45,7 @@
         <Card label="Visits" padding="none">
           {#each visits as visit (visit.time)}<VisitRow {...visit} />{/each}
         </Card>
+        <ActiveCaseBar caseId="C-2284" model="AW-9" href="?case=C-2284#/tech/decision" />
       </div>
       <BottomBar label="Technician example" items={tabs} capture={{ href: '#/tech/capture', label: 'Capture' }} />
     </div>
@@ -92,7 +93,11 @@
           {:else}{row.id}<small>{row.serial}</small>{/if}
         {/snippet}
       </Table>
-      <div class="group"><h3>Case activity · C-2284</h3><Timeline {events} /></div>
+      <Card>
+        <Card tone="inset" label="Case activity">
+          <div class="group"><h3>Case activity · C-2284</h3><Timeline {events} /></div>
+        </Card>
+      </Card>
     </div>
   </section>
 
@@ -105,6 +110,14 @@
         <MaskOverlay label="Face" box={{x:69,y:8,width:23,height:27}} imageWidth={100} imageHeight={100} />
       </div>
       <div><Redacted label="Phone" /></div>
+      <Card>
+        <ListRow compact title="AW-9 · AW9-25-1182">
+          {#snippet trailing()}<Badge tone="success">Read</Badge>{/snippet}
+        </ListRow>
+        <ListRow compact title="Raw photo &amp; GPS (2.84 MB)">
+          {#snippet trailing()}<Badge tone="solid">On phone</Badge>{/snippet}
+        </ListRow>
+      </Card>
       <Button onclick={() => sheetOpen = true}>Open sheet</Button>
       <Sheet bind:open={sheetOpen} title="What leaves this phone">
         <Badge origin="demo_fixture" />
