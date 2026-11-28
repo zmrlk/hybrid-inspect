@@ -115,6 +115,7 @@ export function useDecision(input: () => DecisionInput) {
     get title() { return inspectionTitle; }, get reason() { return issue; }, get loading() { return loading; },
     get repair() { return repair; }, get halted() { return halted; }, get safety() { return repair ? safety : decision.safetyFirst; },
     get action() { return action.current; }, get manual() { return manual.current; }, get stopRules() { return stopRules; },
+    get manufacturer() { return pack.current?.manufacturer ?? ''; },
     get mayConfirm() { return mayConfirm; }, get steps() { return confirmed && mayConfirm ? action.current?.steps ?? [] : []; },
     get checked() { return checked; }, checkSafety,
     confirm() { if (mayConfirm && !safety.length) confirmed = true; },
