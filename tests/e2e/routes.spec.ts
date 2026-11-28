@@ -47,8 +47,12 @@ test('start entries switch side and role; unknown address says so', async ({ pag
 
 test('technician bottom bar has Capture in the middle', async ({ page }) => {
   await page.goto('/#/tech/today');
-  const tabs = page.getByRole('navigation', { name: 'Technician' }).getByRole('link');
+  const bar = page.getByRole('navigation', { name: 'Technician' });
+  const tabs = bar.getByRole('link');
   await expect(tabs).toHaveText(implementedTitles('tech', ['today', 'customers', 'capture', 'messages', 'profile']));
+  const frame = (await bar.boundingBox())!;
+  const capture = (await bar.getByRole('link', { name: 'Capture', exact: true }).boundingBox())!;
+  expect(capture.x + capture.width / 2).toBeCloseTo(frame.x + frame.width / 2, 0);
 });
 
 test('the active case in ?case= survives navigation between screens', async ({ page }) => {
