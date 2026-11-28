@@ -4,7 +4,7 @@
 
 <script lang="ts">
   import { onDestroy, tick } from 'svelte';
-  import { Badge, Banner, Button, Card, FilePicker, Icon } from '../../../ui';
+  import { Badge, Banner, Button, Card, FilePicker, Icon, Photo } from '../../../ui';
 
   let { photo, disabled, mode, plate, onphoto }: {
     photo: Blob | null; disabled: boolean; mode: CaptureMode; plate: string; onphoto: (photo: Blob) => void;
@@ -95,18 +95,22 @@
 </script>
 
 <section class="photo" aria-label="Device photo">
-  <Card tone="dark" padding="none">
-    <div class="frame">
-      {#if stream}
-        <video bind:this={video} muted playsinline onloadeddata={() => ready = true}></video>
-      {:else if preview}
-        <img src={preview} alt="Captured device" />
-        {#if plate}<span class="plate"><Badge tone="solid"><Icon name="check" size={16} /> {plate}</Badge></span>{/if}
-      {:else}
-        <div class="guide"><Icon name="camera" size={24} /><p>{guide[mode]}</p></div>
-      {/if}
+  {#if preview && !stream}
+    <div class="shot">
+      <Photo stage ratio="16/10" src={preview} alt="Captured device" />
+      {#if plate}<span class="plate"><Badge tone="solid"><Icon name="check" size={16} /> {plate}</Badge></span>{/if}
     </div>
-  </Card>
+  {:else}
+    <Card tone="dark" padding="none">
+      <div class="frame">
+        {#if stream}
+          <video bind:this={video} muted playsinline onloadeddata={() => ready = true}></video>
+        {:else}
+          <div class="guide"><Icon name="camera" size={24} /><p>{guide[mode]}</p></div>
+        {/if}
+      </div>
+    </Card>
+  {/if}
   <div class="controls photo-controls">
     {#if stream}
       <Button variant="primary" size="touch" block icon="camera" disabled={!ready || busy} onclick={takePhoto}>Take photo</Button>
@@ -124,7 +128,8 @@
 <style>
   .photo { display: contents; }
   .frame { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16/10; }
-  img, video { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; }
+  video { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; }
+  .shot { position: relative; min-width: 0; }
   .guide { display: grid; place-items: center; gap: var(--rb-s-3); padding: var(--rb-s-4); text-align: center; }
   .plate { position: absolute; left: var(--rb-s-2); bottom: var(--rb-s-2); max-width: calc(100% - var(--rb-s-4)); }
   .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--rb-s-2); }

@@ -8,10 +8,9 @@
   import { downscale, localStatus, prepareLocalModel } from '../../../lib/ai/local';
   import { measurePhoto, measuredPhotoCheck, worstPhotoCheck } from '../../../lib/ai/photoQuality';
   import { suggestedMaskBox } from '../../../lib/redaction/geometry';
-  import { Badge, Banner, Button, Card, CaseCard, ListRow, MaskOverlay } from '../../../ui';
+  import { Badge, Banner, Button, Card, CaseCard, ListRow, MaskOverlay, Photo } from '../../../ui';
   import { caseHeader, type CaseHeader } from '../capture/caseHeader';
   import CardEditor from './CardEditor.svelte';
-  import { coverRect } from './cover';
   import { checkOriginal, findingLabel, packHint, qualityLabel } from './review';
 
   let { repository, store, caseId }: { repository: Repository; store: DraftStore; caseId: string | null } = $props();
@@ -30,9 +29,6 @@
   let runDetail = $state('');
   let header = $state.raw<CaseHeader | null>(null);
   let natural = $state({ width: 0, height: 0 });
-  let frameWidth = $state(0);
-  let frameHeight = $state(0);
-  const layer = $derived(natural.width && frameWidth ? coverRect(natural, { width: frameWidth, height: frameHeight }) : null);
   let nameplateNote = $state('');
   let saved = $state('');
   let editedByHand = $state(false);
@@ -69,6 +65,9 @@
         unsubscribe = repository.subscribe('devicePacks', {}, rows => { packs = rows; });
         if (!current.rawPhoto) return;
         photoUrl = URL.createObjectURL(current.rawPhoto);
+        const bitmap = await createImageBitmap(current.rawPhoto);
+        natural = { width: bitmap.width, height: bitmap.height };
+        bitmap.close();
         const small = await downscale(current.rawPhoto);
         measured = measuredPhotoCheck(await measurePhoto(small));
         // A stored review may predate the original-pixel check used by the export gate.
@@ -176,24 +175,19 @@
   {:else}
     <div class="body">
       {#if photoUrl}
-        <Card tone="dark" padding="none">
-        <figure bind:clientWidth={frameWidth} bind:clientHeight={frameHeight}>
-            <img src={photoUrl} alt="Equipment captured during this visit" onload={(e) => { const img = e.currentTarget as HTMLImageElement; natural = { width: img.naturalWidth, height: img.naturalHeight }; }} />
-            {#if layer}
-              <span class="masks" style:left="{layer.x}px" style:top="{layer.y}px" style:width="{layer.width}px" style:height="{layer.height}px">
-                {#if draft.masks.length}
-                  {#each draft.masks as box}
-                    <MaskOverlay label="Masked" {box} imageWidth={natural.width} imageHeight={natural.height} />
-                  {/each}
-                {:else}
-                  {#each draft.review?.findings ?? [] as finding}
-                    {#if finding.cell}<MaskOverlay label={findingLabel[finding.kind]} box={suggestedMaskBox(finding.cell, natural)} imageWidth={natural.width} imageHeight={natural.height} />{/if}
-                  {/each}
-                {/if}
-              </span>
+        <Photo stage ratio="16/10" src={photoUrl} alt="Equipment captured during this visit">
+          {#if natural.width}
+            {#if draft.masks.length}
+              {#each draft.masks as box}
+                <MaskOverlay label="Masked" {box} imageWidth={natural.width} imageHeight={natural.height} />
+              {/each}
+            {:else}
+              {#each draft.review?.findings ?? [] as finding}
+                {#if finding.cell}<MaskOverlay label={findingLabel[finding.kind]} box={suggestedMaskBox(finding.cell, natural)} imageWidth={natural.width} imageHeight={natural.height} />{/if}
+              {/each}
             {/if}
-          </figure>
-        </Card>
+          {/if}
+        </Photo>
       {/if}
       <div class="side">
         {#if retake}
@@ -253,10 +247,6 @@
   .check { max-width: 640px; margin-inline: auto; }
   .top { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); flex-wrap: wrap; }
   .links { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--rb-s-2); }
-  figure { position: relative; margin: 0; overflow: hidden; aspect-ratio: 4 / 3; }
-  img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .masks { position: absolute; }
-  @media (max-width: 760px) { figure { aspect-ratio: auto; height: 212px; } }
   @media (min-width: 1024px) {
     .check { max-width: 1120px; }
     .body { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--rb-s-6); }
