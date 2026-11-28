@@ -51,6 +51,7 @@ describe('demo seed', () => {
     }
     const stop = s.cases!.find(c => c.id === 'C-2291')!;
     expect(stop.decision).toMatchObject({ kind: 'stop', steps: [], stopRuleIds: ['stop_dry_run'] });
+    expect(s.stopRules!.find(rule => rule.id === stop.decision!.stopRuleIds[0])?.displayCode).toBe('SR-04');
     expect(s.claims!.find(cl => cl.id === stop.claimId)).toMatchObject({ status: 'draft', caseIds: [stop.id] });
     expect(s.cases!.find(c => c.id === 'C-2290')!.decision!.missingEvidence).toEqual(['nameplate_photo', 'commissioning_record']);
   });
@@ -158,6 +159,15 @@ describe('demo seed', () => {
     expect(again.visits!.map((v) => v.id)).toEqual(before.map((v) => v.id));
     again.visits!.length = 0;
     expect(buildSeed().visits).toHaveLength(12);
+  });
+
+  it.each([
+    ['C-2284', 'fa_aw9_clean_hx', 'FA-104'],
+    ['C-2288', 'fa_bd2_group_gasket', 'FA-208'],
+  ])('resolves the display code for %s through its decision', (caseId, actionId, code) => {
+    const decision = s.cases!.find(c => c.id === caseId)?.decision;
+    expect(decision?.fieldActionId).toBe(actionId);
+    expect(s.fieldActions!.find(action => action.id === decision?.fieldActionId)?.displayCode).toBe(code);
   });
 
   it('first-time fix rate never divides by zero', () => {

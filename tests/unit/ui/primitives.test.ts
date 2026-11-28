@@ -3,6 +3,7 @@
 // @ts-expect-error The client entry has no declaration file of its own; its API is the one declared for `svelte`.
 import * as clientRuntime from '../../../node_modules/svelte/src/index-client.js';
 import { describe, expect, it } from 'vitest';
+import ActiveCaseBar from '../../../src/ui/ActiveCaseBar.svelte';
 import Badge from '../../../src/ui/Badge.svelte';
 import Button from '../../../src/ui/Button.svelte';
 import Stepper from '../../../src/ui/Stepper.svelte';
@@ -20,6 +21,15 @@ const html = (component: any, props: Record<string, unknown>) => {
 const text = (value: string) => createRawSnippet(() => ({ render: () => `<span>${value}</span>` }));
 
 describe('UI primitives', () => {
+  it('lets the caller name the active case link while preserving its destination and visible text', () => {
+    const el = html(ActiveCaseBar, { caseId: 'C-2291', model: 'BRV-8', href: '#/tech/case', label: 'Resume case C-2291' });
+    const link = el.querySelector('a');
+    expect(link?.getAttribute('aria-label')).toBe('Resume case C-2291');
+    expect(link?.getAttribute('href')).toBe('#/tech/case');
+    expect(link?.textContent).toContain('Active · C-2291 · BRV-8');
+    expect(link?.textContent).toContain('Resume →');
+  });
+
   it('names the AI source from the origin only', () => {
     expect(html(Badge, { origin: 'on_device', detail: '0 bytes sent' }).textContent).toContain('On device · 0 bytes sent');
     expect(html(Badge, { origin: 'in_cloud' }).textContent?.trim()).toBe('Cloud');
