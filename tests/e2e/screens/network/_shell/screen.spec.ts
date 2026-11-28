@@ -68,9 +68,11 @@ test.describe('sandbox membership', () => {
     await page.getByText(/^Role: /).click();
     await expect(page.getByRole('radio')).toHaveCount(2);
     await expect(page.getByRole('radio', { name: /^Administrator/ })).toBeChecked();
-    await page.getByRole('radio', { name: /^Owner technician/ }).check();
+    // The role change navigates immediately and unmounts the radio group.
+    await page.getByRole('radio', { name: /^Owner technician/ }).click();
     await expect(page).toHaveURL(/#\/tech\/today$/);
     await page.getByRole('link', { name: 'Profile', exact: true }).click();
+    await expect(page.getByText(/^Role: Owner technician/)).toBeVisible();
     await page.getByRole('link', { name: 'RedactBay', exact: true }).click();
     await page.getByRole('link', { name: 'Service network', exact: true }).click();
     await expect(page.getByRole('link', { name: 'Admin', exact: true })).toBeVisible();
