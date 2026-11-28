@@ -50,6 +50,8 @@
   // No on-device model: code checks the export and the technician confirms the masks before the preview.
   let withoutModel = $state(false);
   let confirmed = $state(false);
+  // SHA-256 of the export the technician looked at; any other export needs a new confirmation.
+  let confirmedExport = '';
   let maskedUrl = $state('');
   let alive = true;
 
@@ -61,9 +63,16 @@
     return () => URL.revokeObjectURL(url);
   });
 
-  function confirmMasks(checked: boolean) {
-    confirmed = checked;
-    if (checked) void refresh();
+  async function exportDigest(image: Blob) {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await image.arrayBuffer()));
+    return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function confirmMasks(checked: boolean) {
+    const shown = draft?.maskedExport;
+    confirmedExport = checked && shown ? await exportDigest(shown) : '';
+    confirmed = checked && Boolean(shown);
+    if (confirmed) void refresh();
   }
 
   const selectedSite = $derived(include ? { ...site } : null);
@@ -146,6 +155,7 @@
       device = record;
       withoutModel = !session.review && (await localStatus()) === 'unavailable';
       draft = await ensureMaskedExport(draft);
+      if (confirmed && (!draft.maskedExport || await exportDigest(draft.maskedExport) !== confirmedExport)) confirmed = false;
       if (withoutModel && !confirmed) return;
       preview = await preparePreview(draft, record.model, session.review, withoutModel && confirmed);
     } catch (e) {
