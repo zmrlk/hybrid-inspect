@@ -3,7 +3,6 @@
 // Values come from the --rb-* variables in src/ui/tokens.css.
 export { default as ActiveCaseBar } from './ActiveCaseBar.svelte';
 export { default as Avatar } from './Avatar.svelte';
-export { default as Text } from './Text.svelte';
 export { default as Highlight } from './Highlight.svelte';
 export { default as Badge } from './Badge.svelte';
 export { default as Banner } from './Banner.svelte';
@@ -11,6 +10,7 @@ export { default as BottomBar } from './BottomBar.svelte';
 export { default as Button } from './Button.svelte';
 export { default as Card } from './Card.svelte';
 export { default as EmptyState } from './EmptyState.svelte';
+export { default as FilePicker } from './FilePicker.svelte';
 export { default as Field } from './Field.svelte';
 export { default as Icon } from './Icon.svelte';
 export { default as ListRow } from './ListRow.svelte';
@@ -31,5 +31,7 @@ export { default as SegmentedControl } from './SegmentedControl.svelte';
 export { default as SavedViews } from './SavedViews.svelte';
 export { default as Timeline } from './Timeline.svelte';
 export { default as MaskOverlay } from './MaskOverlay.svelte';
+export { default as Photo } from './Photo.svelte';
+export { default as Text } from './Text.svelte';
 export type { IconName } from './icons';
 export type { NavItem, StepState, TabItem } from './types';

@@ -12,6 +12,7 @@
   type Props = {
     title: string;
     compact?: boolean;
+    lines?: 2;
     meta?: string;
     image?: { src: string; alt: string };
     trailingStrong?: boolean;
@@ -22,7 +23,7 @@
     below?: Snippet;
   };
 
-  let { title, compact = false, meta, image, trailingStrong = false, href, onclick, leading, trailing, below }: Props = $props();
+  let { title, compact = false, lines, meta, image, trailingStrong = false, href, onclick, leading, trailing, below }: Props = $props();
   const interactive = $derived(Boolean(href || onclick));
 </script>
 
@@ -32,8 +33,8 @@
   {#if image}<img class="thumbnail" src={image.src} alt={image.alt} />{/if}
   {#if leading}<span class="lead">{@render leading()}</span>{/if}
   <span class="text">
-    <span class="title">{@render words(title)}</span>
-    {#if meta}<span class="meta">{@render words(meta)}</span>{/if}
+    <span class="title" class:preview={lines === 2 && !/\p{Number}/u.test(title)}>{@render words(title)}</span>
+    {#if meta}<span class="meta" class:preview={lines === 2 && !/\p{Number}/u.test(meta)}>{@render words(meta)}</span>{/if}
     {#if below}<span class="below">{@render below()}</span>{/if}
   </span>
   {#if trailing}<span class="trail" class:strong={trailingStrong}>{@render trailing()}</span>{/if}
@@ -67,6 +68,7 @@
   .text { flex: 1; min-width: 0; display: grid; gap: var(--rb-s-1); }
   .title { font: var(--rb-t-body-strong); overflow-wrap: break-word; }
   .meta { font: var(--rb-t-caption); color: var(--rb-ink-muted); overflow-wrap: break-word; }
+  .preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .below { display: flex; flex-wrap: wrap; gap: var(--rb-s-2); margin-top: var(--rb-s-1); }
   .trail { flex: none; font: var(--rb-t-caption); color: var(--rb-ink-muted); font-variant-numeric: tabular-nums; }
   .thumbnail { flex: none; width: var(--rb-s-7); height: var(--rb-visit-thumb-h); object-fit: cover; border-radius: var(--rb-r-sm); }

@@ -24,7 +24,7 @@
 <nav class="bar" aria-label={label} style:--columns={columns}>
   {#each items.slice(0, half) as item (item.label)}{@render tab(item)}{/each}
   {#if capture}
-    <a class="capture" class:current={capture.current} href={capture.href} onclick={capture.onclick} aria-current={capture.current ? 'page' : undefined}>
+    <a class="capture" href={capture.href} onclick={capture.onclick} aria-current={capture.current ? 'page' : undefined}>
       <Icon name="camera" size={24} /><span>{capture.label}</span>
     </a>
   {/if}
@@ -40,7 +40,6 @@
   .tab[aria-current] .pill, .tab:active .pill { background: var(--rb-surface-strong); }
   .dot { position: absolute; top: 0; right: var(--rb-s-2); padding: 0 var(--rb-s-1); min-width: var(--rb-s-4); text-align: center; border-radius: var(--rb-r-pill); background: var(--rb-ink); color: var(--rb-bg); }
   .capture { justify-self: center; width: min(100%, var(--rb-capture)); border-radius: var(--rb-r-lg); background: var(--rb-action); color: var(--rb-on-action); font-weight: 600; box-shadow: var(--rb-sh-float); }
-  .capture.current { outline: 1px solid var(--rb-action); outline-offset: 2px; }
   .capture:active { opacity: .8; }
   a:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
 </style>

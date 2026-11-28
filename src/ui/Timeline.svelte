@@ -16,9 +16,12 @@
 </ol>
 
 <style>
-  ol { list-style: none; display: grid; gap: var(--rb-s-3); margin: 0; padding: 0; color: var(--rb-ink); }
+  ol { container: timeline / inline-size; list-style: none; display: grid; gap: var(--rb-s-3); margin: 0; padding: 0; color: var(--rb-ink); }
   li { display: grid; grid-template-columns: var(--rb-s-6) minmax(0, 1fr); gap: var(--rb-s-3); }
   .headline { display: flex; align-items: baseline; justify-content: space-between; gap: var(--rb-s-3); font: var(--rb-t-body); overflow-wrap: anywhere; }
   p, .time { margin: 0; color: var(--rb-ink-muted); font: var(--rb-t-caption); }
   .time { font-family: var(--rb-font-mono); white-space: nowrap; }
+  @container timeline (width < 360px) {
+    .headline { flex-direction: column; align-items: stretch; gap: var(--rb-s-1); }
+  }
 </style>

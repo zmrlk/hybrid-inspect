@@ -176,3 +176,58 @@ test('the jury headline uses the phone and desktop type sizes and marks its priv
     await expect(hero.locator('mark')).toHaveText('on the device');
   }
 });
+
+test('the multiline model fits its value and the address detail shares the check target', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/public/ui-catalog');
+  const model = page.getByRole('textbox', { name: 'Model', exact: true });
+  await expect(model).toHaveValue('Aurel AW-9');
+  await expect(model).toHaveCSS('resize', 'none');
+  await page.evaluate(() => document.fonts.ready);
+  const singleLine = (await model.boundingBox())!.height;
+  expect(singleLine).toBeLessThan(32);
+  await page.locator('.field-body').filter({ has: model }).screenshot({ path: 'test-results/multiline-model-390.png' });
+  await model.fill('Aurel AW-9\nAW9-25-1182\nOutdoor unit');
+  expect((await model.boundingBox())!.height).toBeGreaterThan(singleLine * 2);
+  expect(await model.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+  await model.fill('');
+  expect((await model.boundingBox())!.height).toBe(singleLine);
+
+  const share = page.getByRole('checkbox', { name: 'Share site address', exact: true });
+  await expect(share).toHaveAccessibleDescription('Hidden');
+  await share.check();
+  await expect(share).toHaveAccessibleDescription('12 Example Lane, Sampleton');
+  await page.locator('label').filter({ has: share }).screenshot({ path: 'test-results/site-detail-390.png' });
+  await page.getByText('12 Example Lane, Sampleton', { exact: true }).click();
+  await expect(share).not.toBeChecked();
+});
+
+test('activity time moves below the title only in a timeline narrower than 360 px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/public/ui-catalog');
+  const card = page.getByRole('region', { name: 'Case activity', exact: true });
+  const timeline = card.getByRole('list');
+  const title = timeline.getByText('Cloud diagnosis · Procedure FA-104', { exact: true });
+  const time = timeline.getByText('08:36', { exact: true });
+  await expect(title).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect((await timeline.boundingBox())!.width).toBeLessThan(360);
+
+  async function expectTimeBelowTitle() {
+    const heading = (await title.boundingBox())!;
+    const stamp = (await time.boundingBox())!;
+    expect(stamp.y).toBeGreaterThanOrEqual(heading.y + heading.height);
+    expect(stamp.x).toBeCloseTo(heading.x, 0);
+  }
+
+  await expectTimeBelowTitle();
+  await card.screenshot({ path: 'test-results/timeline-390.png' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await timeline.evaluate(el => { el.style.width = '359px'; });
+  await expectTimeBelowTitle();
+  await timeline.evaluate(el => { el.style.width = '360px'; });
+  const heading = (await title.boundingBox())!;
+  const stamp = (await time.boundingBox())!;
+  expect(stamp.x).toBeGreaterThanOrEqual(heading.x + heading.width);
+  expect(stamp.y).toBeLessThan(heading.y + heading.height);
+});

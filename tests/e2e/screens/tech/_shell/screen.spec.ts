@@ -71,16 +71,18 @@ test('each tab opens a fresh case offline and the previous device draft stays sa
   const ids = new Set([caseId]);
   const navigation = page.getByRole('navigation', { name: 'Technician' });
   const capture = navigation.getByRole('link', { name: 'Capture', exact: true });
+  const selected = navigation.locator('[aria-current="page"]');
   for (const tab of tabs) {
-    const link = navigation.getByRole('link', { name: tab, exact: true });
+    const link = navigation.getByRole('link', { name: new RegExp('^' + tab) });
     await link.click();
-    await expect(link).toHaveAttribute('aria-current', 'page');
+    await expect(selected).toHaveAccessibleName(new RegExp('^' + (tab === 'Capture' ? 'Today' : tab)));
     await capture.click();
     await expect(page).toHaveURL(/\?case=[0-9a-f-]{36}#\/tech\/capture$/);
     const id = new URL(page.url()).searchParams.get('case')!;
     expect(ids.has(id)).toBe(false);
     ids.add(id);
-    await expect(capture).toHaveAttribute('aria-current', 'page');
+    await expect(selected).toHaveAccessibleName('Today');
+    await expect(capture).toHaveCSS('outline-style', 'none');
     await expect(field).toBeEnabled();
     await expect(field).toHaveValue('');
     await expect(page.getByAltText('Captured device')).toHaveCount(0);
@@ -91,13 +93,26 @@ test('each tab opens a fresh case offline and the previous device draft stays sa
   await expect(page.getByAltText('Captured device')).toBeVisible();
 });
 
-test('detail screens keep their parent section selected', async ({ page }) => {
-  await page.goto('/#/tech/case');
-  const selected = page.getByRole('navigation', { name: 'Technician' }).locator('a[aria-current="page"]');
-  await expect(selected).toHaveAccessibleName('Today');
-  await page.goto('/#/tech/mask');
-  await expect(selected).toHaveAccessibleName('Capture');
-});
+for (const width of [390, 1440]) {
+  test(`case steps select Today and Capture shows keyboard focus at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.goto('/?case=C-2284#/tech/decision');
+    const nav = page.getByRole('navigation', { name: 'Technician' });
+    const selected = nav.locator('a[aria-current="page"]');
+    const capture = nav.getByRole('link', { name: 'Capture' });
+    await expect(selected).toHaveAccessibleName('Today');
+    await expect(capture).toHaveCSS('outline-style', 'none');
+    await page.screenshot({ path: `test-results/case-navigation-${width}.png` });
+    await nav.getByRole('link', { name: 'Customers' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(capture).toBeFocused();
+    await expect(capture).toHaveCSS('outline-style', 'solid');
+    await nav.getByRole('link', { name: 'Today' }).click();
+    await capture.click();
+    await expect(selected).toHaveAccessibleName('Today');
+    await expect(capture).toHaveCSS('outline-style', 'none');
+  });
+}
 
 test('the shell respects role permissions after switching roles', async ({ page }) => {
   await page.goto('/#/tech/profile');
