@@ -4,7 +4,7 @@
   import type { LocalModelStatus } from '../../lib/contracts';
   import { localStatus } from '../../lib/ai/local';
   import type { SharedCase } from '../../domain';
-  import { Badge, Button, Card, Icon, ListRow } from '../../ui';
+  import { Badge, Button, Card, Icon, ListRow, Text } from '../../ui';
 
   const app = useApp();
   const DEMO_CASES: readonly string[] = Object.values(PROTOTYPE_CASE_CODES);
@@ -54,8 +54,8 @@
   </header>
 
   <div class="intro">
-    <h1>Keep the customer on the device. Send the network a complete case.</h1>
-    <p>On-device AI masks personal data on photos, voice notes, and USB logs before cloud Gemini cites the manual page or files a 5/5 warranty claim.</p>
+    <Text as="h1" variant="title">Keep the customer on the device. Send the network a complete case.</Text>
+    <Text as="p" variant="body" tone="muted">On-device AI masks personal data on photos, voice notes, and USB logs before cloud Gemini cites the manual page or files a 5/5 warranty claim.</Text>
     <div class="entries">
       <Button variant="primary" size="touch" href="#/tech/today" onclick={() => enter('technician')}>Technician · Phone 390</Button>
       <Button size="touch" href="#/network/queue" onclick={() => enter('network')}>Service Network · 1440</Button>
@@ -78,17 +78,17 @@
 
   <div class="steps">
     <Card tone="dark">
-      <span class="label">1 · On device (0 B)</span>
+      <Text variant="eyebrow">1 · On device (0 B)</Text>
       <strong>Mask PII locally</strong>
       <p>Reads serials, masks faces and phone notes, strips Wi-Fi keys from logs.</p>
     </Card>
     <Card>
-      <span class="label">2 · What leaves</span>
+      <Text variant="eyebrow">2 · What leaves</Text>
       <strong>Approve export</strong>
       <p>Clear receipt of what stays on the device vs. the masked JPEG and 6-field card.</p>
     </Card>
     <Card>
-      <span class="label">3 · Cloud decision</span>
+      <Text variant="eyebrow">3 · Cloud decision</Text>
       <strong>Cited fix or STOP</strong>
       <p>Cites the exact PDF manual page for repair or sends a 5/5 warranty claim.</p>
     </Card>
@@ -99,12 +99,10 @@
   .start { display: grid; gap: var(--rb-s-5); }
   .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rb-s-3); }
   .intro { display: grid; gap: var(--rb-s-4); max-width: 820px; }
-  h1 { font: var(--rb-t-hero); letter-spacing: -0.025em; }
   .entries { display: flex; flex-wrap: wrap; gap: var(--rb-s-3); }
   .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rb-s-4); }
   .steps :global(section) { display: grid; align-content: start; gap: var(--rb-s-2); }
   @media (max-width: 760px) {
-    h1 { font: var(--rb-t-display); }
     .entries { display: grid; }
     .steps { grid-template-columns: 1fr; }
   }
