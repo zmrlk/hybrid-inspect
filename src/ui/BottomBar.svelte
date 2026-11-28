@@ -6,19 +6,16 @@
   let { label, items, capture }: { label: string; items: TabItem[]; capture?: Capture } = $props();
   const half = $derived(Math.ceil(items.length / 2));
   const columns = $derived(items.length + (capture ? 1 : 0));
-  const id = $props.id();
 </script>
 
 {#snippet tab(item: TabItem)}
   {@const unread = item.badge ?? item.count ?? 0}
-  {@const descriptionId = id + '-unread-' + encodeURIComponent(item.href)}
   <a class="tab" href={item.href} aria-current={item.current ? 'page' : undefined}
-    aria-label={unread > 0 ? item.label : undefined} aria-describedby={unread > 0 ? descriptionId : undefined}>
+    aria-label={unread > 0 ? item.label + ' ' + unread + ' unread' : undefined}>
     <span class="pill"><Icon name={item.icon} /></span>
     <span>{item.label}</span>
     {#if unread > 0}<span class="dot" aria-hidden="true">{unread}</span>{/if}
   </a>
-  {#if unread > 0}<span hidden id={descriptionId}>{unread} unread</span>{/if}
 {/snippet}
 
 <nav class="bar" aria-label={label} style:--columns={columns}>
