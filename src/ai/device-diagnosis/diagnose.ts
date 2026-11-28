@@ -69,7 +69,8 @@ async function createCloudModel(): Promise<CloudModel> {
   const template = await createDecisionModel(cloudModel);
   const schema = template.generationConfig.responseSchema;
   if (!(schema instanceof ObjectSchema)) throw new Error('The catalogue decision schema is unavailable.');
-  const { firebaseApp } = await import('../../lib/firebase/app');
+  const { firebaseApp, startAppCheck } = await import('../../lib/firebase/app');
+  startAppCheck();
   return getGenerativeModel(getAI(firebaseApp, { backend: new GoogleAIBackend() }), {
     mode: InferenceMode.ONLY_IN_CLOUD,
     inCloudParams: {
