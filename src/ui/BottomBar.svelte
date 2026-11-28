@@ -2,7 +2,7 @@
   import Icon from './Icon.svelte';
   import type { TabItem } from './types';
 
-  type Capture = { href: string; label: string; current?: boolean };
+  type Capture = { href: string; label: string; current?: boolean; onclick?: (event: MouseEvent) => void };
   let { label, items, capture }: { label: string; items: TabItem[]; capture?: Capture } = $props();
   const half = $derived(Math.ceil(items.length / 2));
   const columns = $derived(items.length + (capture ? 1 : 0));
@@ -19,7 +19,7 @@
 <nav class="bar" aria-label={label} style:--columns={columns}>
   {#each items.slice(0, half) as item (item.label)}{@render tab(item)}{/each}
   {#if capture}
-    <a class="capture" class:current={capture.current} href={capture.href} aria-current={capture.current ? 'page' : undefined}>
+    <a class="capture" class:current={capture.current} href={capture.href} onclick={capture.onclick} aria-current={capture.current ? 'page' : undefined}>
       <Icon name="camera" size={24} /><span>{capture.label}</span>
     </a>
   {/if}

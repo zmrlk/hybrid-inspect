@@ -163,3 +163,5 @@
 @media (max-width: 760px), (pointer: coarse) {
   :root { --rb-hit-pointer: var(--rb-hit); }
 }
+
+:root { --rb-visit-thumb-h: 44px; }

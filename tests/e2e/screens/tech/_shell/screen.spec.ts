@@ -33,17 +33,17 @@ test('the queue updates across tabs when an offline draft is approved or edited'
   await page.goto(new URL('?case=' + caseId + '#/tech/today', origin).href);
   await context.setOffline(true);
   const queue = page.getByRole('status').filter({ hasText: 'waiting to send' });
-  await expect(queue).toContainText('Offline');
+  await expect(queue).toHaveCount(0);
   await editor.getByLabel('Note').fill(note);
   await expect(editor.getByRole('status')).toHaveText('Saved on this device');
-  await expect(queue).toContainText('0 cases waiting to send');
+  await expect(queue).toHaveCount(0);
   await editor.getByRole('button', { name: 'Approve' }).click();
-  await expect(queue).toContainText('1 case waiting to send');
+  await expect(queue).toContainText('Offline · 1 case waiting to send');
   await editor.getByLabel('Note').fill('The inspection was rescheduled.');
-  await expect(queue).toContainText('0 cases waiting to send');
+  await expect(queue).toHaveCount(0);
 });
 
-test('each tab opens Capture in one tap and keeps the same device draft offline', async ({ page, context }) => {
+test('each tab opens a fresh case offline and the previous device draft stays saved', async ({ page, context }) => {
   await page.goto('/?case=' + caseId + '#/tech/capture');
   const field = page.getByRole('textbox', { name: 'Field note' });
   await expect(field).toBeEnabled();
@@ -52,7 +52,7 @@ test('each tab opens Capture in one tap and keeps the same device draft offline'
   await expect(page.getByAltText('Captured device')).toBeVisible();
   await field.fill(note);
   await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
-  const address = page.url();
+  const ids = new Set([caseId]);
   const navigation = page.getByRole('navigation', { name: 'Technician' });
   const capture = navigation.getByRole('link', { name: 'Capture', exact: true });
   for (const tab of tabs) {
@@ -60,11 +60,19 @@ test('each tab opens Capture in one tap and keeps the same device draft offline'
     await link.click();
     await expect(link).toHaveAttribute('aria-current', 'page');
     await capture.click();
-    await expect(page).toHaveURL(address);
+    await expect(page).toHaveURL(/\?case=[0-9a-f-]{36}#\/tech\/capture$/);
+    const id = new URL(page.url()).searchParams.get('case')!;
+    expect(ids.has(id)).toBe(false);
+    ids.add(id);
     await expect(capture).toHaveAttribute('aria-current', 'page');
-    await expect(field).toHaveValue(note);
-    await expect(page.getByAltText('Captured device')).toBeVisible();
+    await expect(field).toBeEnabled();
+    await expect(field).toHaveValue('');
+    await expect(page.getByAltText('Captured device')).toHaveCount(0);
   }
+  await context.setOffline(false);
+  await page.goto('/?case=' + caseId + '#/tech/capture');
+  await expect(field).toHaveValue(note);
+  await expect(page.getByAltText('Captured device')).toBeVisible();
 });
 
 test('detail screens keep their parent section selected', async ({ page }) => {
