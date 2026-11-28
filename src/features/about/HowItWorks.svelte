@@ -1,7 +1,9 @@
 <script lang="ts">
   /** Set once the submission video is public; the link stays hidden until then. */
   const VIDEO_URL: string | null = null;
-  const FLAG = 'chrome://flags/#prompt-api-for-gemini-nano-multimodal-input';
+  // Flag names as of Chrome 158, which renamed the earlier Gemini Nano flags.
+  const FLAGS = ['chrome://flags/#prompt-api-multimodal-input', 'chrome://flags/#prompt-api'];
+  const OLDER_FLAG = 'chrome://flags/#prompt-api-for-gemini-nano-multimodal-input';
 
   const STAGES = [
     {
@@ -65,6 +67,11 @@
       <div><h4>Sent only after you approve</h4><p>The approved card fields and the masked export, with its SHA-256, payload version and approval time.</p></div>
       <div><h4>Never leaves this device</h4><p>On the local path: the original photo file and its EXIF and GPS metadata.</p></div>
     </div>
+    <p class="consent-note">
+      <strong>With cloud review consent</strong> (only when this browser has no on-device model): the original photo and
+      your note are sent to the cloud for the photo review. The warranty check still receives only the approved card and
+      the masked export.
+    </p>
   </section>
 
   <section aria-labelledby="services-title">
@@ -77,7 +84,7 @@
   <section aria-labelledby="judges-title" class="judges">
     <h3 id="judges-title">For judges</h3>
     <ol>
-      <li>In desktop Chrome, open <code>{FLAG}</code>, set it to Enabled and relaunch Chrome.</li>
+      <li>In desktop Chrome, set <code>{FLAGS[0]}</code> and <code>{FLAGS[1]}</code> to Enabled, then relaunch Chrome. Older Chrome: <code>{OLDER_FLAG}</code>.</li>
       <li>Open the app and select <strong>Download on-device model</strong>. Chrome downloads Gemini Nano once.</li>
       <li>Pick demo photo case-07 (badge in frame) or case-03 (leaking seal) and select <strong>Review on this device</strong>.</li>
     </ol>
@@ -111,6 +118,7 @@
   .where > div + div { border-left: 1px solid var(--k-lineSubtle); }
   h4 { margin: 0; font: var(--t-ui); font-weight: 600; }
   .where p { color: var(--k-textSecondary); }
+  .consent-note { font: var(--t-small); color: var(--k-textSecondary); }
 
   .services { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 24px; }
   .services dt { font: var(--t-ui); font-weight: 600; }
