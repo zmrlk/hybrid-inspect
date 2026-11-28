@@ -159,6 +159,8 @@ test('three cases pass between the technician and the network on one Firestore s
   });
 
   await test.step('D3 Halvorn C-2291: STOP, claim sent, and the network queue shows it submitted', async () => {
+    await open(network, 'network/queue');
+    await expect(queueRow(network, 'C-2291')).toContainText('STOP');
     await open(tech, 'tech/decision', 'C-2291');
     await expect(tech.getByText('STOP · Rule SR-04', { exact: false })).toBeVisible();
     await expect(tech.getByText('Keep the pump isolated and locked out')).toBeVisible();
@@ -183,6 +185,8 @@ test('three cases pass between the technician and the network on one Firestore s
     await expect(network.getByRole('heading', { name: 'Claim · C-2291', level: 1 })).toBeVisible();
     await network.getByRole('button', { name: 'Reject & send quote' }).click();
     await expect(network.getByRole('region', { name: 'Warranty claim' })).toContainText('Unjustified');
+    // The close screen reads the claim once; a fresh load shows the desk's decision from Firestore.
+    await tech.reload();
     await expect(tech.getByLabel('Warranty claim')).toContainText('unjustified');
     await evidence(network, 'd3-network-claim-decided-1440');
     await evidence(tech, 'd3-tech-claim-decided-390');
@@ -252,8 +256,7 @@ test('without signal the technician keeps the decision but cannot ask the networ
   await expect(tech.getByRole('button', { name: 'Ask network' })).toBeEnabled();
 });
 
-// Arrival comes with MOJE-296; until it is in MOJE-114-next no screen puts the espresso visit on site.
-test.fixme('D2 espresso C-2288: the technician arrives, repairs, and books the gasket from the van', async ({ browser, baseURL }) => {
+test('D2 espresso C-2288: the technician arrives, repairs, and books the gasket from the van', async ({ browser, baseURL }) => {
   test.setTimeout(120_000);
   const { tech, open } = await demo(browser, baseURL);
   await open(tech, 'tech/case', 'C-2288');
@@ -263,7 +266,7 @@ test.fixme('D2 espresso C-2288: the technician arrives, repairs, and books the g
   await tech.getByRole('button', { name: 'Confirm arrival' }).click();
   await open(tech, 'tech/close', 'C-2288');
   await tech.getByRole('checkbox', { name: 'Fixed on first visit' }).check();
-  await tech.getByText(/\(BRV-GSK-58\)/).click();
+  await tech.getByRole('button', { name: /\(BRV-GSK-58\)/ }).click();
   await expect(tech.getByText('1 from van · Restock')).toBeVisible();
   await tech.getByRole('button', { name: 'Close visit' }).click();
   await expect(tech.getByRole('heading', { name: 'Visit closed', level: 1 })).toBeVisible();
