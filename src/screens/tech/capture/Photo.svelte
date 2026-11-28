@@ -125,7 +125,7 @@
 <style>
   .photo { display: contents; }
   .frame { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16/10; overflow: hidden; border-radius: var(--rb-r-xl); background: var(--rb-card-dark); color: var(--rb-on-dark); }
-  img, video { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: contain; }
+  img, video { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; }
   .guide { display: grid; place-items: center; align-content: center; gap: var(--rb-s-3); text-align: center; padding: var(--rb-s-4); font: var(--rb-t-body-strong); }
   .guide::before, .guide::after { content: ''; position: absolute; width: var(--rb-s-5); height: var(--rb-s-5); border: 0 solid var(--rb-line-dark); }
   .guide::before { top: 16%; left: 12%; border-width: 2px 0 0 2px; }

@@ -1,4 +1,5 @@
 import type { ActiveCaseDraft } from '../../../domain';
+import { matchPack } from '../../../domain/packs/match';
 import type { Repository } from '../../../data/repository';
 import { caseCode } from '../../../lib/format/caseCode';
 import type { StepState } from '../../../ui';
@@ -17,12 +18,17 @@ export async function caseHeader(repo: Repository, draft: ActiveCaseDraft, curre
   const deviceId = draft.deviceId ?? (workOrderId ? (await repo.get('workOrders', workOrderId).catch(() => null))?.deviceId : null);
   const device = deviceId ? await repo.get('devices', deviceId).catch(() => null) : null;
   const at = new Date(visit?.plannedStart ?? draft.startedAt);
+  const model = draft.card.equipment ?? device?.model ?? null;
+  const serial = draft.card.serialNumber ?? device?.serialNumber ?? null;
+  const packs = model ? await repo.list('devicePacks').catch(() => []) : [];
+  const match = matchPack(packs, { model, serialNumber: serial });
+  const maker = match.status === 'matched' ? match.pack.manufacturer : null;
   const index = STEPS.indexOf(current);
   return {
     caseId: caseCode(draft),
     time: at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-    model: draft.card.equipment ?? device?.model ?? 'Model missing',
-    serial: draft.card.serialNumber ?? device?.serialNumber ?? 'S/N missing',
+    model: !model ? 'Model missing' : maker && !model.startsWith(maker) ? maker + ' ' + model : model,
+    serial: serial ?? 'S/N missing',
     steps: STEPS.map((label, i) => ({ label, state: i < index ? 'done' : i === index ? 'current' : 'todo' })),
   };
 }

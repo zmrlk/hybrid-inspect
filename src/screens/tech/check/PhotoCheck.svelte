@@ -11,6 +11,7 @@
   import { Badge, Banner, Button, Card, CaseCard, ListRow, MaskOverlay } from '../../../ui';
   import { caseHeader, type CaseHeader } from '../capture/caseHeader';
   import CardEditor from './CardEditor.svelte';
+  import { coverRect } from './cover';
   import { checkOriginal, findingLabel, packHint, qualityLabel } from './review';
 
   let { repository, store, caseId }: { repository: Repository; store: DraftStore; caseId: string | null } = $props();
@@ -29,6 +30,9 @@
   let runDetail = $state('');
   let header = $state.raw<CaseHeader | null>(null);
   let natural = $state({ width: 0, height: 0 });
+  let frameWidth = $state(0);
+  let frameHeight = $state(0);
+  const layer = $derived(natural.width && frameWidth ? coverRect(natural, { width: frameWidth, height: frameHeight }) : null);
   let nameplateNote = $state('');
   let saved = $state('');
   let editedByHand = $state(false);
@@ -38,7 +42,14 @@
   const packText = $derived(match.status === 'matched'
     ? match.pack.manufacturer + ' · ' + match.model + ' · v' + match.pack.version
     : packHint[match.reason]);
-  const plateMeta = $derived(nameplateNote ? packText + ' · ' + nameplateNote : packText);
+  const corrected = $derived(Boolean(draft && (!draft.review
+    || draft.card.equipment !== draft.review.card.equipment || draft.card.serialNumber !== draft.review.card.serialNumber)));
+  const manualCard = $derived(editedByHand || (corrected && Boolean(draft?.card.equipment || draft?.card.serialNumber)));
+  const plateMeta = $derived.by(() => {
+    // A matched read says enough with its badge; the pack is named once it changes or is uncertain.
+    const pack = match.status === 'matched' && !corrected ? '' : packText;
+    return [pack, nameplateNote].filter(Boolean).join(' · ') || undefined;
+  });
   const rawSize = $derived(draft?.rawPhoto ? (draft.rawPhoto.size / 1_000_000).toFixed(2) + ' MB' : '');
 
   $effect(() => {
@@ -165,17 +176,21 @@
   {:else}
     <div class="body">
       {#if photoUrl}
-        <figure>
-          <span class="stage">
-            <img src={photoUrl} alt="Equipment captured during this visit" onload={(e) => { const img = e.currentTarget as HTMLImageElement; natural = { width: img.naturalWidth, height: img.naturalHeight }; }} />
-            {#if natural.width}
-              <span class="masks">
+        <figure bind:clientWidth={frameWidth} bind:clientHeight={frameHeight}>
+          <img src={photoUrl} alt="Equipment captured during this visit" onload={(e) => { const img = e.currentTarget as HTMLImageElement; natural = { width: img.naturalWidth, height: img.naturalHeight }; }} />
+          {#if layer}
+            <span class="masks" style:left="{layer.x}px" style:top="{layer.y}px" style:width="{layer.width}px" style:height="{layer.height}px">
+              {#if draft.masks.length}
+                {#each draft.masks as box}
+                  <MaskOverlay label="Masked" {box} imageWidth={natural.width} imageHeight={natural.height} />
+                {/each}
+              {:else}
                 {#each draft.review?.findings ?? [] as finding}
                   {#if finding.cell}<MaskOverlay label={findingLabel[finding.kind]} box={cellToBox(finding.cell, natural)} imageWidth={natural.width} imageHeight={natural.height} />{/if}
                 {/each}
-              </span>
-            {/if}
-          </span>
+              {/if}
+            </span>
+          {/if}
         </figure>
       {/if}
       <div class="side">
@@ -201,7 +216,7 @@
           {/if}
           <ListRow compact title={(draft.card.equipment || 'Model missing') + ' · ' + (draft.card.serialNumber || 'Serial number missing')} meta={plateMeta}>
             {#snippet trailing()}
-              {#if editedByHand}<Badge origin="manual" />
+              {#if manualCard}<Badge origin="manual" />
               {:else}<Badge tone={match.status === 'matched' ? 'success' : 'attention'}>{match.status === 'matched' ? 'Read' : 'Check S/N'}</Badge>{/if}
             {/snippet}
           </ListRow>
@@ -232,19 +247,17 @@
 </article>
 
 <style>
-  .check, .body, .side { display: grid; gap: var(--rb-s-4); align-content: start; min-width: 0; }
+  .check, .body, .side { display: grid; gap: var(--rb-s-3); align-content: start; min-width: 0; }
   .check { max-width: 640px; margin-inline: auto; color: var(--rb-ink); }
   .top { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); flex-wrap: wrap; }
   .links { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--rb-s-2); }
   p { font: var(--rb-t-body); color: var(--rb-ink-muted); }
-  figure { display: grid; place-items: center; margin: 0; overflow: hidden; border-radius: var(--rb-r-xl); background: var(--rb-card-dark); }
-  .stage { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
-  img { display: block; max-width: 100%; max-height: 48vh; }
-  @media (max-width: 760px) { img { max-height: 224px; } }
+  figure { position: relative; margin: 0; overflow: hidden; aspect-ratio: 4 / 3; border-radius: var(--rb-r-xl); background: var(--rb-card-dark); }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .masks { position: absolute; }
+  @media (max-width: 760px) { figure { aspect-ratio: auto; height: 212px; } }
   @media (min-width: 1024px) {
     .check { max-width: 1120px; }
     .body { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--rb-s-6); }
-    img { max-height: 64vh; }
   }
-  .masks { position: absolute; inset: 0; }
 </style>
