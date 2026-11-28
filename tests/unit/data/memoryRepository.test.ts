@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DomainValidationError, type Message, type WarrantyClaim } from '../../../src/domain';
 import { createMemoryRepository, type MemoryRepository } from '../../../src/data/memory/memoryRepository';
-import { DEMO_SEED } from '../../../src/data/memory/seed';
+import { buildExampleSeed } from '../../../src/data/memory/seed';
 
 const open: MemoryRepository[] = [];
-const tab = (demoId: string, seed = DEMO_SEED) => {
+const tab = (demoId: string, seed = buildExampleSeed()) => {
   const repo = createMemoryRepository(demoId, seed);
   open.push(repo);
   return repo;
