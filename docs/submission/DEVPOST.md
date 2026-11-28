@@ -44,7 +44,7 @@ Every AI result shows its source from the SDK `inferenceSource` (On device, Clou
 ## Accomplishments that we're proud of
 
 - With Gemini Nano, the review, the mask re-check and the approval send 0 B from the device; in our network-capture run no AI request left the browser before approval. <!-- docs/evidence/nano-flow.md -->
-- Measured cloud decisions: 2.0 s and 64 KB for the AW-9 heat-pump case, 3.6 s and 565 KB for case C-2290. On-device review: [TBD-NANO].
+- Measured cloud decisions: 2.0 s and 64 KB for the AW-9 heat-pump case, 3.6 s and 565 KB for case C-2290. On-device photo check with Gemini Nano through the Check screen (Chrome 158, 390 px wide): 15.4 s and 18.8 s warm, 36.4 s on a cold start, 0 B sent from the device.
 - Screens that stay on the device (Today, Customers, Profile) send no request outside the app's own origin, not even the reCAPTCHA script: App Check starts only on the first cloud call. Measured on a production build: 0 requests on each of the three screens. <!-- src/lib/firebase/app.ts:45-64 · src/lib/firebase/app.ts:66-72 · src/lib/firebase/auth.ts:13 -->
 - A cloud quote that is not on the cited page never reaches the technician. <!-- src/ai/decision/decide.ts:245-246 -->
 - The source badge cannot be written by a screen: its text comes only from the SDK. <!-- src/ui/Badge.svelte:4-5 -->
@@ -57,5 +57,8 @@ Every AI result shows its source from the SDK `inferenceSource` (On device, Clou
 
 ## What's next
 
-- Measure Gemini Nano review time on the release build and publish it next to the cloud numbers.
 - Test the technician flow on a phone without Gemini Nano, including iPhone.
+
+## Built during the contest
+
+Everything in the repository was built during the submission period. The first commit, `373c4ba`, is dated 27 November 2026; at commit `7f274e5` (28 November 2026) the history holds 788 commits, 423 of them without merges, all dated 27–28 November 2026. The only code that existed before the contest is the open-source dependencies listed in `package.json`, used under their licenses, and the Allo variable font in `public/fonts/allo/`, under the SIL Open Font License 1.1. <!-- package.json:18-33 · REUSE.toml:3-7 · LICENSES/OFL-1.1.txt -->

@@ -23,7 +23,7 @@ test.beforeAll(async () => {
   storeScript = output.output[0].code;
 });
 
-async function openCase(page: Page, quality: PhotoCheck = 'OK', response: 'clean' | 'finding' | 'unavailable' = 'clean') {
+async function openCase(page: Page, quality: PhotoCheck = 'OK', response: 'clean' | 'finding' | 'unavailable' | 'failing' = 'clean') {
   await page.goto('/?case=mask-test#/');
   await page.addScriptTag({ content: storeScript });
   await page.evaluate(async ({ quality, response }) => {
@@ -57,6 +57,7 @@ async function openCase(page: Page, quality: PhotoCheck = 'OK', response: 'clean
       create: async () => ({
         destroy() {},
         async prompt(messages: { content: { type: string; value: ImageBitmap }[] }[], options: { responseConstraint: { properties: Record<string, unknown> } }) {
+          if (response === 'failing') throw new Error('The on-device model stopped.');
           const fields = options.responseConstraint.properties;
           if ('personalData' in fields) return JSON.stringify(response === 'finding'
             ? { personalData: 'PRESENT', items: [{ kind: 'email', cell: 'bottom-left' }] }
@@ -173,7 +174,7 @@ test('an edit from another view cannot be overwritten by this screen', async ({ 
 for (const width of [1440, 390]) {
   test('local model failure keeps the action visible at ' + width + 'px', async ({ page }, info) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-    await openCase(page, 'OK', 'unavailable');
+    await openCase(page, 'OK', 'failing');
     await page.getByRole('button', { name: 'Mask suggested areas' }).click();
     await page.getByRole('button', { name: 'Check masked export' }).click();
     await expect(page.getByText('On-device check failed')).toBeVisible();
@@ -186,3 +187,12 @@ for (const width of [1440, 390]) {
       path: process.env.MASK_EVIDENCE_DIR ? process.env.MASK_EVIDENCE_DIR + '/mask-error-' + width + '.png' : undefined }), contentType: 'image/png' });
   });
 }
+
+test('without an on-device model the masked export is prepared by code and approval follows', async ({ page }) => {
+  await openCase(page, 'OK', 'unavailable');
+  await page.getByRole('button', { name: 'Mask suggested areas' }).click();
+  await page.getByRole('button', { name: 'Check masked export' }).click();
+  await expect(page.getByText('Checked without on-device model', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Continue to approval' })).toHaveAttribute('href', '#/tech/approve');
+  expect((await readExport(page)).masks.length).toBeGreaterThan(0);
+});

@@ -50,11 +50,15 @@ test.beforeAll(async () => {
 });
 
 /** One device: its own storage and anonymous identity, with the probe page served on the app's origin. */
-async function device(browser: Browser, origin: string, width = 1440): Promise<BrowserContext> {
+async function device(browser: Browser, origin: string, width = 1440, nano = true): Promise<BrowserContext> {
   const context = await browser.newContext({ serviceWorkers: 'block', baseURL: origin, viewport: { width, height: width < 600 ? 844 : 900 } });
+  if (!nano) {
+    // A jury's ordinary Chrome: the Prompt API is absent, so the app takes its no-model path.
+    await context.addInitScript(() => { Object.defineProperty(window, 'LanguageModel', { configurable: true, value: undefined }); });
+  }
   // Playwright's Chromium has no Gemini Nano: the on-device re-check before export answers "clean" here.
   // The cloud decision is what this file checks; the on-device model has its own Chrome run.
-  await context.addInitScript((card) => {
+  if (nano) await context.addInitScript((card) => {
     Object.defineProperty(window, 'LanguageModel', { configurable: true, value: {
       availability: async () => 'available',
       create: async () => ({
@@ -104,10 +108,10 @@ async function probe<T>(page: Page, call: 'seed' | 'join' | 'draft', arg?: strin
 interface Demo { network: Page; tech: Page; demoId: string; open(page: Page, screen: string, code?: string): Promise<unknown> }
 
 /** The owner device seeds a fresh sandbox (network admin and owner technician); a second device joins it with a code. */
-async function demo(browser: Browser, baseURL: string | undefined): Promise<Demo> {
+async function demo(browser: Browser, baseURL: string | undefined, nano = true): Promise<Demo> {
   const origin = hostedUrl ? new URL(hostedUrl).origin : baseURL!;
   const network = await (await device(browser, origin)).newPage();
-  const tech = await (await device(browser, origin, 390)).newPage();
+  const tech = await (await device(browser, origin, 390, nano)).newPage();
   const owner = await probe<{ uid: string; demoId: string; code: string }>(network, 'seed');
   const member = await probe<{ uid: string }>(tech, 'join', owner.code);
   expect(member.uid).not.toBe(owner.uid);
@@ -275,4 +279,61 @@ test('D2 espresso C-2288: the technician arrives, repairs, and books the gasket 
   await tech.reload();
   await expect(tech.getByText('BRV-GSK-58')).toBeVisible();
   await evidence(tech, 'd2-tech-visit-closed-390');
+});
+
+test('without Gemini Nano a manual card, masks and the technician confirmation reach a cloud decision', async ({ browser, baseURL }) => {
+  test.setTimeout(240_000);
+  const { tech, open } = await demo(browser, baseURL, false);
+  const aiBodies: string[] = [];
+  tech.on('request', (r) => { if (r.url().includes(':generateContent')) aiBodies.push(r.postData() ?? ''); });
+  const caseId = 'case_nonano_' + Date.now().toString(36);
+
+  await open(tech, 'tech/capture', caseId);
+  await tech.getByLabel('Choose device photo').setInputFiles('public/demo/heat-pump/images/hp-01.png');
+  await tech.getByRole('link', { name: 'Fill card manually' }).click();
+  await expect(tech.getByText('Manual mode · No local model')).toBeVisible();
+  await tech.getByRole('button', { name: 'Fill card manually' }).click();
+  await tech.getByLabel('Model', { exact: true }).fill(HEAT_PUMP_CARD.equipment);
+  await tech.getByLabel('Serial number', { exact: true }).fill(HEAT_PUMP_CARD.serialNumber);
+  await tech.getByLabel('Symptom', { exact: true }).fill(HEAT_PUMP_CARD.symptom);
+  await tech.getByRole('button', { name: 'Save card on this device' }).click();
+  // Nothing claims the photo is clean: only the pixel check has looked at it.
+  await expect(tech.getByText('Checked without on-device model · Mask any personal data')).toBeVisible();
+
+  await tech.getByRole('link', { name: 'Review what leaves →' }).click();
+  // Without a model nothing suggests areas: the technician masks the window (a face) and the note with a phone number.
+  const surface = (await tech.getByRole('img', { name: 'Mask selection' }).boundingBox())!;
+  for (const [i, [x1, y1, x2, y2]] of [[0.68, 0.03, 0.97, 0.32], [0.15, 0.35, 0.4, 0.55]].entries()) {
+    await tech.mouse.move(surface.x + surface.width * x1, surface.y + surface.height * y1);
+    await tech.mouse.down();
+    await tech.mouse.move(surface.x + surface.width * x2, surface.y + surface.height * y2, { steps: 4 });
+    await tech.mouse.up();
+    // Each mask is saved before the editor takes the next one.
+    await expect(tech.getByText(`${i + 1} mask(s)`, { exact: true })).toBeVisible();
+  }
+  await tech.getByRole('button', { name: 'Check masked export' }).click();
+  await expect(tech.getByText('Checked without on-device model', { exact: true })).toBeVisible();
+  await tech.getByRole('link', { name: 'Continue to approval' }).click();
+
+  await tech.getByRole('button', { name: /^wo_hp_0001 · / }).click();
+  // No preview and no approval until the technician confirms the masks.
+  await expect(tech.getByRole('button', { name: /approve & get decision/i })).toHaveCount(0);
+  const confirm = tech.getByRole('checkbox', { name: 'I checked the masked photo: the masks cover all personal data' });
+  await expect(confirm).toBeVisible();
+  await evidence(tech, 'nonano-tech-confirm-390');
+  // Confirming builds the preview at once and replaces the confirmation card, so this is a click, not check().
+  await confirm.click();
+  await expect(tech.getByText('Checked without on-device model · confirmed by you')).toBeVisible();
+  await evidence(tech, 'nonano-tech-what-leaves-390');
+  await tech.getByRole('button', { name: /^(Re-)?approve & get decision$/i }).click();
+  await expect(tech).toHaveURL(/#\/tech\/decision$/, { timeout: 60_000 });
+  await expect(tech.getByText('FA-104')).toBeVisible({ timeout: 60_000 });
+  await evidence(tech, 'nonano-tech-decision-390');
+
+  // Only the approved export left: the raw photo is not in the model request.
+  expect(aiBodies.length).toBeGreaterThan(0);
+  const raw = readFileSync('public/demo/heat-pump/images/hp-01.png').toString('base64').slice(0, 4096);
+  for (const body of aiBodies) {
+    expect(body).not.toContain(raw);
+  }
 });

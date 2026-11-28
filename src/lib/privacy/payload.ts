@@ -29,6 +29,15 @@ export async function maskForCloud(image: Blob, boxes: MaskBox[]): Promise<Blob>
   return jpeg;
 }
 
+/** Re-encodes a smaller copy of a masked export; the copy keeps the export's mask count and source photo. */
+export async function resizedExport(exported: Blob, smaller: Blob): Promise<Blob> {
+  const jpeg = await maskForCloud(smaller, []);
+  masked.set(jpeg, maskCount(exported));
+  const source = sources.get(exported);
+  if (source) sources.set(jpeg, source);
+  return jpeg;
+}
+
 /** The photo a {@link maskForCloud} export was made from, so consent given for it covers the export. */
 export function maskSource(image: Blob): Blob | undefined {
   return sources.get(image);

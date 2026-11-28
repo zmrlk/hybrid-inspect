@@ -164,6 +164,13 @@ describe('reviewLocally', () => {
     expect(fake.promptOptions.some((o) => (o as { responseConstraint?: unknown }).responseConstraint === PRESENCE_SCHEMA)).toBe(false);
   });
 
+  it('reports each model call as it starts and ends, in order', async () => {
+    stubLanguageModel(async () => JSON.stringify(FIXTURE_REVIEWS.clean));
+    const calls: string[] = [];
+    await reviewLocally(image, '', { onCall: (call, done) => calls.push(call + (done ? ' done' : ' start')) });
+    expect(calls).toEqual(['review start', 'review done', 'privacy start', 'privacy done']);
+  });
+
   it('reports SUBJECT_NOT_VISIBLE when the presence question finds no equipment', async () => {
     // The question is asked only when the review names no equipment, as for an empty stand.
     const empty = { ...FIXTURE_REVIEWS.clean, card: { ...FIXTURE_REVIEWS.clean.card, equipment: null, serialNumber: null } };
