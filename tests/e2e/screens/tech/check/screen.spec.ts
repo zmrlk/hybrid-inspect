@@ -72,10 +72,9 @@ test('correcting an uncertain SDK nameplate read selects another pack and withdr
   });
   await seed(page, '/demo/images/case-01.png');
   await openCheck(page);
-  await page.getByRole('button', { name: 'Check on this device' }).click();
   await expect(page.getByText('On device', { exact: true })).toBeVisible();
   await expect(page.getByText('Serial number missing', { exact: false }).first()).toBeVisible();
-  await expect(page.getByText('Photo · left')).toBeVisible();
+  await expect(page.getByText('Name · photo left')).toBeVisible();
   expect(await approval(page, true)).toBe(true);
   await page.getByRole('button', { name: 'Edit card' }).click();
   await page.getByLabel('Model', { exact: true }).fill('Duo 2');
@@ -84,16 +83,16 @@ test('correcting an uncertain SDK nameplate read selects another pack and withdr
   await expect(page.getByText('Brevaro · Duo 2 · v1')).toBeVisible();
   expect(await approval(page)).toBe(false);
   await page.reload();
-  await expect(page.getByText('BD2-26-1042', { exact: true })).toBeVisible();
+  await expect(page.getByText('BD2-26-1042')).toBeVisible();
   await expect(page.getByText('Brevaro · Duo 2 · v1')).toBeVisible();
   expect(await approval(page, true)).toBe(true);
   await page.getByRole('button', { name: 'Edit card' }).click();
   await page.getByLabel('Serial number', { exact: true }).fill('BD2-26-1043');
   await page.getByRole('button', { name: 'Save card on this device' }).click();
-  await expect(page.getByText('BD2-26-1043', { exact: true })).toBeVisible();
+  await expect(page.getByText('BD2-26-1043')).toBeVisible();
   await expect(page.getByRole('status')).toContainText('Previous approval withdrawn.');
   expect(await approval(page)).toBe(false);
-  await page.getByRole('link', { name: 'Review masks' }).click();
+  await page.getByRole('link', { name: 'Review what leaves →' }).click();
   await expect(page).toHaveURL(/\?case=check-demo#\/tech\/mask$/);
 });
 
@@ -110,15 +109,15 @@ test('missing local model permits manual entry without sending the photo or serv
     return route.continue();
   });
   await openCheck(page);
-  await expect(page.getByText('On-device model unavailable')).toBeVisible();
-  await page.getByRole('button', { name: 'Fill service card' }).click();
+  await expect(page.getByText('Manual mode · No local model')).toBeVisible();
+  await page.getByRole('button', { name: 'Fill card manually' }).click();
   await page.getByLabel('Model', { exact: true }).fill('AW-9');
   await page.getByLabel('Serial number', { exact: true }).fill('AW9-26-0007');
   await page.getByRole('button', { name: 'Save card on this device' }).click();
   await expect(page.getByText('Aurel · AW-9 · v1')).toBeVisible();
   await expect(page.getByText('Privacy unchecked')).toBeVisible();
   await expect(page.getByText('Manual', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Review masks' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Review what leaves →' })).toHaveCount(0);
   expect(unexpected).toEqual([]);
 });
 
@@ -130,7 +129,7 @@ for (const width of [390, 1440]) {
     const retake = page.getByRole('link', { name: 'Retake photo' });
     await expect(page.getByRole('alert')).toContainText('Photo export is blocked');
     await expect(retake).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole('link', { name: 'Review masks' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Review what leaves →' })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const path = info.outputPath('check-' + width + '.png');
     await page.screenshot({ path, fullPage: true });
@@ -152,5 +151,5 @@ test('a failed card save retains the previous record and keeps the correction av
   await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Could not save');
   await expect(page.getByLabel('Model', { exact: true })).toHaveValue('AW-9');
   await page.reload();
-  await expect(page.getByText('Model missing', { exact: true })).toBeVisible();
+  await expect(page.getByText('Model missing · Serial number missing')).toBeVisible();
 });

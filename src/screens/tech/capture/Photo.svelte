@@ -1,8 +1,17 @@
+<script lang="ts" module>
+  export type CaptureMode = 'nameplate' | 'damage' | 'device';
+</script>
+
 <script lang="ts">
   import { onDestroy, tick } from 'svelte';
   import { Banner, Button, Icon } from '../../../ui';
 
-  let { photo, disabled, onphoto }: { photo: Blob | null; disabled: boolean; onphoto: (photo: Blob) => void } = $props();
+  let { photo, disabled, mode, plate, onphoto }: {
+    photo: Blob | null; disabled: boolean; mode: CaptureMode; plate: string; onphoto: (photo: Blob) => void;
+  } = $props();
+  const guide: Record<CaptureMode, string> = {
+    nameplate: 'Frame the nameplate', damage: 'Frame the damage', device: 'Frame the whole device',
+  };
   let input: HTMLInputElement;
   let video = $state<HTMLVideoElement>();
   let stream = $state.raw<MediaStream | null>(null);
@@ -95,17 +104,18 @@
       <video bind:this={video} muted playsinline onloadeddata={() => ready = true}></video>
     {:else if preview}
       <img src={preview} alt="Captured device" />
+      {#if plate}<span class="plate"><Icon name="check" size={16} /> {plate}</span>{/if}
     {:else}
-      <div class="guide"><Icon name="camera" size={28} /><p>Frame the device or its nameplate</p></div>
+      <div class="guide"><Icon name="camera" size={24} /><p>{guide[mode]}</p></div>
     {/if}
   </div>
   <div class="controls">
     {#if stream}
-      <Button variant="primary" size="touch" icon="camera" disabled={!ready || busy} onclick={takePhoto}>Take photo</Button>
-      <Button size="touch" disabled={busy} onclick={closeCamera}>Cancel</Button>
+      <Button variant="primary" size="touch" block icon="camera" disabled={!ready || busy} onclick={takePhoto}>Take photo</Button>
+      <Button variant="link" size="touch" disabled={busy} onclick={closeCamera}>Cancel</Button>
     {:else}
-      <Button variant={photo ? 'secondary' : 'primary'} size="touch" icon="camera" disabled={disabled || busy || opening} onclick={openCamera}>{opening ? 'Opening camera…' : photo ? 'Retake photo' : 'Open camera'}</Button>
-      <Button size="touch" disabled={disabled || busy} onclick={() => input.click()}>Choose file</Button>
+      <Button variant={photo ? 'link' : 'primary'} size="touch" block={!photo} icon="camera" disabled={disabled || busy || opening} onclick={openCamera}>{opening ? 'Opening camera…' : photo ? 'Retake photo' : 'Open camera'}</Button>
+      <Button variant="link" size="touch" disabled={disabled || busy} onclick={() => input.click()}>Choose file</Button>
     {/if}
     <input bind:this={input} hidden type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose device photo" onchange={selectFile} />
   </div>
@@ -114,11 +124,12 @@
 
 <style>
   .photo { min-width: 0; display: grid; gap: var(--rb-s-3); align-content: start; }
-  .frame { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16/9; overflow: hidden; border-radius: var(--rb-r-md); background: var(--rb-card-dark); color: var(--rb-on-dark); }
+  .frame { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 4/3; overflow: hidden; border-radius: var(--rb-r-xl); background: var(--rb-card-dark); color: var(--rb-on-dark); }
   img, video { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: contain; }
   .guide { display: grid; place-items: center; align-content: center; gap: var(--rb-s-3); text-align: center; padding: var(--rb-s-4); font: var(--rb-t-body-strong); }
   .guide::before, .guide::after { content: ''; position: absolute; width: var(--rb-s-5); height: var(--rb-s-5); border: 0 solid var(--rb-line-dark); }
   .guide::before { top: 16%; left: 12%; border-width: 2px 0 0 2px; }
   .guide::after { bottom: 16%; right: 12%; border-width: 0 2px 2px 0; }
-  .controls { display: flex; flex-wrap: wrap; gap: var(--rb-s-2); }
+  .plate { position: absolute; left: var(--rb-s-2); bottom: var(--rb-s-2); display: inline-flex; align-items: center; gap: var(--rb-s-1); max-width: calc(100% - var(--rb-s-4)); padding: var(--rb-s-1) var(--rb-s-3); border-radius: var(--rb-r-pill); background: var(--rb-card-dark); color: var(--rb-on-dark); font: var(--rb-t-caption); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--rb-s-2); }
 </style>

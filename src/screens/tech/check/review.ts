@@ -1,6 +1,6 @@
 import type { ActiveCaseDraft } from '../../../domain';
 import type { PackMatchReason } from '../../../domain/packs/match';
-import type { LocalReview, PhotoCheck, ServiceCard } from '../../../lib/contracts';
+import type { FindingKind, LocalReview, PhotoCheck, ServiceCard } from '../../../lib/contracts';
 import { reviewLocally } from '../../../lib/ai/local';
 import { readNameplate, retakeReasons, type RetakeReason } from '../../../lib/ai/prompts/nameplate';
 import { worstPhotoCheck } from '../../../lib/ai/photoQuality';
@@ -10,6 +10,11 @@ export const qualityLabel: Record<PhotoCheck, string> = {
   BLURRY: 'Photo is blurry',
   SUBJECT_NOT_VISIBLE: 'Equipment is outside the frame',
   NAMEPLATE_UNREADABLE: 'Nameplate is unreadable',
+};
+
+/** Short overlay label for each finding kind, as the photo shows it. */
+export const findingLabel: Record<FindingKind, string> = {
+  face: 'Face', name_badge: 'Name', id_document: 'ID', phone_number: 'Phone', email: 'Email', address: 'Address', other: 'Personal data',
 };
 
 export const packHint: Record<PackMatchReason, string> = {
@@ -35,7 +40,7 @@ function mergeCard(previous: ServiceCard, previousRead: LocalReview | null, sugg
 
 /** A failed second read must not discard the quality or privacy findings of the first. */
 export async function checkOriginal(draft: ActiveCaseDraft, image: Blob) {
-  const { data, origin } = await reviewLocally(image, draft.note);
+  const { data, origin, ms, bytesSent } = await reviewLocally(image, draft.note);
   let nameplateNote: string;
   let review = data;
   try {
@@ -54,5 +59,5 @@ export async function checkOriginal(draft: ActiveCaseDraft, image: Blob) {
   } catch {
     nameplateNote = 'Nameplate read failed. Verify the model and serial number by hand.';
   }
-  return { review, origin, nameplateNote, card: mergeCard(draft.card, draft.review, review.card) };
+  return { review, origin, ms, bytesSent: bytesSent ?? 0, nameplateNote, card: mergeCard(draft.card, draft.review, review.card) };
 }

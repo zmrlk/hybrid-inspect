@@ -7,9 +7,11 @@
   import type { DraftStore } from '../../../lib/drafts/activeCaseDraft';
   import { downscale, localStatus, prepareLocalModel } from '../../../lib/ai/local';
   import { measurePhoto, measuredPhotoCheck, worstPhotoCheck } from '../../../lib/ai/photoQuality';
-  import { Badge, Banner, Button, Card, ListRow } from '../../../ui';
+  import { cellToBox } from '../../../lib/redaction/geometry';
+  import { Badge, Banner, Button, Card, CaseCard, ListRow, MaskOverlay } from '../../../ui';
+  import { caseHeader, type CaseHeader } from '../capture/caseHeader';
   import CardEditor from './CardEditor.svelte';
-  import { checkOriginal, packHint, qualityLabel } from './review';
+  import { checkOriginal, findingLabel, packHint, qualityLabel } from './review';
 
   let { repository, store, caseId }: { repository: Repository; store: DraftStore; caseId: string | null } = $props();
   let mounted = false;
@@ -24,13 +26,25 @@
   let measured = $state<PhotoCheck | null>(null);
   let model = $state<LocalModelStatus>('unavailable');
   let origin = $state<AiOrigin | null>(null);
+  let runDetail = $state('');
+  let header = $state.raw<CaseHeader | null>(null);
+  let natural = $state({ width: 0, height: 0 });
   let nameplateNote = $state('');
   let saved = $state('');
   let editedByHand = $state(false);
   const quality = $derived(measured ? worstPhotoCheck(measured, draft?.review?.photoCheck ?? 'OK') : null);
   const match = $derived(matchPack(packs, { model: draft?.card.equipment ?? null, serialNumber: draft?.card.serialNumber ?? null }));
   const retake = $derived(Boolean(draft?.rawPhoto && quality !== 'OK'));
-  const hasCard = $derived(Boolean(draft && Object.values(draft.card).some(Boolean)));
+  const packText = $derived(match.status === 'matched'
+    ? match.pack.manufacturer + ' · ' + match.model + ' · v' + match.pack.version
+    : packHint[match.reason]);
+  const plateMeta = $derived(nameplateNote && nameplateNote !== 'Read from the nameplate' ? packText + ' · ' + nameplateNote : packText);
+  const rawSize = $derived(draft?.rawPhoto ? (draft.rawPhoto.size / 1_000_000).toFixed(2) + ' MB' : '');
+
+  $effect(() => {
+    const current = draft;
+    if (current) void caseHeader(repository, current, 'Check').then(value => { if (mounted) header = value; });
+  });
 
   onMount(() => {
     mounted = true;
@@ -54,6 +68,8 @@
           }
         }
         model = await localStatus();
+        // Downloading needs a user gesture; a ready model checks the photo on arrival.
+        if (!current.review && model === 'available' && measured === 'OK') void runCheck();
       } catch {
         error = 'Could not open the saved photo or draft. Return to Capture to try again.';
       } finally {
@@ -96,6 +112,7 @@
       if (!mounted) return;
       await persist(previous, { review: result.review, card: result.card });
       origin = result.origin;
+      runDetail = (result.ms / 1000).toFixed(1) + ' s · ' + result.bytesSent + ' B';
       nameplateNote = result.nameplateNote;
     } catch {
       error = 'The local check could not be completed or saved. Retry or edit the card by hand.';
@@ -130,115 +147,93 @@
 </script>
 
 <article class="check">
-  <header>
-    <h1>Check</h1>
-    {#if draft}<p>Review the original photo and verify the device before masking.</p>{/if}
-  </header>
+  <div class="top">
+    <Button variant="link" size="touch" icon="back" href="#/tech/capture">Capture</Button>
+    {#if origin}
+      <Badge {origin} detail={runDetail} />
+    {:else if draft?.review}
+      <Badge tone="neutral">Saved review</Badge>
+    {/if}
+  </div>
+  {#if header}<CaseCard {...header} tone={retake ? 'attention' : 'success'} />{/if}
   {#if error}<Banner kind="stop" title={error} />{/if}
   {#if loading}
     <p role="status">Opening the local draft…</p>
   {:else if !draft}
-    <Banner kind="attention" title="No active draft">Open Capture to add a photo or service note.</Banner>
-    <div><Button variant="primary" size="touch" href="#/tech/capture">Open Capture</Button></div>
+    <Banner kind="attention" title="No active draft" />
+    <Button variant="primary" size="touch" block href="#/tech/capture">Open Capture</Button>
   {:else}
-    <div class="columns">
-      <section class="original" aria-label="Original photo">
-        {#if photoUrl}
-          <figure>
-            <img src={photoUrl} alt="Equipment captured during this visit" />
-            <figcaption>Original · stored on this device</figcaption>
-          </figure>
-        {/if}
-        {#if retake}
-          <Banner kind="stop" title={quality ? qualityLabel[quality] : 'Photo could not be checked'}>Photo export is blocked. Retake the original before masking.</Banner>
-          <Button variant="primary" size="touch" href="#/tech/capture">Retake photo</Button>
-        {:else if !photoUrl}
-          <Banner kind="attention" title="No photo in this draft">Add the original in Capture to check its quality.</Banner>
-          <Button variant="primary" size="touch" href="#/tech/capture">Add photo</Button>
-        {:else}
-          {#if busy}<p role="status">{busy}</p>{/if}
-          {#if !draft.review && model === 'unavailable'}
-            <Banner kind="no-model" title="On-device model unavailable">You can save a manual card here. Sharing a photo requires a privacy check.</Banner>
-          {/if}
-          {#if !draft.review && model !== 'unavailable'}
-            <Button variant="primary" size="touch" disabled={!!busy} onclick={runCheck}>{model === 'available' ? 'Check on this device' : 'Prepare local model and check'}</Button>
-          {:else if draft.review}
-            <Button variant="primary" size="touch" disabled={!!busy} href="#/tech/mask">Review masks</Button>
-          {:else}
-            <Button variant="primary" size="touch" disabled={!!busy} onclick={edit}>{hasCard ? 'Update service card' : 'Fill service card'}</Button>
-          {/if}
-        {/if}
-      </section>
-
-      <section class="results" aria-label="Check results">
-        <div class="section-head">
-          <h2>Service card</h2>
-          {#if editedByHand}<Badge origin="manual" />{/if}
-          <Button variant="link" size="touch" disabled={!!busy} onclick={edit}>Edit card</Button>
-        </div>
-        <Card padding="none" label="Device and service pack">
-          <ListRow title={draft.card.equipment || 'Model missing'} meta={draft.card.serialNumber || 'Serial number missing'} />
-          {#if match.status === 'matched'}
-            <ListRow title="Matched service pack" meta={match.pack.manufacturer + ' · ' + match.model + ' · v' + match.pack.version} />
-          {:else}
-            <ListRow title="Service pack unconfirmed" meta={packHint[match.reason]} />
-          {/if}
-          {#if draft.card.symptom}<ListRow title="Symptom" meta={draft.card.symptom} />{/if}
-          {#if draft.card.workDone}<ListRow title="Work done" meta={draft.card.workDone} />{/if}
-          {#if draft.card.nextStep}<ListRow title="Next step" meta={draft.card.nextStep} />{/if}
-          {#if draft.card.severity}<ListRow title="Severity" meta={draft.card.severity.toLowerCase()} />{/if}
-        </Card>
-        {#if draft.note}
-          <details>
-            <summary>Original service note</summary>
-            <p>{draft.note}</p>
-          </details>
-        {/if}
-        {#if saved}<p role="status">{saved}</p>{/if}
-        <div class="section-head">
-          <h2>Photo and privacy</h2>
-          {#if origin}
-            <Badge {origin} />
-          {:else if draft.review}
-            <Badge tone="neutral">Saved review</Badge>
-          {/if}
-        </div>
-        <Card padding="none" label="Photo and privacy findings">
-          <ListRow title={quality ? qualityLabel[quality] : 'Quality unknown'} meta={draft.review ? 'Original photo check' : 'Local pixel measurement only'} />
-          {#if draft.review}
-            <ListRow title={draft.review.privacy === 'PERSONAL_DATA' || draft.review.findings.length ? 'Possible personal data' : 'No personal data detected'} meta="Verify the original before sharing." />
-            {#each draft.review.findings as finding}
-              <ListRow title={finding.kind.replaceAll('_', ' ')} meta={finding.cell ? 'Photo · ' + finding.cell : 'Service note'} />
+    {#if photoUrl}
+      <figure>
+        <span class="stage">
+        <img src={photoUrl} alt="Checked photo" onload={(e) => { const img = e.currentTarget as HTMLImageElement; natural = { width: img.naturalWidth, height: img.naturalHeight }; }} />
+        {#if natural.width}
+          <span class="masks">
+            {#each draft.review?.findings ?? [] as finding}
+              {#if finding.cell}<MaskOverlay label={findingLabel[finding.kind]} box={cellToBox(finding.cell, natural)} imageWidth={natural.width} imageHeight={natural.height} />{/if}
             {/each}
-          {:else}
-            <ListRow title="Privacy unchecked" meta="Inspect the photo and note for personal data." />
-          {/if}
-          {#if nameplateNote}<ListRow title="Nameplate read" meta={nameplateNote} />{/if}
-        </Card>
-        {#if draft.review && model !== 'unavailable' && !retake}
-          <Button variant="secondary" size="touch" disabled={!!busy} onclick={runCheck}>Check again on this device</Button>
+          </span>
         {/if}
-      </section>
+        </span>
+      </figure>
+    {/if}
+    {#if retake}
+      <Banner kind="stop" title={quality ? qualityLabel[quality] : 'Photo could not be checked'}>Photo export is blocked.</Banner>
+    {:else if !photoUrl}
+      <Banner kind="attention" title="No photo in this draft" />
+    {:else if !draft.review && model === 'unavailable'}
+      <Banner kind="no-model" title="Manual mode · No local model" />
+    {/if}
+    {#if busy}<p role="status">{busy}</p>{/if}
+    <Card padding="none" label="Check results">
+      {#if draft.review}
+        {#each draft.review.findings as finding}
+          <ListRow title={finding.cell ? findingLabel[finding.kind] + ' · photo ' + finding.cell : 'Voice: ' + findingLabel[finding.kind]}>
+            {#snippet trailing()}<Badge tone={draft?.masks.length ? 'success' : 'attention'}>{draft?.masks.length ? 'Masked' : 'To mask'}</Badge>{/snippet}
+          </ListRow>
+        {:else}
+          <ListRow title="No personal data detected" />
+        {/each}
+      {:else}
+        <ListRow title="Privacy unchecked" />
+      {/if}
+      <ListRow title={(draft.card.equipment || 'Model missing') + ' · ' + (draft.card.serialNumber || 'Serial number missing')} meta={plateMeta}>
+        {#snippet trailing()}
+          {#if editedByHand}<Badge origin="manual" />
+          {:else}<Badge tone={match.status === 'matched' ? 'success' : 'attention'}>{match.status === 'matched' ? 'Read' : 'Check S/N'}</Badge>{/if}
+        {/snippet}
+      </ListRow>
+      {#if rawSize}
+        <ListRow title={'Raw photo (' + rawSize + ')'}>
+          {#snippet trailing()}<Badge tone="neutral">On phone</Badge>{/snippet}
+        </ListRow>
+      {/if}
+    </Card>
+    {#if saved}<p role="status">{saved}</p>{/if}
+    {#if retake || !photoUrl}
+      <Button variant="primary" size="touch" block href="#/tech/capture">{retake ? 'Retake photo' : 'Add photo'}</Button>
+    {:else if draft.review}
+      <Button variant="primary" size="touch" block disabled={!!busy} href="#/tech/mask">Review what leaves →</Button>
+    {:else if model === 'unavailable'}
+      <Button variant="primary" size="touch" block disabled={!!busy} onclick={edit}>Fill card manually</Button>
+    {:else}
+      <Button variant="primary" size="touch" block disabled={!!busy} onclick={runCheck}>Check photo</Button>
+    {/if}
+    <div class="links">
+      {#if photoUrl && !retake}<Button variant="link" size="touch" href="#/tech/capture">Retake photo</Button>{/if}
+      <Button variant="link" size="touch" disabled={!!busy} onclick={edit}>Edit card</Button>
     </div>
     <CardEditor card={draft.card} bind:open={editing} saving={!!busy} error={editorError} onsave={saveCard} />
   {/if}
 </article>
 
 <style>
-  .check { display: grid; gap: var(--rb-s-5); color: var(--rb-ink); }
-  header, .original, .results { display: grid; align-content: start; gap: var(--rb-s-3); min-width: 0; }
-  h1 { font: var(--rb-t-display); }
-  h2 { font: var(--rb-t-title); }
-  p, figcaption { font: var(--rb-t-body); color: var(--rb-ink-muted); }
-  .columns { display: grid; gap: var(--rb-s-5); align-items: start; }
-  .section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); }
-  figure { display: grid; gap: var(--rb-s-2); margin: 0; }
-  figure img { display: block; width: 100%; max-height: 42vh; object-fit: contain; background: var(--rb-surface); border-radius: var(--rb-r-md); }
-  figcaption { font: var(--rb-t-caption); }
-  summary { display: list-item; align-content: center; min-height: var(--rb-hit); font: var(--rb-t-body-strong); cursor: pointer; transition: color var(--rb-dur-fast) var(--rb-ease); }
-  summary:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
-  summary:active { color: var(--rb-ink-muted); }
-  details p { overflow-wrap: anywhere; white-space: pre-wrap; }
-  @media (prefers-reduced-motion: reduce) { summary { transition: none; } }
-  @media (min-width: 761px) { .columns { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--rb-s-7); } }
+  .check { display: grid; gap: var(--rb-s-4); max-width: 640px; margin-inline: auto; color: var(--rb-ink); }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); flex-wrap: wrap; }
+  .links { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--rb-s-2); }
+  p { font: var(--rb-t-body); color: var(--rb-ink-muted); }
+  figure { display: grid; place-items: center; margin: 0; overflow: hidden; border-radius: var(--rb-r-xl); background: var(--rb-card-dark); }
+  .stage { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
+  img { display: block; max-width: 100%; max-height: 48vh; }
+  .masks { position: absolute; inset: 0; }
 </style>

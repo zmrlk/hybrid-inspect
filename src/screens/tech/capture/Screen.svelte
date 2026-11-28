@@ -5,6 +5,8 @@
   const app = useApp();
 </script>
 
-{#key app.activeCaseId}
-  <Capture caseId={app.activeCaseId} store={app.drafts} />
+{#key app.repo}
+  {#key app.activeCaseId}
+    <Capture caseId={app.activeCaseId} store={app.drafts} repo={app.repo} />
+  {/key}
 {/key}

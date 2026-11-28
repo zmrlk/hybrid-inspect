@@ -20,7 +20,7 @@ test('photo and note survive a return and reload; capture sends no requests', as
   });
 
   await page.getByLabel('Choose device photo').setInputFiles(photo);
-  await expect(page.getByRole('link', { name: 'Review photo' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^(Check photo|Fill card manually)$/ })).toBeVisible();
   await field.fill(note);
   await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Today' }).click();
@@ -61,7 +61,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
     await input.setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('invalid image') });
     await expect(page.getByText(/This file could not be opened/)).toBeVisible();
-    const review = page.getByRole('link', { name: 'Review photo' });
+    const review = page.getByRole('link', { name: /^(Check photo|Fill card manually)$/ });
     await expect(review).toBeInViewport({ ratio: 1 });
     const box = await review.boundingBox();
     const nav = await page.getByRole('navigation', { name: 'Technician' }).boundingBox();
