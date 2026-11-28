@@ -137,3 +137,20 @@ describe('parseNameplate', () => {
     expect(() => parseNameplate(JSON.stringify({ ...readable, model: 9 }))).toThrow(InvalidModelOutputError);
   });
 });
+
+describe('nameplate cell', () => {
+  const base = { nameplate: 'READABLE', manufacturer: 'Aurel', model: 'AW-9', serialNumber: 'AW9-25-1182', errorCode: null, phoneInFrame: false };
+
+  it('keeps a grid cell and treats a missing or unknown one as absent', () => {
+    expect(parseNameplate(JSON.stringify({ ...base, cell: 'right' })).cell).toBe('right');
+    expect(parseNameplate(JSON.stringify(base)).cell).toBeUndefined();
+    expect(parseNameplate(JSON.stringify({ ...base, cell: 'middle' })).cell).toBeUndefined();
+    expect(parseNameplate(JSON.stringify({ ...base, cell: null })).cell).toBeUndefined();
+  });
+
+  it('asks the model for the cell without making it required', () => {
+    expect(Object.keys(NAMEPLATE_SCHEMA.properties)).toContain('cell');
+    expect(NAMEPLATE_SCHEMA.required).not.toContain('cell');
+  });
+});
+

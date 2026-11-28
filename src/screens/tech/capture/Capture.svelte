@@ -62,7 +62,7 @@
 
 <svelte:window onoffline={() => offline = true} ononline={() => offline = false} />
 
-<div class="capture">
+<section class="capture" aria-label="Capture">
   <div class="top">
     <Button variant="link" size="touch" icon="back" href="#/tech/today">Today</Button>
     {#if model === 'unavailable'}
@@ -119,7 +119,7 @@
       </Button>
     </div>
   {/if}
-</div>
+</section>
 
 <style>
   .capture { display: grid; gap: var(--rb-s-3); max-width: 640px; margin-inline: auto; }

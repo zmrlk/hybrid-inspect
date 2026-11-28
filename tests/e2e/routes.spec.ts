@@ -22,7 +22,12 @@ test('every catalog screen opens at its address', async ({ page }) => {
     }
     for (const screen of screens.filter((s) => s.side === side)) {
       await page.evaluate((p) => { location.hash = `#${p}`; }, screen.path);
-      await expect(page.getByRole('heading', { level: 1, name: screen.path === '/network/case' ? 'Case unavailable' : screen.title, exact: true }), screen.path).toBeVisible();
+      const name = screen.path === '/network/case' ? 'Case unavailable' : screen.title;
+      // Screens built on the prototype carry no page heading; their root landmark has the screen name.
+      const anchor = page.getByRole('heading', { level: 1, name, exact: true })
+        .or(page.getByRole('main').getByRole('region', { name, exact: true }))
+        .or(page.getByRole('main').getByRole('article', { name, exact: true }));
+      await expect(anchor.first(), screen.path).toBeVisible();
       if (screen.placeholder) await expect(page.getByText('Not in this demo', { exact: true })).toBeVisible();
       await expect(page.getByText('cannot open this screen'), screen.path).toHaveCount(0);
     }
