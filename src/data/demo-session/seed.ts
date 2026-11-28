@@ -3,6 +3,7 @@ import {
 } from 'firebase/firestore';
 import { checkCaseImage, permissionsFor, type AuditEvent, type Membership } from '../../domain';
 import { buildSeed } from '../memory/seed';
+import { walkthroughImage } from '../memory/seed/images';
 import { demoDocument, DEMO_TECHNICIAN, newDemoId, type DemoClient } from './join';
 
 function ownerMembership(uid: string, now: string): Membership {
@@ -44,7 +45,7 @@ function writeFixtures(batch: WriteBatch, demo: DocumentReference, owner: Member
     audited({ kind: 'fieldAction', id: action.id }, 'approved', 'fieldaction.approved');
   }
   for (const c of seed.cases ?? []) {
-    const image = seed.caseImages?.[c.id];
+    const image = walkthroughImage(c);
     if (image) {
       checkCaseImage(c, image);
       batch.set(doc(demo, 'cases', c.id, 'image', 'main'), { ...image, jpeg: Bytes.fromUint8Array(image.jpeg) });

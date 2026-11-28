@@ -1,4 +1,5 @@
 import { CaseImageSpec, checkCaseImage, parse, type CaseImage } from '../../domain';
+import { walkthroughImage } from './seed/images';
 import {
   COLLECTIONS, checkApproval, keyOf, matches, planCloseVisit,
   type CollectionName, type DemoSeed, type DocOf, type Repository, type Unsubscribe, type Where,
@@ -82,11 +83,10 @@ export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): Mem
   }
 
   for (const c of seed.cases ?? []) {
-    const image = seed.caseImages?.[c.id];
+    const image = walkthroughImage(c);
     if (image) {
-      const copy = imageFrom(image);
-      checkCaseImage(c, copy);
-      images.set(c.id, copy);
+      checkCaseImage(c, image);
+      images.set(c.id, image);
     }
   }
 

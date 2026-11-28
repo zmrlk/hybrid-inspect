@@ -91,7 +91,7 @@ describe('demo seed', () => {
   });
 
   it('reads the approved JPEG and privacy counts for every walkthrough case', async () => {
-    const repo = createMemoryRepository('approved-fixture-images', s);
+    const repo = createMemoryRepository('approved-fixture-images', structuredClone(s));
     try {
       const hashes = new Set<string>();
       for (const record of s.cases!) {
@@ -114,10 +114,27 @@ describe('demo seed', () => {
     }
   });
 
+  it('keeps fixture images out of cases with a different approval', async () => {
+    const cases = structuredClone(s.cases!);
+    cases[0].payload.imageSha256 = cases[1].payload.imageSha256;
+    cases[1].payload.imageStored = false;
+    const repo = createMemoryRepository('different-approval', { cases });
+    try {
+      expect(await repo.getCaseImage(cases[0].id)).toBeNull();
+      expect(await repo.getCaseImage(cases[1].id)).toBeNull();
+    } finally {
+      repo.close();
+    }
+  });
+
   it('every document is valid and every id is unique within its collection', () => {
     const repo = createMemoryRepository('seed-valid', s);
     repo.close();
-    for (const c of Object.keys(COLLECTIONS) as CollectionName[]) expect(ids(s, c).size, c).toBe(s[c]?.length ?? 0);
+    for (const [collection, docs] of Object.entries(s)) {
+      expect(Object.hasOwn(COLLECTIONS, collection)).toBe(true);
+      expect(Array.isArray(docs)).toBe(true);
+      expect(ids(s, collection as CollectionName).size, collection).toBe(docs.length);
+    }
   });
 
   it('every reference leads to an existing record', () => {

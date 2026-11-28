@@ -47,7 +47,7 @@ export type Where<C extends CollectionName> = Partial<Pick<DocOf<C>, ScalarKeys<
 export type Unsubscribe = () => void;
 
 /** Initial content of a sandbox: documents per collection. Missing collections start empty. */
-export type DemoSeed = { [C in CollectionName]?: DocOf<C>[] } & { caseImages?: Record<string, CaseImage> };
+export type DemoSeed = { [C in CollectionName]?: DocOf<C>[] };
 
 export interface CaseApproval {
   sharedCase: SharedCase;
