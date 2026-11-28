@@ -11,7 +11,7 @@ export type Recheck =
 export type GateReasonCode =
   | 'not_masked' | 'recheck_failed' | 'not_a_model_check' | 'personal_data' | 'no_subject'
   | 'incomplete_card' | 'not_approved' | 'stale_recheck' | 'confirmation_without_mask' | 'not_confirmed'
-  | 'no_original_review' | 'retake_photo' | 'cloud_recheck_without_consent';
+  | 'no_original_review' | 'retake_photo' | 'cloud_recheck_without_consent' | 'confirmation_after_model_review';
 
 export interface GateReason { code: GateReasonCode; message: string }
 export interface GateDecision { allowed: boolean; reasons: GateReason[] }
@@ -30,6 +30,7 @@ const MESSAGES: Record<GateReasonCode, string> = {
   no_original_review: 'Review the original photo first.',
   cloud_recheck_without_consent: 'A cloud re-check is accepted only when the photo was reviewed in the cloud with your consent.',
   retake_photo: 'Retake the photo. It is not sharp enough to check that the masks cover all personal data.',
+  confirmation_after_model_review: 'A model reviewed this photo. Run the on-device check of the masked export again.',
 };
 
 // Fixture runs are allowed because the fixture gateway never reaches the cloud either.
@@ -87,8 +88,9 @@ export async function recheckMaskedExport(
  * confirmation can override it. Also needs a successful model re-check of the very image
  * and card text in the approved payload that shows the equipment, and a card naming equipment
  * and symptom. The re-check must be clean (CLEAN, no findings at all) for `model_clean`; with
- * `technician_confirmed` a doubtful re-check is accepted only for an export with at least one
- * mask and `technicianConfirmed: true`, set only by the technician's confirmation click. A missing serial
+ * `technician_confirmed` a doubtful re-check is accepted only when no model reviewed the original
+ * (`source: 'code_only'`), for an export with at least one mask and `technicianConfirmed: true`, set only
+ * by the technician's confirmation click: a model's findings cannot be confirmed away. A missing serial
  * number does not block, because the warranty model answers that with INSUFFICIENT_EVIDENCE.
  */
 export function canEscalate(
@@ -118,6 +120,7 @@ export function canEscalate(
     if (origin === 'in_cloud' && originalOrigin !== 'in_cloud') codes.push('cloud_recheck_without_consent');
     const modelClean = data.privacy === 'CLEAN' && data.findings.length === 0;
     if (payload?.privacyCheck === 'technician_confirmed') {
+      if (originalReview && originalReview.source !== 'code_only') codes.push('confirmation_after_model_review');
       if (maskCount(recheck.image) === 0) codes.push('confirmation_without_mask');
       if (technicianConfirmed !== true) codes.push('not_confirmed');
     } else if (!modelClean) {

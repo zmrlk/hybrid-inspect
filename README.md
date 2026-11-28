@@ -18,7 +18,7 @@ Demo: **https://redactbay.web.app** The on-device path needs desktop Chrome with
 
 **Sandbox.** **Open side-by-side demo** signs in anonymously and seeds a separate demo session in Firestore that expires after 7 days. The owner can pair a second device with a join code valid for 10 minutes (phone as technician, laptop as network) and use **Reset demo** to start over with fresh data. Firestore rules only allow members of a live session to read or write it. <!-- src/data/demo-session/seed.ts:94-106 · src/data/demo-session/join.ts:33-38 · src/screens/start/Start.svelte:123,135 · firestore.rules:44-47 -->
 
-**On-device model.** Desktop Chrome needs `chrome://flags/#prompt-api-multimodal-input` and `chrome://flags/#prompt-api` set to Enabled, then a restart (older Chrome: `#prompt-api-for-gemini-nano-multimodal-input`). Without Gemini Nano, the Check screen switches to manual mode and the technician fills in the card by hand. <!-- src/features/setup/ModelReadiness.svelte:40-42 · src/screens/tech/check/PhotoCheck.svelte:197-198 -->
+**On-device model.** Desktop Chrome needs `chrome://flags/#prompt-api-multimodal-input` and `chrome://flags/#prompt-api` set to Enabled, then a restart (older Chrome: `#prompt-api-for-gemini-nano-multimodal-input`). Without Gemini Nano, the Check screen switches to manual mode and the technician fills in the card by hand. <!-- src/screens/tech/check/PhotoCheck.svelte:197-198 -->
 
 **Without network calls.** Add `?demo=fixture` to the URL: the decision comes from a stand-in that passes the same catalogue, citation and STOP checks and is labelled **Demo fixture**. <!-- src/screens/tech/approve/session.ts:23 · src/screens/tech/approve/decision.ts:34-58 -->
 

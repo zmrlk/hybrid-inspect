@@ -15,7 +15,7 @@
 Source checked at `42c24aabb0770e42e507f0458ab211def51d1c00` on `MOJE-114-next`.
 
 - `git grep -in RedactBay -- README.md src` exited 0. The [start screen](../../src/screens/start/Start.svelte) and both role headers contain the name. The root README was absent. The command succeeded on matches under `src`.
-- The [HTML title](../../index.html), [legacy intake heading](../../src/screens/tech/legacy-intake/LegacyIntake.svelte) and [About heading](../../src/features/about/HowItWorks.svelte) still say “Hybrid Inspect”.
+- The [HTML title](../../index.html) still says “Hybrid Inspect”.
 - The [video script](../video-script.md) uses the previous name in the narration and the previous GitHub address in the end card. The [English captions](../video.en.srt) also use the previous name. The [submission checklist](../compliance.md) lists the previous repository and demo addresses.
 
 ## Repeat after the repository rename and public deployment
