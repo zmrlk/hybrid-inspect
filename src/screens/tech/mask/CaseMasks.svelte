@@ -148,19 +148,23 @@
         {#if busy}<span role="status">{busy === 'saving' ? 'Saving masks…' : 'Reviewing the masked JPEG on this device…'}</span>{/if}
       </aside>
     </div>
-    {#if ready}
-      <Button variant="primary" size="touch" block href="#/tech/approve">Continue to approval</Button>
-    {:else}
-      <Button variant="primary" size="touch" block disabled={!!busy || conflict || unreadable} onclick={check}>
-        {busy === 'checking' ? 'Checking export…' : result ? 'Recheck export' : 'Check masked export'}
-      </Button>
-    {/if}
+    <div class="action">
+      {#if ready}
+        <Button variant="primary" size="touch" block href="#/tech/approve">Continue to approval</Button>
+      {:else}
+        <Button variant="primary" size="touch" block disabled={!!busy || conflict || unreadable} onclick={check}>
+          {busy === 'checking' ? 'Checking export…' : result ? 'Recheck export' : 'Check masked export'}
+        </Button>
+      {/if}
+    </div>
   {/if}
 </section>
 
 <style>
   .screen { display: grid; gap: var(--rb-s-4); max-width: 72rem; margin: 0 auto; padding-block: var(--rb-s-4); font: var(--rb-t-body); color: var(--rb-ink); overflow-wrap: anywhere; }
   .top { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); }
+  /* The bottom navigation is fixed, so the single action stays reachable above it on long screens. */
+  .action { position: sticky; z-index: 1; bottom: calc(var(--rb-nav-h) + var(--rb-s-2)); }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   h2, p, ul { margin: 0; }
   h2 { font: var(--rb-t-lead); }

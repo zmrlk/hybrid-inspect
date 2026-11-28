@@ -286,7 +286,7 @@
           </a>
           {#each shown as key (key)}
             {#if key === 'equipment' || key === 'serialNumber' || key === 'symptom' || value(key)}
-              <div class="field" class:warn={key === 'serialNumber' && mismatch}>
+              <div class="line">
                 <Field label={key === 'serialNumber' && mismatch ? labels[key] + ' · Mismatch (' + device!.serialNumber + ')' : labels[key]}
                   value={value(key)} multiline={key !== 'equipment' && key !== 'serialNumber'} mono={key === 'serialNumber'}
                   disabled={busy} oninput={e => edit(key, (e.target as HTMLInputElement).value)} />
