@@ -76,9 +76,12 @@ async function device(browser: Browser, origin: string, width = 1440, nano = tru
   }, HEAT_PUMP_CARD);
   if (hostedUrl) {
     // An automated browser fails reCAPTCHA Enterprise attestation, so the hosted run proves the live model with a
-    // debug token registered in the project's App Check settings. It comes from the environment, never from the repo.
+    // debug token registered in the project's App Check settings. It comes from the environment, never from the repo,
+    // and is set only in documents of the app's own origin, so third-party frames such as reCAPTCHA never receive it.
     const token = process.env.APPCHECK_DEBUG_TOKEN;
-    if (token) await context.addInitScript((value) => { Object.assign(globalThis, { FIREBASE_APPCHECK_DEBUG_TOKEN: value }); }, token);
+    if (token) await context.addInitScript(([origin, value]) => {
+      if (location.origin === origin) Object.assign(globalThis, { FIREBASE_APPCHECK_DEBUG_TOKEN: value });
+    }, [new URL(hostedUrl).origin, token]);
   } else {
     await context.addInitScript(([auth, firestore]) => {
       // Debug mode keeps App Check from loading reCAPTCHA; its token exchange is refused below and the emulators ignore App Check.

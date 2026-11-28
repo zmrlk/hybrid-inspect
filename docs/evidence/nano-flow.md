@@ -1,5 +1,7 @@
 # Full flow on Gemini Nano: case-03 and case-07
 
+> **Earlier measurement.** This run used an older build, commit `1cabb87` (27 November 2026); its timings are not the current ones. The figures quoted in `README.md`, `docs/submission/DEVPOST.md` and `docs/submission/VIDEO-SCRIPT.md` (15.4 s and 18.8 s warm, 36.4 s cold start, Chrome 158) come from the later MOJE-540 run (PR #171). This file remains the evidence for the request capture: no raw photo or note left the browser and no cloud AI call was made before approval.
+
 **Result: no raw photo and no note left the browser; no cloud AI call before the card was approved.** Both cases ran through the real app with the real gateway and Gemini Nano.
 
 | | |
