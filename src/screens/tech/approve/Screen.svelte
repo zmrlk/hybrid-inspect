@@ -1,0 +1,316 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { Badge, Banner, Button, Card, CaseCard, CheckItem, Field } from '../../../ui';
+  import { PAYLOAD_CARD_FIELDS } from '../../../lib/privacy/payload';
+  import { useApp } from '../../../app/context.svelte';
+  import type { ActiveCaseDraft, Device, SiteContact, Visit } from '../../../domain';
+  import type { ServiceCard } from '../../../lib/contracts';
+  import { caseCode } from '../../../lib/format/caseCode';
+  import { checkMaskedExport } from '../mask/exportCheck';
+  import { caseForApproval, draftRevision, preparePreview, previewVersion, PrivateNoteError, type Preview } from './preview';
+  import { openApprovalSession, type ApprovalSession } from './session';
+  import Site from './Site.svelte';
+  import './approve.css';
+
+  type TextField = Exclude<(typeof PAYLOAD_CARD_FIELDS)[number], 'severity'>;
+  const emptySite = (): SiteContact => ({
+    addressLine: '', postalCode: '', city: '', contactName: null, contactPhone: null, accessNotes: null,
+  });
+  const labels: Record<TextField, string> = {
+    equipment: 'Model', serialNumber: 'Serial', symptom: 'Symptom', workDone: 'Work done', nextStep: 'Next step',
+  };
+  const shown: TextField[] = ['equipment', 'serialNumber', 'symptom', 'workDone', 'nextStep'];
+  const stepNames = ['Arrive', 'Capture', 'Check', 'Leaves', 'Decision', 'Close'];
+  const app = useApp();
+  const store = app.drafts;
+  let session = $state.raw<ApprovalSession>();
+  let id = '';
+  let draft = $state.raw<ActiveCaseDraft | null>(null);
+  let preview = $state.raw<Preview | null>(null);
+  let device = $state.raw<Device | null>(null);
+  let visit = $state.raw<Visit | null>(null);
+  let visits = $state.raw<Visit[]>([]);
+  let site = $state<SiteContact>(emptySite());
+  let include = $state(false);
+  let edits = $state<Partial<Record<TextField, string>>>({});
+  let consent = $state.raw<{ version: string; at: string } | null>(null);
+  let version = $state('');
+  let imageUrl = $state('');
+  let busy = $state(true);
+  let sent = $state(false);
+  let reset = $state(false);
+  let error = $state('');
+  let notice = $state('');
+  let fixNote = $state(false);
+  let fixMasks = $state(false);
+  let alive = true;
+
+  const selectedSite = $derived(include ? { ...site } : null);
+  const siteValid = $derived(!include || Boolean(site.addressLine.trim() && site.postalCode.trim() && site.city.trim()));
+  const card = $derived<ServiceCard | null>(preview?.approved.card ?? draft?.card ?? null);
+  const dirty = $derived(Object.keys(edits).length > 0);
+  const value = (key: TextField) => edits[key] ?? card?.[key] ?? '';
+  const serial = $derived(value('serialNumber'));
+  const mismatch = $derived(Boolean(device && serial && serial !== device.serialNumber));
+  const steps = stepNames.map((label, i) => ({ label, state: i < 3 ? 'done' as const : i === 3 ? 'current' as const : 'todo' as const }));
+  const started = $derived(visit?.arrivedAt ?? visit?.plannedStart ?? draft?.startedAt);
+  const time = $derived(started ? new Date(started).toTimeString().slice(0, 5) : '');
+  const short = (hash: string) => hash.slice(0, 8) + '…' + hash.slice(-8);
+  const size = (bytes: number) => bytes >= 1e6 ? (bytes / 1e6).toFixed(2) + ' MB' : Math.max(1, Math.round(bytes / 1e3)) + ' KB';
+  const masks = (n: number) => n + ' mask(s)';
+
+  $effect(() => {
+    const current = preview;
+    const selected = selectedSite;
+    let active = true;
+    consent = null;
+    version = '';
+    if (current && siteValid) {
+      previewVersion(current, selected, session!.technicianId).then(v => { if (active) version = v; })
+        .catch(() => { if (active) error = 'Could not verify this preview.'; });
+    }
+    return () => { active = false; };
+  });
+
+  $effect(() => {
+    const url = preview && URL.createObjectURL(preview.approved.image);
+    imageUrl = url ?? '';
+    return () => { if (url) URL.revokeObjectURL(url); };
+  });
+
+  /** A draft that has masks but no checked export yet gets the same on-device check as the mask editor. */
+  async function ensureMaskedExport(loaded: ActiveCaseDraft): Promise<ActiveCaseDraft> {
+    if (loaded.maskedExport || !loaded.rawPhoto || loaded.review?.photoCheck !== 'OK') return loaded;
+    const { image, result, blocked } = await checkMaskedExport(loaded, session!.review);
+    if (!result.ok || blocked) {
+      fixMasks = true;
+      throw new Error(result.ok ? 'Personal details may remain. Edit the masks.' : 'On-device check failed. Retry when the local model is available.');
+    }
+    return navigator.locks.request('capture:' + loaded.id, async () => {
+      const fresh = await store.load(loaded.id);
+      if (fresh?.updatedAt !== loaded.updatedAt) throw new Error('The draft changed. Review the new preview and approve it again.');
+      const next = { ...fresh, maskedExport: image, updatedAt: new Date().toISOString() };
+      await store.save(next);
+      return next;
+    });
+  }
+
+  async function refresh() {
+    busy = true;
+    consent = null;
+    preview = null;
+    error = '';
+    fixNote = false;
+    fixMasks = false;
+    try {
+      if (!id || !(draft = await store.load(id))) throw new Error('Open a captured case to review its export.');
+      include = false;
+      edits = {};
+      site = draft.site ? { ...draft.site } : emptySite();
+      session = openApprovalSession(app);
+      if (!draft.visitId || !draft.workOrderId || !draft.deviceId) {
+        visits = await session.repo.list('visits', { technicianId: session.technicianId });
+        if (!visits.length) throw new Error('No visit is assigned to this technician.');
+        return;
+      }
+      visits = [];
+      const [found, order, record] = await Promise.all([
+        session.repo.get('visits', draft.visitId), session.repo.get('workOrders', draft.workOrderId),
+        session.repo.get('devices', draft.deviceId),
+      ]);
+      if (!record || !order || !found || found.technicianId !== session.technicianId || found.workOrderId !== order.id || order.deviceId !== record.id || record.networkId !== order.networkId) {
+        throw new Error('The visit or device does not match this technician’s assignment.');
+      }
+      visit = found;
+      device = record;
+      draft = await ensureMaskedExport(draft);
+      preview = await preparePreview(draft, record.model, session.review);
+    } catch (e) {
+      fixNote = e instanceof PrivateNoteError;
+      error = e instanceof Error ? e.message : 'The export could not be checked.';
+      if (/masked photo|masks/i.test(error)) fixMasks = true;
+    } finally { busy = false; }
+  }
+
+  async function selectVisit(choice: Visit) {
+    if (!id || busy) return;
+    busy = true;
+    try {
+      const order = await session!.repo.get('workOrders', choice.workOrderId);
+      if (!order) throw new Error('The work order is unavailable.');
+      await navigator.locks.request('capture:' + id, async () => {
+        const fresh = await store.load(id);
+        if (!fresh) throw new Error('The draft is unavailable.');
+        await store.save({ ...fresh, visitId: choice.id, workOrderId: order.id, deviceId: order.deviceId, updatedAt: new Date().toISOString() });
+      });
+      await refresh();
+    } catch { error = 'Could not attach the selected visit.'; }
+    finally { busy = false; }
+  }
+
+  /** Writes inline edits into the draft. The new preview is approved only if it shows exactly the typed values. */
+  async function applyEdits(): Promise<boolean> {
+    const current = preview;
+    const typed = { ...edits };
+    if (!current) return false;
+    busy = true;
+    const outcome = await navigator.locks.request('capture:' + id, async () => {
+      const fresh = await store.load(current.caseId);
+      if (!fresh || await draftRevision(fresh) !== current.revision) return 'changed';
+      const next = { ...fresh, card: { ...fresh.card, ...typed }, updatedAt: new Date().toISOString() };
+      await store.save(next);
+      return 'saved';
+    });
+    const keepSite = include;
+    const keptSite = { ...site };
+    await refresh();
+    include = keepSite;
+    site = keptSite;
+    reset = true;
+    if (outcome === 'changed') {
+      notice = 'The draft changed. Review the new preview and approve it again.';
+      return false;
+    }
+    const approved = preview?.approved.card;
+    return Boolean(approved && Object.entries(typed).every(([key, text]) => (approved[key as TextField] ?? '') === text));
+  }
+
+  async function approve() {
+    if (busy) return;
+    if (dirty && !(await applyEdits())) return;
+    const current = preview;
+    if (!current || !siteValid) return;
+    const exact = await previewVersion(current, selectedSite, session!.technicianId);
+    if (preview !== current) return;
+    version = exact;
+    consent = { version: exact, at: new Date().toISOString() };
+    await send();
+  }
+
+  async function send() {
+    const current = preview;
+    const accepted = consent;
+    if (busy || !id || !current || !accepted || accepted.version !== version) return;
+    busy = true;
+    error = '';
+    const selected = selectedSite;
+    try {
+      const data = await caseForApproval(current, selected, session!.technicianId, accepted.at);
+      const outcome = await navigator.locks.request('capture:' + id, async () => {
+        const fresh = await store.load(current.caseId);
+        if (!fresh || await draftRevision(fresh) !== current.revision) return 'changed';
+        if (!alive || consent !== accepted || version !== data.sharedCase.payload.version) return 'cancelled';
+        await session!.save(data);
+        try {
+          const removed = await store.removeIfUnchanged(fresh);
+          notice = removed ? '' : 'A newer draft is still on this device.';
+        } catch { notice = 'The local draft could not be removed.'; }
+        return 'sent';
+      });
+      if (outcome === 'sent') sent = true;
+      if (outcome === 'changed') {
+        notice = 'The draft changed. Review the new preview and approve it again.';
+        await refresh();
+        reset = true;
+      }
+    } catch (e) {
+      consent = null;
+      error = e instanceof Error ? e.message : 'The case could not be sent. Try again.';
+    } finally { busy = false; }
+  }
+
+  function edit(key: TextField, text: string) {
+    edits = { ...edits, [key]: text };
+    reset = true;
+  }
+
+  onMount(() => {
+    id = app.activeCaseId;
+    void refresh();
+    return () => { alive = false; };
+  });
+</script>
+
+{#snippet serialTag()}
+  {#if mismatch && device}<Button onclick={() => edit('serialNumber', device!.serialNumber)} disabled={busy}>Use {device.serialNumber}</Button>
+  {:else}<Badge tone="success">Match</Badge>{/if}
+{/snippet}
+
+<article class="approval" data-version={version}>
+  <div class="top">
+    <Button href="#/tech/check" variant="link" icon="back">Check</Button>
+    {#if sent}<Badge tone="success">Approved</Badge>
+    {:else if reset}<Badge tone="attention">Approval reset</Badge>
+    {:else}<Badge tone="neutral">Ready to send</Badge>{/if}
+  </div>
+  <h1 class="visually-hidden">What leaves</h1>
+
+  {#if draft}
+    <CaseCard caseId={caseCode(draft)} {time} model={value('equipment') || device?.model || 'Unassigned device'}
+      serial={mismatch ? 'S/N MISMATCH' : device?.serialNumber ?? draft.card.serialNumber ?? ''} {steps} />
+  {/if}
+
+  {#if sent}
+    <Banner kind="info" title="Export approved">{notice}</Banner>
+    <Button href="#/tech/decision" variant="primary" size="touch" block>Get decision</Button>
+  {:else}
+    {#if notice}<Banner kind="attention" title={notice} />{/if}
+    {#if error}
+      <Banner kind="stop" title={error} />
+      <div class="return-actions">
+        {#if fixNote}<Button href="#/tech/capture" size="touch">Edit capture</Button>{/if}
+        {#if fixMasks}<Button href="#/tech/mask" size="touch">Edit masks</Button>{/if}
+        {#if !fixNote && draft}<Button size="touch" variant="link" onclick={refresh}>Retry</Button>{/if}
+      </div>
+    {/if}
+    {#if busy && !preview}<p class="status" role="status">Checking on this device…</p>{/if}
+    {#if visits.length && !busy}
+      <section class="visits" aria-label="Choose the visit">
+        {#each visits as choice (choice.id)}
+          <Button size="touch" block onclick={() => selectVisit(choice)}>{choice.workOrderId} · {choice.plannedStart.slice(11, 16)}</Button>
+        {/each}
+      </section>
+    {/if}
+    {#if preview && card}
+      <Card padding="none" label="What leaves">
+        <div class="zone">
+          <div class="eyebrow">Stays on phone</div>
+          <div class="chips">
+            <Badge tone="solid">Raw {size(preview.keptBytes)}</Badge>
+            {#if !include && (site.contactName || site.contactPhone)}
+              <Badge tone="solid">{[site.contactName, site.contactPhone].filter(Boolean).join(' · ')}</Badge>
+            {/if}
+            <Badge tone="solid">{masks(preview.masks)}</Badge>
+          </div>
+        </div>
+        <div class="divider"><span>Leaves to network · {size(preview.approved.image.size)}</span></div>
+        <div class="zone">
+          <a class="export" href="#/tech/mask" aria-label="Edit masks">
+            <span class="photo"><img src={imageUrl} alt="Masked JPEG for the service network" /></span>
+            <span class="what"><strong>Masked JPEG · {masks(preview.masks)}</strong>
+              <span class="hash" title={preview.approved.imageSha256}>{short(preview.approved.imageSha256)}</span>
+              <span class="visually-hidden">{preview.approved.imageSha256}</span></span>
+          </a>
+          {#each shown as key (key)}
+            {#if key === 'equipment' || key === 'serialNumber' || key === 'symptom' || value(key)}
+              <Field inline label={key === 'serialNumber' && mismatch ? labels[key] + ' · Mismatch (' + device!.serialNumber + ')' : labels[key]}
+                value={value(key)} multiline={key !== 'serialNumber'} mono={key === 'serialNumber'}
+                trailing={key === 'serialNumber' && device ? serialTag : undefined}
+                disabled={busy} oninput={e => edit(key, (e.target as HTMLInputElement).value)} />
+            {/if}
+          {/each}
+          {#if card.severity}<div class="severity"><span>Severity</span><strong>{card.severity}</strong></div>{/if}
+          <CheckItem label="Share site address" checked={include} disabled={busy} onchange={checked => { include = checked; reset = true; }} />
+          <p class="site-line">{[site.addressLine, site.city].filter(Boolean).join(', ') || 'Hidden'}</p>
+          {#if include}<Site bind:site disabled={busy} />{/if}
+        </div>
+      </Card>
+      {#if include && !siteValid}<p class="status" role="status">Enter the street address, postal code and city.</p>{/if}
+      <div class="action">
+        <Button variant="primary" size="touch" block disabled={busy || (!dirty && !version) || !siteValid} onclick={approve}>
+          {busy && preview ? 'Sending…' : reset ? 'Re-approve & get decision' : 'Approve & get decision'}
+        </Button>
+      </div>
+    {/if}
+  {/if}
+</article>
