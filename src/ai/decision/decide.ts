@@ -452,7 +452,9 @@ function build(
   const stopped = stop.hits.length > 0 || stop.unchecked;
   // Under a stop rule every text the technician reads leads to the stop, never to the replaced repair.
   const finalSummary = `${offline ? `${OFFLINE_NOTICE}. ` : ''}${stopped ? stop.nextStep! : summary}`;
-  const shownCitations = stopped && actionCitation ? citations.filter((c) => c !== actionCitation) : citations;
+  const shownCitations = stopped && actionCitation
+    ? citations.filter((c) => c.docId !== actionCitation.docId || norm(c.quote) !== norm(actionCitation.quote))
+    : citations;
 
   const partNumbers = new Set([...proposal.checkedParts, ...(action?.parts.map((p) => p.partNumber) ?? [])]);
   const availability = [...partNumbers].map((pn) => stockOf(input, pn));
