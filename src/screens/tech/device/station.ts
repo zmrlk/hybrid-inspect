@@ -155,3 +155,11 @@ export function qualificationBadge(
   const met = parts.every((p) => !p.startsWith('No valid'));
   return { text: [...parts, ...(required.includes('f_gas') ? [] : ['No F-gas'])].join(' · '), met };
 }
+
+/** Short screen labels of the read-only key prefixes; the reason stays in the profile data. */
+const PREFIX_LABELS: Record<string, string> = {
+  'identify.': 'Factory serial & model', 'counter.': 'Hours & dry-run evidence', 'safety.': 'Cut-out thresholds',
+  'refrigerant.': 'F-gas loop', 'config.': 'Customer Wi-Fi & GPS',
+};
+
+export const prefixLabel = (f: { prefix: string; why: string }) => PREFIX_LABELS[f.prefix] ?? f.why;

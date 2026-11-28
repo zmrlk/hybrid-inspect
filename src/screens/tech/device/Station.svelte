@@ -16,7 +16,7 @@
   import { localDay } from '../profile/presentation';
   import { approve, connect, DEMO_EXPORT, diagnoseLive, prepareWrite, sanitize, service, station, write } from './session.svelte';
   import {
-    actionSteps, comparison, diagnosisReason, interlocks, KIND_LABELS, qualificationBadge, removalLabel, STEPS, thresholdLabel,
+    actionSteps, comparison, diagnosisReason, interlocks, KIND_LABELS, prefixLabel, qualificationBadge, removalLabel, STEPS, thresholdLabel,
     verdict, warrantyLabel, withUnit, type StepPath, type Tone,
   } from './station';
 
@@ -292,7 +292,7 @@
             <Text variant="eyebrow">Read-only key prefixes</Text>
             <Card tone="inset">
               <div class="stack">
-                {#each profile.forbiddenWrites as f (f.prefix)}<Text as="p" variant="caption">{f.prefix}* · {f.why}</Text>{/each}
+                {#each profile.forbiddenWrites as f (f.prefix)}<Text as="p" variant="caption">{f.prefix}* · {prefixLabel(f)}</Text>{/each}
               </div>
             </Card>
           </div>
@@ -301,7 +301,7 @@
       {:else if step === '/tech/device/verify' && result}
         <Card label="Before and after">
           <div class="stack">
-            <VerdictCard tone={result.cleared ? 'success' : 'attention'} label="Re-read from the simulator" title={result.title} />
+            <VerdictCard tone={result.cleared ? 'success' : 'attention'} label="" title={result.title} />
             <Table caption="Readings before and after the write" hideCaption compact rowKey="key" {rows}
               columns={[{ key: 'key', label: 'Key' }, { key: 'before', label: 'Before', nowrap: true }, { key: 'after', label: 'After', nowrap: true }, { key: 'status', label: 'Status', nowrap: true }]}>
               {#snippet cell(row, col)}

@@ -6,7 +6,7 @@ import { proposeCommands } from '../../../../../src/device/control';
 import { createSimulator, parseServiceEffects } from '../../../../../src/device/simulator';
 import type { Certification } from '../../../../../src/domain';
 import {
-  actionSteps, comparison, diagnosisReason, interlocks, qualificationBadge, removalLabel, verdict,
+  actionSteps, comparison, diagnosisReason, interlocks, prefixLabel, qualificationBadge, removalLabel, verdict,
 } from '../../../../../src/screens/tech/device/station';
 
 const profile = parseDeviceProfile(JSON.parse(readFileSync('public/demo/devices/rb-hp-1.profile.json', 'utf8')));
@@ -75,5 +75,12 @@ describe('device station view', () => {
     expect(s.service(effect, 'tech_01')).toEqual({ ok: true });
     expect(s.read()['sensor.evaporator_delta_k']).toBe('5.1');
     expect(s.journal.at(-2)).toMatchObject({ op: 'service', key: effect.actionId, value: 'tech_01', ok: true });
+  });
+
+  it('labels every read-only prefix of the profile briefly', () => {
+    expect(profile.forbiddenWrites.map(prefixLabel)).toEqual([
+      'Factory serial & model', 'Hours & dry-run evidence', 'Cut-out thresholds', 'F-gas loop', 'Customer Wi-Fi & GPS',
+    ]);
+    expect(prefixLabel({ prefix: 'other.', why: 'Kept as data.' })).toBe('Kept as data.');
   });
 });
