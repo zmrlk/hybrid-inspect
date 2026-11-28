@@ -9,7 +9,7 @@ const example = JSON.parse(readFileSync('contracts/examples/case-3-industrial-pu
 const pages = splitPages(readFileSync('public/demo/warranty-hx.txt', 'utf8'));
 const doc: WarrantyDocument = { pdf: new Blob(['%PDF-1.4 test'], { type: 'application/pdf' }), pages };
 
-const SCORCH = 'Scorch marks on an impeller vane are evidence of thermal overload.';
+const SCORCH = 'Scorch marks on a vane indicate dry running.';
 const SEAL = 'A leaking mechanical seal is a covered defect.';
 
 function input(over: { claim?: Partial<WarrantyClaim>; device?: Partial<Device>; pack?: Partial<DevicePack> } = {}): ClaimCheckInput {

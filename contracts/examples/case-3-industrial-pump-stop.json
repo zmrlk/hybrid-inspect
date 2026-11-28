@@ -7,7 +7,8 @@
       "models": [
         "HX-450",
         "HX-850",
-        "HX-1200"
+        "HX-1200",
+        "HX-1200 Mk II"
       ],
       "kind": "warranty_terms",
       "title": "Halvorn pump warranty terms",
@@ -36,7 +37,8 @@
       "models": [
         "HX-450",
         "HX-850",
-        "HX-1200"
+        "HX-1200",
+        "HX-1200 Mk II"
       ],
       "serialPattern": "^HX\\d{3,4}-\\d{2}-\\d{4}$",
       "docIds": [
@@ -67,7 +69,7 @@
       "decision": "file_warranty_claim",
       "source": {
         "pdfPage": 3,
-        "quote": "Scorch marks on an impeller vane are evidence of thermal overload."
+        "quote": "Scorch marks on a vane indicate dry running."
       }
     }
   ],
@@ -223,7 +225,7 @@
               "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
               "source": "library",
               "pdfPage": 3,
-              "quote": "Scorch marks on an impeller vane are evidence of thermal overload."
+              "quote": "Scorch marks on a vane indicate dry running."
             }
           ],
           "outsideLibrary": false,
@@ -243,7 +245,7 @@
           "status": "NOT_COVERED",
           "reason": "Thermal overload damage to the impeller is excluded.",
           "pdfPage": 3,
-          "quote": "Scorch marks on an impeller vane are evidence of thermal overload.",
+          "quote": "Scorch marks on a vane indicate dry running.",
           "parts": [],
           "repairSteps": [],
           "missingEvidence": []
@@ -337,7 +339,7 @@
         "suggestedStatus": "unjustified",
         "clause": {
           "pdfPage": 3,
-          "quote": "Scorch marks on an impeller vane are evidence of thermal overload."
+          "quote": "Scorch marks on a vane indicate dry running."
         },
         "userActionOrExclusion": "Dry running / thermal overload exclusion",
         "origin": "in_cloud",
@@ -348,7 +350,7 @@
         "status": "unjustified",
         "reason": "Complete claim; damage excluded under the dry-running clause. Paid replacement offered.",
         "pdfPage": 3,
-        "quote": "Scorch marks on an impeller vane are evidence of thermal overload.",
+        "quote": "Scorch marks on a vane indicate dry running.",
         "decidedBy": "net_warranty_01",
         "decidedAt": "2026-11-28T10:30:00Z"
       },
