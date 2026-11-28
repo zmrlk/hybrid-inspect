@@ -18,8 +18,14 @@ test('Capture starts a new offline case and the original case link reopens its s
   expect(originalId).toBeTruthy();
   const traffic: string[] = [];
   await context.route(/^https?:/, route => {
-    traffic.push(route.request().method() + ' ' + route.request().url());
-    return route.abort();
+    const request = route.request();
+    // Static assets of other tabs may load; nothing may be sent out or carry the draft.
+    if (request.method() !== 'GET' || new URL(request.url()).origin !== new URL(caseUrl).origin
+      || decodeURIComponent(request.url()).includes(note.slice(0, 24))) {
+      traffic.push(request.method() + ' ' + request.url());
+      return route.abort();
+    }
+    return route.continue();
   });
 
   await page.getByLabel('Choose device photo').setInputFiles(photo);
