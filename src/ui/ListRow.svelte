@@ -65,7 +65,7 @@
   .text { flex: 1; min-width: 0; display: grid; gap: var(--rb-s-1); }
   .title { font: var(--rb-t-body-strong); overflow-wrap: break-word; }
   .meta { font: var(--rb-t-caption); color: var(--rb-ink-muted); overflow-wrap: break-word; }
-  .preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .below { display: flex; flex-wrap: wrap; gap: var(--rb-s-2); margin-top: var(--rb-s-1); }
   .trail { flex: none; font: var(--rb-t-caption); color: var(--rb-ink-muted); font-variant-numeric: tabular-nums; }
   .chev { flex: none; align-self: center; color: var(--rb-ink-muted); }
