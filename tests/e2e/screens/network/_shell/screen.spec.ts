@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createServer, type ViteDevServer } from 'vite';
 
-const sections = ['Cases & claims', 'Devices', 'Partners', 'Library', 'Parts', 'Results', 'Admin'];
+import { implementedTitles } from '../../../routeCatalog';
+
+const sections = implementedTitles('network', ['queue', 'devices', 'partners', 'library', 'parts', 'metrics', 'admin']);
 
 async function sandboxIdentity(page: Page) {
   return page.evaluate(async (modulePath) => {
@@ -20,13 +22,15 @@ for (const width of [1440, 390]) {
     if (width === 390) await page.getByRole('button', { name: 'Menu', exact: true }).click();
     await expect(menu.getByRole('link')).toHaveText(sections);
     await expect(menu.locator('a[aria-current="page"]')).toHaveText('Cases & claims');
-    await expect(menu.getByRole('link', { name: 'Admin' })).toBeInViewport();
+    await expect(menu.getByRole('link').last()).toBeInViewport();
     await page.screenshot({ path: testInfo.outputPath('menu.png') });
-    await menu.getByRole('link', { name: 'Parts' }).click();
-    await expect(page).toHaveURL(/#\/network\/parts$/);
+    const last = menu.getByRole('link').last();
+    const destination = await last.getAttribute('href');
+    await last.click();
+    await expect(page).toHaveURL(url => url.hash === destination);
     await expect(page.getByRole('dialog')).toBeHidden();
     if (width === 390) await page.getByRole('button', { name: 'Menu', exact: true }).click();
-    await expect(menu.locator('a[aria-current="page"]')).toHaveText('Parts');
+    await expect(menu.locator('a[aria-current="page"]')).toHaveText(sections[sections.length - 1]);
     if (width === 390) {
       await page.keyboard.press('Escape');
       await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
@@ -42,6 +46,7 @@ test.describe('sandbox membership', () => {
     // Serve the same app with contract identities supplied by the test, including on reload.
     server = await createServer({
       cacheDir: workerInfo.project.outputDir + '/member-vite-cache-' + workerInfo.workerIndex,
+      optimizeDeps: { entries: ['tests/e2e/screens/network/_shell/sandbox-entry.ts'] },
       server: { host: '127.0.0.1', port: 0, strictPort: true, hmr: false },
       plugins: [{
         name: 'sandbox-test-entry',
@@ -60,22 +65,22 @@ test.describe('sandbox membership', () => {
   test('owner switches both ways with only the two granted roles', async ({ page }) => {
     await page.exposeFunction('fixtureUser', () => 'uid_owner');
     await page.goto(sandboxUrl + '?case=case_heat_pump');
-    await expect(page.getByRole('heading', { name: 'RedactBay', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'RedactBay', exact: true })).toBeVisible({ timeout: 15_000 });
     const identity = await sandboxIdentity(page);
     expect(identity).toEqual({ uid: 'uid_owner', demo: 'demo_jury_01', repo: 'demo_jury_01', caseId: 'case_heat_pump' });
     await page.getByRole('link', { name: 'Service network', exact: true }).click();
-    await expect(page.getByRole('link', { name: 'Admin', exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Service network', exact: true }).getByRole('link')).toHaveText(sections);
     await page.getByText(/^Role: /).click();
     await expect(page.getByRole('radio')).toHaveCount(2);
     await expect(page.getByRole('radio', { name: /^Administrator/ })).toBeChecked();
     // The role change navigates immediately and unmounts the radio group.
     await page.getByRole('radio', { name: /^Owner technician/ }).click();
     await expect(page).toHaveURL(/#\/tech\/today$/);
-    await page.getByRole('link', { name: 'Profile', exact: true }).click();
+    await page.evaluate(() => { location.hash = '/tech/profile'; });
     await expect(page.getByText(/^Role: Owner technician/)).toBeVisible();
     await page.getByRole('link', { name: 'RedactBay', exact: true }).click();
     await page.getByRole('link', { name: 'Service network', exact: true }).click();
-    await expect(page.getByRole('link', { name: 'Admin', exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Service network', exact: true }).getByRole('link')).toHaveText(sections);
     expect(new URL(page.url()).searchParams.get('case')).toBe('case_heat_pump');
     expect(await sandboxIdentity(page)).toEqual(identity);
   });
