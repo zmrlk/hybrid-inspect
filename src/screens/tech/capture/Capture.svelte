@@ -76,21 +76,22 @@
   <Photo photo={draft?.rawPhoto ?? null} disabled={!draft} {mode} {plate}
     onphoto={(rawPhoto) => { if (draft) void save({ rawPhoto }); }} />
   <SegmentedControl label="Capture mode" options={modes} bind:value={mode} />
-  <Card label="Voice note">
+  {#snippet saveState()}
+    {#if status !== 'error'}
+      <span role="status">
+        <Badge tone={status === 'saved' ? 'success' : 'neutral'}>
+          {status === 'saved' ? 'Saved on this device' : status === 'saving' ? 'Saving…' : status === 'opening' ? 'Opening draft…' : 'New draft'}
+        </Badge>
+      </span>
+    {/if}
+  {/snippet}
+  <Card label="Voice note" padding={noteOpen ? 'md' : 'none'}>
     <div class="note" spellcheck="false">
-      <ListRow compact title="Voice note">
-        {#snippet leading()}<Icon name="mic" size={16} />{/snippet}
-        {#snippet trailing()}
-          {#if status !== 'error'}
-            <span role="status">
-              <Badge tone={status === 'saved' ? 'success' : 'neutral'}>
-                {status === 'saved' ? 'Saved on this device' : status === 'saving' ? 'Saving…' : status === 'opening' ? 'Opening draft…' : 'New draft'}
-              </Badge>
-            </span>
-          {/if}
-        {/snippet}
-      </ListRow>
       {#if noteOpen}
+        <ListRow compact title="Voice note">
+          {#snippet leading()}<Icon name="mic" size={16} />{/snippet}
+          {#snippet trailing()}{@render saveState()}{/snippet}
+        </ListRow>
         <Field label="Field note" multiline value={draft?.note ?? ''} disabled={!draft}
           placeholder="What do you see or hear at the device?"
           oninput={(e) => noteChanged((e.currentTarget as HTMLTextAreaElement).value)} />
@@ -99,7 +100,10 @@
           <Button variant="link" size="touch" onclick={() => noteOpen = false}>Done</Button>
         </div>
       {:else}
-        <ListRow lines={2} title={draft?.note ? '“' + draft.note + '”' : 'Add a voice note'} onclick={draft ? () => noteOpen = true : undefined} />
+        <ListRow lines={2} title={draft?.note ? '“' + draft.note + '”' : 'Add a voice note'} onclick={draft ? () => noteOpen = true : undefined}>
+          {#snippet leading()}<Icon name="mic" size={16} />{/snippet}
+          {#snippet below()}{@render saveState()}{/snippet}
+        </ListRow>
       {/if}
       {#if status === 'error'}
         <Banner kind="stop" title={draft ? 'Draft could not be saved on this device.' : 'Draft storage could not be opened.'}>
