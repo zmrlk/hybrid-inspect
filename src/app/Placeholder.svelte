@@ -1,13 +1,9 @@
 <script lang="ts">
+  import Text from '../ui/Text.svelte';
   import type { ScreenRoute } from './router';
 
   let { route }: { route: ScreenRoute } = $props();
 </script>
 
-<h1>{route.title}</h1>
-<p class="note">Empty screen. Slice {route.slice} builds it in <code>src/screens{route.path}/</code>.</p>
-
-<style>
-  h1 { font: var(--t-title); letter-spacing: -0.025em; }
-  .note { margin-top: 8px; color: var(--k-textMuted); font: var(--t-body); }
-</style>
+<Text as="h1" variant="title">{route.title}</Text>
+<Text as="p" variant="body" tone="muted">Not in this demo</Text>
