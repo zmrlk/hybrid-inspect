@@ -118,7 +118,8 @@
         {/each}
         {#if canSend}
           <Field multiline label="Reply to {tech ?? 'technician'} ({shared.id})" value={$review.text}
-            disabled={sending || $review.reply === 'generating'} oninput={type} />
+            disabled={sending || $review.reply === 'generating'} oninput={type}
+            error={$review.reply === 'editing' ? $review.notice || undefined : undefined} />
           <div class="row">
             {#if $review.reply === 'closed'}
               <Button variant="link" onclick={() => review?.start(true)}>Suggest reply</Button>
@@ -126,7 +127,7 @@
               <Button variant="link" disabled={sending} onclick={() => review?.cancel()}>Cancel</Button>
             {/if}
             {#if $review.reply === 'generating'}<span role="status">Preparing draft…</span>{/if}
-            {#if $review.notice}<span role="status" class="small">{$review.notice}</span>{/if}
+            {#if $review.notice && $review.reply !== 'editing'}<span role="status" class="small">{$review.notice}</span>{/if}
           </div>
         {/if}
       </div>
