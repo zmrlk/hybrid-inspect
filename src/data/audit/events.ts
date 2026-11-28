@@ -2,7 +2,7 @@
  * Audit trail for actions that change shared state. Each action writes exactly one AuditEvent,
  * built only from technical identifiers and state tokens, never from customer content.
  */
-import type { AuditAction, AuditEvent, SharedCase, WarrantyClaim } from '../../domain';
+import type { AuditAction, AuditEvent, WarrantyClaim } from '../../domain';
 import { AUDIT_TARGETS } from '../../domain';
 import type { Repository } from '../repository';
 
@@ -82,16 +82,6 @@ export async function withAudit(repo: Repository, event: AuditEvent, apply: () =
   const stored = existing ? { ...event, id: `${event.id}-${await sha256Hex(`${event.at}|${event.before}`, 8)}` } : event;
   await repo.put('auditEvents', stored);
   return stored;
-}
-
-/** Stores the approved export of a case together with its `payload.approved` event. */
-export async function approveExport(repo: Repository, ctx: AuditContext, approved: SharedCase): Promise<AuditEvent> {
-  const previous = await repo.get('cases', approved.id);
-  const event = await buildAuditEvent(
-    ctx, 'payload.approved', { kind: 'case', id: approved.id },
-    previous ? `v:${previous.payload.version}` : null, `v:${approved.payload.version}`,
-  );
-  return withAudit(repo, event, () => repo.put('cases', approved));
 }
 
 /** Stores a warranty decision on a claim together with its `claim.decided` event. */

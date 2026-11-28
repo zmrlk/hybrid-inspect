@@ -188,8 +188,7 @@ test('three cases pass between the technician and the network on one Firestore s
     await expect(network.getByRole('heading', { name: 'Claim · C-2291', level: 1 })).toBeVisible();
     await network.getByRole('button', { name: 'Reject & send quote' }).click();
     await expect(network.getByRole('region', { name: 'Warranty claim' })).toContainText('Unjustified');
-    // The close screen reads the claim once; a fresh load shows the desk's decision from Firestore.
-    await tech.reload();
+    // The technician's close screen was not reloaded: the desk's decision arrives through its claim listener.
     await expect(tech.getByLabel('Warranty claim')).toContainText('unjustified');
     await evidence(network, 'd3-network-claim-decided-1440');
     await evidence(tech, 'd3-tech-claim-decided-390');
@@ -215,7 +214,7 @@ test('D1 heat pump: a new masked photo is approved, decided in the cloud and rep
   await expect(tech).toHaveURL(/#\/tech\/decision$/, { timeout: 60_000 });
   // The badge names the model that answered, with its time and the bytes sent; a demo fixture would say so.
   // The badge sits next to other text, so the pattern is not anchored.
-  const source = tech.locator('main').getByText(/(Cloud|On device)\s*· \d+\.\d s · \d+ KB/).first();
+  const source = tech.locator('main').getByText(/(Cloud|On device)\s*· (<0\.1|\d+\.\d) s · \d+ KB/).first();
   await expect(source).toBeVisible({ timeout: 60_000 });
   await test.info().attach('d1-decision-source', { body: (await source.textContent())! + (hostedUrl ? ' (live model)' : ' (emulators, model answered at the HTTP boundary)'), contentType: 'text/plain' });
   await expect(tech.getByText('FA-104')).toBeVisible();

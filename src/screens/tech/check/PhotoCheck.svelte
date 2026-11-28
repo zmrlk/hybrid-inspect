@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatDuration } from '../../../lib/components/aiSource';
   import { onMount } from 'svelte';
   import type { ActiveCaseDraft, DevicePack } from '../../../domain';
   import { matchPack } from '../../../domain/packs/match';
@@ -122,7 +123,7 @@
       if (!mounted) return;
       await persist(previous, { review: result.review, card: result.card });
       origin = result.origin;
-      runDetail = (result.ms / 1000).toFixed(1) + ' s · ' + result.bytesSent + ' B';
+      runDetail = formatDuration(result.ms) + ' · ' + result.bytesSent + ' B';
       nameplateNote = result.nameplateNote;
     } catch {
       error = 'The local check could not be completed or saved. Retry or edit the card by hand.';

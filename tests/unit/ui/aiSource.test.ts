@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bytesLabel, formatBytes, sourceLabel } from '../../../src/lib/components/aiSource';
+import { bytesLabel, formatBytes, sourceLabel, formatDuration } from '../../../src/lib/components/aiSource';
 
 describe('AI source label', () => {
   it('maps every origin to its own label', () => {
@@ -27,5 +27,14 @@ describe('AI source label', () => {
     expect(formatBytes(0)).toBe('0 bytes sent');
     expect(formatBytes(512)).toBe('512 bytes sent');
     expect(formatBytes(2048)).toBe('2.0 KB sent');
+  });
+});
+
+describe('formatDuration', () => {
+  it('says <0.1 s instead of rounding a real run down to 0.0 s', () => {
+    expect(formatDuration(0)).toBe('<0.1 s');
+    expect(formatDuration(99)).toBe('<0.1 s');
+    expect(formatDuration(100)).toBe('0.1 s');
+    expect(formatDuration(48_300)).toBe('48.3 s');
   });
 });
