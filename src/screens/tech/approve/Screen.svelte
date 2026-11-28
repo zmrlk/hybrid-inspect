@@ -230,6 +230,11 @@
   });
 </script>
 
+{#snippet serialTag()}
+  {#if mismatch && device}<Button onclick={() => edit('serialNumber', device!.serialNumber)} disabled={busy}>Use {device.serialNumber}</Button>
+  {:else}<Badge tone="success">Match</Badge>{/if}
+{/snippet}
+
 <article class="approval" data-version={version}>
   <div class="top">
     <Button href="#/tech/check" variant="link" icon="back">Check</Button>
@@ -287,17 +292,10 @@
           </a>
           {#each shown as key (key)}
             {#if key === 'equipment' || key === 'serialNumber' || key === 'symptom' || value(key)}
-              <div class="line">
-                <Field label={key === 'serialNumber' && mismatch ? labels[key] + ' · Mismatch (' + device!.serialNumber + ')' : labels[key]}
-                  value={value(key)} multiline={key !== 'equipment' && key !== 'serialNumber'} mono={key === 'serialNumber'}
-                  disabled={busy} oninput={e => edit(key, (e.target as HTMLInputElement).value)} />
-                {#if key === 'serialNumber' && device}
-                  <span class="serial-tag">
-                    {#if mismatch}<Button onclick={() => edit('serialNumber', device!.serialNumber)} disabled={busy}>Use {device.serialNumber}</Button>
-                    {:else}<Badge tone="success">Match</Badge>{/if}
-                  </span>
-                {/if}
-              </div>
+              <Field inline label={key === 'serialNumber' && mismatch ? labels[key] + ' · Mismatch (' + device!.serialNumber + ')' : labels[key]}
+                value={value(key)} multiline={key !== 'equipment' && key !== 'serialNumber'} mono={key === 'serialNumber'}
+                trailing={key === 'serialNumber' && device ? serialTag : undefined}
+                disabled={busy} oninput={e => edit(key, (e.target as HTMLInputElement).value)} />
             {/if}
           {/each}
           {#if card.severity}<div class="severity"><span>Severity</span><strong>{card.severity}</strong></div>{/if}
