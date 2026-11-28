@@ -31,7 +31,7 @@
   {:then list}
     {@const customer = list.customer}
     {#if customer}
-      <Button variant="link" icon="back" onclick={() => list.showList()}>All customers</Button>
+      <div class="back"><Button variant="link" icon="back" onclick={() => list.showList()}>All customers</Button></div>
       <h2>{customer.name}</h2>
       <dl>
         <dt>Address</dt><dd>{customer.address ?? 'No address recorded'}</dd>
@@ -84,6 +84,7 @@
 <style>
   .customers { display: grid; align-content: start; min-width: 0; gap: var(--rb-s-4); max-width: 64ch; margin-inline: auto; }
   .heading { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); }
+  .back { justify-self: start; }
   h1 { font: var(--rb-t-display); }
   h2 { font: var(--rb-t-title); overflow-wrap: break-word; }
   h3 { font: var(--rb-t-caption); color: var(--rb-ink-muted); }

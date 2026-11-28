@@ -11,6 +11,10 @@ test('reopening the directory offline keeps namesakes and their devices separate
     if (request.method() === 'GET' && request.resourceType() === 'font' && request.url() === font) {
       return route.continue();
     }
+    // Today's visit thumbnails are static demo files, not directory traffic.
+    if (request.method() === 'GET' && request.resourceType() === 'image' && new URL(request.url()).pathname.startsWith('/demo/')) {
+      return route.abort();
+    }
     requests.push(request.url());
     return route.abort();
   });
