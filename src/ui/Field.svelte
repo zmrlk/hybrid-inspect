@@ -7,6 +7,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
+  import type { IconName } from './icons';
 
   type Props = {
     label: string;
@@ -22,10 +23,11 @@
     trailing?: Snippet;
     /** Pill search box; the label stays for assistive technology only. */
     search?: boolean;
+    icon?: IconName;
     oninput?: (event: Event) => void;
   };
 
-  let { label, value = $bindable(''), hint, error, type = 'text', multiline = false, placeholder, disabled = false, mono = false, search = false, inline = false, trailing, oninput }: Props = $props();
+  let { label, value = $bindable(''), hint, error, type = 'text', multiline = false, placeholder, disabled = false, mono = false, search = false, icon = 'search', inline = false, trailing, oninput }: Props = $props();
   const id = $props.id();
 </script>
 
@@ -39,7 +41,7 @@
           <textarea {id} bind:value {placeholder} {disabled} class:mono rows="1" aria-invalid={Boolean(error)} aria-describedby={hint || error ? `${id}-note` : undefined} {oninput}></textarea>
         </span>
       {:else}
-        {#if search}<span class="search-icon"><Icon name="search" size={16} /></span>{/if}
+        {#if search}<span class="search-icon"><Icon name={icon} size={16} /></span>{/if}
         <input {id} {type} bind:value {placeholder} {disabled} class:mono aria-invalid={Boolean(error)} aria-describedby={hint || error ? `${id}-note` : undefined} {oninput} />
       {/if}
     </label>
