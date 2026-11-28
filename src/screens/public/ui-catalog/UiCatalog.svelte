@@ -1,7 +1,7 @@
 <script lang="ts">
   import {
     ActiveCaseBar, Badge, Banner, BottomBar, Button, Card, CaseCard, CheckItem, CitationCard, EmptyState,
-    Field, Photo, Text, ListRow, LockedSteps, MaskOverlay, Redacted, SavedViews, SearchHeader, SegmentedControl,
+    Field, Highlight, NumberSafeText, Photo, Text, ListRow, LockedSteps, MaskOverlay, Redacted, SavedViews, SearchHeader, SegmentedControl,
     Sheet, SideNav, Table, Tabs, Timeline, VerdictCard, VisitRow,
   } from '../../../ui';
   import { claims, events, nav, steps, tabs, visits } from './fixtures';
@@ -36,11 +36,19 @@
 
 <div class="catalog">
   <h1>UI catalog</h1>
+  <div class="group">
+    <Text variant="body" tone="stop">E-HP</Text>
+    <Text variant="body" tone="attention">ΔT 11.2 K</Text>
+    <Text variant="body" tone="success">Verified</Text>
+    <div><Badge tone="solid" text="Procedure FA-104 confirmed for AW9-25-1182. Rinse outdoor coil at low pressure and verify ΔT drops below 8.0 K." /></div>
+  </div>
+  <Text as="p" variant="body"><NumberSafeText text="Procedure FA-104 confirmed for AW9-25-1182." /></Text>
+  <Text as="h2" variant="hero">Keep the customer <Highlight>on the device</Highlight>. Send the network a complete case.</Text>
   <div class="showcase">
     <div class="phone" aria-label="Technician example">
       <div class="phone-body">
         <SearchHeader searchHref="#/tech/customers" profileHref="#/tech/profile" initials="SR" />
-        <div class="heading"><h2>Today</h2><span>4 visits · Synced</span></div>
+        <div class="heading"><Text as="h2" variant="display">Today</Text><span>4 visits · Synced</span></div>
         <CaseCard caseId="C-2284" time="08:30" model="Aurel AW-9" serial="AW9-25-1182" symptom="E-HP stop after 20 min; fins blocked"
           {steps} next="Clean outdoor coil and check fan" href="#/tech/decision" />
         <Card label="Day brief">
@@ -109,7 +117,7 @@
   <section class="controls" aria-label="Privacy and offline states">
     <div class="group">
       <h2>What leaves this phone</h2>
-      <Photo src="/demo/heat-pump/images/hp-01.png" alt="Aurel AW-9">
+      <Photo stage ratio="16/10" src="/demo/heat-pump/images/hp-01.png" alt="Aurel AW-9">
         <MaskOverlay label="Phone" box={{x:18,y:36,width:24,height:19}} imageWidth={100} imageHeight={100} />
         <MaskOverlay label="Face" box={{x:69,y:8,width:23,height:27}} imageWidth={100} imageHeight={100} />
       </Photo>
@@ -156,7 +164,7 @@
 <style>
   .catalog { padding: var(--rb-s-5); background: var(--rb-bg); color: var(--rb-ink); font: var(--rb-t-body); border-radius: var(--rb-r-lg); }
   h1, h2, h3, p { margin: 0; }
-  h1, .heading h2 { font: var(--rb-t-display); letter-spacing: -.025em; }
+  h1 { font: var(--rb-t-display); letter-spacing: -.025em; }
   h1 { margin-bottom: var(--rb-s-5); }
   h2 { font: var(--rb-t-title); }
   h3, .brief { font: var(--rb-t-caption); color: var(--rb-ink-muted); }

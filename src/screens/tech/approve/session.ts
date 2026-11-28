@@ -1,16 +1,19 @@
-import type { Membership } from '../../../domain';
+import type { Membership, ServiceDecision, SharedCase } from '../../../domain';
 import type { AiRun, LocalReview } from '../../../lib/contracts';
 import { buildAuditEvent } from '../../../data/audit/events';
 import { FixtureGateway } from '../../../lib/gateway/fixture';
 import type { caseForApproval } from './preview';
 import type { AppContext } from '../../../app/context.svelte';
 import type { Repository } from '../../../data/repository';
+import { requestDecision } from './decision';
 
 export interface ApprovalSession {
   repo: Repository;
   technicianId: string;
   review?: (image: Blob, note: string) => Promise<AiRun<LocalReview>>;
   save(data: Awaited<ReturnType<typeof caseForApproval>>): Promise<void>;
+  /** One gateway call with the approved case and its masked image; `?demo=fixture` answers with a labelled stand-in. */
+  decide(record: SharedCase, image: Blob): Promise<ServiceDecision>;
 }
 
 export function openApprovalSession(app: AppContext): ApprovalSession {
@@ -22,6 +25,7 @@ export function openApprovalSession(app: AppContext): ApprovalSession {
   return {
     repo, technicianId,
     review: gateway && app.session.demoId === 'local' && app.session.uid === 'local_owner' ? gateway.reviewLocally.bind(gateway) : undefined,
+    decide: (record, image) => requestDecision(repo, record, image, fixture),
     async save({ sharedCase, image }) {
       if (app.activeCaseId !== sharedCase.id || app.repo !== repo || app.technicianId !== technicianId || app.session.uid !== member.uid || !app.session.can('case.capture')) {
         throw new Error('Your session changed. Reopen the case before sharing it.');
