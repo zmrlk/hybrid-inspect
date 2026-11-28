@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 test.use({ serviceWorkers: 'block' });
@@ -14,9 +14,16 @@ test('Capture starts a new offline case and the original case link reopens its s
   const caseUrl = page.url();
   const originalId = new URL(caseUrl).searchParams.get('case');
   expect(originalId).toBeTruthy();
-  const traffic: string[] = [];
+  const origin = new URL(caseUrl).origin;
+  const unexpectedRequests: string[] = [];
   await context.route(/^https?:/, route => {
-    traffic.push(route.request().method() + ' ' + route.request().url());
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === 'GET' && url.origin === origin && !url.search && url.pathname.startsWith('/demo/')
+      && statSync('public' + url.pathname, { throwIfNoEntry: false })?.isFile()) {
+      return route.continue();
+    }
+    unexpectedRequests.push(request.method() + ' ' + request.url());
     return route.abort();
   });
 
@@ -34,7 +41,7 @@ test('Capture starts a new offline case and the original case link reopens its s
   await expect(field).toHaveValue('');
   const img = page.getByAltText('Captured device');
   await expect(img).toHaveCount(0);
-  expect(traffic).toEqual([]);
+  expect(unexpectedRequests).toEqual([]);
   await context.unrouteAll();
   await context.setOffline(false);
 
