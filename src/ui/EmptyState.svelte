@@ -16,7 +16,7 @@
 </div>
 
 <style>
-  .empty { display: grid; justify-items: center; gap: var(--rb-s-4); padding: var(--rb-s-6) var(--rb-s-4); text-align: center; }
+  .empty { font: var(--rb-t-body); display: grid; justify-items: center; gap: var(--rb-s-4); padding: var(--rb-s-6) var(--rb-s-4); text-align: center; }
   img { width: 160px; height: 120px; object-fit: cover; border-radius: var(--rb-r-md); }
   p { font: var(--rb-t-lead); color: var(--rb-ink-muted); max-width: 32ch; }
 </style>
