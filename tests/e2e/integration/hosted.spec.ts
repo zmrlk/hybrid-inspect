@@ -210,7 +210,7 @@ test('D1 heat pump: a new masked photo is approved, decided in the cloud and rep
   await tech.getByRole('button', { name: /^(Re-)?approve & get decision$/i }).click();
   await expect(tech).toHaveURL(/#\/tech\/decision$/, { timeout: 60_000 });
   // The badge names the model that answered, with its time and the bytes sent; a demo fixture would say so.
-  const source = tech.getByText(/^(Cloud|On device) · \d+\.\d s · \d+ KB$/);
+  const source = tech.locator('main').getByText(/^(Cloud|On device)\s*· \d+\.\d s · \d+ KB$/);
   await expect(source).toBeVisible({ timeout: 60_000 });
   await test.info().attach('d1-decision-source', { body: (await source.textContent())! + (hostedUrl ? ' (live model)' : ' (emulators, model answered at the HTTP boundary)'), contentType: 'text/plain' });
   await expect(tech.getByText('FA-104')).toBeVisible();
