@@ -52,7 +52,8 @@
   const serial = $derived(value('serialNumber'));
   const mismatch = $derived(Boolean(device && serial && serial !== device.serialNumber));
   const steps = stepNames.map((label, i) => ({ label, state: i < 3 ? 'done' as const : i === 3 ? 'current' as const : 'todo' as const }));
-  const time = $derived((visit?.arrivedAt ?? visit?.plannedStart ?? draft?.startedAt ?? '').slice(11, 16));
+  const started = $derived(visit?.arrivedAt ?? visit?.plannedStart ?? draft?.startedAt);
+  const time = $derived(started ? new Date(started).toTimeString().slice(0, 5) : '');
   const short = (hash: string) => hash.slice(0, 8) + '…' + hash.slice(-8);
   const size = (bytes: number) => bytes >= 1e6 ? (bytes / 1e6).toFixed(2) + ' MB' : Math.max(1, Math.round(bytes / 1e3)) + ' KB';
   const masks = (n: number) => n + ' mask(s)';

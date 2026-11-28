@@ -74,11 +74,12 @@ async function changeDraft(page: Page, change: 'card' | 'mask' | 'bytes' | 'site
   } finally { await editor.close(); }
 }
 
-async function screenshot(page: Page, info: TestInfo, name: string) {
+async function screenshot(page: Page, info: TestInfo, name: string, fullPage = true) {
   const dir = process.env.APPROVAL_EVIDENCE_DIR ?? info.outputDir;
   await mkdir(dir, { recursive: true });
   const path = join(dir, 'MOJE-299-ekran-20261128-' + name + '.png');
-  await page.screenshot({ path, fullPage: true });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path, fullPage });
   await info.attach(name, { path, contentType: 'image/png' });
 }
 
@@ -193,7 +194,7 @@ test('a retry preserves the first approval and a later export cannot overwrite i
 });
 
 test('a serial that differs from the device record can be replaced before approval', async ({ page }, info) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 390, height: 1000 });
   await seed(page, { serial: 'HX850-26-0168' });
   const device = await page.evaluate(async ({ contextModule }) => {
     const { useApp } = await import(contextModule);
@@ -201,7 +202,7 @@ test('a serial that differs from the device record can be replaced before approv
   }, { contextModule });
   await expect(page.getByText('Mismatch (' + device.serialNumber + ')', { exact: false })).toBeVisible();
   await expect(approve(page)).toBeEnabled();
-  await screenshot(page, info, 'approve-mismatch-390');
+  await screenshot(page, info, 'approve-mismatch-390', false);
   await page.getByRole('button', { name: 'Use ' + device.serialNumber }).click();
   await expect(page.getByRole('button', { name: 'Re-approve & get decision' })).toBeVisible();
   await approve(page).click();
@@ -229,5 +230,36 @@ for (const width of [1440, 390]) {
     await expect(approve(page)).toHaveCount(0);
     expect(await record(page, privateNoteCase)).toBeNull();
     await screenshot(page, info, 'approve-error-' + width);
+  });
+}
+
+for (const width of [390, 1440]) {
+  test('shows the C-2284 demo visit like the prototype at ' + width, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 390 ? 1000 : 900 });
+    await page.goto(url + '?demo=fixture&case=C-2284');
+    await page.evaluate(async ({ contextModule, maskModule }) => {
+      const { useApp } = await import(contextModule);
+      const { maskForCloud } = await import(maskModule);
+      const app = useApp();
+      const order = await app.repo.get('workOrders', 'wo_hp_0001');
+      const device = await app.repo.get('devices', order.deviceId);
+      const rawPhoto = await (await fetch('/demo/heat-pump/images/hp-01.png')).blob();
+      const masks = [{ x: 774, y: 86, width: 114, height: 176 }, { x: 200, y: 288, width: 215, height: 123 }];
+      const card = { equipment: 'Aurel AW-9', serialNumber: device.serialNumber, symptom: 'E-HP stop after 20 min; fins blocked', workDone: null, nextStep: null, severity: null };
+      const now = new Date().toISOString();
+      await app.drafts.save({
+        id: 'C-2284', visitId: 'visit_hp_0001', workOrderId: order.id, deviceId: device.id,
+        rawPhoto, maskedExport: await maskForCloud(rawPhoto, masks), masks, note: 'Fins blocked by leaves', card,
+        review: { photoCheck: 'OK', privacy: 'PERSONAL_DATA', card, findings: [
+          { kind: 'face', cell: 'top-right', description: 'Face in the window' },
+          { kind: 'phone_number', cell: 'left', description: 'Phone on a note' },
+        ] },
+        site: order.site, startedAt: now, updatedAt: now,
+      });
+      location.hash = '#/tech/approve';
+    }, { contextModule, maskModule });
+    await expect(approve(page)).toBeEnabled();
+    await expect(page.getByText('Match', { exact: true })).toBeVisible();
+    await screenshot(page, info, 'demo-C-2284-' + width, false);
   });
 }
