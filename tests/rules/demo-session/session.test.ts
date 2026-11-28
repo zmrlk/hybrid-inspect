@@ -102,6 +102,9 @@ describe('demo sessions on Firestore', () => {
     expect((await getDocFromServer(part(owner, id))).data()?.qty).toBe(42);
     expect((await getDocsFromServer(collection(owner.db, 'demos', id, 'cases'))).size).toBe(4);
     expect((await getDocsFromServer(collection(owner.db, 'demos', id, 'memberships'))).size).toBe(1);
+    const claimStatus = async (claimId: string) => (await getDocFromServer(doc(owner.db, 'demos', id, 'claims', claimId))).data()?.status;
+    expect(await claimStatus('claim_hx_2290')).toBe('submitted');
+    expect(await claimStatus('claim_ip_0003')).toBe('draft');
     const other = device();
     const otherId = await seedDemoSession(other);
     await updateDoc(part(other, otherId), { qty: 17 });
