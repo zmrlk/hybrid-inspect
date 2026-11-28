@@ -4,7 +4,7 @@ import type { FunctionCall, GenerativeModel } from 'firebase/ai';
 import case1 from '../../../../contracts/examples/case-1-heat-pump-fix-on-site.json';
 import case3 from '../../../../contracts/examples/case-3-industrial-pump-stop.json';
 import {
-  DecisionRejectedError, OFFLINE_NOTICE, decideOnSite, dispatchStockCall,
+  DecisionRejectedError, OFFLINE_NOTICE, checkThresholds, decideOnSite, dispatchStockCall,
   type DecisionDeps, type DecisionInput,
 } from '../../../../src/ai/decision/decide';
 import type {
@@ -294,6 +294,49 @@ describe('decideOnSite gate', () => {
     const { decision } = await decideOnSite(input, deps([{ text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: hxSealAction.id }) }]));
     expect(decision).toMatchObject({ kind: 'escalate', qualified: false, steps: [], safetyFirst: [] });
     expect(decision.summary).toContain('qualification electrical');
+  });
+});
+
+describe('thresholds from the pack data', () => {
+  const threshold = hpAction.thresholds![0];
+  const fixHx = () => deps([{ text: {
+    kind: 'fix_on_site', fieldActionId: hpAction.id, summary: 'Clean the heat exchanger.', citations: [],
+    warranty: { status: 'NEEDS_REVIEW', reason: 'No clause read.', docId: null, pdfPage: null, quote: null }, missingEvidence: [],
+  } }]);
+  const thresholdCitation = { ...hpAction.source, pdfPage: threshold.source.pdfPage, quote: threshold.source.quote };
+
+  it('compares a reading with the limit of the action, without the model', () => {
+    expect(checkThresholds(hpAction, [{ key: threshold.reading, value: 11.2, unit: 'K' }]))
+      .toEqual([{ threshold, reading: { key: threshold.reading, value: 11.2, unit: 'K' }, holds: false }]);
+    expect(checkThresholds(hpAction, [{ key: threshold.reading, value: 6.5, unit: 'K' }])[0].holds).toBe(true);
+  });
+
+  it('a missing reading, another unit or an action without thresholds compares nothing', () => {
+    expect(checkThresholds(hpAction, [])).toEqual([]);
+    expect(checkThresholds(hpAction, [{ key: threshold.reading, value: 11.2, unit: '°C' }])).toEqual([]);
+    expect(checkThresholds({ ...hpAction, thresholds: undefined }, [{ key: threshold.reading, value: 11.2, unit: 'K' }])).toEqual([]);
+  });
+
+  it('a broken threshold is cited from the manual and named in the summary; steps stay the approved ones', async () => {
+    const { decision } = await decideOnSite({ ...hpBase(), readings: [{ key: threshold.reading, value: 11.2, unit: 'K' }] }, fixHx());
+    expect(decision.kind).toBe('fix_on_site');
+    expect(decision.steps).toEqual(hpAction.steps);
+    expect(decision.docAnswer.citations).toEqual([hpAction.source, thresholdCitation]);
+    expect(decision.summary).toBe(`Clean the heat exchanger. ${threshold.reading} reads 11.2 K; the manual requires below 8 K (p. 14).`);
+  });
+
+  it('a threshold whose quote is not on the manual page is not compared and does not block the decision', async () => {
+    const input = { ...hpBase(), readings: [{ key: threshold.reading, value: 11.2, unit: 'K' }] };
+    input.documents = [{ ...input.documents[0], pages: ['Unrelated page text.'] }];
+    const { decision } = await decideOnSite(input, fixHx());
+    expect(decision.summary).toBe('Clean the heat exchanger.');
+    expect(decision.steps).toEqual(hpAction.steps);
+  });
+
+  it('without readings the decision is the same as before', async () => {
+    const { decision } = await decideOnSite(hpBase(), fixHx());
+    expect(decision.summary).toBe('Clean the heat exchanger.');
+    expect(decision.docAnswer.citations).toEqual([hpAction.source]);
   });
 });
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Badge, Banner, Button, Card, CaseCard, CheckItem, Field } from '../../../ui';
+  import { Badge, Banner, Button, Card, CaseCard, CheckItem, Divider, Field, Text, Thumbnail } from '../../../ui';
   import { PAYLOAD_CARD_FIELDS } from '../../../lib/privacy/payload';
   import { useApp } from '../../../app/context.svelte';
   import type { ActiveCaseDraft, Device, SharedCase, SiteContact, Visit } from '../../../domain';
@@ -277,7 +277,7 @@
       <Banner kind="stop" title={decisionError} />
       <Button variant="primary" size="touch" block disabled={deciding} onclick={decide}>Retry decision</Button>
     {:else if deciding}
-      <p class="status" role="status">Getting decision…</p>
+      <span role="status"><Text variant="caption" tone="muted">Getting decision…</Text></span>
     {:else}
       <Button href="#/tech/decision" variant="primary" size="touch" block>Get decision</Button>
     {/if}
@@ -291,7 +291,7 @@
         {#if !fixNote && draft}<Button size="touch" variant="link" onclick={refresh}>Retry</Button>{/if}
       </div>
     {/if}
-    {#if busy && !preview}<p class="status" role="status">Checking on this device…</p>{/if}
+    {#if busy && !preview}<span role="status"><Text variant="caption" tone="muted">Checking on this device…</Text></span>{/if}
     {#if visits.length && !busy}
       <section class="visits" aria-label="Choose the visit">
         {#each visits as choice (choice.id)}
@@ -302,7 +302,7 @@
     {#if preview && card}
       <Card padding="none" label="What leaves">
         <div class="zone">
-          <div class="eyebrow">Stays on phone</div>
+          <Text variant="eyebrow">Stays on phone</Text>
           <div class="chips">
             <Badge tone="solid">Raw {size(preview.keptBytes)}</Badge>
             {#if !include && (site.contactName || site.contactPhone)}
@@ -311,14 +311,14 @@
             <Badge tone="solid">{masks(preview.masks)}</Badge>
           </div>
         </div>
-        <div class="divider"><span>Leaves to network · {size(preview.approved.image.size)}</span></div>
+        <Divider>Leaves to network · {size(preview.approved.image.size)}</Divider>
         <div class="zone">
-          <a class="export" href="#/tech/mask" aria-label="Edit masks">
-            <span class="photo"><img src={imageUrl} alt="Masked JPEG for the service network" /></span>
-            <span class="what"><strong>Masked JPEG · {masks(preview.masks)}</strong>
-              <span class="hash" title={preview.approved.imageSha256}>{short(preview.approved.imageSha256)}</span>
+          <Button variant="content" size="touch" href="#/tech/mask" aria-label="Edit masks">
+            <Thumbnail src={imageUrl} alt="Masked JPEG for the service network" />
+            <span class="what"><Text as="strong" variant="bodyStrong">Masked JPEG · {masks(preview.masks)}</Text>
+              <span title={preview.approved.imageSha256}><Text variant="caption" tone="muted" mono>{short(preview.approved.imageSha256)}</Text></span>
               <span class="visually-hidden">{preview.approved.imageSha256}</span></span>
-          </a>
+          </Button>
           {#each shown as key (key)}
             {#if key === 'equipment' || key === 'serialNumber' || key === 'symptom' || value(key)}
               <Field inline label={key === 'serialNumber' && mismatch ? labels[key] + ' · Mismatch (' + device!.serialNumber + ')' : labels[key]}
@@ -327,13 +327,12 @@
                 disabled={busy} oninput={e => edit(key, (e.target as HTMLInputElement).value)} />
             {/if}
           {/each}
-          {#if card.severity}<div class="severity"><span>Severity</span><strong>{card.severity}</strong></div>{/if}
-          <CheckItem label="Share site address" checked={include} disabled={busy} onchange={checked => { include = checked; reset = true; }} />
-          <p class="site-line">{[site.addressLine, site.city].filter(Boolean).join(', ') || 'Hidden'}</p>
+          {#if card.severity}<div class="severity"><Text variant="caption" tone="muted">Severity</Text><Text variant="caption"><strong>{card.severity}</strong></Text></div>{/if}
+          <CheckItem label="Share site address" detail={[site.addressLine, site.city].filter(Boolean).join(', ') || 'Hidden'} checked={include} disabled={busy} onchange={checked => { include = checked; reset = true; }} />
           {#if include}<Site bind:site disabled={busy} />{/if}
         </div>
       </Card>
-      {#if include && !siteValid}<p class="status" role="status">Enter the street address, postal code and city.</p>{/if}
+      {#if include && !siteValid}<span role="status"><Text variant="caption" tone="muted">Enter the street address, postal code and city.</Text></span>{/if}
       <div class="action">
         <Button variant="primary" size="touch" block disabled={busy || (!dirty && !version) || !siteValid} onclick={approve}>
           {busy && preview ? 'Sending…' : reset ? 'Re-approve & get decision' : 'Approve & get decision'}

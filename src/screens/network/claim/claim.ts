@@ -1,5 +1,5 @@
 import { evidenceNotes } from '../../../ai/claim-check/check';
-import { buildAuditEvent, decideClaim, withAudit, type AuditContext } from '../../../data/audit/events';
+import { buildAuditEvent, withAudit, type AuditContext } from '../../../data/audit/events';
 import type { Repository } from '../../../data/repository';
 import {
   assertTransition, type ClaimStatus, type Device, type DevicePack, type EvidenceKind,
@@ -101,7 +101,8 @@ export const statusLabels: Record<ClaimStatus, string> = {
   draft: 'Not sent', submitted: 'Submitted', needs_info: 'Returned', accepted: 'Accepted', rejected: 'Rejected', unjustified: 'Unjustified',
 };
 
-export interface Officer { uid: string; role: RoleId; roleIds: RoleId[]; permissions: readonly Permission[]; networkId: string }
+/** `technicianId` is the officer's own membership value: the audit rule compares it with the writer's membership. */
+export interface Officer { uid: string; role: RoleId; roleIds: RoleId[]; permissions: readonly Permission[]; networkId: string; technicianId: string | null }
 
 export type Action =
   | { kind: 'decide'; status: Outcome; reason: string; pdfPage: number | null; quote: string | null }
@@ -125,12 +126,18 @@ export async function applyAction(repo: Repository, claimId: string, officer: Of
   if (!current) throw new StaleClaimError(`claim ${claimId} not found`);
   const to: ClaimStatus = action.kind === 'decide' ? action.status : 'needs_info';
   assertTransition('claim', current.status, to, officer.permissions);
-  const ctx: AuditContext = { networkId: officer.networkId, at, actor: { uid: officer.uid, roleIds: officer.roleIds, technicianId: null } };
+  const ctx: AuditContext = { networkId: officer.networkId, at, actor: { uid: officer.uid, roleIds: officer.roleIds, technicianId: officer.technicianId } };
   const history = [...current.history, { status: to, at, by: { role: officer.role, id: officer.uid } }];
   if (action.kind === 'decide') {
     const { reason, pdfPage, quote } = action;
-    return decideClaim(repo, ctx, { ...current, status: to, history,
-      decision: { status: action.status, reason, pdfPage, quote, decidedBy: officer.uid, decidedAt: at } });
+    const decided: WarrantyClaim = { ...current, status: to, history,
+      decision: { status: action.status, reason, pdfPage, quote, decidedBy: officer.uid, decidedAt: at } };
+    // The Firestore rule lets a claim change to a decision only when `<claimId>__decided` exists,
+    // so the event is written first under that id and the claim after it.
+    const event = { ...await buildAuditEvent(ctx, 'claim.decided', { kind: 'claim', id: current.id }, current.status, to), id: `${current.id}__decided` };
+    await repo.put('auditEvents', event);
+    await repo.put('claims', decided);
+    return event;
   }
   const next: WarrantyClaim = { ...current, status: to, history,
     infoRequests: [...current.infoRequests, { missing: action.missing, message: action.message, at, by: officer.uid }] };

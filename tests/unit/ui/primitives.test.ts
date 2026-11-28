@@ -7,6 +7,7 @@ import ActiveCaseBar from '../../../src/ui/ActiveCaseBar.svelte';
 import Avatar from '../../../src/ui/Avatar.svelte';
 import Highlight from '../../../src/ui/Highlight.svelte';
 import Badge from '../../../src/ui/Badge.svelte';
+import Card from '../../../src/ui/Card.svelte';
 import Button from '../../../src/ui/Button.svelte';
 import FilePicker from '../../../src/ui/FilePicker.svelte';
 import ListRow from '../../../src/ui/ListRow.svelte';
@@ -72,6 +73,14 @@ describe('UI primitives', () => {
     expect(link?.getAttribute('href')).toBe('#/tech/case');
     expect(link?.textContent).toContain('Active · C-2291 · BRV-8');
     expect(link?.textContent).toContain('Resume →');
+  });
+
+  it('exposes only the selected card as current', () => {
+    for (const selected of [true, false, undefined]) {
+      const card = html(Card, { selected, label: 'Case activity', children: text('C-2284') }).querySelector('section')!;
+      expect(card.getAttribute('aria-current')).toBe(selected ? 'true' : null);
+      expect(card.getAttribute('aria-label')).toBe('Case activity');
+    }
   });
 
   it('names the AI source from the origin only', () => {

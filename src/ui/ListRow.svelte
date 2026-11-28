@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import Thumbnail from './Thumbnail.svelte';
   import Icon from './Icon.svelte';
   import NumberSafeText from './NumberSafeText.svelte';
 
@@ -28,7 +29,7 @@
 </script>
 
 {#snippet body()}
-  {#if image}<img class="thumbnail" src={image.src} alt={image.alt} />{/if}
+  {#if image}<Thumbnail {...image} />{/if}
   {#if leading}<span class="lead">{@render leading()}</span>{/if}
   <span class="text">
     <span class="title" class:preview={lines === 2 && !/\p{Number}/u.test(title)}><NumberSafeText text={title} /></span>
@@ -68,7 +69,6 @@
   .preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .below { display: flex; flex-wrap: wrap; gap: var(--rb-s-2); margin-top: var(--rb-s-1); }
   .trail { flex: none; font: var(--rb-t-caption); color: var(--rb-ink-muted); font-variant-numeric: tabular-nums; }
-  .thumbnail { flex: none; width: var(--rb-s-7); height: var(--rb-visit-thumb-h); object-fit: cover; border-radius: var(--rb-r-sm); }
   .trail.strong { color: var(--rb-ink); font: var(--rb-t-body-strong); font-weight: 600; font-variant-numeric: tabular-nums; }
   .chev { flex: none; align-self: center; color: var(--rb-ink-muted); }
   @media (hover: hover) and (pointer: fine) { a.row:hover, button.row:hover { background: var(--rb-surface-strong); } }
