@@ -1,0 +1,137 @@
+/**
+ * Device record for the network panel: one device of the viewer's network, its service history across
+ * partners, the pack it belongs to and the warehouse parts that fit it. Built only from approved shared
+ * records; the technician's local customer file is never read here.
+ */
+import { deviceChronology, type HistoryViewer } from '../../../ai/device-history/summarize';
+import type { Repository } from '../../../data/repository';
+import type { Device, DevicePack, PartStock, SharedCase, Visit, VisitOutcome } from '../../../domain';
+import { caseCode } from '../../../lib/format/caseCode';
+
+export type Tone = 'neutral' | 'success' | 'attention' | 'danger';
+
+export interface HistoryRow {
+  id: string;
+  /** ISO day or timestamp of the event. */
+  at: string;
+  /** Partner company of the visit, or the kind of an entry without a visit. */
+  who: string;
+  status: string;
+  tone: Tone;
+  text: string;
+  caseId: string | null;
+  caseLabel: string | null;
+}
+
+export interface DeviceRecord {
+  device: Device;
+  pack: DevicePack | null;
+  /** Newest first. */
+  history: HistoryRow[];
+  stock: PartStock[];
+}
+
+const OUTCOMES: Record<VisitOutcome, { status: string; tone: Tone }> = {
+  fixed: { status: 'Fixed', tone: 'success' },
+  parts_needed: { status: 'Parts needed', tone: 'attention' },
+  escalated: { status: 'Escalated', tone: 'attention' },
+  not_covered_quoted: { status: 'Quoted', tone: 'attention' },
+  customer_action: { status: 'Customer action', tone: 'attention' },
+  no_access: { status: 'No access', tone: 'attention' },
+};
+
+const ENTRY_KINDS = { commissioning: 'Commissioned', service: 'Service', repair: 'Repair' } as const;
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** `02 Feb 2026` from the calendar day of `iso`; browsers differ on `Sep`/`Sept`, so months are fixed here. */
+export function day(iso: string): string {
+  const [y, m, d] = iso.slice(0, 10).split('-');
+  return `${d} ${MONTHS[Number(m) - 1]} ${y}`;
+}
+
+/** Devices of one network whose serial number contains `query`, ignoring case and spaces. */
+export async function findDevices(repo: Repository, networkId: string, query: string): Promise<Device[]> {
+  const needle = query.replace(/\s+/g, '').toUpperCase();
+  if (!needle) return [];
+  const devices = await repo.list('devices', { networkId });
+  return devices.filter((d) => d.networkId === networkId && d.serialNumber.replace(/\s+/g, '').toUpperCase().includes(needle))
+    .sort((a, b) => a.serialNumber.localeCompare(b.serialNumber));
+}
+
+/** The device of an approved case; null when the case is missing or unreadable. */
+export async function deviceOfCase(repo: Repository, caseId: string): Promise<string | null> {
+  try {
+    return (await repo.get('cases', caseId))?.deviceId ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Null when the device does not exist or belongs to another network, so a serial number repeated in a
+ * foreign network never adds its data. Visits and cases follow {@link deviceChronology} access rules.
+ */
+export async function loadDeviceRecord(repo: Repository, viewer: HistoryViewer, deviceId: string): Promise<DeviceRecord | null> {
+  const device = await repo.get('devices', deviceId);
+  if (!device || device.networkId !== viewer.networkId) return null;
+
+  const [workOrders, cases, pack, warehouse] = await Promise.all([
+    repo.list('workOrders', { deviceId }),
+    repo.list('cases', { deviceId }),
+    repo.get('devicePacks', device.packId),
+    repo.list('partStock', { networkId: device.networkId, location: 'warehouse' }),
+  ]);
+  const orders = workOrders.filter((w) => w.networkId === device.networkId);
+  const visits = (await Promise.all(orders.map((w) => repo.list('visits', { workOrderId: w.id })))).flat();
+  const events = deviceChronology({ device, workOrders: orders, visits, cases }, viewer);
+
+  const visitById = new Map(visits.map((v) => [v.id, v]));
+  const caseByVisit = new Map<string, SharedCase>();
+  for (const e of events) {
+    const c = e.caseId ? cases.find((x) => x.id === e.caseId) : undefined;
+    if (c && e.visitId) caseByVisit.set(e.visitId, c);
+  }
+  const shown = events.flatMap((e): Visit[] => (e.kind === 'visit' && e.visitId ? [visitById.get(e.visitId)!] : []));
+  const partners = await companiesOf(repo, shown.map((v) => v.technicianId));
+  const shipments = (await Promise.all([...caseByVisit.values()].map((c) => repo.list('partShipments', { caseId: c.id })))).flat();
+
+  const history = events.filter((e) => e.kind !== 'decision').map((e): HistoryRow => {
+    const visit = e.kind === 'visit' && e.visitId ? visitById.get(e.visitId) : undefined;
+    if (!visit) {
+      const kind = e.kind as keyof typeof ENTRY_KINDS;
+      return { id: e.ref, at: e.at, who: ENTRY_KINDS[kind], status: 'OK', tone: 'neutral', text: '', caseId: null, caseLabel: null };
+    }
+    const c = caseByVisit.get(visit.id);
+    const result = c?.decision?.kind === 'stop' ? { status: 'STOP', tone: 'danger' as const }
+      : OUTCOMES[visit.outcome ?? 'fixed'];
+    const order = orders.find((w) => w.id === visit.workOrderId)!;
+    const symptom = c?.payload.card.symptom ?? order.reportedSymptom;
+    const parts = [
+      ...visit.partsUsed.map((p) => `${p.partNumber} used`),
+      ...shipments.filter((s) => s.caseId === c?.id && s.status !== 'cancelled').map((s) => `${s.partNumber} ${s.status}`),
+    ];
+    const work = c?.payload.card.workDone;
+    return {
+      id: visit.id, at: e.at, who: partners.get(visit.technicianId) ?? 'Partner', ...result,
+      text: [symptom, work, parts.join(', ')].filter(Boolean).join('. ') + '.',
+      caseId: c?.id ?? null, caseLabel: c ? caseCode(c) : null,
+    };
+  }).reverse();
+
+  const stock = warehouse.filter((s) => s.networkId === device.networkId && s.location === 'warehouse' && s.fits.includes(device.model))
+    .sort((a, b) => a.partNumber.localeCompare(b.partNumber));
+  return { device, pack, history, stock };
+}
+
+/** Partner company name per technician; a technician without a readable company falls back to its own name. */
+async function companiesOf(repo: Repository, technicianIds: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  await Promise.all([...new Set(technicianIds)].map(async (id) => {
+    const tech = await repo.get('technicians', id).catch(() => null);
+    const company = tech && await repo.get('companies', tech.companyId).catch(() => null);
+    if (company) out.set(id, company.name);
+    else if (tech) out.set(id, tech.displayName);
+  }));
+  return out;
+}

@@ -1,0 +1,188 @@
+<script lang="ts">
+  import { useApp } from '../../../app/context.svelte';
+  import type { Device } from '../../../domain';
+  import { Badge, Button, Card, Field, ListRow, Text } from '../../../ui';
+  import { day, deviceOfCase, findDevices, loadDeviceRecord, type DeviceRecord } from './deviceRecord';
+
+  const app = useApp();
+  const viewer = $derived({
+    networkId: app.session.membership.networkId,
+    permissions: app.session.role.permissions,
+    technicianId: app.session.membership.technicianId,
+  });
+
+  let deviceId = $state<string | null>(null);
+  let record = $state<DeviceRecord | null>(null);
+  let status = $state<'loading' | 'ready' | 'unavailable' | 'search'>('loading');
+  let query = $state('');
+  let results = $state<Device[]>([]);
+
+  $effect(() => {
+    let current = true;
+    void deviceOfCase(app.repo, app.activeCaseId).then(id => {
+      if (!current) return;
+      deviceId = id;
+      if (!id) status = 'search';
+    });
+    return () => { current = false; };
+  });
+
+  $effect(() => {
+    const id = deviceId;
+    const scope = viewer;
+    if (!id) return;
+    let current = true;
+    status = 'loading';
+    loadDeviceRecord(app.repo, scope, id)
+      .then(r => { if (current) { record = r; status = r ? 'ready' : 'unavailable'; } })
+      .catch(() => { if (current) { record = null; status = 'unavailable'; } });
+    return () => { current = false; };
+  });
+
+  $effect(() => {
+    const q = query;
+    const networkId = viewer.networkId;
+    let current = true;
+    findDevices(app.repo, networkId, q).then(r => { if (current) results = r; }, () => { if (current) results = []; });
+    return () => { current = false; };
+  });
+
+  function caseLink(id: string) {
+    const url = new URL(location.href);
+    url.searchParams.set('case', id);
+    url.hash = '/network/case';
+    return url.href;
+  }
+
+  function openCase(event: MouseEvent, id: string) {
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    app.openCase(id);
+    location.hash = '/network/case';
+  }
+
+  function search() {
+    deviceId = null;
+    record = null;
+    status = 'search';
+  }
+
+  const canCreate = $derived(app.session.can('workorder.create'));
+</script>
+
+{#if status === 'loading'}
+  <Text as="p" variant="body"><span role="status">Opening device…</span></Text>
+{:else if status === 'ready' && record}
+  {@const { device, pack, history, stock } = record}
+  {@const name = [pack?.manufacturer, device.model].filter(Boolean).join(' ')}
+  {@const serialMatch = device.serialOnWarrantyCard === null ? null : device.serialOnWarrantyCard === device.serialNumber}
+  <header class="top">
+    <div class="title">
+      <Button variant="link" icon="back" onclick={search}>Devices</Button>
+      <Text as="h1" variant="title">{name}</Text>
+      <Badge tone="neutral" mono>{device.serialNumber}</Badge>
+    </div>
+    {#if canCreate}<Button variant="primary" href="#/network/dispatch">New work order</Button>{/if}
+  </header>
+
+  <div class="columns">
+    <Card label="Device">
+      <div class="stack">
+        <Text as="h2" variant="eyebrow">Device</Text>
+        <Text as="p" variant="body"><Text variant="body" tone="muted">Model:</Text> <strong>{name}</strong></Text>
+        <Text as="p" variant="body"><Text variant="body" tone="muted">Serial:</Text> <Text variant="body" mono>{device.serialNumber}</Text>
+          {#if serialMatch === true}<Badge tone="success">Match</Badge>
+          {:else if serialMatch === false}<Badge tone="attention">Card: {device.serialOnWarrantyCard}</Badge>{/if}</Text>
+        {#if device.commissionedAt}<Text as="p" variant="body"><Text variant="body" tone="muted">Commissioned:</Text> {day(device.commissionedAt)}</Text>{/if}
+        <Text as="p" variant="body"><Text variant="body" tone="muted">Warranty:</Text> {device.warrantyUntil ? day(device.warrantyUntil) : 'None'}</Text>
+        <Text as="p" variant="body"><Text variant="body" tone="muted">Owner PII:</Text> <Badge tone="neutral">On partner phone</Badge></Text>
+      </div>
+    </Card>
+
+    <Card label="Service history">
+      <div class="stack">
+        <Text as="h2" variant="eyebrow">Service history ({history.length} {history.length === 1 ? 'visit' : 'visits'})</Text>
+        {#if history.length === 0}
+          <Text as="p" variant="body" tone="muted">No service history</Text>
+        {:else}
+          <ol class="stack" aria-label="Service history">
+            {#each history as row, i (row.id)}
+              <li class="entry">
+                <Badge tone={i === 0 ? 'solid' : 'neutral'}>{i + 1}</Badge>
+                <div class="grow">
+                  <Card tone="inset">
+                    <div class="stack">
+                      <div class="row">
+                        <Text as="p" variant="body"><strong>{day(row.at)} · {row.who}</strong></Text>
+                        <Badge tone={row.tone}>{row.status}</Badge>
+                      </div>
+                      {#if row.text}
+                        <Text as="p" variant="body">{#if row.caseId}<Button variant="link" href={caseLink(row.caseId)}
+                          onclick={event => openCase(event, row.caseId!)}>{row.caseLabel}</Button>: {/if}{row.text}</Text>
+                      {/if}
+                    </div>
+                  </Card>
+                </div>
+              </li>
+            {/each}
+          </ol>
+        {/if}
+      </div>
+    </Card>
+
+    <Card label="Pack and stock">
+      <div class="stack">
+        {#if pack}
+          <Card tone="inset">
+            <div class="stack">
+              <Text as="h2" variant="eyebrow">Pack</Text>
+              <Text as="p" variant="body"><strong>{pack.manufacturer} Pack v{pack.version}</strong></Text>
+              <Button variant="link" href="#/network/library">Open Library →</Button>
+            </div>
+          </Card>
+        {/if}
+        <Card tone="inset">
+          <div class="stack">
+            <Text as="h2" variant="eyebrow">Warehouse stock</Text>
+            {#if stock.length === 0}<Text as="p" variant="caption" tone="muted">None in warehouse</Text>{/if}
+            {#each stock as line (line.id)}
+              <ListRow compact title="{line.partNumber} {line.name}">
+                {#snippet trailing()}<Text variant="caption"><strong>{line.qty}</strong></Text>{/snippet}
+              </ListRow>
+            {/each}
+          </div>
+        </Card>
+      </div>
+    </Card>
+  </div>
+{:else}
+  <header class="top">
+    <Text as="h1" variant="title">Devices</Text>
+  </header>
+  <div class="search stack">
+    {#if status === 'unavailable'}<Text as="p" variant="body"><span role="status">Device unavailable</span></Text>{/if}
+    <Field search type="search" label="Search serial number" placeholder="Search serial number" bind:value={query} />
+    {#if query.trim() && results.length === 0}
+      <Text as="p" variant="body" tone="muted"><span role="status">No device with this serial number</span></Text>
+    {/if}
+    {#if results.length > 0}
+      <ul class="stack" aria-label="Devices found">
+        {#each results as d (d.id)}
+          <li><ListRow title={d.model} meta={d.serialNumber} onclick={() => { deviceId = d.id; }} /></li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
+{/if}
+
+<style>
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rb-s-3); margin-bottom: var(--rb-s-5); }
+  .title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rb-s-3); min-width: 0; }
+  .columns { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--rb-s-5); align-items: start; }
+  .stack { display: grid; gap: var(--rb-s-3); margin: 0; padding: 0; list-style: none; }
+  .row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--rb-s-2); }
+  .entry { display: flex; align-items: flex-start; gap: var(--rb-s-3); }
+  .grow { flex: 1 1 auto; min-width: 0; }
+  .search { max-width: 560px; }
+  @media (max-width: 1100px) { .columns { grid-template-columns: minmax(0, 1fr); } }
+</style>
