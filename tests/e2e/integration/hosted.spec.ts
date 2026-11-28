@@ -21,6 +21,11 @@ const firestoreHost = process.env.FIRESTORE_EMULATOR_HOST;
 const PREFIX = '/__hosted-probe/';
 const LOOPBACK = new Set(['localhost', '127.0.0.1']);
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript' };
+/** The service card the probe stores with the D1 draft; the on-device stand-in reads the same card back. */
+const HEAT_PUMP_CARD = {
+  equipment: 'Aurel AW-9 outdoor heat pump', serialNumber: 'AW9-25-1182', severity: 'LOW',
+  symptom: 'E-HP stop after 20 min; outdoor fins blocked by leaves, delta T 11.2 K.', workDone: null, nextStep: null,
+};
 const STUB_DECISION = {
   kind: 'fix_on_site', fieldActionId: 'fa_aw9_clean_hx', summary: 'Clean the outdoor heat exchanger.', citations: [], missingEvidence: [],
   warranty: { status: 'NEEDS_REVIEW', reason: 'Seasonal cleaning is maintenance.', docId: null, pdfPage: null, quote: null },
@@ -46,7 +51,7 @@ async function device(browser: Browser, origin: string, width = 1440): Promise<B
   const context = await browser.newContext({ serviceWorkers: 'block', baseURL: origin, viewport: { width, height: width < 600 ? 844 : 900 } });
   // Playwright's Chromium has no Gemini Nano: the on-device re-check before export answers "clean" here.
   // The cloud decision is what this file checks; the on-device model has its own Chrome run.
-  await context.addInitScript(() => {
+  await context.addInitScript((card) => {
     Object.defineProperty(window, 'LanguageModel', { configurable: true, value: {
       availability: async () => 'available',
       create: async () => ({
@@ -55,11 +60,11 @@ async function device(browser: Browser, origin: string, width = 1440): Promise<B
           const fields = options.responseConstraint.properties;
           if ('personalData' in fields) return JSON.stringify({ personalData: 'NONE', items: [] });
           if ('equipment' in fields && !('photoCheck' in fields)) return JSON.stringify({ equipment: 'EQUIPMENT_VISIBLE' });
-          return JSON.stringify({ photoCheck: 'OK', privacy: 'CLEAN', findings: [] });
+          return JSON.stringify({ photoCheck: 'OK', privacy: 'CLEAN', findings: [], card });
         },
       }),
     } });
-  });
+  }, HEAT_PUMP_CARD);
   if (!hostedUrl) {
     await context.addInitScript(([auth, firestore]) => {
       // Debug mode keeps App Check from loading reCAPTCHA; its token exchange is refused below and the emulators ignore App Check.
@@ -130,34 +135,6 @@ test('three cases pass between the technician and the network on one Firestore s
     await expect(tech.getByText('4 visits', { exact: false })).toBeVisible();
   });
 
-  await test.step('D1 heat pump: a new masked photo is approved, decided in the cloud and repaired on site', async () => {
-    const caseId = 'case_d1_' + Date.now().toString(36);
-    await probe(tech, 'draft', caseId);
-    await open(tech, 'tech/approve', caseId);
-    await tech.getByRole('button', { name: /^(Re-)?approve & get decision$/i }).click();
-    await expect(tech).toHaveURL(/#\/tech\/decision$/, { timeout: 60_000 });
-    // The badge names the model that answered, with its time and the bytes sent; a demo fixture would say so.
-    const source = tech.getByText(/^(Cloud|On device) · \d+\.\d s · \d+ KB$/);
-    await expect(source).toBeVisible({ timeout: 60_000 });
-    await test.info().attach('d1-decision-source', { body: (await source.textContent())! + (hostedUrl ? ' (live model)' : ' (emulators, model answered at the HTTP boundary)'), contentType: 'text/plain' });
-    await expect(tech.getByText('FA-104')).toBeVisible();
-
-    await tech.getByRole('checkbox', { name: 'Switch off the unit and the main breaker' }).check();
-    await tech.getByRole('checkbox', { name: 'Wait 5 minutes for the fan to stop' }).check();
-    const steps = tech.getByRole('checkbox', { name: /^(Remove the side panel|Brush and rinse|Check the fan|Restore power)/ });
-    await expect(steps).toHaveCount(4);
-    for (let i = 0; i < 4; i++) await steps.nth(i).check();
-    await tech.getByRole('button', { name: 'Save: Fixed on first visit' }).click();
-    await expect(tech.getByRole('heading', { name: 'Close visit', level: 1 })).toBeVisible();
-    await tech.getByRole('button', { name: 'Close visit' }).click();
-    await expect(tech.getByRole('heading', { name: 'Visit closed', level: 1 })).toBeVisible();
-    // A reload reads the closed visit back from Firestore, not from the screen's memory.
-    await tech.reload();
-    await expect(tech.getByRole('heading', { name: 'Visit closed', level: 1 })).toBeVisible();
-    await expect(tech.getByText('Fixed on first visit')).toBeVisible();
-    await evidence(tech, 'd1-tech-visit-closed-390');
-  });
-
   await test.step('D2 espresso C-2288: no partner authorization, so the technician asks the network', async () => {
     await open(tech, 'tech/decision', 'C-2288');
     await expect(tech.getByText('No Brevaro authorization for espresso machine.')).toBeVisible();
@@ -218,6 +195,36 @@ test('three cases pass between the technician and the network on one Firestore s
     await expect(tech.getByText('commissioning record')).toBeVisible();
     await expect(queueRow(network, 'C-2290')).toContainText('Missing photo');
   });
+});
+
+test('D1 heat pump: a new masked photo is approved, decided in the cloud and repaired on site', async ({ browser, baseURL }) => {
+  test.setTimeout(180_000);
+  const { tech, open } = await demo(browser, baseURL);
+  const caseId = 'case_d1_' + Date.now().toString(36);
+  await probe(tech, 'draft', caseId);
+  await open(tech, 'tech/approve', caseId);
+  await tech.getByRole('button', { name: /^(Re-)?approve & get decision$/i }).click();
+  await expect(tech).toHaveURL(/#\/tech\/decision$/, { timeout: 60_000 });
+  // The badge names the model that answered, with its time and the bytes sent; a demo fixture would say so.
+  const source = tech.getByText(/^(Cloud|On device) · \d+\.\d s · \d+ KB$/);
+  await expect(source).toBeVisible({ timeout: 60_000 });
+  await test.info().attach('d1-decision-source', { body: (await source.textContent())! + (hostedUrl ? ' (live model)' : ' (emulators, model answered at the HTTP boundary)'), contentType: 'text/plain' });
+  await expect(tech.getByText('FA-104')).toBeVisible();
+
+  await tech.getByRole('checkbox', { name: 'Switch off the unit and the main breaker' }).check();
+  await tech.getByRole('checkbox', { name: 'Wait 5 minutes for the fan to stop' }).check();
+  const steps = tech.getByRole('checkbox', { name: /^(Remove the side panel|Brush and rinse|Check the fan|Restore power)/ });
+  await expect(steps).toHaveCount(4);
+  for (let i = 0; i < 4; i++) await steps.nth(i).check();
+  await tech.getByRole('button', { name: 'Save: Fixed on first visit' }).click();
+  await expect(tech.getByRole('heading', { name: 'Close visit', level: 1 })).toBeVisible();
+  await tech.getByRole('button', { name: 'Close visit' }).click();
+  await expect(tech.getByRole('heading', { name: 'Visit closed', level: 1 })).toBeVisible();
+  // A reload reads the closed visit back from Firestore, not from the screen's memory.
+  await tech.reload();
+  await expect(tech.getByRole('heading', { name: 'Visit closed', level: 1 })).toBeVisible();
+  await expect(tech.getByText('Fixed on first visit')).toBeVisible();
+  await evidence(tech, 'd1-tech-visit-closed-390');
 });
 
 test('a device outside the sandbox and a technician on network screens are refused', async ({ browser, baseURL }) => {
