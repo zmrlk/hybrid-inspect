@@ -42,6 +42,9 @@ const stock = (
 
 /** Warehouse lines are owned by the network; van lines by the technician who drives the van. */
 export const EXTRA_PART_STOCK: PartStock[] = [
+  stock('stock_van_tech01_aw9hc', 'van', 'tech_01', 'AW9-HC-01', 'Drain heater cable', 1, 27, ['AW-9']),
+  stock('stock_wh_main_aw9hc', 'warehouse', 'net_aurel', 'AW9-HC-01', 'Drain heater cable', 8, 27, ['AW-9']),
+  stock('stock_van_tech01_gsk58', 'van', 'tech_01', 'BRV-GSK-58', 'Group gasket 8.5 mm', 2, 6.4, ['Duo 2']),
   stock('stock_wh_main_imp850', 'warehouse', 'net_aurel', 'HX-IMP-850', 'Impeller HX-850', 2, 412, ['HX-850']),
   stock('stock_wh_main_seal1200', 'warehouse', 'net_aurel', 'HX-SEAL-1200', 'Shaft seal kit HX-1200', 3, 88, ['HX-1200']),
   stock('stock_wh_main_gsk58', 'warehouse', 'net_aurel', 'BRV-GSK-58', 'Group gasket 8.5 mm', 0, 6.4, ['Duo 2']),
