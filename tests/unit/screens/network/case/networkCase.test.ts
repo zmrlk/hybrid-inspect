@@ -40,7 +40,7 @@ describe('network case', () => {
     vi.stubGlobal('crypto', webcrypto);
     const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
     const image = { jpeg, width: 1, height: 1, sha256: createHash('sha256').update(jpeg).digest('hex') };
-    const approved = { ...shared, payload: { ...shared.payload, imageSha256: image.sha256 } };
+    const approved = { ...shared, payload: { ...shared.payload, imageStored: true, imageSha256: image.sha256 } };
     await app.repo.put('cases', approved);
     const photo = vi.spyOn(app.repo, 'getCaseImage').mockResolvedValue(image);
     for (const m of [
