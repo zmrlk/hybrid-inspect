@@ -14,6 +14,9 @@ interface CaseView {
   status: 'loading' | 'available' | 'unavailable';
   shared: SharedCase | null;
   image: CaseImage | null;
+  /** Display name of the case's technician; null until read or when unavailable. */
+  technician: string | null;
+  warrantyUntil: string | null;
   messages: Message[];
   threadReady: boolean;
   reply: 'closed' | 'generating' | 'editing' | 'sending';
@@ -23,7 +26,7 @@ interface CaseView {
 }
 
 const empty = (status: CaseView['status']): CaseView => ({
-  status, shared: null, image: null, messages: [], threadReady: false,
+  status, shared: null, image: null, technician: null, warrantyUntil: null, messages: [], threadReady: false,
   reply: 'closed', text: '', origin: 'manual', notice: '',
 });
 
@@ -48,6 +51,7 @@ export function openNetworkCase(app: Scope, generate = runReplyDraft) {
   let replyId = '';
   let firstSendAt: string | null = null;
   let imageHash: string | null = null;
+  let people = false;
 
   const inScope = () => active && app.repo === repo && app.activeCaseId === caseId
     && session.uid === uid && session.role.id === role.id && session.can('case.read_network');
@@ -59,6 +63,7 @@ export function openNetworkCase(app: Scope, generate = runReplyDraft) {
     unsubscribeThread?.();
     unsubscribeThread = undefined;
     imageHash = null;
+    people = false;
     draft = null;
     state.set(empty('unavailable'));
   }
@@ -80,6 +85,14 @@ export function openNetworkCase(app: Scope, generate = runReplyDraft) {
           .sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id.localeCompare(b.id));
         patch({ messages, threadReady: true });
       });
+    }
+
+    if (!people) {
+      people = true;
+      void Promise.all([repo.get('technicians', shared.technicianId), repo.get('devices', shared.deviceId)])
+        .then(([tech, device]) => {
+          if (inScope() && people) patch({ technician: tech?.displayName ?? null, warrantyUntil: device?.warrantyUntil ?? null });
+        }).catch(() => { /* Name and warranty date are optional context for the approved card. */ });
     }
 
     const hash = shared.payload.imageStored ? shared.payload.imageSha256 : null;

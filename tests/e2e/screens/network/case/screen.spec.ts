@@ -26,15 +26,13 @@ test('only the approved support reply reaches the technician on the same case', 
   await expect(tech.locator('#case-id')).toHaveText(/^case_probe_/);
   await openSupport(page, await tech.locator('#case-id').innerText());
   await expect(page.getByText('No shared photo available.')).toBeVisible();
-  await page.getByRole('button', { name: 'Write reply' }).click();
-  const input = page.getByRole('textbox', { name: 'Reply to technician' });
+  const input = page.getByRole('textbox', { name: /^Reply to / });
   await input.fill('Discard this reply.');
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(tech.getByRole('listitem')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Write reply' }).click();
   await expect(input).toHaveValue('');
   await input.fill('Please confirm the device model.');
-  await page.getByRole('button', { name: 'Approve and send' }).click();
+  await page.getByRole('button', { name: 'Send reply →' }).click();
   await expect(tech.getByRole('listitem')).toHaveText(['Please confirm the device model.']);
   await expect(page.getByRole('status')).toHaveText('Reply sent.');
 });
@@ -42,6 +40,7 @@ test('only the approved support reply reaches the technician on the same case', 
 test('an unavailable case has no conversation or reply controls', async ({ page }) => {
   await openSupport(page, 'missing_case');
   await expect(page.getByRole('heading', { name: 'Case unavailable' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Conversation' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Write reply' })).toHaveCount(0);
+  await expect(page.getByRole('list', { name: 'Conversation' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Send reply →' })).toHaveCount(0);
+  await expect(page.getByRole('textbox')).toHaveCount(0);
 });
