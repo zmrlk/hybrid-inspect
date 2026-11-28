@@ -118,7 +118,7 @@
 </div>
 
 <style>
-  .capture { display: grid; gap: var(--rb-s-4); max-width: 640px; margin-inline: auto; }
+  .capture { display: grid; gap: var(--rb-s-3); max-width: 640px; margin-inline: auto; }
   .top, .note-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); flex-wrap: wrap; }
   .note { display: grid; gap: var(--rb-s-2); min-width: 0; }
   /* Photo controls sit under the primary action, as quiet links in thumb reach. */
