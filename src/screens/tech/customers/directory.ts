@@ -16,13 +16,21 @@ export interface CustomerDirectory {
 
 const demoCustomers: Customer[] = [
   {
-    id: 'customer_demo_01', name: 'Arden Merevale', phone: '+00 000 000 101',
-    email: 'arden@example.invalid', address: '12 Example Lane, Sampleton', notes: null,
+    id: 'customer_demo_01', name: 'Halden Residence (Mira Halden)', phone: '+00 555 0142',
+    email: 'mira@example.invalid', address: '12 Example Lane', notes: null,
     deviceIds: ['dev_hp_0001'],
     history: [{ visitId: 'visit_hp_0001', date: '2026-11-28', summary: 'Heat pump repaired on site.' }],
   },
   {
-    id: 'customer_demo_02', name: 'Ellis Merevale', phone: null, email: 'ellis@example.invalid',
+    id: 'customer_demo_02', name: 'Cafe Sample Square', phone: null, email: 'cafe@example.invalid',
+    address: '3 Sample Square', notes: 'Back door', deviceIds: ['dev_es_0002'], history: [],
+  },
+  {
+    id: 'customer_demo_03', name: 'Sampleton Plant 4', phone: null, email: null,
+    address: '1 Industry Road', notes: null, deviceIds: ['dev_ip_0003', 'dev_0016', 'dev_0017'], history: [],
+  },
+  {
+    id: 'customer_demo_04', name: 'Halden Workshop (Ola Halden)', phone: null, email: 'ola@example.invalid',
     address: '20 Example Lane, Building Four, North Service Entrance, Sampleton', notes: null,
     deviceIds: ['dev_0010'], history: [],
   },

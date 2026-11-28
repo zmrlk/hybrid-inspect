@@ -15,20 +15,20 @@ test('reopening the directory offline keeps namesakes and their devices separate
     return route.abort();
   });
   await page.getByRole('link', { name: 'Customers' }).click();
-  const search = page.getByRole('searchbox', { name: 'Find a customer or device' });
-  await search.fill('Merevale');
-  await page.getByRole('button', { name: /Arden Merevale/ }).click();
+  const search = page.getByRole('searchbox', { name: 'Search customers' });
+  await search.fill('Halden');
+  await page.getByRole('button', { name: /Mira Halden/ }).click();
   await expect(page.getByText('AW9-25-1182')).toBeVisible();
-  await expect(page.getByText('Warranty until 2028-03-31')).toBeVisible();
+  await expect(page.getByText('Warranty until 2029-03-14')).toBeVisible();
   await expect(page.getByText('Heat pump repaired on site.')).toBeVisible();
   await page.getByRole('link', { name: 'Today' }).click();
   await context.setOffline(true);
   await page.getByRole('link', { name: 'Customers' }).click();
-  await search.fill('AW9-25-2210');
-  await expect(page.getByRole('button', { name: /Arden Merevale/ })).toHaveCount(0);
-  await page.getByRole('button', { name: /Ellis Merevale/ }).click();
-  await expect(page.getByText('ellis@example.invalid')).toBeVisible();
-  await expect(page.getByText('AW9-25-2210')).toBeVisible();
+  await search.fill('Unreadable');
+  await expect(page.getByRole('button', { name: /Mira Halden/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /Ola Halden/ }).click();
+  await expect(page.getByText('ola@example.invalid')).toBeVisible();
+  await expect(page.getByText('HX-1200 Mk II')).toBeVisible();
   await expect(page.getByText('No visits recorded.')).toBeVisible();
   expect(requests).toEqual([]);
 });
@@ -53,10 +53,24 @@ for (const width of [390, 1440]) {
     await expect(retry).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: info.outputPath('storage-error.png') });
     await retry.click();
-    await expect(page.getByRole('button', { name: /Arden Merevale/ })).toBeVisible();
-    await page.getByRole('button', { name: /Ellis Merevale/ }).click();
+    await expect(page.getByRole('button', { name: /Mira Halden/ })).toBeVisible();
+    await page.getByRole('button', { name: /Ola Halden/ }).click();
     await expect(page.getByText('20 Example Lane, Building Four, North Service Entrance, Sampleton')).toBeVisible();
     await expect(page.getByRole('button', { name: 'All customers' })).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: info.outputPath('customer.png') });
+  });
+}
+
+for (const width of [390, 1440]) {
+  test(`the list resumes the active case and keeps the new case action in view at ${width}px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.goto('/?case=C-2284#/tech/customers');
+    await expect(page.getByRole('link', { name: /Active · C-2284 · AW-9/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Sampleton Plant 4/ })).toContainText('HX850-26-0186');
+    await expect(page.getByRole('button', { name: 'New case' })).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: info.outputPath('list.png') });
+    await page.getByRole('button', { name: 'New case' }).click();
+    await expect(page).toHaveURL(/#\/tech\/capture$/);
+    expect(new URL(page.url()).searchParams.get('case')).not.toBe('C-2284');
   });
 }
