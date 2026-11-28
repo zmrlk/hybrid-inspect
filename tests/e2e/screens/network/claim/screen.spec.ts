@@ -15,7 +15,7 @@ async function publish(page: Page, collection: string, docs: unknown[]) {
 async function openSubmitted(page: Page, id: string, missing: string[] = []) {
   await page.route(/^https:\/\//, route => route.abort());
   await page.goto('/?demo=fixture&model=unavailable');
-  await page.getByRole('link', { name: 'Service network', exact: true }).click();
+  await page.getByRole('link', { name: /^Service network\b/i }).click();
   await expect(page.getByRole('table', { name: 'Case queue' })).toBeVisible();
   const shared = structuredClone(pump.SharedCase[0]);
   shared.id = id;
@@ -71,7 +71,7 @@ test('missing evidence turns the main action into a request and the status retur
 test('a claim the technician has not sent yet cannot be decided', async ({ page }) => {
   await page.route(/^https:\/\//, route => route.abort());
   await page.goto('/?demo=fixture&model=unavailable&case=C-2291');
-  await page.getByRole('link', { name: 'Service network', exact: true }).click();
+  await page.getByRole('link', { name: /^Service network\b/i }).click();
   await expect(page.getByRole('table', { name: 'Case queue' })).toBeVisible();
   await page.evaluate(() => { location.hash = '/network/claim'; });
   await expect(page.getByRole('heading', { name: 'Claim · C-2291' })).toBeVisible();
