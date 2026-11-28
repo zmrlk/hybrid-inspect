@@ -131,6 +131,11 @@ test('three cases pass between the technician and the network on one Firestore s
     await expect(tech.getByText('No Brevaro authorization for espresso machine.')).toBeVisible();
     await tech.getByRole('button', { name: 'Ask network' }).click();
     await expect(tech.getByRole('status').filter({ hasText: 'Review requested' })).toBeVisible();
+    // The request is stored in Firestore and shows up in the case's conversation after a fresh load.
+    await open(tech, 'tech/messages', 'C-2288');
+    await expect(tech.getByRole('list', { name: 'Conversation' }))
+      .toContainText('Please review the service decision and confirm the next step for this case.');
+    await evidence(tech, 'd2-tech-messages-request-390');
   });
 
   await test.step('D3 Halvorn C-2291: STOP, claim sent, and the network queue shows it submitted', async () => {
@@ -191,6 +196,6 @@ test('without signal the technician keeps the decision but cannot ask the networ
 // Steps of D1–D3 whose screens are not in MOJE-114-next yet; each becomes a step above when its screen lands.
 test.fixme('D1 starts from a new photo: capture, check, mask and approval produce the case (T4, MOJE-316)', () => {});
 test.fixme('D1–D3 decisions come from a live model with a recorded source, time and bytes (decision call after approval)', () => {});
-test.fixme('D2 the network answers the espresso review and the reply returns to the case (N2 MOJE-305, T9 MOJE-301)', () => {});
+test.fixme('D2 the network answers the espresso review and the reply returns to the case (N2 MOJE-305)', () => {});
 test.fixme('D2 the espresso visit goes on site and the gasket is used from the van (no arrival action on any screen)', () => {});
 test.fixme('D3 the warranty desk decides the Halvorn claim and the status returns to the technician (N3 MOJE-306)', () => {});
