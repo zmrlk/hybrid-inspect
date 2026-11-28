@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import type { VisitOutcome } from '../../../domain';
+  import type { Message, VisitOutcome } from '../../../domain';
   import { Badge, Button, Card, CaseCard, CheckItem, CitationCard, LockedSteps, SegmentedControl, Tabs, VerdictCard } from '../../../ui';
   import { useDecision, type DecisionInput } from './controller.svelte';
   import { allOutcomeOptions, displayCode, outcomeLabels, progress, repairOutcomes } from './presentation';
@@ -27,6 +27,15 @@
     ? (decision.ms / 1000).toFixed(1) + ' s · ' + Math.round(decision.bytesSent / 1000) + ' KB' : undefined);
   const tabs = ['Steps', 'Manual', 'Log', 'Chat'];
   let activeTab = $state('Steps');
+  let lastMessage = $state.raw<Message | null>(null);
+  $effect(() => {
+    lastMessage = null;
+    if (activeTab !== 'Chat' || !model.repair) return;
+    return props.repository.subscribe('messages', { caseId: props.record.id }, messages => {
+      lastMessage = messages.reduce<Message | null>((latest, message) =>
+        !latest || Date.parse(message.at) > Date.parse(latest.at) ? message : latest, null);
+    });
+  });
   let choice = $state<VisitOutcome | null>(null);
   const selected = $derived(choice ?? model.visit?.outcome ?? 'fixed');
   const options = $derived(model.repair
@@ -109,7 +118,12 @@
           {:else if tab === 'Log'}
             <Button variant="link" size="touch" href="#/tech/device">Open Laptop →</Button>
           {:else}
-            <Button variant="link" size="touch" href="#/tech/messages">Reply →</Button>
+            <Card label="Chat">
+              {#if lastMessage}
+                <p><strong>{lastMessage.from.id === props.record.technicianId ? 'You' : 'Support'}</strong> {lastMessage.text}</p>
+              {/if}
+              <Button variant="link" size="touch" href="#/tech/messages">Reply →</Button>
+            </Card>
           {/if}
         </div>
       {/snippet}

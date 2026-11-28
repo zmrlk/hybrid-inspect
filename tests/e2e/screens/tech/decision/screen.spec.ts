@@ -89,6 +89,22 @@ test('reveals only the approved procedure and closes it when its source or autho
   await expect(steps(page)).toHaveCount(0);
 });
 
+test('manual, log and chat retain the active case', async ({ page }) => {
+  await page.getByRole('tab', { name: 'Manual' }).click();
+  await expect(page.getByText(decision.warranty.quote!, { exact: false })).toBeVisible();
+  await page.getByRole('tab', { name: 'Log' }).click();
+  await expect(page.getByRole('link', { name: 'Open Laptop' })).toHaveAttribute('href', '#/tech/device');
+  await put(page, 'messages', {
+    id: 'review_reply', caseId: heat.id, from: { role: 'net_coordinator', id: 'support' },
+    text: 'Procedure confirmed for this unit.', kind: 'text', at: '2028-11-28T10:00:00Z', draftOrigin: null,
+  });
+  await page.getByRole('tab', { name: 'Chat' }).click();
+  await expect(page.getByText('Procedure confirmed for this unit.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Reply' })).toHaveAttribute('href', '#/tech/messages');
+  await page.getByRole('tab', { name: 'Steps' }).click();
+  await expect(steps(page)).toHaveCount(0);
+});
+
 test('keeps another technician’s approved case private', async ({ page }) => {
   await page.goto('/?case=case_ip_0003#/tech/decision');
   await expect(page.getByRole('heading', { name: 'Decision', level: 1 })).toBeAttached();
