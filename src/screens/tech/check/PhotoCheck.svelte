@@ -160,7 +160,7 @@
   function edit() { editorError = ''; editing = true; }
 </script>
 
-<article class="check">
+<article class="check" aria-label="Check">
   <div class="top">
     <Button variant="link" size="touch" icon="back" href="#/tech/capture">Capture</Button>
     {#if origin}

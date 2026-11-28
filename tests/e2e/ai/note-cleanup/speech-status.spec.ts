@@ -5,6 +5,7 @@ test('checking local dictation with the real speech API keeps the capture screen
   let crashed = false;
   page.on('crash', () => { crashed = true; });
   await page.goto('/#/tech/capture');
+  await page.getByRole('region', { name: 'Voice note' }).getByRole('button').first().click();
   const field = page.getByRole('textbox', { name: 'Field note' });
   await expect(field).toBeVisible();
   await page.getByRole('button', { name: 'Check local dictation' }).click();
