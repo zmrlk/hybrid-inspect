@@ -1,5 +1,6 @@
 import type { ActiveCaseDraft } from '../../../domain';
 import type { Repository } from '../../../data/repository';
+import { caseCode } from '../../../lib/format/caseCode';
 import type { StepState } from '../../../ui';
 
 const STEPS = ['Arrive', 'Capture', 'Check', 'Leaves', 'Decision', 'Close'] as const;
@@ -18,7 +19,7 @@ export async function caseHeader(repo: Repository, draft: ActiveCaseDraft, curre
   const at = new Date(visit?.plannedStart ?? draft.startedAt);
   const index = STEPS.indexOf(current);
   return {
-    caseId: draft.id,
+    caseId: caseCode(draft),
     time: at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
     model: draft.card.equipment ?? device?.model ?? 'Model missing',
     serial: draft.card.serialNumber ?? device?.serialNumber ?? 'S/N missing',
