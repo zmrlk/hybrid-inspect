@@ -131,5 +131,7 @@ describe('approved controller diagnosis', () => {
     const sanitized = await clean();
     expect(() => buildDiagnosticCard(sanitized, profile, { ...pack, id: 'pack_other' })).toThrow('does not match');
     expect(() => buildDiagnosticCard(sanitized, profile, { ...pack, models: ['AW-12'] })).toThrow('does not match');
+    const foreign = await clean(source.replace(/^identify\.manufacturer=.*$/m, 'identify.manufacturer=Other Heat'));
+    expect(() => buildDiagnosticCard(foreign, profile, pack)).toThrow('does not match');
   });
 });
