@@ -46,6 +46,7 @@
   "FieldAction": [
     {
       "id": "fa_aw9_clean_hx",
+      "displayCode": "FA-104",
       "packId": "pack_aurel_aw",
       "title": "Clean outdoor heat exchanger and check fan",
       "steps": [

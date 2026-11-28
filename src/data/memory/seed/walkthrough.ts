@@ -1,6 +1,6 @@
 import { parse, ServiceDecisionSpec, type AuditEvent, type SharedCase, type Visit, type WarrantyClaim } from '../../../domain';
 import decisions from '../../../../contracts/examples/decisions-other-kinds.json';
-import { prototypeRevision } from './prototype';
+import { PROTOTYPE_CASE_CODES, prototypeRevision } from './prototype';
 import type { DemoSeed } from '../../repository';
 
 const technicianId = 'tech_01';
@@ -60,9 +60,9 @@ export function applyWalkthrough(seed: DemoSeed, day: Date): void {
   const noonVisit = byId(seed.visits!, 'visit_0010');
   const noonOrder = byId(seed.workOrders!, noonVisit.workOrderId);
   const pumpDevice = byId(seed.devices!, pump.deviceId);
-  const hp = fixtureCase(heat, 'C-2284', at(8, 34), at(8, 36));
-  const es = fixtureCase(espresso, 'C-2288', at(10, 4), at(10, 7));
-  const ip = fixtureCase(pump, 'C-2291', at(10, 17), at(10, 19));
+  const hp = fixtureCase(heat, PROTOTYPE_CASE_CODES.case_hp_0001, at(8, 34), at(8, 36));
+  const es = fixtureCase(espresso, PROTOTYPE_CASE_CODES.case_es_0002, at(10, 4), at(10, 7));
+  const ip = fixtureCase(pump, PROTOTYPE_CASE_CODES.case_ip_0003, at(10, 17), at(10, 19));
   const evidenceDecision = parse(ServiceDecisionSpec, decisions.ServiceDecision.find(d => d.kind === 'collect_evidence'));
   const retake = fixtureCase({
     ...pump, visitId: noonVisit.id, workOrderId: noonOrder.id, deviceId: noonOrder.deviceId,

@@ -8,6 +8,10 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9_-]{1,64}$"
     },
+    "displayCode": {
+      "type": "string",
+      "maxLength": 16
+    },
     "packId": {
       "type": "string",
       "pattern": "^[A-Za-z0-9_-]{1,64}$"
