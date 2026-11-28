@@ -16,6 +16,7 @@
   let header = $state.raw<CaseHeader | null>(null);
   let status = $state<'opening' | 'empty' | 'saving' | 'saved' | 'error'>('opening');
   let mode = $state<CaptureMode>('nameplate');
+  let noteOpen = $state(false);
   let model = $state<LocalModelStatus | null>(null);
   let active = false;
   let editor: Awaited<ReturnType<typeof openCaptureDraft>>;
@@ -64,11 +65,14 @@
 <div class="capture">
   <div class="top">
     <Button variant="link" size="touch" icon="back" href="#/tech/today">Today</Button>
-    <Badge tone="neutral"><Icon name="shield" size={16} /> On phone · 0 B</Badge>
+    {#if model === 'unavailable'}
+      <Badge tone="attention">Manual mode · No local model</Badge>
+    {:else}
+      <Badge tone="neutral"><Icon name="shield" size={16} /> On phone · 0 B</Badge>
+    {/if}
   </div>
   {#if header}<CaseCard {...header} />{/if}
   {#if offline}<Banner kind="offline" title="Offline. You can still capture and edit." />{/if}
-  {#if model === 'unavailable'}<Banner kind="no-model" title="Manual mode · No local model" />{/if}
   <Photo photo={draft?.rawPhoto ?? null} disabled={!draft} {mode} {plate}
     onphoto={(rawPhoto) => { if (draft) void save({ rawPhoto }); }} />
   <SegmentedControl label="Capture mode" options={modes} bind:value={mode} />
@@ -83,20 +87,31 @@
         </span>
       {/if}
     </div>
-    <Field label="Field note" multiline value={draft?.note ?? ''} disabled={!draft}
-      placeholder="What do you see or hear at the device?"
-      oninput={(e) => noteChanged((e.currentTarget as HTMLTextAreaElement).value)} />
+    {#if noteOpen}
+      <Field label="Field note" multiline value={draft?.note ?? ''} disabled={!draft}
+        placeholder="What do you see or hear at the device?"
+        oninput={(e) => noteChanged((e.currentTarget as HTMLTextAreaElement).value)} />
+      <div class="note-actions">
+        {#if draft}<VoiceNote append={(text) => noteChanged([draft?.note, text].filter(Boolean).join(' '))} />{/if}
+        <Button variant="link" size="touch" onclick={() => noteOpen = false}>Done</Button>
+      </div>
+    {:else}
+      <button class="quote" class:empty={!draft?.note} type="button" aria-label="Edit voice note" disabled={!draft} onclick={() => noteOpen = true}>
+        {draft?.note ? '“' + draft.note + '”' : 'Add a voice note'}
+      </button>
+    {/if}
     {#if status === 'error'}
       <Banner kind="stop" title={draft ? 'Draft could not be saved on this device.' : 'Draft storage could not be opened.'}>
         {#snippet action()}<Button size="touch" onclick={() => draft ? save({}) : open()}>Retry</Button>{/snippet}
       </Banner>
     {/if}
-    {#if draft}<VoiceNote append={(text) => noteChanged([draft?.note, text].filter(Boolean).join(' '))} />{/if}
   </section>
   {#if draft?.rawPhoto}
-    <Button variant="primary" size="touch" block icon="camera" href="#/tech/check" disabled={status !== 'saved'}>
-      {model === 'unavailable' ? 'Fill card manually' : 'Check photo'}
-    </Button>
+    <div class="primary">
+      <Button variant="primary" size="touch" block icon="camera" href="#/tech/check" disabled={status !== 'saved'}>
+        {model === 'unavailable' ? 'Fill card manually' : 'Check photo'}
+      </Button>
+    </div>
   {/if}
 </div>
 
@@ -105,4 +120,17 @@
   .top, .note-head { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); flex-wrap: wrap; }
   .note { display: grid; gap: var(--rb-s-3); min-width: 0; padding: var(--rb-s-4); border-radius: var(--rb-r-lg); background: var(--rb-surface); }
   .label { display: inline-flex; align-items: center; gap: var(--rb-s-1); font: var(--rb-t-caption); font-weight: 600; }
+  .note-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); flex-wrap: wrap; }
+  .quote {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+    min-height: var(--rb-hit); padding: 0; border: 0; background: none; color: inherit; text-align: left;
+    font: var(--rb-t-body-strong); overflow-wrap: anywhere; cursor: pointer; transition: color var(--rb-dur-fast) var(--rb-ease);
+  }
+  .quote.empty { color: var(--rb-ink-muted); }
+  .quote:active { color: var(--rb-ink-muted); }
+  .quote:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
+  /* Photo controls sit under the primary action, as quiet links in thumb reach. */
+  .primary { order: 1; }
+  .capture :global(.photo-controls) { order: 2; }
+  @media (prefers-reduced-motion: reduce) { .quote { transition: none; } }
 </style>

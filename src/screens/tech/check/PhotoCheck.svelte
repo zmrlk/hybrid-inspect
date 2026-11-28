@@ -38,7 +38,7 @@
   const packText = $derived(match.status === 'matched'
     ? match.pack.manufacturer + ' · ' + match.model + ' · v' + match.pack.version
     : packHint[match.reason]);
-  const plateMeta = $derived(nameplateNote && nameplateNote !== 'Read from the nameplate' ? packText + ' · ' + nameplateNote : packText);
+  const plateMeta = $derived(nameplateNote ? packText + ' · ' + nameplateNote : packText);
   const rawSize = $derived(draft?.rawPhoto ? (draft.rawPhoto.size / 1_000_000).toFixed(2) + ' MB' : '');
 
   $effect(() => {
@@ -235,5 +235,6 @@
   figure { display: grid; place-items: center; margin: 0; overflow: hidden; border-radius: var(--rb-r-xl); background: var(--rb-card-dark); }
   .stage { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
   img { display: block; max-width: 100%; max-height: 48vh; }
+  @media (max-width: 760px) { img { max-height: 168px; } }
   .masks { position: absolute; inset: 0; }
 </style>

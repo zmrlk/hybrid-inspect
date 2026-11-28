@@ -72,7 +72,7 @@ test('correcting an uncertain SDK nameplate read selects another pack and withdr
   });
   await seed(page, '/demo/images/case-01.png');
   await openCheck(page);
-  await expect(page.getByText('On device', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^On device · /)).toBeVisible();
   await expect(page.getByText('Serial number missing', { exact: false }).first()).toBeVisible();
   await expect(page.getByText('Name · photo left')).toBeVisible();
   expect(await approval(page, true)).toBe(true);

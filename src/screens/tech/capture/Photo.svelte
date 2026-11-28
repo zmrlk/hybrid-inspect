@@ -109,7 +109,7 @@
       <div class="guide"><Icon name="camera" size={24} /><p>{guide[mode]}</p></div>
     {/if}
   </div>
-  <div class="controls">
+  <div class="controls photo-controls">
     {#if stream}
       <Button variant="primary" size="touch" block icon="camera" disabled={!ready || busy} onclick={takePhoto}>Take photo</Button>
       <Button variant="link" size="touch" disabled={busy} onclick={closeCamera}>Cancel</Button>
@@ -119,12 +119,12 @@
     {/if}
     <input bind:this={input} hidden type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose device photo" onchange={selectFile} />
   </div>
-  {#if error}<Banner kind="attention" title={error} />{/if}
+  {#if error}<div class="photo-controls"><Banner kind="attention" title={error} /></div>{/if}
 </section>
 
 <style>
-  .photo { min-width: 0; display: grid; gap: var(--rb-s-3); align-content: start; }
-  .frame { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 4/3; overflow: hidden; border-radius: var(--rb-r-xl); background: var(--rb-card-dark); color: var(--rb-on-dark); }
+  .photo { display: contents; }
+  .frame { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16/10; overflow: hidden; border-radius: var(--rb-r-xl); background: var(--rb-card-dark); color: var(--rb-on-dark); }
   img, video { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: contain; }
   .guide { display: grid; place-items: center; align-content: center; gap: var(--rb-s-3); text-align: center; padding: var(--rb-s-4); font: var(--rb-t-body-strong); }
   .guide::before, .guide::after { content: ''; position: absolute; width: var(--rb-s-5); height: var(--rb-s-5); border: 0 solid var(--rb-line-dark); }

@@ -1,14 +1,16 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test.use({ serviceWorkers: 'block' });
 
 const fixture = readFileSync('public/demo/heat-pump/images/hp-03.png');
 const photo = { name: 'synthetic-device.png', mimeType: 'image/png', buffer: fixture };
+const openNote = (page: Page) => page.getByRole('button', { name: 'Edit voice note' }).click();
 const note = 'Synthetic AW-9 outdoor unit: the fan rattles briefly during startup. The sound returns after a second cycle.';
 
 test('photo and note survive a return and reload; capture sends no requests', async ({ page, context }) => {
   await page.goto('/#/tech/capture');
+  await openNote(page);
   const field = page.getByRole('textbox', { name: 'Field note' });
   await expect(field).toBeEnabled();
   const caseUrl = page.url();
@@ -23,8 +25,10 @@ test('photo and note survive a return and reload; capture sends no requests', as
   await expect(page.getByRole('link', { name: /^(Check photo|Fill card manually)$/ })).toBeVisible();
   await field.fill(note);
   await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Today' }).click();
-  await page.getByRole('link', { name: 'Capture', exact: true }).click();
+  const nav = page.getByRole('navigation', { name: 'Technician' });
+  await nav.getByRole('link', { name: 'Today' }).click();
+  await nav.getByRole('link', { name: 'Capture', exact: true }).click();
+  await openNote(page);
   await expect(field).toHaveValue(note);
   const img = page.getByAltText('Captured device');
   const bytes = await img.evaluate(async el => Array.from(new Uint8Array(await (await fetch((el as HTMLImageElement).src)).arrayBuffer())));
@@ -37,10 +41,12 @@ test('photo and note survive a return and reload; capture sends no requests', as
   await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
   await context.setOffline(false);
   await page.reload();
+  await openNote(page);
   await expect(field).toHaveValue(note + ' Checked offline.');
   await expect(img).toBeVisible();
   await page.goto('/?case=another-synthetic-case#/tech/capture');
   await expect(page.getByText('New draft')).toBeVisible();
+  await openNote(page);
   await expect(field).toHaveValue('');
   await expect(img).toHaveCount(0);
 });
@@ -57,8 +63,10 @@ for (const width of [390, 1440]) {
     const input = page.getByLabel('Choose device photo');
     await input.setInputFiles(photo);
     await expect(page.getByAltText('Captured device')).toBeVisible();
+    await openNote(page);
     await page.getByRole('textbox', { name: 'Field note' }).fill(note);
     await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Done' }).click();
     await input.setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('invalid image') });
     await expect(page.getByText(/This file could not be opened/)).toBeVisible();
     const review = page.getByRole('link', { name: /^(Check photo|Fill card manually)$/ });
@@ -108,6 +116,7 @@ test('dictation requires on-device availability and leaves the note editable aft
     Object.assign(window, { SpeechRecognition: LocalRecognizer });
   });
   await page.goto('/#/tech/capture');
+  await openNote(page);
   await expect(page.getByRole('button', { name: 'Dictate on device' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Check local dictation' }).click();
   await page.getByRole('button', { name: 'Dictate on device' }).click();
@@ -123,9 +132,11 @@ test('independent edits in two tabs keep both the photo and the note', async ({ 
   await expect(second.getByText('New draft')).toBeVisible();
   await page.getByLabel('Choose device photo').setInputFiles(photo);
   await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
+  await openNote(second);
   await second.getByRole('textbox', { name: 'Field note' }).fill(note);
   await expect(second.getByText('Saved on this device', { exact: true })).toBeVisible();
   await second.reload();
+  await openNote(second);
   await expect(second.getByRole('textbox', { name: 'Field note' })).toHaveValue(note);
   await expect(second.getByAltText('Captured device')).toBeVisible();
 });
@@ -143,6 +154,7 @@ test('an interrupted draft write keeps the note available for retry', async ({ p
     };
   });
   await page.goto('/#/tech/capture');
+  await openNote(page);
   const field = page.getByRole('textbox', { name: 'Field note' });
   await field.fill(note);
   await expect(page.getByText('Draft could not be saved on this device.')).toBeVisible();
@@ -150,6 +162,7 @@ test('an interrupted draft write keeps the note available for retry', async ({ p
   await page.getByRole('button', { name: 'Retry' }).click();
   await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
   await page.reload();
+  await openNote(page);
   await expect(field).toHaveValue(note);
 });
 
@@ -163,6 +176,7 @@ test('a missing speech pack keeps dictation off and accepts typed notes', async 
     Object.assign(window, { SpeechRecognition: UnavailableRecognizer });
   });
   await page.goto('/#/tech/capture');
+  await openNote(page);
   await page.getByRole('button', { name: 'Check local dictation' }).click();
   await expect(page.getByText('Local dictation is unavailable. Type your field note.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Dictate on device' })).toHaveCount(0);
@@ -188,6 +202,7 @@ test('confirmed local dictation appends to the typed note and survives reload', 
     Object.assign(window, { SpeechRecognition: LocalRecognizer });
   });
   await page.goto('/#/tech/capture');
+  await openNote(page);
   const field = page.getByLabel('Field note');
   await field.fill('AW-9.');
   await page.getByRole('button', { name: 'Check local dictation' }).click();
@@ -196,5 +211,6 @@ test('confirmed local dictation appends to the typed note and survives reload', 
   await expect(field).toHaveValue('AW-9. Fan rattles.');
   await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
   await page.reload();
+  await openNote(page);
   await expect(field).toHaveValue('AW-9. Fan rattles.');
 });
