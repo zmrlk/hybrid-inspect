@@ -1,7 +1,7 @@
 <script lang="ts">
   import { useApp } from '../../../app/context.svelte';
   import type { DocLibraryEntry, FieldAction } from '../../../domain';
-  import { Badge, Banner, Button, Card, ListRow, Text } from '../../../ui';
+  import { Badge, Banner, Button, Card, ListRow, NumberSafeText, Text } from '../../../ui';
   import { actionCode, approvalBlock, fileName, openLibrary, packModels, qualifications } from './library';
 
   const app = useApp();
@@ -54,8 +54,8 @@
       {#if action && canApprove && action.status !== 'withdrawn'}
         <Button variant="link" disabled={busy} onclick={() => run(() => library!.withdraw(action))}>Withdraw {actionCode(action)}</Button>
       {/if}
-      {#if action?.status === 'ai_draft' && canApprove}
-        <Button variant="primary" disabled={busy || Boolean(blocked)} onclick={() => run(() => library!.approve(action, view))}>Approve {actionCode(action)}</Button>
+      {#if action?.status === 'ai_draft' && canApprove && !blocked}
+        <Button variant="primary" disabled={busy} onclick={() => run(() => library!.approve(action, view))}>Approve {actionCode(action)}</Button>
       {:else if doc?.status === 'proposed' && canVerify}
         <Button variant="primary" disabled={busy} onclick={() => run(() => library!.verify(doc))}>Verify {doc.title}</Button>
       {/if}
@@ -75,7 +75,7 @@
               <ListRow title={d.title} onclick={() => (selectedId = d.id)}>
                 {#snippet below()}
                   {#if d.status === 'verified'}
-                    <Text variant="caption" tone="muted" mono>{fileName(d.url)}{d.pages ? ` · ${d.pages} p.` : ''}</Text>
+                    <Text variant="caption" tone="muted" mono><NumberSafeText text="{fileName(d.url)}{d.pages ? ` · ${d.pages}\u00a0p.` : ''}" /></Text>
                   {:else}
                     <Text variant="caption" tone="muted">Proposed by {view.proposers.get(d.proposedBy.id) ?? 'technician'}</Text>
                   {/if}
@@ -99,9 +99,9 @@
               <ListRow title="{actionCode(a)} · {a.title}" onclick={() => (selectedId = a.id)}>
                 {#snippet below()}
                   {#if a.status === 'ai_draft'}
-                    <Text variant="caption">{models} p. {a.source.pdfPage}: “{a.source.quote}”{quals ? ` Requires ${quals}.` : ''}</Text>
+                    <Text variant="caption"><NumberSafeText text="{models} p.&nbsp;{a.source.pdfPage}: “{a.source.quote}”{quals ? ` Requires ${quals}.` : ''}" /></Text>
                   {:else}
-                    <Text variant="caption" tone="muted">{models} p. {a.source.pdfPage}{quals ? ` · ${quals}` : ''} · {a.voidsWarranty ? 'Voids warranty' : 'Keeps warranty'}</Text>
+                    <Text variant="caption" tone="muted"><NumberSafeText text="{models} p.&nbsp;{a.source.pdfPage}{quals ? ` · ${quals}` : ''} · {a.voidsWarranty ? 'Voids warranty' : 'Keeps warranty'}" /></Text>
                   {/if}
                 {/snippet}
                 {#snippet trailing()}<Badge tone={actionTone(a)}>{actionLabel(a)}</Badge>{/snippet}

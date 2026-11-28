@@ -21,7 +21,8 @@ document.getElementById('add')!.addEventListener('click', async () => {
     source: { ...base.source, pdfPage: 19, quote: 'Measure the sensor resistance: 10 kOhm at 25 C. Replace sensor AW9-TS-01 if it reads open or shorted.' },
   }));
   await repo.put('fieldActions', draft({
-    id: 'fa_hx1200_seal', displayCode: 'FA-311',
+    id: 'fa_hx1200_seal', displayCode: 'FA-311', packId: 'pack_halvorn_hx', requiredQualifications: [],
+    filterBy: { manufacturer: 'Halvorn Industrial Pumps', family: 'industrial_pump' },
     title: 'Replace mechanical seal kit HX-1200-SK-07 on early production HX-1200 pumps with serial 2024-0001 to 2024-0420',
     source: { docId: outside.id, url: outside.url, source: 'web_search', pdfPage: 2, quote: 'Fit seal kit SK-07 on early HX-1200 units.' },
   }));

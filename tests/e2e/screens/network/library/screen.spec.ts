@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { build } from 'vite';
 
+// The probe tab is fulfilled by a route; a service worker would answer it with the app shell instead.
+test.use({ serviceWorkers: 'block' });
+
 const probe = 'tests/e2e/screens/network/library/probe';
 
 async function asRole(page: Page, role: RegExp) {
@@ -19,8 +22,8 @@ async function openProbe(page: Page) {
   if (!('output' in output) || output.output[0].type !== 'chunk') throw new Error('Library probe build failed.');
   const script = output.output[0].code;
   await page.route('**/probe.ts', r => r.fulfill({ contentType: 'text/javascript', body: script }));
-  await page.route('**/probe.html', r => r.fulfill({ contentType: 'text/html', body: readFileSync(probe + '.html') }));
-  await page.goto('/probe.html');
+  await page.route('**/probe.html?*', r => r.fulfill({ contentType: 'text/html', body: readFileSync(probe + '.html') }));
+  await page.goto('/probe.html?sandbox=local');
   return page.getByRole('list', { name: 'Field catalogue' }).getByRole('listitem');
 }
 
@@ -33,8 +36,8 @@ test('only the approved, cited draft reaches the field catalogue', async ({ page
 
   await expect(page.getByRole('button', { name: 'Approve FA-109' })).toBeEnabled();
   await page.getByRole('button', { name: /^FA-311 · / }).click();
-  await expect(page.getByRole('alert')).toContainText('not the network library');
-  await expect(page.getByRole('button', { name: 'Approve FA-311' })).toBeDisabled();
+  await expect(page.getByRole('alert')).toContainText('is not a verified library document');
+  await expect(page.getByRole('button', { name: 'Approve FA-311' })).toHaveCount(0);
 
   await page.getByRole('button', { name: /^FA-109 · / }).click();
   await page.getByRole('button', { name: 'Approve FA-109' }).click();

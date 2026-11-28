@@ -50,7 +50,7 @@ describe('network library', () => {
     const noQuote = { ...draft, source: { ...draft.source, quote: ' ' } };
     const outside = { ...draft, source: { ...draft.source, docId: proposed.id, url: proposed.url } };
     expect(approvalBlock(noQuote, view.docs, view.packs, 'net_aurel')).toMatch(/quotes no manual page/);
-    expect(approvalBlock(outside, view.docs, view.packs, 'net_aurel')).toMatch(/not the network library/);
+    expect(approvalBlock(outside, view.docs, view.packs, 'net_aurel')).toMatch(/is not a verified library document/);
     await expect(library.approve(noQuote, view)).rejects.toThrow();
   });
 

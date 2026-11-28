@@ -36,16 +36,18 @@ export function approvalBlock(action: FieldAction, docs: readonly DocLibraryEntr
   if (!action.source.quote.trim()) return `${actionCode(action)} quotes no manual page`;
   const pack = packs.find((p) => p.id === action.packId);
   if (!pack) return `${actionCode(action)} belongs to no device pack`;
-  let reason = '';
   for (const model of pack.models) {
     try {
       checkActionSource(action, docs, { networkId, manufacturer: pack.manufacturer, model });
       return null;
-    } catch (e) {
-      reason ||= (e as Error).message;
+    } catch {
+      // Another model of the pack may still be covered by the cited document.
     }
   }
-  return reason;
+  const cited = docs.find((d) => d.id === action.source.docId);
+  if (!cited) return 'The cited document is not in the library.';
+  if (cited.source !== 'library' || cited.status !== 'verified') return `${cited.title} is not a verified library document.`;
+  return `${cited.title} does not cover ${pack.models.join(', ')}.`;
 }
 
 /** The knowledge engineer's library: live documents, field actions and packs of the member's network. */
