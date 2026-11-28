@@ -86,7 +86,7 @@ def pack_records():
             "serviceIntervalMonths": None, "version": PACK_VERSION,
         }],
         "FieldAction": [{
-            "id": "fa_bd2_group_gasket", "packId": "pack_brevaro_duo", "title": "Replace group gasket",
+            "id": "fa_bd2_group_gasket", "displayCode": "FA-208", "packId": "pack_brevaro_duo", "title": "Replace group gasket",
             "steps": STEPS, "safety": SAFETY, "requiredQualifications": [], "minAuthorization": "service",
             "voidsWarranty": False, "parts": [{"partNumber": GASKET["partNumber"], "qty": 1}],
             "source": citation(Q_GASKET), "filterBy": {"manufacturer": "Brevaro", "family": "espresso_machine"},

@@ -160,6 +160,15 @@ describe('demo seed', () => {
     expect(buildSeed().visits).toHaveLength(12);
   });
 
+  it.each([
+    ['C-2284', 'fa_aw9_clean_hx', 'FA-104'],
+    ['C-2288', 'fa_bd2_group_gasket', 'FA-208'],
+  ])('resolves the display code for %s through its decision', (caseId, actionId, code) => {
+    const decision = s.cases!.find(c => c.id === caseId)?.decision;
+    expect(decision?.fieldActionId).toBe(actionId);
+    expect(s.fieldActions!.find(action => action.id === decision?.fieldActionId)?.displayCode).toBe(code);
+  });
+
   it('first-time fix rate never divides by zero', () => {
     expect(firstTimeFixRate([])).toBeNull();
     expect(firstTimeFixRate(s.visits!.filter((v) => v.status === 'planned'))).toBeNull();

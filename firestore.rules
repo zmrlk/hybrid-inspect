@@ -205,9 +205,11 @@ service cloud.firestore {
 
       match /fieldActions/{id} {
         function fields() {
-          return shape(['id', 'packId', 'title', 'steps', 'safety', 'requiredQualifications', 'minAuthorization',
-                        'voidsWarranty', 'parts', 'source', 'filterBy', 'status', 'draftedBy', 'approvedBy',
-                        'withdrawnReason']) && idIs(id);
+          let required = ['id', 'packId', 'title', 'steps', 'safety', 'requiredQualifications', 'minAuthorization',
+                          'voidsWarranty', 'parts', 'source', 'filterBy', 'status', 'draftedBy', 'approvedBy',
+                          'withdrawnReason'];
+          return idIs(id) && data().keys().hasAll(required) && data().keys().hasOnly(required.concat(['displayCode']))
+            && (!('displayCode' in data()) || (data().displayCode is string && data().displayCode.size() <= 16));
         }
         allow read: if can('fieldaction.draft') || can('fieldaction.approve')
           || (isMember() && resource.data.status == 'approved');
