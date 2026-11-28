@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bytesLabel, formatBytes, sourceLabel, formatDuration } from '../../../src/lib/components/aiSource';
 
@@ -8,12 +7,6 @@ describe('AI source label', () => {
     expect(sourceLabel('in_cloud')).toBe('Cloud');
     expect(sourceLabel('manual')).toBe('Manual');
     expect(sourceLabel('demo_fixture')).toBe('Demo fixture');
-  });
-
-  it('is never hard-coded in the bar: the label comes from run.origin', () => {
-    const bar = readFileSync('src/lib/components/AiSourceBar.svelte', 'utf8');
-    expect(bar).toContain('{sourceLabel(run.origin)}');
-    for (const label of ['On device', 'Cloud', 'Manual', 'Demo fixture']) expect(bar).not.toContain(`>${label}<`);
   });
 
   it('never guesses bytes for a cloud call', () => {

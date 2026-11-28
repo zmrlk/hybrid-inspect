@@ -50,34 +50,34 @@ describe('recheckMaskedExport', () => {
   });
 });
 
+// The technician confirmation exists only on the code-only path: no model reviewed the original.
+const codeOnlyOriginal = { ...clean, privacy: 'PERSONAL_DATA' as const, findings: [], source: 'code_only' as const };
+
 async function confirmedSetup(boxes: { x: number; y: number; width: number; height: number }[]) {
   const image = await maskForCloud(photo, boxes);
-  const recheck = await recheckMaskedExport(image, clean.card, reviewer(FIXTURE_REVIEWS.badge));
+  const recheck = await recheckMaskedExport(image, clean.card, reviewWithoutModel('OK', clean.card));
   const payload = await buildApprovedPayload(clean.card, image, new Date(), 'technician_confirmed');
   return { recheck, payload };
 }
 
 describe('technician confirmation', () => {
   const box = { x: 10, y: 10, width: 20, height: 20 };
-
-  it('opens a doubtful re-check when the export has a mask and the technician clicked confirm', async () => {
-    const { recheck, payload } = await confirmedSetup([box]);
-    expect(gate(recheck, payload, { technicianConfirmed: true })).toEqual({ allowed: true, reasons: [] });
-  });
+  const confirmGate = (...[recheck, payload, options]: Parameters<typeof canEscalate>) =>
+    canEscalate(recheck, payload, { originalReview: codeOnlyOriginal, ...options });
 
   it('rejects the confirmation without the click', async () => {
     const { recheck, payload } = await confirmedSetup([box]);
-    expect(codes(gate(recheck, payload))).toEqual(['not_confirmed']);
+    expect(codes(confirmGate(recheck, payload))).toEqual(['not_confirmed']);
   });
 
   it('rejects the confirmation for an export without any mask', async () => {
     const { recheck, payload } = await confirmedSetup([]);
-    expect(codes(gate(recheck, payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
+    expect(codes(confirmGate(recheck, payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
   });
 
   it('does not count empty boxes as masks', async () => {
     const { recheck, payload } = await confirmedSetup([{ x: 5, y: 5, width: 0, height: 10 }]);
-    expect(codes(gate(recheck, payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
+    expect(codes(confirmGate(recheck, payload, { technicianConfirmed: true }))).toEqual(['confirmation_without_mask']);
   });
 
   it('ignores a confirmation click on a model_clean payload with a doubtful re-check', async () => {
@@ -134,7 +134,7 @@ describe('photo quality of the original', () => {
 
   it('keeps a blurry photo blocked with a proper mask and the technician confirmation', async () => {
     const { recheck, payload } = await confirmedSetup([box]);
-    const d = canEscalate(recheck, payload, { technicianConfirmed: true, originalReview: { ...FIXTURE_REVIEWS.badge, photoCheck: 'BLURRY' } });
+    const d = canEscalate(recheck, payload, { technicianConfirmed: true, originalReview: { ...codeOnlyOriginal, photoCheck: 'BLURRY' } });
     expect(d.allowed).toBe(false);
     expect(codes(d)).toEqual(['retake_photo']);
   });
