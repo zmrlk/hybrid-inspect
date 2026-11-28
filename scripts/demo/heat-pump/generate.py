@@ -305,9 +305,10 @@ def citation(quote: str) -> dict:
     return {'docId': DOC_ID, 'url': MANUAL_URL, 'source': 'library', 'pdfPage': page_of(quote), 'quote': quote}
 
 
-def field_action(id_, title, steps, safety, quals, min_auth, parts, quote):
+def field_action(id_, title, steps, safety, quals, min_auth, parts, quote, display_code=None):
     return {
-        'id': id_, 'packId': PACK_ID, 'title': title, 'steps': steps, 'safety': safety,
+        'id': id_, **({'displayCode': display_code} if display_code else {}),
+        'packId': PACK_ID, 'title': title, 'steps': steps, 'safety': safety,
         'requiredQualifications': quals, 'minAuthorization': min_auth, 'voidsWarranty': False,
         'parts': [{'partNumber': p, 'qty': 1} for p in parts], 'source': citation(quote),
         'filterBy': {'manufacturer': BRAND, 'family': 'heat_pump'}, 'status': 'approved',
@@ -343,7 +344,7 @@ def pack_records() -> dict:
             field_action('fa_aw9_clean_hx', 'Clean outdoor heat exchanger and check fan',
                          ['Remove the side panel', 'Brush and rinse the fins at low pressure',
                           'Check the fan turns freely', 'Restore power and clear E-HP'],
-                         [switch_off], ['electrical'], 'service', [], Q_EHP),
+                         [switch_off], ['electrical'], 'service', [], Q_EHP, display_code='FA-104'),
             field_action('fa_aw9_replace_fan', 'Replace outdoor fan motor',
                          ['Disconnect fan connector X4', 'Unscrew the four motor bolts',
                           'Fit motor AW9-FM-01 with the same blade', 'Run 10 minutes and read 550 to 750 rpm'],

@@ -6,6 +6,7 @@
       "rules": [
         {
           "id": "stop_dry_run",
+          "displayCode": "SR-04",
           "packId": "pack_halvorn_hx",
           "title": "Scorch marks and dry running",
           "when": {

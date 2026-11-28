@@ -46,6 +46,7 @@
   "FieldAction": [
     {
       "id": "fa_bd2_group_gasket",
+      "displayCode": "FA-208",
       "packId": "pack_brevaro_duo",
       "title": "Replace group gasket",
       "steps": [
