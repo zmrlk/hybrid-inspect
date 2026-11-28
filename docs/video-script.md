@@ -1,13 +1,13 @@
-# Hybrid Inspect · Demo video
+# RedactBay · Demo video
 
 Target cut **2:45** including the end card. Maximum **3:00**. Read only the narration column. Captions are short overlays.
 
 | Time | On screen | Narration | On-screen caption |
 | --- | --- | --- | --- |
-| 0:00–0:07 | Frame a technician’s hands at an industrial pump, with the Chrome laptop beside it. Cut to the case-07 badge in the intake photo pane, then the customer label in case-09. | A technician photographs a pump. A colleague’s badge or a customer label can end up in a cloud tool. | Hybrid Inspect · Pump service intake |
+| 0:00–0:07 | Frame a technician’s hands at an industrial pump, with the Chrome laptop beside it. Cut to the case-07 badge in the intake photo pane, then the customer label in case-09. | A technician photographs a pump. A colleague’s badge or a customer label can end up in a cloud tool. | RedactBay · Pump service intake |
 | 0:07–0:13 | Cut from the blurred case-04 photo to the glare across the case-05 serial plate. Hold the unreadable plate. | Sometimes we only spot the blur or glare back at the office. | — |
 | 0:13–0:20 | At the service manager’s desk, put the Halvorn warranty PDF beside the parts list. Cut back to the technician’s laptop. | The service manager needs the warranty PDF and the parts list to plan the repair. | — |
-| 0:20–0:31 | With case-07 loaded, frame the badge and **Technician note**. Set DevTools → Network → **Offline** in view, then click **Review on this device**. Keep Offline in frame. | Let’s try Hybrid Inspect on this pump. There’s a badge beside the nameplate. I’m taking Chrome offline and running the review. | case-07 · Halvorn Industrial Pumps HX-850 |
+| 0:20–0:31 | With case-07 loaded, frame the badge and **Technician note**. Set DevTools → Network → **Offline** in view, then click **Review on this device**. Keep Offline in frame. | Let’s try RedactBay on this pump. There’s a badge beside the nameplate. I’m taking Chrome offline and running the review. | case-07 · Halvorn Industrial Pumps HX-850 |
 | 0:31–0:43 | Hold **Photo is usable**, then pan down the draft card from equipment and serial to symptom, work done, next step and severity. Linger on the vibration symptom. | Gemini Nano reads the photo and my note together, in one turn. The plate is legible. The draft card records vibration at full flow. | Gemini Nano · ONLY_ON_DEVICE · One JSON result |
 | 0:43–0:55 | Frame **On device**, elapsed ms and **0 bytes sent**. Follow the highlighted 3×3 grid cell to **Personal data in the photo** and the disabled **Approve card** control. | The result says “On device.” Zero bytes sent. The grid points to a name and phone number on the badge. Cloud review is locked. | PERSONAL_DATA · Cloud locked |
 | 0:55–1:04 | Drag a rectangle across the whole badge on **Photo to redact**. Click **Apply mask** and hold on the exported image. | I draw a box over the badge. The export repaints those pixels and strips the metadata, including GPS. | Redacted export · EXIF and GPS removed |

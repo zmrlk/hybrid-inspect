@@ -2,7 +2,7 @@ Draft on MOJE-114-next cb4898fd20a168e6a175990c721ad17fb47cdb51; final version a
 
 # RedactBay | Devpost recording script
 
-English narration. Cut to 2:50. Record the running application with synthetic data. Screen IDs refer to the frames in `design/gemini/zrzuty/`. In the evidence column, **Hosted** means `tests/e2e/integration/hosted.spec.ts`. Keep the actual SDK badge in frame. Nano timing for the recording log is [TBD-NANO]. The measured cloud examples are 2.0 s / 64 KB and 3.6 s / 565 KB. Use those captions only over their matching takes.
+English narration. Cut to 2:50. Record the running application with synthetic data. Screen IDs refer to the frames in `design/gemini/screenshots/`. In the evidence column, **Hosted** means `tests/e2e/integration/hosted.spec.ts`. Keep the actual SDK badge in frame. Nano timing for the recording log is [TBD-NANO]. The measured cloud examples are 2.0 s / 64 KB and 3.6 s / 565 KB. Use those captions only over their matching takes.
 
 | Time | Screen | Picture and action | Voice-over | What the shot establishes |
 |---|---|---|---|---|

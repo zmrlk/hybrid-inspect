@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RedactBay — Projekt całego interfejsu (MOJE-230 · Gemini)</title>
+<title>RedactBay — Full interface design (MOJE-230 · Gemini)</title>
 <link rel="stylesheet" href="tokens.css">
 <style>
   /* Inlined tokens.css for 100% self-contained index.html */
@@ -1217,31 +1217,31 @@
 <header class="studio-bar">
   <div class="brand-row">
     <span class="brand-mark"><i></i>RedactBay</span>
-    <span class="tag neutral">MOJE-230 · Projekt UI od nowa (Gemini)</span>
+    <span class="tag neutral">MOJE-230 · UI redesign from scratch (Gemini)</span>
   </div>
-  <nav class="studio-nav" aria-label="Nawigacja projektu">
-    <a href="#sec-diagnoza">1. Diagnoza i przemyślenie</a>
-    <a href="#sec-scenorysy">2. Trzy sprawy (scenorysy)</a>
-    <a href="#sec-architektura">3. Architektura (21 ekranów)</a>
-    <a href="#sec-prototyp">4. Klikany prototyp</a>
-    <a href="#sec-wszystkie">5. Wszystkie ekrany 1:1</a>
-    <a href="#sec-samokrytyka">6. Samokrytyka</a>
-    <a href="#sec-pytania">7. Pytania do decyzji</a>
-    <a href="#sec-ux">8. UX: przed i po</a>
+  <nav class="studio-nav" aria-label="Design navigation">
+    <a href="#sec-diagnoza">1. Diagnosis and rethink</a>
+    <a href="#sec-scenorysy">2. Three cases (storyboards)</a>
+    <a href="#sec-architektura">3. Architecture (21 screens)</a>
+    <a href="#sec-prototyp">4. Clickable prototype</a>
+    <a href="#sec-wszystkie">5. All screens 1:1</a>
+    <a href="#sec-samokrytyka">6. Self-critique</a>
+    <a href="#sec-pytania">7. Open decisions</a>
+    <a href="#sec-ux">8. UX: before and after</a>
   </nav>
   <div class="studio-controls">
-    <div class="seg-group" role="group" aria-label="Scenariusz danych">
-      <button type="button" class="seg-btn on" id="btn-case-1" onclick="setScenario('hp')">1 · Pompa ciepła (AW-9)</button>
-      <button type="button" class="seg-btn" id="btn-case-2" onclick="setScenario('es')">2 · Ekspres (Duo 2)</button>
-      <button type="button" class="seg-btn" id="btn-case-3" onclick="setScenario('ip')">3 · Pompa przem. (STOP)</button>
+    <div class="seg-group" role="group" aria-label="Data scenario">
+      <button type="button" class="seg-btn on" id="btn-case-1" onclick="setScenario('hp')">1 · Heat pump (AW-9)</button>
+      <button type="button" class="seg-btn" id="btn-case-2" onclick="setScenario('es')">2 · Espresso (Duo 2)</button>
+      <button type="button" class="seg-btn" id="btn-case-3" onclick="setScenario('ip')">3 · Industrial pump (STOP)</button>
     </div>
-    <div class="seg-group" role="group" aria-label="Stany brzegowe">
+    <div class="seg-group" role="group" aria-label="Edge states">
       <button type="button" class="seg-btn on" id="btn-worst-off" onclick="setWorstCase(false)">Normal</button>
-      <button type="button" class="seg-btn" id="btn-worst-on" onclick="setWorstCase(true)">Najgorsze dane</button>
+      <button type="button" class="seg-btn" id="btn-worst-on" onclick="setWorstCase(true)">Worst-case data</button>
     </div>
-    <div class="seg-group" role="group" aria-label="Motyw">
-      <button type="button" class="seg-btn on" id="btn-theme-light" onclick="setTheme('light')">Jasny</button>
-      <button type="button" class="seg-btn" id="btn-theme-dark" onclick="setTheme('dark')">Ciemny</button>
+    <div class="seg-group" role="group" aria-label="Theme">
+      <button type="button" class="seg-btn on" id="btn-theme-light" onclick="setTheme('light')">Light</button>
+      <button type="button" class="seg-btn" id="btn-theme-dark" onclick="setTheme('dark')">Dark</button>
     </div>
   </div>
 </header>
@@ -1249,49 +1249,49 @@
 <main class="page">
 
   <!-- ======================================================================
-       1. PRZEMYŚLENIE I DIAGNOZA OBECNYCH EKRANÓW
+       1. RETHINK AND DIAGNOSIS OF THE CURRENT SCREENS
        ====================================================================== -->
   <section class="doc-sec" id="sec-diagnoza">
     <div class="sec-head">
-      <span class="eyebrow">Część 1 · Przemyślenie i diagnoza</span>
-      <h1 class="h-display">Jeden język dla całego produktu: odpowiedź najpierw, czarna karta sprawy i twarda granica urządzenia</h1>
-      <p class="lead-p">Zaprojektowane w jednym przebiegu według wiążących decyzji Karola: hybryda <b>Apple 2</b> (sprawa jako czarna karta z paskiem etapów) i <b>Material 1</b> (dzień jako lista z kształtem ikony wg stanu, podsumowanie dnia od modelu na telefonie, pasek z pigułką i dużym <b>Capture</b> w środku, zakładki w sprawie), bezszeryfowy krój <b>Allo</b>, czysta czerń i biel z kolorem wyłącznie na stanie (stop, uwaga, w porządku — bez czerwonych ramek wokół ekranu), układ między <b>HubSpotem a Shopify</b>.</p>
+      <span class="eyebrow">Part 1 · Rethink and diagnosis</span>
+      <h1 class="h-display">One language for the whole product: answer first, a black case card and a hard device boundary</h1>
+      <p class="lead-p">Designed in a single pass following binding product-owner decisions: a hybrid of <b>Apple 2</b> (the case as a black card with a step track) and <b>Material 1</b> (the day as a list with state-shaped icons, a day summary from the on-phone model, a bar with a pill and a large <b>Capture</b> in the middle, tabs inside the case), the sans-serif typeface <b>Allo</b>, pure black and white with colour only on state (stop, warning, OK — no red frames around the screen), and a layout between <b>HubSpot and Shopify</b>.</p>
     </div>
 
     <div class="grid-2">
       <div class="info-box">
-        <h2 class="h-sub">Dlaczego obecne ekrany w repo (`#/tech/...`, `#/network/...`) nie działają</h2>
-        <p class="muted">Analiza kodu zbudowanego przez osobne sesje (`MOJE-295`..`MOJE-305`):</p>
+        <h2 class="h-sub">Why the current screens in the repo (`#/tech/...`, `#/network/...`) do not work</h2>
+        <p class="muted">Analysis of the code built by separate sessions (`MOJE-295`..`MOJE-305`):</p>
         <div class="doc-table-wrap">
           <table class="doc-table">
             <thead>
-              <tr><th>Ekran w repo</th><th>Dlaczego nie działa (diagnoza)</th><th>Jak naprawia to ten projekt</th></tr>
+              <tr><th>Screen in the repo</th><th>Why it does not work (diagnosis)</th><th>How this design fixes it</th></tr>
             </thead>
             <tbody>
               <tr>
                 <td><b>`#/tech/today`</b><br><span class="muted">MOJE-295</span></td>
-                <td>Surowa dwukolumnowa lista <code>&lt;ol&gt;</code> z przyciskiem <i>Open visit</i> w każdym wierszu i bocznym pudełkiem <i>Sync status</i>. Brak karty bieżącej sprawy, brak wyszukiwarki, brak kształtów ikon wg stanu i podsumowania dnia.</td>
-                <td>Wyszukiwarka + awatar na górze, <b>czarna karta bieżącej sprawy z paskiem 6 etapów</b>, podsumowanie dnia z modelu lokalnego i lista wizyt z kształtem czasu zależnym od stanu (koło = OK, kwadrat = uwaga, ścięta kropla = STOP).</td>
+                <td>A raw two-column <code>&lt;ol&gt;</code> list with an <i>Open visit</i> button in every row and a side <i>Sync status</i> box. No current-case card, no search, no state-shaped icons and no day summary.</td>
+                <td>Search + avatar at the top, <b>a black current-case card with a 6-step track</b>, a day summary from the local model and a visit list with a state-dependent time shape (circle = OK, square = warning, cut drop = STOP).</td>
               </tr>
               <tr>
                 <td><b>`#/tech/case`</b><br><span class="muted">MOJE-296</span></td>
-                <td>Pokazuje tylko nazwę modelu i przycisk <i>Open checklist</i>, który wysuwa szufladę z gołymi <code>&lt;input type="checkbox"&gt;</code>. Brak odpowiedzi z dokumentacji, brak cytatu ze strony PDF, brak zakładek.</td>
-                <td>Czarna karta sprawy na górze + <b>karta odpowiedzi czasownikiem</b>, cytat ze strony instrukcji PDF, lista bezpieczeństwa 56 px blokująca start oraz 4 zakładki: <i>Decision · Documentation · Device · Messages</i>.</td>
+                <td>Shows only the model name and an <i>Open checklist</i> button that slides out a drawer of bare <code>&lt;input type="checkbox"&gt;</code>. No answer from the documentation, no quote from the PDF page, no tabs.</td>
+                <td>A black case card at the top + <b>an answer card led by a verb</b>, a quote from the PDF manual page, a 56 px safety list that blocks the start, and 4 tabs: <i>Decision · Documentation · Device · Messages</i>.</td>
               </tr>
               <tr>
                 <td><b>`#/tech/approve`</b><br><span class="muted">MOJE-299</span></td>
-                <td>Biurokratyczny formularz z <code>&lt;dl&gt;</code> i schowanym <code>&lt;details&gt;Export details&lt;/details&gt;</code>. Nie widać granicy urządzenia, a błędy odsyłają na inny ekran.</td>
-                <td><b>Paragon granicy prywatności (What leaves):</b> nad przerywaną linią granicy czarne paski redakcji (co zostaje na urządzeniu), pod nią zamaskowane zdjęcie i edytowalne na miejscu pola karty + jawny przełącznik <code>SiteContact</code>.</td>
+                <td>A bureaucratic form with <code>&lt;dl&gt;</code> and a hidden <code>&lt;details&gt;Export details&lt;/details&gt;</code>. The device boundary is invisible, and errors send the user to another screen.</td>
+                <td><b>Privacy boundary receipt (What leaves):</b> above the dashed boundary line, black redaction bars (what stays on the device); below it, the masked photo and card fields editable in place + an explicit <code>SiteContact</code> toggle.</td>
               </tr>
               <tr>
-                <td><b>`#/tech/messages` i `customers`</b><br><span class="muted">MOJE-301, 302</span></td>
-                <td>Gołe znaczniki HTML (<code>&lt;h1&gt;</code>, <code>&lt;dl&gt;</code>, <code>&lt;ol&gt;</code>, surowe <code>&lt;button&gt;</code> bez stylów).</td>
-                <td>Wiadomości przypięte do spraw z miniaturą urządzenia i lokalnym strażnikiem danych osobowych w polu odpowiedzi; kartoteka klientów oznaczona jako <i>Local only · class U</i>.</td>
+                <td><b>`#/tech/messages` and `customers`</b><br><span class="muted">MOJE-301, 302</span></td>
+                <td>Bare HTML tags (<code>&lt;h1&gt;</code>, <code>&lt;dl&gt;</code>, <code>&lt;ol&gt;</code>, raw <code>&lt;button&gt;</code> without styles).</td>
+                <td>Messages pinned to cases with a device thumbnail and a local personal-data guard in the reply field; the customer directory is marked <i>Local only · class U</i>.</td>
               </tr>
               <tr>
-                <td><b>`#/network/queue` i `case`</b><br><span class="muted">MOJE-304, 305</span></td>
-                <td>Pionowa lista wierszy z chmurą kolorowych plakietek pod każdym wierszem; kliknięcie przeładowuje stronę na goły widok <code>&lt;dl&gt;</code>.</td>
-                <td><b>Shopify + HubSpot:</b> gęsta tabela z zapisanymi widokami i miniaturą zamaskowanego zdjęcia po lewej + otwarty podgląd sprawy, kontrola 5/5 dowodów, klauzula PDF i oś zdarzeń po prawej.</td>
+                <td><b>`#/network/queue` and `case`</b><br><span class="muted">MOJE-304, 305</span></td>
+                <td>A vertical list of rows with a cloud of coloured badges under each row; a click reloads the page into a bare <code>&lt;dl&gt;</code> view.</td>
+                <td><b>Shopify + HubSpot:</b> a dense table with saved views and a masked-photo thumbnail on the left + an open case preview, a 5/5 evidence check, the PDF clause and an event timeline on the right.</td>
               </tr>
             </tbody>
           </table>
@@ -1299,32 +1299,32 @@
       </div>
 
       <div class="info-box">
-        <h2 class="h-sub">Kto, po co i w jakiej sytuacji używa każdej z 4 powierzchni</h2>
+        <h2 class="h-sub">Who uses each of the 4 surfaces, why, and in what situation</h2>
         <div class="doc-table-wrap">
           <table class="doc-table">
             <thead>
-              <tr><th>Powierzchnia</th><th>Kto i w jakiej sytuacji</th><th>Po co wchodzi (główna potrzeba)</th></tr>
+              <tr><th>Surface</th><th>Who and in what situation</th><th>Why they open it (main need)</th></tr>
             </thead>
             <tbody>
               <tr>
-                <td><b>1. Telefon 390 px</b><br><span class="muted">iPhone / Android Chrome</span></td>
-                <td>Serwisant w terenie (partner ASO, jednoosobowa firma). Stoi przy urządzeniu w kotłowni, kawiarni lub hali; jedna ręka zajęta, rękawice, bywa offline.</td>
-                <td>Zrobić zdjęcie i nagrać głosówkę w 2 dotknięciach; mieć pewność, że dane klienta zostały na telefonie (<code>0 B sent</code>); dostać od razu decyzję z cytatem z instrukcji albo STOP z gotowym zgłoszeniem.</td>
+                <td><b>1. Phone 390 px</b><br><span class="muted">iPhone / Android Chrome</span></td>
+                <td>A field technician (authorized service partner, one-person business). Standing at the device in a boiler room, café or plant hall; one hand busy, gloves on, sometimes offline.</td>
+                <td>Take a photo and record a voice note in 2 taps; be sure the customer's data stayed on the phone (<code>0 B sent</code>); get an immediate decision with a quote from the manual, or a STOP with a ready claim.</td>
               </tr>
               <tr>
                 <td><b>2. Laptop 1440 px</b><br><span class="muted">Device Station (Chrome)</span></td>
-                <td>Serwisant podłączony kablem USB (Web Serial) do sterownika albo wczytujący plik eksportu <code>RB-HP-1</code> z pendrive'a.</td>
-                <td>Odczytać błędy, przebieg ciśnienia i motogodziny; wyczyścić log lokalnie przez Gemini Nano z hasła Wi-Fi, GPS i telefonu właściciela; wykonać nadzorowany zapis w symulatorze i załączyć dowód <b>Przed / Po</b>.</td>
+                <td>A technician connected by USB cable (Web Serial) to the controller, or loading an <code>RB-HP-1</code> export file from a USB stick.</td>
+                <td>Read errors, the pressure trend and operating hours; clean the log locally with Gemini Nano of the Wi-Fi password, GPS and the owner's phone number; run a supervised write in the simulator and attach <b>Before / After</b> proof.</td>
               </tr>
               <tr>
-                <td><b>3. Sieć 1440 px</b><br><span class="muted">Service Network Panel</span></td>
-                <td>Opiekun gwarancji, wsparcie techniczne, inżynier wiedzy, magazyn w biurze producenta (Chrome z Gemini Nano <code>PREFER_ON_DEVICE</code>).</td>
-                <td>Seryjnie rozpatrywać zgłoszenia bez dopytywania; widzieć kompletność 5/5 dowodów i cytat klauzuli gwarancyjnej z PDF; jednym kliknięciem zatwierdzić, odrzucić wyłączenie lub poprosić o brakujące zdjęcie.</td>
+                <td><b>3. Network 1440 px</b><br><span class="muted">Service Network Panel</span></td>
+                <td>Warranty handler, technical support, knowledge engineer, warehouse at the manufacturer's office (Chrome with Gemini Nano <code>PREFER_ON_DEVICE</code>).</td>
+                <td>Process claims in series without follow-up questions; see 5/5 evidence completeness and the warranty clause quoted from the PDF; approve, reject on exclusion or request a missing photo in one click.</td>
               </tr>
               <tr>
-                <td><b>4. Strona dla jury</b><br><span class="muted">1440 px & 390 px</span></td>
-                <td>Sędzia konkursu #BuildHybridAI (lub widz na nagraniu). Ma 30 sekund na zrozumienie architektury prywatności i otwarcie obu stron.</td>
-                <td>Zobaczyć prawdziwy stan modelu lokalnego w swojej przeglądarce i jednym kliknięciem uruchomić sprawę pokazową po stronie serwisanta i sieci.</td>
+                <td><b>4. Jury page</b><br><span class="muted">1440 px & 390 px</span></td>
+                <td>A judge of the #BuildHybridAI contest (or a viewer of the recording). Has 30 seconds to understand the privacy architecture and open both sides.</td>
+                <td>See the real state of the local model in their own browser and, in one click, launch a demo case on the technician side and the network side.</td>
               </tr>
             </tbody>
           </table>
@@ -1333,174 +1333,174 @@
     </div>
 
     <div class="info-box">
-      <h2 class="h-sub">Wzorce z trzech projektów Karola (W2W, STAGO, Dopina — materiał z MOJE-232)</h2>
+      <h2 class="h-sub">Patterns from three of the product owner's projects (W2W, STAGO, Dopina — material from MOJE-232)</h2>
       <div class="grid-3">
         <div style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);display:grid;gap:var(--s-8)">
-          <span class="tag neutral">1 · W2W (Magazyny · 1440 px)</span>
-          <b>Porównanie stanów i akcje przy liście</b>
-          <p class="muted" style="font:var(--t-15)">W kolejce dyspozytora sieci (N1) wyszukiwarka, licznik spraw i filtry stoją bezpośrednio nad tabelą. Kolumny pokazują urządzenie, <b>powód przekazania sprawy</b>, stan odczytu przez dyspozytora oraz przyciski <b>Take case / Return for evidence</b> w linii wiersza.</p>
+          <span class="tag neutral">1 · W2W (Warehouses · 1440 px)</span>
+          <b>State comparison and actions at the list</b>
+          <p class="muted" style="font:var(--t-15)">In the network dispatcher queue (N1), search, the case counter and filters sit directly above the table. Columns show the device, <b>the reason the case was handed over</b>, the dispatcher's read state and the <b>Take case / Return for evidence</b> buttons inline in the row.</p>
         </div>
         <div style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);display:grid;gap:var(--s-8)">
-          <span class="tag neutral">2 · STAGO (Dziennik hali · 390 px)</span>
-          <b>Treść pod palcem, akcje stale nad nawigacją</b>
-          <p class="muted" style="font:var(--t-15)">Na telefonie kroki naprawy, cytat z instrukcji i oś rozmowy przewijają się swobodnie, natomiast pasek akcji (główny czarny przycisk + pomocnicze <b>Ask network</b>) jest stale zakotwiczony nad dolnym paskiem nawigacji.</p>
+          <span class="tag neutral">2 · STAGO (Plant floor log · 390 px)</span>
+          <b>Content under the thumb, actions fixed above navigation</b>
+          <p class="muted" style="font:var(--t-15)">On the phone, repair steps, the manual quote and the conversation timeline scroll freely, while the action bar (main black button + secondary <b>Ask network</b>) stays anchored above the bottom navigation bar.</p>
         </div>
         <div style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);display:grid;gap:var(--s-8)">
-          <span class="tag neutral">3 · Dopina (Sprawa klienta · 390 px)</span>
-          <b>Zdjęcie z eksportu, pasek etapów i konkret w przycisku</b>
-          <p class="muted" style="font:var(--t-15)">Sprawę identyfikuje zdjęcie z <b>zatwierdzonego eksportu</b> (lub jawnie oznaczona ilustracja modelu), pasek etapów pokazuje postęp wizyty, a czarny przycisk główny powtarza konkret decyzji: <code>Save outcome: Fixed on first visit</code> lub <code>Send STOP claim to Warranty Desk</code>.</p>
+          <span class="tag neutral">3 · Dopina (Customer case · 390 px)</span>
+          <b>Photo from the export, step track and a concrete button</b>
+          <p class="muted" style="font:var(--t-15)">The case is identified by a photo from the <b>approved export</b> (or a clearly labelled model illustration), the step track shows visit progress, and the main black button repeats the concrete decision: <code>Save outcome: Fixed on first visit</code> or <code>Send STOP claim to Warranty Desk</code>.</p>
         </div>
       </div>
     </div>
   </section>
 
   <!-- ======================================================================
-       2. TRZY SPRAWY Z KONCEPCJI JAKO SCENORYS KROK PO KROKU
+       2. THREE CASES FROM THE CONCEPT AS A STEP-BY-STEP STORYBOARD
        ====================================================================== -->
   <section class="doc-sec" id="sec-scenorysy">
     <div class="sec-head">
-      <span class="eyebrow">Część 2 · Scenorysy krok po kroku</span>
-      <h2 class="h-title">Trzy sprawy z koncepcji: jak łączą się ekrany telefonu, laptopa i sieci</h2>
-      <p class="lead-p">Kliknij dowolny scenariusz poniżej, aby przełączyć cały prototyp na dane tej sprawy.</p>
+      <span class="eyebrow">Part 2 · Step-by-step storyboards</span>
+      <h2 class="h-title">Three cases from the concept: how the phone, laptop and network screens connect</h2>
+      <p class="lead-p">Click any scenario below to switch the whole prototype to that case's data.</p>
     </div>
 
     <div class="grid-3">
       <div class="info-box">
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <span class="tag ok">Sprawa 1 · Naprawa na miejscu</span>
-          <span class="mono muted">C-2284 · Laptop + Telefon</span>
+          <span class="tag ok">Case 1 · On-site repair</span>
+          <span class="mono muted">C-2284 · Laptop + Phone</span>
         </div>
-        <h3 class="h-sub">Pompa ciepła Aurel AW-9 (błąd wysokiego ciśnienia E-HP)</h3>
+        <h3 class="h-sub">Aurel AW-9 heat pump (high-pressure error E-HP)</h3>
         <ol style="display:grid;gap:var(--s-8);font:var(--t-15)">
-          <li><b>1. Wykrycie i odczyt (Laptop L1):</b> Wczytanie eksportu <code>rb-hp-1-before.txt</code> i zdjęcia <code>hp-01.png</code>. Zgodność tabliczki i sterownika: <code>AW-9 · AW9-25-1182</code>. Wykres pokazuje odcięcie <code>E-HP &gt; 30 bar</code> i <code>evaporator_delta_k = 11.2 K</code> (norma ≤ 8 K).</li>
-          <li><b>2. Lokalne czyszczenie (Laptop L2 / Telefon T3):</b> Gemini Nano (<code>ONLY_ON_DEVICE</code>) maskuje żółtą kartkę z telefonem właścicielki (<code>+00 555 0142</code>) i twarz w oknie na zdjęciu oraz wycina z logu 4 pola: <code>config.wifi.ssid=HALDEN-HOME-5G</code>, <code>wifi.password</code>, <code>site.gps</code> i <code>note.installer</code>.</li>
-          <li><b>3. Paragon (T4 / L2):</b> Serwisant zatwierdza wyczyszczony pakiet (<code>Approve cleaned telemetry</code>).</li>
-          <li><b>4. Diagnoza z PDF (L3 / T5):</b> Chmura czyta <code>aw9-service-manual.pdf</code> str. 14: <i>„E-HP: check the outdoor heat exchanger for dirt and the fan for free rotation.”</i> Czynność <code>fa_aw9_clean_hx</code> zatwierdzona przez inżyniera sieci, nie wymaga F-gaz.</li>
-          <li><b>5. Nadzorowany zapis i Przed/Po (L4 → L5):</b> Po umyciu wymiennika symulator sprawdza warunki (<code>compressor == off</code>, <code>hp_bar &lt; 28 bar</code>). Człowiek zatwierdza zapis <code>fault.reset=1</code>. Odczyt <code>rb-hp-1-after.txt</code> potwierdza spadek <code>delta_k</code> z <code>11.2 K</code> do <code>5.1 K</code>. Wizyta zamknięta za pierwszym razem.</li>
+          <li><b>1. Detection and readout (Laptop L1):</b> Loading the <code>rb-hp-1-before.txt</code> export and the <code>hp-01.png</code> photo. Nameplate and controller match: <code>AW-9 · AW9-25-1182</code>. The chart shows the <code>E-HP &gt; 30 bar</code> cut-off and <code>evaporator_delta_k = 11.2 K</code> (norm ≤ 8 K).</li>
+          <li><b>2. Local cleaning (Laptop L2 / Phone T3):</b> Gemini Nano (<code>ONLY_ON_DEVICE</code>) masks the yellow sticky note with the owner's phone number (<code>+00 555 0142</code>) and the face in the window in the photo, and strips 4 fields from the log: <code>config.wifi.ssid=HALDEN-HOME-5G</code>, <code>wifi.password</code>, <code>site.gps</code> and <code>note.installer</code>.</li>
+          <li><b>3. Receipt (T4 / L2):</b> The technician approves the cleaned package (<code>Approve cleaned telemetry</code>).</li>
+          <li><b>4. Diagnosis from the PDF (L3 / T5):</b> The cloud reads <code>aw9-service-manual.pdf</code> p. 14: <i>“E-HP: check the outdoor heat exchanger for dirt and the fan for free rotation.”</i> Field action <code>fa_aw9_clean_hx</code> is approved by a network engineer and does not require F-gas certification.</li>
+          <li><b>5. Supervised write and Before/After (L4 → L5):</b> After the heat exchanger is cleaned, the simulator checks the conditions (<code>compressor == off</code>, <code>hp_bar &lt; 28 bar</code>). A human approves the <code>fault.reset=1</code> write. The <code>rb-hp-1-after.txt</code> readout confirms <code>delta_k</code> dropping from <code>11.2 K</code> to <code>5.1 K</code>. Visit closed on the first attempt.</li>
         </ol>
-        <button type="button" class="btn-tonal btn-compact" onclick="setScenario('hp');location.hash='#sec-prototyp'">Załaduj Sprawę 1 w prototypie →</button>
+        <button type="button" class="btn-tonal btn-compact" onclick="setScenario('hp');location.hash='#sec-prototyp'">Load Case 1 in the prototype →</button>
       </div>
 
       <div class="info-box">
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <span class="tag ok">Sprawa 2 · Naprawa z części w aucie</span>
+          <span class="tag ok">Case 2 · Repair with parts from the van</span>
           <span class="mono muted">C-2288 · iPhone 390 px</span>
         </div>
-        <h3 class="h-sub">Ekspres Brevaro Duo 2 (wyciek wody z grupy 2)</h3>
+        <h3 class="h-sub">Brevaro Duo 2 espresso machine (water leak from group 2)</h3>
         <ol style="display:grid;gap:var(--s-8);font:var(--t-15)">
-          <li><b>1. Start z Today (Telefon T1 → T2):</b> Serwisant w kawiarni klika centralny przycisk <b>Capture</b>. Robi zdjęcie wycieku (<code>leak.png</code>) i tabliczki (<code>nameplate.png</code>) oraz dyktuje głosówkę: <i>„Group head 2 leaking, owner Marco Rossi says it started today”</i>.</li>
-          <li><b>2. Model Apple na urządzeniu (Telefon T3):</b> <code>SystemLanguageModel</code> na iPhonie (<code>0 B sent · 0.4 s</code>) odczytuje <code>Duo 2 · BD2-24-0457</code> i usuwa nazwisko <code>Marco Rossi</code> z notatki głosowej.</li>
-          <li><b>3. What leaves this phone (Telefon T4):</b> Czarny pasek redakcji pokazuje, że surowa głosówka z nazwiskiem właściciela i GPS zdjęcia zostają na iPhonie. Pod linią granicy czysta karta serwisowa.</li>
-          <li><b>4. Decyzja z instrukcji (Telefon T5):</b> Chmura cytuje <code>duo2-service-manual.pdf</code> str. 2: <i>„Group gaskets are wear parts and may be replaced by an authorized partner.”</i> Gwarancja zachowana; część <code>BRV-GSK-58</code> dostępna: <b>In your van: 2 pcs</b>.</li>
-          <li><b>5. Bezpieczeństwo i zamknięcie (T5 → T7):</b> Po odhaczeniu 2 warunków bezpieczeństwa (spuszczenie ciśnienia i ostudzenie grupy) serwisant wymienia uszczelkę. Przy zamknięciu wizyty zużyta część z auta automatycznie tworzy zamówienie uzupełniające w sieci.</li>
+          <li><b>1. Start from Today (Phone T1 → T2):</b> The technician in a café taps the central <b>Capture</b> button. Takes a photo of the leak (<code>leak.png</code>) and of the nameplate (<code>nameplate.png</code>) and dictates a voice note: <i>“Group head 2 leaking, owner Marco Rossi says it started today”</i>.</li>
+          <li><b>2. Apple on-device model (Phone T3):</b> <code>SystemLanguageModel</code> on the iPhone (<code>0 B sent · 0.4 s</code>) reads <code>Duo 2 · BD2-24-0457</code> and removes the name <code>Marco Rossi</code> from the voice note.</li>
+          <li><b>3. What leaves this phone (Phone T4):</b> A black redaction bar shows that the raw voice note with the owner's name and the photo GPS stay on the iPhone. Below the boundary line, a clean service card.</li>
+          <li><b>4. Decision from the manual (Phone T5):</b> The cloud quotes <code>duo2-service-manual.pdf</code> p. 2: <i>“Group gaskets are wear parts and may be replaced by an authorized partner.”</i> Warranty preserved; part <code>BRV-GSK-58</code> available: <b>In your van: 2 pcs</b>.</li>
+          <li><b>5. Safety and closing (T5 → T7):</b> After ticking 2 safety conditions (pressure released and group cooled down), the technician replaces the gasket. When the visit is closed, the part used from the van automatically creates a replenishment order in the network.</li>
         </ol>
-        <button type="button" class="btn-tonal btn-compact" onclick="setScenario('es');location.hash='#sec-prototyp'">Załaduj Sprawę 2 w prototypie →</button>
+        <button type="button" class="btn-tonal btn-compact" onclick="setScenario('es');location.hash='#sec-prototyp'">Load Case 2 in the prototype →</button>
       </div>
 
       <div class="info-box">
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <span class="tag stop">Sprawa 3 · STOP i decyzja sieci</span>
-          <span class="mono muted">C-2291 · Telefon + Sieć 1440 px</span>
+          <span class="tag stop">Case 3 · STOP and network decision</span>
+          <span class="mono muted">C-2291 · Phone + Network 1440 px</span>
         </div>
-        <h3 class="h-sub">Pompa przemysłowa Halvorn HX-850 (przypalony wirnik)</h3>
+        <h3 class="h-sub">Halvorn HX-850 industrial pump (scorched impeller)</h3>
         <ol style="display:grid;gap:var(--s-8);font:var(--t-15)">
-          <li><b>1. Maskowanie identyfikatora (Telefon T2 → T3):</b> Na zdjęciu pompy (<code>case-07.png</code>) wisi identyfikator pracownika <code>Alex Sample · +1 555 0100</code>. Model lokalny nakłada czarną maskę i odczytuje tabliczkę <code>HX-850 · HX850-26-0186</code>.</li>
-          <li><b>2. Twardy STOP z reguł (Telefon T6):</b> Reguła <code>stop_dry_run</code> wykrywa przypalenie wirnika (<code>case-10.png</code>). Zamiast kroków naprawy ekran pokazuje kartę werdyktu <b>Stop. Do not repair on site</b> (lewy akcent 4 px, bez czerwonej ramki wokół ekranu!) i cytat z gwarancji str. 3 o wyłączeniu pracy na sucho.</li>
-          <li><b>3. Kompletność dowodów przed wysyłką (T6):</b> Szkic zgłoszenia ma 4 z 5 dowodów; piąty to jedno duże pytanie: <i>Did you keep the damaged impeller on site?</i> Kliknięcie <b>Yes</b> daje komplet <code>5 of 5</code> i wysyła zgłoszenie.</li>
-          <li><b>4. Priorytet w kolejce sieci (Sieć N1):</b> Gemini Nano na stanowisku sieci (<code>PREFER_ON_DEVICE</code>) oznacza <code>C-2291</code> jako <code>STOP · Urgent</code> ze streszczeniem.</li>
-          <li><b>5. Rozpatrzenie i wysyłka części (Sieć N3 → Telefon T8):</b> Opiekun gwarancji widzi komplet 5/5 i klauzulę wyłączenia str. 3. Klika <b>Mark unjustified &amp; send paid quote (HX-IMP-850)</b>; decyzja i status wysyłki części wracają na żywo do serwisanta.</li>
+          <li><b>1. Masking an ID badge (Phone T2 → T3):</b> In the pump photo (<code>case-07.png</code>) an employee ID badge is hanging: <code>Alex Sample · +1 555 0100</code>. The local model applies a black mask and reads the nameplate <code>HX-850 · HX850-26-0186</code>.</li>
+          <li><b>2. Hard STOP from the rules (Phone T6):</b> The <code>stop_dry_run</code> rule detects a scorched impeller (<code>case-10.png</code>). Instead of repair steps, the screen shows a verdict card <b>Stop. Do not repair on site</b> (4 px left accent, no red frame around the screen!) and a quote from the warranty p. 3 on the dry-running exclusion.</li>
+          <li><b>3. Evidence completeness before sending (T6):</b> The claim draft has 4 of 5 pieces of evidence; the fifth is one large question: <i>Did you keep the damaged impeller on site?</i> Tapping <b>Yes</b> completes <code>5 of 5</code> and sends the claim.</li>
+          <li><b>4. Priority in the network queue (Network N1):</b> Gemini Nano at the network workstation (<code>PREFER_ON_DEVICE</code>) flags <code>C-2291</code> as <code>STOP · Urgent</code> with a summary.</li>
+          <li><b>5. Adjudication and parts shipment (Network N3 → Phone T8):</b> The warranty handler sees the complete 5/5 evidence and the exclusion clause on p. 3. Clicks <b>Mark unjustified &amp; send paid quote (HX-IMP-850)</b>; the decision and the parts shipment status flow back live to the technician.</li>
         </ol>
-        <button type="button" class="btn-tonal btn-compact" onclick="setScenario('ip');location.hash='#sec-prototyp'">Załaduj Sprawę 3 w prototypie →</button>
+        <button type="button" class="btn-tonal btn-compact" onclick="setScenario('ip');location.hash='#sec-prototyp'">Load Case 3 in the prototype →</button>
       </div>
     </div>
 
     <div class="info-box">
-      <h2 class="h-sub">Wzorce z trzech projektów Karola (W2W, STAGO, Dopina — materiał z MOJE-232)</h2>
+      <h2 class="h-sub">Patterns from three of the product owner's projects (W2W, STAGO, Dopina — material from MOJE-232)</h2>
       <div class="grid-3">
         <div style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);display:grid;gap:var(--s-8)">
-          <span class="tag neutral">1 · W2W (Magazyny · 1440 px)</span>
-          <b>Porównanie stanów i akcje przy liście</b>
-          <p class="muted" style="font:var(--t-15)">W kolejce dyspozytora sieci (N1) wyszukiwarka, licznik spraw i filtry stoją bezpośrednio nad tabelą. Kolumny pokazują urządzenie, <b>powód przekazania sprawy</b>, stan odczytu przez dyspozytora oraz przyciski <b>Take case / Return for evidence</b> w linii wiersza.</p>
+          <span class="tag neutral">1 · W2W (Warehouses · 1440 px)</span>
+          <b>State comparison and actions at the list</b>
+          <p class="muted" style="font:var(--t-15)">In the network dispatcher queue (N1), search, the case counter and filters sit directly above the table. Columns show the device, <b>the reason the case was handed over</b>, the dispatcher's read state and the <b>Take case / Return for evidence</b> buttons inline in the row.</p>
         </div>
         <div style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);display:grid;gap:var(--s-8)">
-          <span class="tag neutral">2 · STAGO (Dziennik hali · 390 px)</span>
-          <b>Treść pod palcem, akcje stale nad nawigacją</b>
-          <p class="muted" style="font:var(--t-15)">Na telefonie kroki naprawy, cytat z instrukcji i oś rozmowy przewijają się swobodnie, natomiast pasek akcji (główny czarny przycisk + pomocnicze <b>Ask network</b>) jest stale zakotwiczony nad dolnym paskiem nawigacji.</p>
+          <span class="tag neutral">2 · STAGO (Plant floor log · 390 px)</span>
+          <b>Content under the thumb, actions fixed above navigation</b>
+          <p class="muted" style="font:var(--t-15)">On the phone, repair steps, the manual quote and the conversation timeline scroll freely, while the action bar (main black button + secondary <b>Ask network</b>) stays anchored above the bottom navigation bar.</p>
         </div>
         <div style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);display:grid;gap:var(--s-8)">
-          <span class="tag neutral">3 · Dopina (Sprawa klienta · 390 px)</span>
-          <b>Zdjęcie z eksportu, pasek etapów i konkret w przycisku</b>
-          <p class="muted" style="font:var(--t-15)">Sprawę identyfikuje zdjęcie z <b>zatwierdzonego eksportu</b> (lub jawnie oznaczona ilustracja modelu), pasek etapów pokazuje postęp wizyty, a czarny przycisk główny powtarza konkret decyzji: <code>Save outcome: Fixed on first visit</code> lub <code>Send STOP claim to Warranty Desk</code>.</p>
+          <span class="tag neutral">3 · Dopina (Customer case · 390 px)</span>
+          <b>Photo from the export, step track and a concrete button</b>
+          <p class="muted" style="font:var(--t-15)">The case is identified by a photo from the <b>approved export</b> (or a clearly labelled model illustration), the step track shows visit progress, and the main black button repeats the concrete decision: <code>Save outcome: Fixed on first visit</code> or <code>Send STOP claim to Warranty Desk</code>.</p>
         </div>
       </div>
     </div>
   </section>
 
   <!-- ======================================================================
-       3. ARCHITEKTURA INFORMACJI: TABELA WSZYSTKICH 21 EKRANÓW
+       3. INFORMATION ARCHITECTURE: TABLE OF ALL 21 SCREENS
        ====================================================================== -->
   <section class="doc-sec" id="sec-architektura">
     <div class="sec-head">
-      <span class="eyebrow">Część 3 · Architektura informacji</span>
-      <h2 class="h-title">Każdy ekran: jedno zadanie, jeden czarny przycisk główny, najgorsze dane</h2>
+      <span class="eyebrow">Part 3 · Information architecture</span>
+      <h2 class="h-title">Every screen: one task, one black primary button, worst-case data</h2>
     </div>
 
     <div class="doc-table-wrap">
       <table class="doc-table">
         <thead>
           <tr>
-            <th>Kod</th>
-            <th>Powierzchnia i ekran</th>
-            <th>Jedno zadanie ekranu</th>
-            <th>Główna akcja (jeden czarny przycisk)</th>
-            <th>Najgorsze dane (obsłużone w układzie)</th>
+            <th>Code</th>
+            <th>Surface and screen</th>
+            <th>The screen's one task</th>
+            <th>Primary action (one black button)</th>
+            <th>Worst-case data (handled in the layout)</th>
           </tr>
         </thead>
         <tbody>
-          <tr><td><b>T1</b></td><td>Telefon 390 · <b>Today</b></td><td>Zobaczyć bieżącą sprawę na czarnej karcie z paskiem etapów oraz plan dnia.</td><td><code>Continue case</code> (na karcie sprawy) / centralne <code>Capture</code></td><td>72-znakowa nazwa modelu <i>Halvorn Industrial Pumps HX-1200 Mk II Variable-Speed Dual-Seal Edition</i>; brak numeru seryjnego; tryb <i>Offline · 2 waiting</i>; pilna prośba sieci na górze.</td></tr>
-          <tr><td><b>T2</b></td><td>Telefon 390 · <b>Capture</b></td><td>Zrobić zdjęcie z wyborem trybu (<i>Nameplate / Damage / Whole device</i>) i nagrać głosówkę.</td><td><code>Take photo &amp; check on device</code></td><td>Brak modelu lokalnego (Android Chrome): baner z domyślną kartą ręczną lub jawną zgodą na wysłanie oryginału do chmury.</td></tr>
-          <tr><td><b>T3</b></td><td>Telefon 390 · <b>Check</b></td><td>Zweryfikować lokalne maski danych osobowych i odczyt tabliczki (<code>0 B sent</code>).</td><td><code>Continue to what leaves</code> (lub <code>Retake photo</code> przy odblasku)</td><td>Odblask na tabliczce (<code>nameplate-glare.png</code> — blokada wysyłki zdjęcia); ponowna kontrola po masce nadal wykrywa numer telefonu.</td></tr>
-          <tr><td><b>T4</b></td><td>Telefon 390 · <b>What leaves</b></td><td>Pokazać paragon granicy urządzenia i pozwolić poprawić pola karty na miejscu.</td><td><code>Approve and send</code> (zmiana pola unieważnia zgodę)</td><td>Rozbieżność numeru z kartą gwarancyjną (<code>HX850-26-0168</code> vs <code>0186</code>); edycja brakującego kodu pocztowego w <code>SiteContact</code> na miejscu.</td></tr>
-          <tr><td><b>T5</b></td><td>Telefon 390 · <b>Decision</b></td><td>Podać czynność naprawy na miejscu z cytatem z instrukcji po odhaczeniu bezpieczeństwa.</td><td><code>Confirm safety to start</code> → <code>Mark repair done</code></td><td>Brak uprawnień F-gaz serwisanta (kroki zablokowane, przycisk zmienia się na <code>Escalate to F-gas partner</code>); źródło spoza biblioteki (Google Search); tryb offline z katalogu.</td></tr>
-          <tr><td><b>T6</b></td><td>Telefon 390 · <b>STOP</b></td><td>Zatrzymać naprawę wyłączoną lub niebezpieczną i skompletować dowody zgłoszenia.</td><td><code>Send claim to network</code></td><td>Brak potwierdzenia zachowania części (4/5 dowodów) — duże pytanie <i>Yes / No</i> na miejscu; wysyłka z ostrzeżeniem o braku.</td></tr>
-          <tr><td><b>T7</b></td><td>Telefon 390 · <b>Close visit</b></td><td>Zapisać wynik wizyty, zużytą część z samochodu i lokalny raport dla klienta.</td><td><code>Complete visit</code></td><td>Brak części w samochodzie (<code>0 in van</code>) wymuszający wynik <i>Parts needed · second visit</i>; zapis wsadowy offline.</td></tr>
-          <tr><td><b>T8</b></td><td>Telefon 390 · <b>Messages</b></td><td>Odpowiadać sieci w wątku przypiętym do sprawy i dosyłać brakujące zdjęcia.</td><td><code>Send reply</code> (lub <code>Capture requested photo</code>)</td><td>Wpisanie numeru telefonu klienta w odpowiedzi — lokalny filtr <code>findContactData</code> ostrzega i maskuje przed wysłaniem.</td></tr>
-          <tr><td><b>T9</b></td><td>Telefon 390 · <b>Customers</b></td><td>Przeglądać prywatną kartotekę klientów i urządzeń (tylko na telefonie, klasa <code>U</code>).</td><td><code>New case for customer</code></td><td>Klient z wieloma urządzeniami, wygasłą gwarancją i 72-znakową nazwą modelu.</td></tr>
-          <tr><td><b>T10</b></td><td>Telefon 390 · <b>Profile</b></td><td>Sprawdzić ważność uprawnień (F-gaz, SEP), autoryzacji, stan auta i model lokalny.</td><td><code>Pair second device (10-min join code)</code></td><td>Uprawnienie F-gaz wygasające za 14 dni (stan <i>Warn</i>); pozycja w aucie o stanie <code>0 pcs</code>; kolejka szkiców offline.</td></tr>
-          <tr><td><b>L1</b></td><td>Laptop 1440 · <b>Read &amp; Identify</b></td><td>Odczytać błędy, wykres ciśnienia i czujniki z pliku <code>RB-HP-1</code> lub Web Serial.</td><td><code>Sanitize log on this laptop</code></td><td>Rozbieżność numeru seryjnego między tabliczką a sterownikiem; odłączenie kabla USB w trakcie sesji.</td></tr>
-          <tr><td><b>L2</b></td><td>Laptop 1440 · <b>Log Sanitization</b></td><td>Wyczyścić log lokalnie (reguły + Gemini Nano) z Wi-Fi, GPS i notatki instalatora.</td><td><code>Approve cleaned telemetry</code></td><td>Telefon i nazwisko właścicielki oraz miejsce klucza ukryte w wolnym tekście <code>note.installer</code>.</td></tr>
-          <tr><td><b>L3</b></td><td>Laptop 1440 · <b>Cloud Diagnosis</b></td><td>Zestawić odczyty sterownika z instrukcją PDF i wskazać czynność z katalogu.</td><td><code>Open supervised simulator</code></td><td>Fizyczny sterownik na USB: zapis zablokowany na stałe (<i>Read-only on physical hardware</i>).</td></tr>
-          <tr><td><b>L4</b></td><td>Laptop 1440 · <b>Supervised Write</b></td><td>Wykonać nadzorowany zapis do symulatora po spełnieniu warunków bezpieczeństwa.</td><td><code>Approve and write to simulator</code></td><td>Warunek <code>hp_bar &lt; 28 bar</code> niespełniony (<code>29.4 bar</code>) — przycisk zapisu zablokowany z podaniem przyczyny.</td></tr>
-          <tr><td><b>L5</b></td><td>Laptop 1440 · <b>Before / After</b></td><td>Porównać odczyt przed i po naprawie i dołączyć dowód do zamknięcia sprawy.</td><td><code>Attach verification to case &amp; close</code></td><td>Parametr po resecie nadal poza normą (ostrzeżenie o niepełnym efekcie).</td></tr>
-          <tr><td><b>N1</b></td><td>Sieć 1440 · <b>Queue (Cases &amp; claims)</b></td><td>Przeglądać tabelę zgłoszeń (widoki Shopify) z otwartym podglądem sprawy obok.</td><td><code>Open claim adjudication</code></td><td>72-znakowa nazwa modelu w tabeli; brak modelu lokalnego na stanowisku sieci; <code>4 h left</code> do końca SLA 48 h.</td></tr>
-          <tr><td><b>N2</b></td><td>Sieć 1440 · <b>Case view</b></td><td>Sprawdzić zatwierdzoną kartę, granicę <i>Received / Not received</i> i oś zdarzeń.</td><td><code>Approve &amp; send reply</code></td><td>Sprawa bez zdjęcia (odblask na tabliczce u serwisanta) z czytelnym wyjaśnieniem przyczyny.</td></tr>
-          <tr><td><b>N3</b></td><td>Sieć 1440 · <b>Warranty claim</b></td><td>Ocenić 5/5 dowodów i klauzulę z PDF, zatwierdzić, odrzucić lub poprosić o dowód.</td><td><code>Mark unjustified &amp; send paid quote</code> / <code>Ask partner</code></td><td>Brak 2 z 5 dowodów w zgłoszeniu <code>C-2290</code> — przycisk główny automatycznie staje się prośbą o brakujące dowody.</td></tr>
-          <tr><td><b>N4</b></td><td>Sieć 1440 · <b>Device record</b></td><td>Prześledzić historię urządzenia po numerze seryjnym (3 kolumny HubSpot).</td><td><code>Create work order for device</code></td><td>Wizyta z drugim przyjazdem (<i>Sequence 2 · Second visit needed</i>) i historia u różnych partnerów sieci.</td></tr>
-          <tr><td><b>N5</b></td><td>Sieć 1440 · <b>Library</b></td><td>Weryfikować dokumenty spoza biblioteki i zatwierdzać czynności <code>FieldAction</code> z PDF.</td><td><code>Approve field action for partners</code></td><td>Dokument z Google Search Grounding (<i>Outside library · Proposed</i>) oraz szkic AI wymagający dopisania uprawnienia F-gaz.</td></tr>
-          <tr><td><b>S1</b></td><td>Jury 1440 / 390 · <b>Start Page</b></td><td>Pokazać tezę produktu, żywy stan modelu w przeglądarce i otworzyć demo.</td><td><code>Open side-by-side demo</code></td><td>Przeglądarka bez Gemini Nano — uczciwy status z natychmiastowym wejściem w ścieżkę manualną / zgody.</td></tr>
+          <tr><td><b>T1</b></td><td>Phone 390 · <b>Today</b></td><td>See the current case on the black card with the step track, and the day plan.</td><td><code>Continue case</code> (on the case card) / central <code>Capture</code></td><td>72-character model name <i>Halvorn Industrial Pumps HX-1200 Mk II Variable-Speed Dual-Seal Edition</i>; no serial number; <i>Offline · 2 waiting</i> mode; urgent network request at the top.</td></tr>
+          <tr><td><b>T2</b></td><td>Phone 390 · <b>Capture</b></td><td>Take a photo with a mode choice (<i>Nameplate / Damage / Whole device</i>) and record a voice note.</td><td><code>Take photo &amp; check on device</code></td><td>No local model (Android Chrome): a banner defaulting to a manual card, or explicit consent to send the original to the cloud.</td></tr>
+          <tr><td><b>T3</b></td><td>Phone 390 · <b>Check</b></td><td>Verify the local personal-data masks and the nameplate reading (<code>0 B sent</code>).</td><td><code>Continue to what leaves</code> (or <code>Retake photo</code> on glare)</td><td>Glare on the nameplate (<code>nameplate-glare.png</code> — photo upload blocked); the re-check after masking still detects a phone number.</td></tr>
+          <tr><td><b>T4</b></td><td>Phone 390 · <b>What leaves</b></td><td>Show the device boundary receipt and let the user correct card fields in place.</td><td><code>Approve and send</code> (editing a field resets approval)</td><td>Serial mismatch with the warranty card (<code>HX850-26-0168</code> vs <code>0186</code>); editing a missing postcode in <code>SiteContact</code> in place.</td></tr>
+          <tr><td><b>T5</b></td><td>Phone 390 · <b>Decision</b></td><td>Give the on-site repair action with a quote from the manual after safety is ticked off.</td><td><code>Confirm safety to start</code> → <code>Mark repair done</code></td><td>Technician lacks F-gas certification (steps locked, the button changes to <code>Escalate to F-gas partner</code>); source outside the library (Google Search); offline mode from the catalogue.</td></tr>
+          <tr><td><b>T6</b></td><td>Phone 390 · <b>STOP</b></td><td>Stop an excluded or dangerous repair and complete the claim evidence.</td><td><code>Send claim to network</code></td><td>No confirmation that the part was kept (4/5 evidence) — a large <i>Yes / No</i> question in place; sending with a warning about the gap.</td></tr>
+          <tr><td><b>T7</b></td><td>Phone 390 · <b>Close visit</b></td><td>Save the visit outcome, the part used from the van and a local report for the customer.</td><td><code>Complete visit</code></td><td>Part missing from the van (<code>0 in van</code>), forcing the outcome <i>Parts needed · second visit</i>; offline batch save.</td></tr>
+          <tr><td><b>T8</b></td><td>Phone 390 · <b>Messages</b></td><td>Reply to the network in a thread pinned to the case and send missing photos.</td><td><code>Send reply</code> (or <code>Capture requested photo</code>)</td><td>The customer's phone number typed into a reply — the local <code>findContactData</code> filter warns and masks it before sending.</td></tr>
+          <tr><td><b>T9</b></td><td>Phone 390 · <b>Customers</b></td><td>Browse the private customer and device directory (phone only, class <code>U</code>).</td><td><code>New case for customer</code></td><td>A customer with many devices, an expired warranty and a 72-character model name.</td></tr>
+          <tr><td><b>T10</b></td><td>Phone 390 · <b>Profile</b></td><td>Check the validity of certifications (F-gas, SEP), authorizations, van stock and the local model.</td><td><code>Pair second device (10-min join code)</code></td><td>F-gas certification expiring in 14 days (<i>Warn</i> state); a van item at <code>0 pcs</code>; offline draft queue.</td></tr>
+          <tr><td><b>L1</b></td><td>Laptop 1440 · <b>Read &amp; Identify</b></td><td>Read errors, the pressure chart and sensors from the <code>RB-HP-1</code> file or Web Serial.</td><td><code>Sanitize log on this laptop</code></td><td>Serial number mismatch between the nameplate and the controller; USB cable unplugged mid-session.</td></tr>
+          <tr><td><b>L2</b></td><td>Laptop 1440 · <b>Log Sanitization</b></td><td>Clean the log locally (rules + Gemini Nano) of Wi-Fi, GPS and the installer note.</td><td><code>Approve cleaned telemetry</code></td><td>The owner's phone number and name and the key location hidden in the free text of <code>note.installer</code>.</td></tr>
+          <tr><td><b>L3</b></td><td>Laptop 1440 · <b>Cloud Diagnosis</b></td><td>Match the controller readings against the PDF manual and point to an action from the catalogue.</td><td><code>Open supervised simulator</code></td><td>Physical controller on USB: writing permanently blocked (<i>Read-only on physical hardware</i>).</td></tr>
+          <tr><td><b>L4</b></td><td>Laptop 1440 · <b>Supervised Write</b></td><td>Perform a supervised write to the simulator once the safety conditions are met.</td><td><code>Approve and write to simulator</code></td><td>Condition <code>hp_bar &lt; 28 bar</code> not met (<code>29.4 bar</code>) — the write button is blocked with the reason shown.</td></tr>
+          <tr><td><b>L5</b></td><td>Laptop 1440 · <b>Before / After</b></td><td>Compare readings before and after the repair and attach the proof to close the case.</td><td><code>Attach verification to case &amp; close</code></td><td>A parameter still out of range after the reset (warning about an incomplete fix).</td></tr>
+          <tr><td><b>N1</b></td><td>Network 1440 · <b>Queue (Cases &amp; claims)</b></td><td>Browse the claims table (Shopify views) with the case preview open alongside.</td><td><code>Open claim adjudication</code></td><td>72-character model name in the table; no local model at the network workstation; <code>4 h left</code> until the 48 h SLA ends.</td></tr>
+          <tr><td><b>N2</b></td><td>Network 1440 · <b>Case view</b></td><td>Check the approved card, the <i>Received / Not received</i> boundary and the event timeline.</td><td><code>Approve &amp; send reply</code></td><td>A case without a photo (glare on the nameplate at the technician's end) with a clear explanation of why.</td></tr>
+          <tr><td><b>N3</b></td><td>Network 1440 · <b>Warranty claim</b></td><td>Assess the 5/5 evidence and the PDF clause; approve, reject or request evidence.</td><td><code>Mark unjustified &amp; send paid quote</code> / <code>Ask partner</code></td><td>2 of 5 pieces of evidence missing in claim <code>C-2290</code> — the primary button automatically becomes a request for the missing evidence.</td></tr>
+          <tr><td><b>N4</b></td><td>Network 1440 · <b>Device record</b></td><td>Trace the device history by serial number (3 HubSpot columns).</td><td><code>Create work order for device</code></td><td>A visit with a second call-out (<i>Sequence 2 · Second visit needed</i>) and history across different network partners.</td></tr>
+          <tr><td><b>N5</b></td><td>Network 1440 · <b>Library</b></td><td>Verify documents from outside the library and approve <code>FieldAction</code> items from PDFs.</td><td><code>Approve field action for partners</code></td><td>A document from Google Search Grounding (<i>Outside library · Proposed</i>) and an AI draft that needs the F-gas certification added.</td></tr>
+          <tr><td><b>S1</b></td><td>Jury 1440 / 390 · <b>Start Page</b></td><td>Show the product thesis and the live model state in the browser, and open the demo.</td><td><code>Open side-by-side demo</code></td><td>A browser without Gemini Nano — an honest status with immediate entry into the manual / consent path.</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
   <!-- ======================================================================
-       4. KLIKANY PROTOTYP CAŁOŚCI (INTERACTIVE APP SIMULATOR)
+       4. CLICKABLE PROTOTYPE OF THE WHOLE PRODUCT (INTERACTIVE APP SIMULATOR)
        ====================================================================== -->
   <section class="doc-sec" id="sec-prototyp">
     <div class="sec-head">
-      <span class="eyebrow">Część 4 · Klikany prototyp całości</span>
-      <h2 class="h-title">Interaktywny prototyp wszystkich 4 powierzchni (z jednego pliku <code>tokens.css</code>)</h2>
-      <p class="lead-p">Przełączaj powierzchnie poniżej albo klikaj bezpośrednio w przyciski, kroki na czarnej karcie sprawy, wiersze list, zakładki i dolny pasek nawigacji — przejścia działają jak w prawdziwej aplikacji.</p>
+      <span class="eyebrow">Part 4 · Clickable prototype of the whole product</span>
+      <h2 class="h-title">Interactive prototype of all 4 surfaces (from a single <code>tokens.css</code> file)</h2>
+      <p class="lead-p">Switch surfaces below or click directly on buttons, steps on the black case card, list rows, tabs and the bottom navigation bar — transitions work as in the real app.</p>
     </div>
 
     <div class="proto-toolbar">
-      <div class="seg-group" role="group" aria-label="Wybór powierzchni">
-        <button type="button" class="seg-btn on" id="surf-btn-phone" onclick="setSurface('phone')">Telefon serwisanta (390 px · 10 ekranów)</button>
-        <button type="button" class="seg-btn" id="surf-btn-laptop" onclick="setSurface('laptop')">Laptop — Device Station (1440 px · 5 ekranów)</button>
-        <button type="button" class="seg-btn" id="surf-btn-network" onclick="setSurface('network')">Panel sieci (1440 px · 5 ekranów)</button>
-        <button type="button" class="seg-btn" id="surf-btn-jury" onclick="setSurface('jury')">Strona startowa dla jury (1440 &amp; 390 px)</button>
+      <div class="seg-group" role="group" aria-label="Surface selection">
+        <button type="button" class="seg-btn on" id="surf-btn-phone" onclick="setSurface('phone')">Technician phone (390 px · 10 screens)</button>
+        <button type="button" class="seg-btn" id="surf-btn-laptop" onclick="setSurface('laptop')">Laptop — Device Station (1440 px · 5 screens)</button>
+        <button type="button" class="seg-btn" id="surf-btn-network" onclick="setSurface('network')">Network panel (1440 px · 5 screens)</button>
+        <button type="button" class="seg-btn" id="surf-btn-jury" onclick="setSurface('jury')">Jury start page (1440 &amp; 390 px)</button>
       </div>
-      <div class="screen-pills" id="screen-switcher" aria-label="Wybór ekranu"></div>
+      <div class="screen-pills" id="screen-switcher" aria-label="Screen selection"></div>
     </div>
 
     <!-- Interactive Render Mount -->
@@ -1508,87 +1508,87 @@
   </section>
 
   <!-- ======================================================================
-       5. WSZYSTKIE EKRANY 1:1 (PEŁNY PRZEGLĄD DO INSPEKCJI I ZRZUTÓW)
+       5. ALL SCREENS 1:1 (FULL OVERVIEW FOR INSPECTION AND SCREENSHOTS)
        ====================================================================== -->
   <section class="doc-sec" id="sec-wszystkie">
     <div class="sec-head">
-      <span class="eyebrow">Część 5 · Pełna plansza 1:1</span>
-      <h2 class="h-title">Wszystkie 21 ekranów rozłożone 1:1 do porównania obok siebie</h2>
-      <p class="lead-p">Każdy ekran używa tych samych funkcji renderujących i tego samego pliku <code>tokens.css</code>; przełączenie scenariusza, najgorszych danych albo ciemnego motywu na górnym pasku aktualizuje również całą planszę 1:1.</p>
+      <span class="eyebrow">Part 5 · Full 1:1 board</span>
+      <h2 class="h-title">All 21 screens laid out 1:1 for side-by-side comparison</h2>
+      <p class="lead-p">Every screen uses the same render functions and the same <code>tokens.css</code> file; switching the scenario, worst-case data or the dark theme in the top bar also updates the whole 1:1 board.</p>
     </div>
 
-    <h3 class="h-sub">5.1 Telefon serwisanta (390 × 844 px — wszystkie 10 ekranów)</h3>
+    <h3 class="h-sub">5.1 Technician phone (390 × 844 px — all 10 screens)</h3>
     <div class="gallery-phones" id="gallery-phones-mount"></div>
 
-    <h3 class="h-sub" style="margin-top:var(--s-24)">5.2 Laptop-stanowisko (1440 px — 5 ekranów Device Station)</h3>
+    <h3 class="h-sub" style="margin-top:var(--s-24)">5.2 Laptop workstation (1440 px — 5 Device Station screens)</h3>
     <div style="display:grid;gap:var(--s-32)" id="gallery-laptop-mount"></div>
 
-    <h3 class="h-sub" style="margin-top:var(--s-24)">5.3 Panel sieci serwisowej (1440 px — 5 ekranów)</h3>
+    <h3 class="h-sub" style="margin-top:var(--s-24)">5.3 Service network panel (1440 px — 5 screens)</h3>
     <div style="display:grid;gap:var(--s-32)" id="gallery-network-mount"></div>
 
-    <h3 class="h-sub" style="margin-top:var(--s-24)">5.4 Strona startowa dla jury (1440 px)</h3>
+    <h3 class="h-sub" style="margin-top:var(--s-24)">5.4 Jury start page (1440 px)</h3>
     <div style="display:grid;gap:var(--s-32)" id="gallery-jury-mount"></div>
   </section>
 
   <!-- ======================================================================
-       6. SAMOKRYTYKA WOBEC UWAG KAROLA I KANONU ISIKO-DESIGN
+       6. SELF-CRITIQUE AGAINST PRODUCT-OWNER FEEDBACK AND THE ISIKO-DESIGN CANON
        ====================================================================== -->
   <section class="doc-sec" id="sec-samokrytyka">
     <div class="sec-head">
-      <span class="eyebrow">Część 6 · Samokrytyka i kontrola jakości</span>
-      <h2 class="h-title">Samokrytyka wobec twardych uwag Karola (`index_wyglad_ui.md`) i kanonu `isiko-design`</h2>
-      <p class="lead-p">Po pierwszym złożeniu wszystkich 21 ekranów przeprowadziłem audyt zrzutów i skryptem <code>kontrola.py</code>, wyłapałem słabe punkty i wprowadziłem poprawki bezpośrednio w tym pliku.</p>
+      <span class="eyebrow">Part 6 · Self-critique and quality check</span>
+      <h2 class="h-title">Self-critique against the product owner's firm UI feedback (`index_wyglad_ui.md`) and the `isiko-design` canon</h2>
+      <p class="lead-p">After the first assembly of all 21 screens I audited the screenshots and ran the <code>kontrola.py</code> script, caught the weak spots and made the fixes directly in this file.</p>
     </div>
 
     <div class="doc-table-wrap">
       <table class="doc-table">
         <thead>
           <tr>
-            <th>Zasada Karola / isiko-design</th>
-            <th>Co wyłapałem w pierwszym przebiegu (samokrytyka)</th>
-            <th>Poprawka wprowadzona w projekcie</th>
+            <th>Product-owner rule / isiko-design</th>
+            <th>What I caught in the first pass (self-critique)</th>
+            <th>Fix made in the design</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td><b>Zakaz czerwonych obramowań całych ekranów</b><br><span class="muted">Karol odrzucił makietę STOP z czerwoną ramką</span></td>
-            <td>Kuszące było wyróżnienie ekranu STOP czerwoną obwódką wokół karty telefonu albo całego ekranu.</td>
-            <td>Rama telefonu i strona są identycznie czarno-białe jak w każdym innym kroku. Stan STOP niesie wyłącznie karta werdyktu z 4 px lewym akcentem <code>--k-stop</code> na tle <code>--k-stop-bg</code> oraz punkt bieżącego kroku na czarnej karcie sprawy.</td>
+            <td><b>No red borders around whole screens</b><br><span class="muted">The product owner rejected the STOP mockup with a red frame</span></td>
+            <td>It was tempting to highlight the STOP screen with a red outline around the phone card or the whole screen.</td>
+            <td>The phone frame and the page stay exactly as black and white as in every other step. The STOP state is carried only by the verdict card with a 4 px left <code>--k-stop</code> accent on a <code>--k-stop-bg</code> background, and by the current-step dot on the black case card.</td>
           </tr>
           <tr>
-            <td><b>Jeden przycisk Capture, zero duplikacji FAB + Tab Bar</b><br><span class="muted">Hybryda Apple 2 + Material 1</span></td>
-            <td>W pierwszym szkicu <code>kierunek-hybryda.html</code> pływający przycisk <code>.efab</code> wisiał nad dolnym paskiem, a dolny pasek miał tylko 4 pozycje bez <i>Customers</i> i bez <i>Capture</i>.</td>
-            <td>Usunąłem duplikujący pływający FAB. Dolny pasek ma dokładnie 5 sekcji z decyzji Karola: <b>Today · Customers · Capture (duży centralny przycisk) · Messages · Profile</b>, a cztery boczne sekcje mają pigułkę aktywnego stanu z Material 1.</td>
+            <td><b>One Capture button, no FAB + Tab Bar duplication</b><br><span class="muted">Apple 2 + Material 1 hybrid</span></td>
+            <td>In the first sketch, <code>kierunek-hybryda.html</code>, a floating <code>.efab</code> button hung above the bottom bar, and the bottom bar had only 4 items, without <i>Customers</i> and without <i>Capture</i>.</td>
+            <td>I removed the duplicate floating FAB. The bottom bar has exactly the 5 sections from the product-owner decision: <b>Today · Customers · Capture (large central button) · Messages · Profile</b>, and the four side sections have the Material 1 active-state pill.</td>
           </tr>
           <tr>
-            <td><b>Zawsze bezszeryfowe (font Allo)</b><br><span class="muted">Wiążąca decyzja Karola</span></td>
-            <td>W <code>kierunki-v2.html</code> (Apple 2) tytuły i cytaty miały krój szeryfowy (<i>New York / Georgia</i>).</td>
-            <td>Wszędzie usunięto szeryfy. Cały interfejs — nagłówki, karty, tabele i cytaty z dokumentacji — używa wyłącznie zmiennego kroju bezszeryfowego <b>Allo</b> z <code>public/fonts/allo/AlloVariable.woff2</code> (oraz <code>tabular-nums</code> na liczbach i <code>--rb-mono</code> na numerach seryjnych/logach).</td>
+            <td><b>Always sans-serif (Allo font)</b><br><span class="muted">Binding product-owner decision</span></td>
+            <td>In <code>kierunki-v2.html</code> (Apple 2), titles and quotes used a serif typeface (<i>New York / Georgia</i>).</td>
+            <td>Serifs removed everywhere. The whole interface — headings, cards, tables and documentation quotes — uses only the variable sans-serif typeface <b>Allo</b> from <code>public/fonts/allo/AlloVariable.woff2</code> (plus <code>tabular-nums</code> on numbers and <code>--rb-mono</code> on serial numbers/logs).</td>
           </tr>
           <tr>
-            <td><b>Arkusz przed wysyłką = miejsce na poprawki, nie komunikat</b><br><span class="muted">Karol 02.10, 03.10</span></td>
-            <td>W obecnym repo (<code>MOJE-299</code>) ekran <i>Approve</i> wyświetlał tylko tekst <code>&lt;dl&gt;</code> i odsyłał linkiem na inne ekrany, gdy brakowało adresu albo numeru seryjnego.</td>
-            <td>Na ekranie <b>What leaves (T4)</b> pola karty serwisowej (Model, Serial number, Symptom, Work done) oraz jawna sekcja <code>SiteContact</code> są edytowalne bezpośrednio na paragonie pod linią granicy, z natychmiastową korektą jednym kliknięciem przy rozbieżności numeru z kartą gwarancyjną.</td>
+            <td><b>The pre-send sheet = a place for corrections, not a message</b><br><span class="muted">Product-owner feedback</span></td>
+            <td>In the current repo (<code>MOJE-299</code>), the <i>Approve</i> screen showed only <code>&lt;dl&gt;</code> text and linked away to other screens when the address or serial number was missing.</td>
+            <td>On the <b>What leaves (T4)</b> screen, the service card fields (Model, Serial number, Symptom, Work done) and an explicit <code>SiteContact</code> section are editable directly on the receipt below the boundary line, with an immediate one-click correction when the serial number does not match the warranty card.</td>
           </tr>
           <tr>
-            <td><b>Jeden czarny przycisk główny na ekran; akcje niepożądane = link</b><br><span class="muted">Karol 25.10, isiko-design §3</span></td>
-            <td>Na ekranach <i>Check</i>, <i>What leaves</i> i <i>Warranty claim</i> łatwo postawić dwa lub trzy równe przyciski obok siebie.</td>
-            <td>Każdy ekran ma dokładnie jeden czarny przycisk główny (np. <code>Continue to what leaves</code>, <code>Approve and send</code>, <code>Mark unjustified &amp; send paid quote</code>). Akcje alternatywne lub niepożądane (<i>Retake photo</i>, <i>Send raw photo to cloud with consent</i>, <i>Reject claim</i>) są przyciskiem tonalnym lub linkiem tekstowym w linii.</td>
+            <td><b>One black primary button per screen; undesirable actions = link</b><br><span class="muted">isiko-design §3</span></td>
+            <td>On the <i>Check</i>, <i>What leaves</i> and <i>Warranty claim</i> screens it is easy to place two or three equal buttons side by side.</td>
+            <td>Every screen has exactly one black primary button (e.g. <code>Continue to what leaves</code>, <code>Approve and send</code>, <code>Mark unjustified &amp; send paid quote</code>). Alternative or undesirable actions (<i>Retake photo</i>, <i>Send raw photo to cloud with consent</i>, <i>Reject claim</i>) are a tonal button or an inline text link.</td>
           </tr>
           <tr>
-            <td><b>Rytm list: jedna kolumna wiodąca 48 px</b><br><span class="muted">Karol 25.09</span></td>
-            <td>Mieszanie małych kropek 8 px z kafelkami czasu 40 px powodowało uskoki lewej krawędzi tekstu między kartami.</td>
-            <td>Każdy wiersz listy wizyt na telefonie ma wiodący kształt stanu o stałej szerokości <b>48 px</b> + odstęp <b>12 px</b>, dzięki czemu lewa krawędź tytułów i opisów tworzy jedną pionową oś przez cały ekran.</td>
+            <td><b>List rhythm: one 48 px leading column</b><br><span class="muted">Product-owner feedback</span></td>
+            <td>Mixing small 8 px dots with 40 px time tiles caused the left text edge to jump between cards.</td>
+            <td>Every row of the visit list on the phone has a leading state shape of a fixed <b>48 px</b> width + a <b>12 px</b> gap, so the left edge of titles and descriptions forms one vertical axis across the whole screen.</td>
           </tr>
           <tr>
-            <td><b>Kontrola automatyczna <code>kontrola.py</code></b><br><span class="muted">isiko-design §7</span></td>
-            <td>Wszystkie deklaracje <code>padding</code>, <code>margin</code>, <code>gap</code> i <code>font</code> muszą mieścić się w skali 4 px i drabince pisma, bez surowych hexów i bez <code>&lt;select&gt;</code>.</td>
-            <td>Wszystkie wartości w <code>tokens.css</code> i <code>index.html</code> przechodzą <code>kontrola.py --rejestr narzedzie</code> oraz <code>--rejestr publiczny</code> z wynikiem <b>OK: 0 uwag</b>.</td>
+            <td><b>Automated check <code>kontrola.py</code></b><br><span class="muted">isiko-design §7</span></td>
+            <td>All <code>padding</code>, <code>margin</code>, <code>gap</code> and <code>font</code> declarations must fit the 4 px scale and the type ladder, with no raw hex values and no <code>&lt;select&gt;</code>.</td>
+            <td>All values in <code>tokens.css</code> and <code>index.html</code> pass <code>kontrola.py --rejestr narzedzie</code> and <code>--rejestr publiczny</code> with the result <b>OK: 0 issues</b>.</td>
           </tr>
           <tr>
-            <td><b>5 uwag strażnika wyglądu (tor C · 21:51)</b><br><span class="muted">Brak technicznych ID, mocny STOP, ciemna karta sprawy, niełamany S/N, działający przełącznik roli</span></td>
-            <td>W pierwszej wersji w kilku miejscach widniały identyfikatory bazodanowe (<code>wo_hp_0001</code>, <code>fa_aw9_clean_hx</code>, <code>net_eng_01</code>), a w pierwszej kolumnie tabeli sieci numer <code>HX850-26-0186</code> łamał się na dwa wiersze.</td>
-            <td>1. Wszystkie identyfikatory w UI zastąpiono ludzkimi oznaczeniami (<code>C-2291</code>, <code>WO-1041</code>, <code>Procedure FA-104</code>, <code>Elena Rostova</code>).<br>2. Każdy numer seryjny ma wymuszone <code>white-space: nowrap</code> (zero łamania w wierszach i tabelach).<br>3. Twardy STOP ma wyraźny blok <code>0 REPAIR STEPS</code> + obowiązkową blokadę LOTO.<br>4. W lewym pasku sieci i w profilu serwisanta działa interaktywny przełącznik roli.</td>
+            <td><b>5 findings from the visual guard (track C)</b><br><span class="muted">No technical IDs, a strong STOP, a dark case card, unbroken S/N, a working role switch</span></td>
+            <td>In the first version, database identifiers appeared in several places (<code>wo_hp_0001</code>, <code>fa_aw9_clean_hx</code>, <code>net_eng_01</code>), and in the first column of the network table the number <code>HX850-26-0186</code> wrapped onto two lines.</td>
+            <td>1. All identifiers in the UI were replaced with human-readable labels (<code>C-2291</code>, <code>WO-1041</code>, <code>Procedure FA-104</code>, <code>Elena Rostova</code>).<br>2. Every serial number has <code>white-space: nowrap</code> enforced (no wrapping in rows or tables).<br>3. The hard STOP has a clear <code>0 REPAIR STEPS</code> block + a mandatory LOTO lockout.<br>4. An interactive role switch works in the network side rail and in the technician profile.</td>
           </tr>
         </tbody>
       </table>
@@ -1596,87 +1596,87 @@
   </section>
 
   <!-- ======================================================================
-       7. PYTANIA DO DECYZJI KAROLA
+       7. QUESTIONS FOR PRODUCT-OWNER DECISION
        ====================================================================== -->
   <section class="doc-sec" id="sec-pytania">
     <div class="sec-head">
-      <span class="eyebrow">Część 7 · Pytania do decyzji</span>
-      <h2 class="h-title">Cztery krótkie decyzje przed przepisaniem ekranów w kodzie (`src/screens/`)</h2>
+      <span class="eyebrow">Part 7 · Open decisions</span>
+      <h2 class="h-title">Four short decisions before rewriting the screens in code (`src/screens/`)</h2>
     </div>
 
     <div class="grid-2">
       <div class="info-box">
-        <span class="tag neutral">Decyzja 1 · Czarna karta sprawy wewnątrz kroków</span>
-        <h3 class="h-sub">Czy czarna karta sprawy („boarding pass”) z paskiem etapów zostaje na górze każdego kroku sprawy (Check, What leaves, Decision, STOP, Close)?</h3>
-        <p class="muted"><b>W prototypie:</b> Tak — na <i>Today</i> ma pełny rozmiar, a wewnątrz kroków sprawy jest zwarta na górze ekranu i pozwala jednym dotknięciem przełączać kroki (<i>Arrive → Capture → Check → What leaves → Decision → Close</i>). Daje to poczucie jednego spójnego obiektu zamiast osobnych stron.</p>
+        <span class="tag neutral">Decision 1 · Black case card inside the steps</span>
+        <h3 class="h-sub">Does the black case card (“boarding pass”) with the step track stay at the top of every case step (Check, What leaves, Decision, STOP, Close)?</h3>
+        <p class="muted"><b>In the prototype:</b> Yes — on <i>Today</i> it is full size, and inside the case steps it is compact at the top of the screen and lets the user switch steps with one tap (<i>Arrive → Capture → Check → What leaves → Decision → Close</i>). This gives the feel of one coherent object instead of separate pages.</p>
       </div>
 
       <div class="info-box">
-        <span class="tag neutral">Decyzja 2 · Kształt czasu według stanu na liście Today</span>
-        <h3 class="h-sub">Czy zachowujemy trzy kształty kafelka godziny (48×44 px) według stanu wizyty?</h3>
-        <p class="muted"><b>W prototypie:</b> Koło (<code>999px</code>, zielone) = naprawione / kompletne; zaokrąglony prostokąt (<code>12px</code>, bursztynowe) = wymaga uwagi / czeka na wysyłkę; ścięta kropla (<code>20px 20px 20px 4px</code>, czerwone) = STOP; szary zaokrąglony prostokąt = zaplanowane. Rozpoznawalne także bez rozróżniania barw.</p>
+        <span class="tag neutral">Decision 2 · State-dependent time shape in the Today list</span>
+        <h3 class="h-sub">Do we keep the three time-tile shapes (48×44 px) by visit state?</h3>
+        <p class="muted"><b>In the prototype:</b> Circle (<code>999px</code>, green) = fixed / complete; rounded rectangle (<code>12px</code>, amber) = needs attention / waiting to send; cut drop (<code>20px 20px 20px 4px</code>, red) = STOP; grey rounded rectangle = scheduled. Recognizable even without telling colours apart.</p>
       </div>
 
       <div class="info-box">
-        <span class="tag neutral">Decyzja 3 · Układ kolejki w panelu sieci (1440 px)</span>
-        <h3 class="h-sub">Tabela po lewej + otwarte zgłoszenie po prawej (Master-Detail) czy pełnoszeroka tabela i przejście do rekordu?</h3>
-        <p class="muted"><b>W prototypie:</b> W widoku <i>Queue (N1)</i> tabela Shopify z zapisanymi widokami ma obok otwarty podgląd wybranego zgłoszenia (opiekun gwarancji rozpatruje zgłoszenia seryjnie bez tracenia miejsca na liście), a kliknięcie <i>Open full claim</i> lub <i>Open case</i> otwiera pełny widok <i>N2 / N3</i>.</p>
+        <span class="tag neutral">Decision 3 · Queue layout in the network panel (1440 px)</span>
+        <h3 class="h-sub">Table on the left + open claim on the right (Master-Detail), or a full-width table with navigation to the record?</h3>
+        <p class="muted"><b>In the prototype:</b> In the <i>Queue (N1)</i> view, the Shopify table with saved views has an open preview of the selected claim next to it (the warranty handler processes claims in series without losing their place in the list), and clicking <i>Open full claim</i> or <i>Open case</i> opens the full <i>N2 / N3</i> view.</p>
       </div>
 
       <div class="info-box">
-        <span class="tag neutral">Decyzja 4 · Dostęp do Device Station (Laptop 1440 px)</span>
-        <h3 class="h-sub">Czy stanowisko laptopa (Device Station) ma być osobną pozycją w menu bocznym serwisanta na dużym ekranie oraz zakładką <i>Device</i> wewnątrz sprawy?</h3>
-        <p class="muted"><b>W prototypie:</b> Tak — na ekranie ≥ 1024 px serwisant ma pełny widok przyrządu <i>Device Station (L1–L5)</i>, a na telefonie 390 px w zakładce <i>Device</i> wewnątrz sprawy widzi podsumowanie odczytów sterownika i tabelę <i>Before / After</i>.</p>
+        <span class="tag neutral">Decision 4 · Access to Device Station (Laptop 1440 px)</span>
+        <h3 class="h-sub">Should the laptop workstation (Device Station) be a separate item in the technician's side menu on a large screen, as well as a <i>Device</i> tab inside the case?</h3>
+        <p class="muted"><b>In the prototype:</b> Yes — on a screen ≥ 1024 px the technician has the full <i>Device Station (L1–L5)</i> instrument view, and on a 390 px phone the <i>Device</i> tab inside the case shows a summary of the controller readings and the <i>Before / After</i> table.</p>
       </div>
     </div>
 
     <div class="info-box">
-      <h2 class="h-sub">Wzorce z trzech projektów Karola (W2W, STAGO, Dopina — materiał z MOJE-232)</h2>
+      <h2 class="h-sub">Patterns from three of the product owner's projects (W2W, STAGO, Dopina — material from MOJE-232)</h2>
       <div class="grid-3">
         <div style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);display:grid;gap:var(--s-8)">
-          <span class="tag neutral">1 · W2W (Magazyny · 1440 px)</span>
-          <b>Porównanie stanów i akcje przy liście</b>
-          <p class="muted" style="font:var(--t-15)">W kolejce dyspozytora sieci (N1) wyszukiwarka, licznik spraw i filtry stoją bezpośrednio nad tabelą. Kolumny pokazują urządzenie, <b>powód przekazania sprawy</b>, stan odczytu przez dyspozytora oraz przyciski <b>Take case / Return for evidence</b> w linii wiersza.</p>
+          <span class="tag neutral">1 · W2W (Warehouses · 1440 px)</span>
+          <b>State comparison and actions at the list</b>
+          <p class="muted" style="font:var(--t-15)">In the network dispatcher queue (N1), search, the case counter and filters sit directly above the table. Columns show the device, <b>the reason the case was handed over</b>, the dispatcher's read state and the <b>Take case / Return for evidence</b> buttons inline in the row.</p>
         </div>
         <div style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);display:grid;gap:var(--s-8)">
-          <span class="tag neutral">2 · STAGO (Dziennik hali · 390 px)</span>
-          <b>Treść pod palcem, akcje stale nad nawigacją</b>
-          <p class="muted" style="font:var(--t-15)">Na telefonie kroki naprawy, cytat z instrukcji i oś rozmowy przewijają się swobodnie, natomiast pasek akcji (główny czarny przycisk + pomocnicze <b>Ask network</b>) jest stale zakotwiczony nad dolnym paskiem nawigacji.</p>
+          <span class="tag neutral">2 · STAGO (Plant floor log · 390 px)</span>
+          <b>Content under the thumb, actions fixed above navigation</b>
+          <p class="muted" style="font:var(--t-15)">On the phone, repair steps, the manual quote and the conversation timeline scroll freely, while the action bar (main black button + secondary <b>Ask network</b>) stays anchored above the bottom navigation bar.</p>
         </div>
         <div style="background:var(--k-bg);padding:var(--s-16);border-radius:var(--r-12);border:1px solid var(--k-line);display:grid;gap:var(--s-8)">
-          <span class="tag neutral">3 · Dopina (Sprawa klienta · 390 px)</span>
-          <b>Zdjęcie z eksportu, pasek etapów i konkret w przycisku</b>
-          <p class="muted" style="font:var(--t-15)">Sprawę identyfikuje zdjęcie z <b>zatwierdzonego eksportu</b> (lub jawnie oznaczona ilustracja modelu), pasek etapów pokazuje postęp wizyty, a czarny przycisk główny powtarza konkret decyzji: <code>Save outcome: Fixed on first visit</code> lub <code>Send STOP claim to Warranty Desk</code>.</p>
+          <span class="tag neutral">3 · Dopina (Customer case · 390 px)</span>
+          <b>Photo from the export, step track and a concrete button</b>
+          <p class="muted" style="font:var(--t-15)">The case is identified by a photo from the <b>approved export</b> (or a clearly labelled model illustration), the step track shows visit progress, and the main black button repeats the concrete decision: <code>Save outcome: Fixed on first visit</code> or <code>Send STOP claim to Warranty Desk</code>.</p>
         </div>
       </div>
     </div>
   </section>
 
   <!-- ======================================================================
-       8. UX: PRZED I PO (ODCHUDZENIE TEKSTÓW I PRZEPŁYWÓW NA 21 EKRANACH)
+       8. UX: BEFORE AND AFTER (TRIMMING COPY AND FLOWS ON 21 SCREENS)
        ====================================================================== -->
   <section class="doc-sec" id="sec-ux">
     <div class="sec-head">
-      <span class="eyebrow">Część 8 · UX: przed i po (korekta 10:02 i 10:05)</span>
-      <h2 class="h-title">Jeden krótki tytuł, liczby, stan i jedna akcja — redukcja słów o 47% (3 805 → 2 008 słów)</h2>
-      <p class="lead-p">Przejrzano każdy tekst na wszystkich 21 ekranach: etykiety, podpisy, opisy, plakietki, podpowiedzi i stany puste. Usunięto wypracowania opisujące architekturę systemu zamiast sprawy, żargon techniczny (<code>Class U</code>, <code>Class S</code>, <code>findContactData</code>, <code>ONLY_ON_DEVICE</code>, <code>PREFER_ON_DEVICE</code>, <code>Stage 1 · Code rule</code>, <code>HubSpot-style</code>, <code>PartShipment</code>), nawiasowe instrukcje tłumaczące oczywiste pola oraz konkurujące przyciski w jednym wierszu.</p>
+      <span class="eyebrow">Part 8 · UX: before and after</span>
+      <h2 class="h-title">One short title, numbers, state and one action — 47% fewer words (3,805 → 2,008 words)</h2>
+      <p class="lead-p">Every piece of text on all 21 screens was reviewed: labels, captions, descriptions, badges, hints and empty states. Removed: essays describing the system architecture instead of the case, technical jargon (<code>Class U</code>, <code>Class S</code>, <code>findContactData</code>, <code>ONLY_ON_DEVICE</code>, <code>PREFER_ON_DEVICE</code>, <code>Stage 1 · Code rule</code>, <code>HubSpot-style</code>, <code>PartShipment</code>), parenthetical instructions explaining obvious fields, and competing buttons in one row.</p>
     </div>
 
     <div class="grid-3">
       <div class="info-box">
-        <span class="tag ok">Scenariusz 1 · Pompa ciepła AW-9 (Laptop + Telefon)</span>
-        <h3 class="h-sub">Kroki i kliknięcia: 9 → 5 kliknięć</h3>
-        <p class="muted" style="font:var(--t-15);"><b>Przed:</b> Na ekranach L2 i L3 serwisant musiał przekopywać się przez podwójne powtórzenia odczytów sterownika, etykiety <code>Stage 1 · Code rule</code> i 5 zdań o prefiksach fabrycznych.<br><b>Po:</b> <code>Read → Sanitize → Diagnosis → Simulator → Before/After</code> ma w każdym kroku jedną odpowiedź i jeden przycisk w prawym górnym rogu.</p>
+        <span class="tag ok">Scenario 1 · AW-9 heat pump (Laptop + Phone)</span>
+        <h3 class="h-sub">Steps and clicks: 9 → 5 clicks</h3>
+        <p class="muted" style="font:var(--t-15);"><b>Before:</b> On screens L2 and L3 the technician had to dig through duplicated controller readings, <code>Stage 1 · Code rule</code> labels and 5 sentences about factory prefixes.<br><b>After:</b> <code>Read → Sanitize → Diagnosis → Simulator → Before/After</code> has one answer and one button in the top-right corner at every step.</p>
       </div>
       <div class="info-box">
-        <span class="tag ok">Scenariusz 2 · Ekspres Brevaro Duo 2 (Telefon 390 px)</span>
-        <h3 class="h-sub">Kroki i kliknięcia: 8 → 4 dotknięcia</h3>
-        <p class="muted" style="font:var(--t-15);"><b>Przed:</b> Na <i>Check</i> dwa konkurujące przyciski w wierszu (<i>Retake</i> i <i>Continue</i>), na <i>What leaves</i> statyczny napis o resecie zgody, na <i>Decision</i> podwójny nagłówek procedury i dodatkowy boks eksportu.<br><b>Po:</b> Jeden główny przycisk 56 px w zasięgu kciuka, poboczne <i>Retake photo / Ask network</i> jako cichy link, a edycja pola na <i>What leaves</i> na żywo przełącza stan na <code>Approval reset</code>.</p>
+        <span class="tag ok">Scenario 2 · Brevaro Duo 2 espresso machine (Phone 390 px)</span>
+        <h3 class="h-sub">Steps and clicks: 8 → 4 taps</h3>
+        <p class="muted" style="font:var(--t-15);"><b>Before:</b> On <i>Check</i>, two competing buttons in a row (<i>Retake</i> and <i>Continue</i>); on <i>What leaves</i>, a static note about approval reset; on <i>Decision</i>, a duplicated procedure heading and an extra export box.<br><b>After:</b> One 56 px primary button within thumb reach, secondary <i>Retake photo / Ask network</i> as a quiet link, and editing a field on <i>What leaves</i> switches the state to <code>Approval reset</code> live.</p>
       </div>
       <div class="info-box">
-        <span class="tag stop">Scenariusz 3 · Pompa HX-850 (STOP + Decyzja sieci)</span>
-        <h3 class="h-sub">Kroki i kliknięcia: 7 → 3 kliknięcia w sieci</h3>
-        <p class="muted" style="font:var(--t-15);"><b>Przed:</b> W kolejce <i>N1</i> przyciski <i>Take case / Return</i> powtarzały się w każdym wierszu tabeli i w prawym panelu podglądu, a prawy panel dublował cały opis <code>Class S / Class U</code> z ekranu <i>N2</i>.<br><b>Po:</b> Kliknięcie wiersza otwiera czysty podgląd po prawej stronie z jednym głównym przejściem <code>Adjudicate C-2291 →</code> i szybkimi linkami <i>Take case / Request photo</i>.</p>
+        <span class="tag stop">Scenario 3 · HX-850 pump (STOP + network decision)</span>
+        <h3 class="h-sub">Steps and clicks: 7 → 3 clicks in the network</h3>
+        <p class="muted" style="font:var(--t-15);"><b>Before:</b> In the <i>N1</i> queue, the <i>Take case / Return</i> buttons were repeated in every table row and in the right preview panel, and the right panel duplicated the whole <code>Class S / Class U</code> description from the <i>N2</i> screen.<br><b>After:</b> Clicking a row opens a clean preview on the right with one primary transition, <code>Adjudicate C-2291 →</code>, and quick links <i>Take case / Request photo</i>.</p>
       </div>
     </div>
 
@@ -1684,11 +1684,11 @@
       <table class="doc-table">
         <thead>
           <tr>
-            <th>Ekran</th>
-            <th>Słowa przed</th>
-            <th>Słowa po</th>
-            <th>Zmiana</th>
-            <th>Usunięte teksty (żargon, powtórzenia, opisy systemu) i poprawka UX</th>
+            <th>Screen</th>
+            <th>Words before</th>
+            <th>Words after</th>
+            <th>Change</th>
+            <th>Removed text (jargon, repetition, system descriptions) and UX fix</th>
           </tr>
         </thead>
         <tbody>
@@ -1697,147 +1697,147 @@
             <td class="num">137</td>
             <td class="num"><b>83</b></td>
             <td><span class="tag ok">−39%</span></td>
-            <td>Usunięto: <i>„Your day, written on this phone”</i>, <i>„Schedule · 4 visits”</i>, <i>„Friday 27 November · Synced 09:40 · 0 waiting”</i>, <i>„4 visits scheduled…”</i>, dopiski <i>„outdoor unit / espresso machine / industrial pump”</i> w każdym wierszu listy. Zostawiono: tytuł <b>Today</b>, licznik <code>4 visits · Synced</code>, czarną kartę sprawy i 4 zwięzłe wiersze planu.</td>
+            <td>Removed: <i>“Your day, written on this phone”</i>, <i>“Schedule · 4 visits”</i>, <i>“Friday 27 November · Synced 09:40 · 0 waiting”</i>, <i>“4 visits scheduled…”</i>, the <i>“outdoor unit / espresso machine / industrial pump”</i> suffixes in every list row. Kept: the <b>Today</b> title, the <code>4 visits · Synced</code> counter, the black case card and 4 concise plan rows.</td>
           </tr>
           <tr>
             <td><b>T2 · Capture</b></td>
             <td class="num">82</td>
             <td class="num"><b>50</b></td>
             <td><span class="tag ok">−39%</span></td>
-            <td>Usunięto: <i>„Raw media stays on phone”</i>, <i>„Voice note (transcribed on device)”</i>, podwójny zapis <i>„Raw: … / Cleaned: …”</i> oraz długi przycisk <i>„Take photo &amp; check on device”</i>. Zostawiono: oczyszczoną notatkę głosową, plakietkę <code>Name stripped</code> i przycisk <b>Check photo</b>.</td>
+            <td>Removed: <i>“Raw media stays on phone”</i>, <i>“Voice note (transcribed on device)”</i>, the double <i>“Raw: … / Cleaned: …”</i> record and the long <i>“Take photo &amp; check on device”</i> button. Kept: the cleaned voice note, the <code>Name stripped</code> badge and the <b>Check photo</b> button.</td>
           </tr>
           <tr>
             <td><b>T3 · Check</b></td>
             <td class="num">89</td>
             <td class="num"><b>63</b></td>
             <td><span class="tag ok">−29%</span></td>
-            <td>Usunięto: <i>„Checked on this phone · 0 bytes sent”</i> (powtarzało plakietkę w nagłówku), długie opisy masek (<i>„Yellow note: Owner phone +00 555 0142 hidden”</i>) oraz konkurujący przycisk <i>Retake</i> obok głównego przycisku. Zostawiono: 4 krótkie wiersze wyniku, jeden główny przycisk <b>Review what leaves →</b> i cichy link <i>Retake photo</i> pod spodem.</td>
+            <td>Removed: <i>“Checked on this phone · 0 bytes sent”</i> (it repeated the header badge), long mask descriptions (<i>“Yellow note: Owner phone +00 555 0142 hidden”</i>) and the competing <i>Retake</i> button next to the primary button. Kept: 4 short result rows, one primary <b>Review what leaves →</b> button and a quiet <i>Retake photo</i> link below.</td>
           </tr>
           <tr>
             <td><b>T4 · What leaves</b></td>
             <td class="num">102</td>
             <td class="num"><b>67</b></td>
             <td><span class="tag ok">−34%</span></td>
-            <td>Usunięto: nawiasowe pouczenia <i>„(Never uploaded)”</i>, <i>„(editable in place)”</i>, <i>„(no personal data)”</i>, <i>„(explicit S field)”</i>, strzałki <i>„▼ Crosses boundary to service network ▼”</i>. Dodano żywy stan UX: zmiana dowolnego pola lub adresu natychmiast przełącza plakietkę na <code>Approval reset</code> i przycisk na <b>Re-approve &amp; get decision</b>.</td>
+            <td>Removed: the parenthetical notes <i>“(Never uploaded)”</i>, <i>“(editable in place)”</i>, <i>“(no personal data)”</i>, <i>“(explicit S field)”</i>, and the <i>“▼ Crosses boundary to service network ▼”</i> arrows. Added a live UX state: changing any field or the address immediately switches the badge to <code>Approval reset</code> and the button to <b>Re-approve &amp; get decision</b>.</td>
           </tr>
           <tr>
             <td><b>T5 · Decision</b></td>
             <td class="num">226</td>
             <td class="num"><b>119</b></td>
             <td><span class="tag ok">−47%</span></td>
-            <td>Usunięto: powtórzoną kartę <i>„Approved masked export”</i> nad werdyktem, zdanie <i>„Approved by network engineering (Elena Rostova) · Selected for this case by Gemini”</i>, nawiasy <i>„(confirm to unlock steps)”</i> i <i>„(saved directly with this case)”</i>, powtórzony tytuł procedury wewnątrz listy kroków oraz konkurujący przycisk <i>Ask network</i> obok głównego przycisku.</td>
+            <td>Removed: the repeated <i>“Approved masked export”</i> card above the verdict, the sentence <i>“Approved by network engineering (Elena Rostova) · Selected for this case by Gemini”</i>, the parentheticals <i>“(confirm to unlock steps)”</i> and <i>“(saved directly with this case)”</i>, the repeated procedure title inside the step list and the competing <i>Ask network</i> button next to the primary button.</td>
           </tr>
           <tr>
             <td><b>T6 · STOP</b></td>
             <td class="num">204</td>
             <td class="num"><b>122</b></td>
             <td><span class="tag ok">−40%</span></td>
-            <td>Usunięto: <i>„Handoff recipient &amp; attached export”</i>, <i>„6-field card · Plant 4 site contact”</i>, <i>„Automatic warranty claim check”</i>, rozwlekłe opisy 4 punktów dowodowych i konkurujący przycisk <i>Ask network</i>. Zostawiono: dyrektywę <b>Keep pump isolated and locked out</b>, odbiorcę <i>To: Halvorn Warranty Desk</i>, stan <code>Unread</code>, pytanie <b>Impeller kept on site?</b> i jeden główny przycisk <b>Send STOP claim</b>.</td>
+            <td>Removed: <i>“Handoff recipient &amp; attached export”</i>, <i>“6-field card · Plant 4 site contact”</i>, <i>“Automatic warranty claim check”</i>, long-winded descriptions of the 4 evidence points and the competing <i>Ask network</i> button. Kept: the directive <b>Keep pump isolated and locked out</b>, the recipient <i>To: Halvorn Warranty Desk</i>, the <code>Unread</code> state, the question <b>Impeller kept on site?</b> and one primary <b>Send STOP claim</b> button.</td>
           </tr>
           <tr>
             <td><b>T7 · Close visit</b></td>
             <td class="num">119</td>
             <td class="num"><b>56</b></td>
             <td><span class="tag ok">−53%</span></td>
-            <td>Usunięto: <i>„Visit sequence 1”</i>, 3 długie podtytuły pod opcjami wyniku wizyty, <i>„2. Van stock used (auto-replenished in network)”</i>, żargon <code>ONLY_ON_DEVICE</code> oraz wypracowanie <i>„PDF summary with customer name &amp; signature is generated locally on this phone and never sent to Firestore”</i>. Zostawiono: 3 opcje wyniku, część z vana, <code>Customer PDF · Stays on phone</code> i przycisk <b>Close visit</b>.</td>
+            <td>Removed: <i>“Visit sequence 1”</i>, 3 long subtitles under the visit outcome options, <i>“2. Van stock used (auto-replenished in network)”</i>, the <code>ONLY_ON_DEVICE</code> jargon and the essay <i>“PDF summary with customer name &amp; signature is generated locally on this phone and never sent to Firestore”</i>. Kept: 3 outcome options, the part from the van, <code>Customer PDF · Stays on phone</code> and the <b>Close visit</b> button.</td>
           </tr>
           <tr>
             <td><b>T8 · Messages</b></td>
             <td class="num">88</td>
             <td class="num"><b>45</b></td>
             <td><span class="tag ok">−49%</span></td>
-            <td>Usunięto: <i>„Pinned to cases”</i>, żargon kodu <i>„Reply (checked locally by findContactData before sending)”</i>, powtórzoną wiadomość opiekuna gwarancji i <i>„Send checked reply”</i>. Dodano na górze czarny pasek <b>Active · C-2284 · AW-9 → Resume</b> pozwalający jednym dotknięciem wrócić do bieżącej sprawy.</td>
+            <td>Removed: <i>“Pinned to cases”</i>, the code jargon <i>“Reply (checked locally by findContactData before sending)”</i>, the repeated warranty handler message and <i>“Send checked reply”</i>. Added a black <b>Active · C-2284 · AW-9 → Resume</b> bar at the top that returns to the current case in one tap.</td>
           </tr>
           <tr>
             <td><b>T9 · Customers</b></td>
             <td class="num">138</td>
             <td class="num"><b>65</b></td>
             <td><span class="tag ok">−53%</span></td>
-            <td>Usunięto: żargon <code>Class U</code>, cały akapit o architekturze (<i>„Customer directory belongs to your service company and stays in IndexedDB / iOS storage. The network only sees explicit SiteContact on approved visits.”</i>) oraz podwójne boksy historii w wierszach. Dodano pasek powrotu do aktywnej sprawy i zwarte wiersze klientów.</td>
+            <td>Removed: the <code>Class U</code> jargon, the whole paragraph about architecture (<i>“Customer directory belongs to your service company and stays in IndexedDB / iOS storage. The network only sees explicit SiteContact on approved visits.”</i>) and the double history boxes in rows. Added a bar that returns to the active case and compact customer rows.</td>
           </tr>
           <tr>
             <td><b>T10 · Profile</b></td>
             <td class="num">125</td>
             <td class="num"><b>62</b></td>
             <td><span class="tag ok">−50%</span></td>
-            <td>Usunięto: <i>„Certifications &amp; validity (filters field actions)”</i>, <i>„Van stock (Rivera service van)”</i>, całą kartę <i>„Manufacturer authorizations”</i> oraz techniczny opis <i>„Apple SystemLanguageModel (vision: true) · 2 offline drafts synced…”</i>. Dodano pasek powrotu do aktywnej sprawy.</td>
+            <td>Removed: <i>“Certifications &amp; validity (filters field actions)”</i>, <i>“Van stock (Rivera service van)”</i>, the whole <i>“Manufacturer authorizations”</i> card and the technical description <i>“Apple SystemLanguageModel (vision: true) · 2 offline drafts synced…”</i>. Added a bar that returns to the active case.</td>
           </tr>
           <tr>
             <td><b>L1 · Read &amp; Identify</b></td>
             <td class="num">206</td>
             <td class="num"><b>116</b></td>
             <td><span class="tag ok">−44%</span></td>
-            <td>Usunięto: <i>„Identity match: Nameplate photo vs Controller memory”</i>, długie podpisy pod 6 kafelkami pomiarów (<i>„4,810 starts · Warranty evidence”</i>, <i>„No circulation pump starvation”</i>), 8 zbędnych linii surowego pliku eksportu oraz rozwlekły opis adaptera w bocznym pasku.</td>
+            <td>Removed: <i>“Identity match: Nameplate photo vs Controller memory”</i>, long captions under the 6 measurement tiles (<i>“4,810 starts · Warranty evidence”</i>, <i>“No circulation pump starvation”</i>), 8 unnecessary lines of the raw export file and the long-winded adapter description in the side bar.</td>
           </tr>
           <tr>
             <td><b>L2 · Log Sanitization</b></td>
             <td class="num">191</td>
             <td class="num"><b>106</b></td>
             <td><span class="tag ok">−45%</span></td>
-            <td>Usunięto: żargon <code>ONLY_ON_DEVICE · Rules + Gemini Nano</code>, 4 plakietki <code>Stage 1 · Code rule</code> / <code>Stage 2 · Gemini Nano</code>, opis <i>„Yellow sticky note (+00 555 0142) and face in window masked in black”</i> oraz techniczne pola JSON <code>"privacyCheck": "model_clean"</code> i <code>"strippedKeysCount": 4</code>.</td>
+            <td>Removed: the <code>ONLY_ON_DEVICE · Rules + Gemini Nano</code> jargon, 4 <code>Stage 1 · Code rule</code> / <code>Stage 2 · Gemini Nano</code> badges, the description <i>“Yellow sticky note (+00 555 0142) and face in window masked in black”</i> and the technical JSON fields <code>"privacyCheck": "model_clean"</code> and <code>"strippedKeysCount": 4</code>.</td>
           </tr>
           <tr>
             <td><b>L3 · Cloud Diagnosis</b></td>
             <td class="num">272</td>
             <td class="num"><b>147</b></td>
             <td><span class="tag ok">−46%</span></td>
-            <td>Usunięto: <code>ONLY_IN_CLOUD · URL context + read-only tools</code>, całą zduplikowaną kartę <i>„Approved procedure &amp; live controller readings side by side”</i> (powtarzała odczyty z L1), powtórzony tytuł procedury nad krokami oraz etykiety <i>Done / Next step / Todo</i> przy każdym punkcie listy.</td>
+            <td>Removed: <code>ONLY_IN_CLOUD · URL context + read-only tools</code>, the whole duplicated <i>“Approved procedure &amp; live controller readings side by side”</i> card (it repeated the readings from L1), the repeated procedure title above the steps and the <i>Done / Next step / Todo</i> labels on every list item.</td>
           </tr>
           <tr>
             <td><b>L4 · Supervised Write</b></td>
             <td class="num">238</td>
             <td class="num"><b>91</b></td>
             <td><span class="tag ok">−62%</span></td>
-            <td>Usunięto: wypracowanie o Web Serial, 5 pełnych zdań tłumaczących filozofię fabryki przy prefiksach <code>identify.* / counter.* / safety.*</code>, kartę <i>„Device audit log”</i> oraz dwuwierszowe opisy warunków <i>Condition 1 / Condition 2</i>.</td>
+            <td>Removed: the essay about Web Serial, 5 full sentences explaining the factory philosophy behind the <code>identify.* / counter.* / safety.*</code> prefixes, the <i>“Device audit log”</i> card and the two-line descriptions of <i>Condition 1 / Condition 2</i>.</td>
           </tr>
           <tr>
             <td><b>L5 · Before / After</b></td>
             <td class="num">203</td>
             <td class="num"><b>94</b></td>
             <td><span class="tag ok">−54%</span></td>
-            <td>Usunięto: <i>„Automatic read-back comparison”</i>, zdanie opisujące słowami dokładnie to samo co tabela pod spodem, wiersz <code>counter.compressor_hours</code> oraz 4-wierszowy opis zdarzenia audytowego.</td>
+            <td>Removed: <i>“Automatic read-back comparison”</i>, a sentence describing in words exactly what the table below shows, the <code>counter.compressor_hours</code> row and the 4-line audit event description.</td>
           </tr>
           <tr>
             <td><b>N1 · Queue</b></td>
             <td class="num">344</td>
             <td class="num"><b>189</b></td>
             <td><span class="tag ok">−45%</span></td>
-            <td>Usunięto: <code>Queue triage: PREFER_ON_DEVICE (Gemini Nano)</code>, <code>4 of 4 cases · Zero raw PII stored</code>, całą czwartą kolumnę tabeli z duplikującymi się linkami <i>Take case / Return</i> w każdym wierszu, kartę <i>„Privacy boundary (Class S)”</i> w podglądzie kolejki oraz nagłówek <i>„HubSpot-style activity timeline”</i> i <code>ONLY_IN_CLOUD</code>.</td>
+            <td>Removed: <code>Queue triage: PREFER_ON_DEVICE (Gemini Nano)</code>, <code>4 of 4 cases · Zero raw PII stored</code>, the whole fourth table column with duplicate <i>Take case / Return</i> links in every row, the <i>“Privacy boundary (Class S)”</i> card in the queue preview, and the <i>“HubSpot-style activity timeline”</i> heading and <code>ONLY_IN_CLOUD</code>.</td>
           </tr>
           <tr>
             <td><b>N2 · Case view</b></td>
             <td class="num">198</td>
             <td class="num"><b>101</b></td>
             <td><span class="tag ok">−49%</span></td>
-            <td>Usunięto: żargon <code>(Class S)</code>, <code>Explicit SiteContact</code>, <code>Reply draft: PREFER_ON_DEVICE</code>, nawias <i>„(editable by support engineer before sending)”</i> oraz rozbudowaną dwukolumnową listę <i>Privacy boundary receipt</i> (zastąpiono dwoma zwartymi wierszami <b>Received / Stays on phone</b>).</td>
+            <td>Removed: the <code>(Class S)</code> jargon, <code>Explicit SiteContact</code>, <code>Reply draft: PREFER_ON_DEVICE</code>, the parenthetical <i>“(editable by support engineer before sending)”</i> and the elaborate two-column <i>Privacy boundary receipt</i> list (replaced with two compact <b>Received / Stays on phone</b> rows).</td>
           </tr>
           <tr>
             <td><b>N3 · Warranty claim</b></td>
             <td class="num">169</td>
             <td class="num"><b>101</b></td>
             <td><span class="tag ok">−40%</span></td>
-            <td>Usunięto: <code>Claim check: ONLY_IN_CLOUD</code>, <code>Suggested status: UNJUSTIFIED (Exclusion clause)</code>, wewnętrzną nazwę typu <code>(PartShipment)</code> oraz powtórzone zdanie cytatu w karcie wykluczenia.</td>
+            <td>Removed: <code>Claim check: ONLY_IN_CLOUD</code>, <code>Suggested status: UNJUSTIFIED (Exclusion clause)</code>, the internal type name <code>(PartShipment)</code> and the repeated quote sentence in the exclusion card.</td>
           </tr>
           <tr>
             <td><b>N4 · Device record</b></td>
             <td class="num">236</td>
             <td class="num"><b>114</b></td>
             <td><span class="tag ok">−52%</span></td>
-            <td>Usunięto: <code>History summary: PREFER_ON_DEVICE</code>, całą kartę <i>„On-device summary”</i> w środkowej kolumnie (powtarzała 3 wpisy osi czasu bezpośrednio pod nią), <i>„Device identity (Key across network)”</i> oraz duplikujące się pole <i>Serial on nameplate vs Serial on warranty card</i>.</td>
+            <td>Removed: <code>History summary: PREFER_ON_DEVICE</code>, the whole <i>“On-device summary”</i> card in the middle column (it repeated the 3 timeline entries directly below it), <i>“Device identity (Key across network)”</i> and the duplicate <i>Serial on nameplate vs Serial on warranty card</i> field.</td>
           </tr>
           <tr>
             <td><b>N5 · Library</b></td>
             <td class="num">200</td>
             <td class="num"><b>99</b></td>
             <td><span class="tag ok">−51%</span></td>
-            <td>Usunięto: <code>Extraction: ONLY_IN_CLOUD · Human engineer approves</code>, <i>„(read via Firebase AI Logic URL context)”</i>, surowe adresy URL <code>https://hybrid-inspect-2026.web.app/...</code>, <i>„(AI never invents steps — only approved procedures reach technicians)”</i> oraz <i>„Knowledge Engineer Gate:”</i>.</td>
+            <td>Removed: <code>Extraction: ONLY_IN_CLOUD · Human engineer approves</code>, <i>“(read via Firebase AI Logic URL context)”</i>, raw URLs <code>https://hybrid-inspect-2026.web.app/...</code>, <i>“(AI never invents steps — only approved procedures reach technicians)”</i> and <i>“Knowledge Engineer Gate:”</i>.</td>
           </tr>
           <tr>
             <td><b>S1 · Jury Start</b></td>
             <td class="num">228</td>
             <td class="num"><b>118</b></td>
             <td><span class="tag ok">−48%</span></td>
-            <td>Usunięto: <code>Browser status: Gemini Nano ready (ONLY_ON_DEVICE multimodal)</code>, <code>Step 1 · ONLY_ON_DEVICE</code>, <code>Step 3 · ONLY_IN_CLOUD / PREFER_IN_CLOUD</code> oraz 60-słowny elaborat wprowadzający (zastąpiono jednym zdaniem o masce na urządzeniu i cytacie z PDF w chmurze).</td>
+            <td>Removed: <code>Browser status: Gemini Nano ready (ONLY_ON_DEVICE multimodal)</code>, <code>Step 1 · ONLY_ON_DEVICE</code>, <code>Step 3 · ONLY_IN_CLOUD / PREFER_IN_CLOUD</code> and a 60-word introductory essay (replaced with one sentence about masking on the device and the PDF quote in the cloud).</td>
           </tr>
         </tbody>
       </table>
@@ -3512,9 +3512,9 @@ function renderInteractive() {
       <div class="phone-stage">
         <div class="phone-frame">${renderPhoneScreen(state.phoneScreen)}</div>
         <div class="info-box" style="max-width:440px">
-          <span class="eyebrow">Podgląd kontekstu ekranu · ${PHONE_SCREENS.find(x => x[0] === state.phoneScreen)[1]}</span>
-          <h3 class="h-sub">Aktywna sprawa: ${d.id} (${d.shortModel})</h3>
-          <p class="muted" style="font:var(--t-15)">Możesz klikać bezpośrednio w elementy wewnątrz telefonu: czarną kartę sprawy z paskiem etapów, wiersze planu dnia, zakładki w sprawie (<i>Decision · Documentation · Device · Messages</i>), checkboxy bezpieczeństwa 56 px, pytanie <i>Yes/No</i> przy STOP oraz 5 przycisków dolnego paska z centralnym <b>Capture</b>.</p>
+          <span class="eyebrow">Screen context preview · ${PHONE_SCREENS.find(x => x[0] === state.phoneScreen)[1]}</span>
+          <h3 class="h-sub">Active case: ${d.id} (${d.shortModel})</h3>
+          <p class="muted" style="font:var(--t-15)">You can click directly on elements inside the phone: the black case card with the step track, day plan rows, the tabs inside the case (<i>Decision · Documentation · Device · Messages</i>), the 56 px safety checkboxes, the <i>Yes/No</i> question at STOP and the 5 bottom bar buttons with the central <b>Capture</b>.</p>
           <div style="display:flex;flex-wrap:wrap;gap:var(--s-8);margin-top:var(--s-8)">
             ${PHONE_SCREENS.map(([k, lbl]) => `<button type="button" class="screen-pill ${state.phoneScreen === k ? 'on' : ''}" onclick="goPhone('${k}')">${lbl}</button>`).join('')}
           </div>
