@@ -244,7 +244,7 @@ test('the cropped stage keeps masks aligned with the centered source image', asy
   await expect(photo.locator('img')).toHaveCSS('object-position', '50% 50%');
   const frame = (await photo.boundingBox())!;
   expect(frame.height).toBeCloseTo(frame.width * 10 / 16, 0);
-  const source = await photo.locator('img').evaluate(image => image.naturalWidth / image.naturalHeight);
+  const source = await photo.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth / image.naturalHeight);
   const plane = (await photo.locator('.overlays').boundingBox())!;
   expect(plane.width).toBeCloseTo(Math.max(frame.width, frame.height * source), 0);
   expect(plane.y + plane.height / 2).toBeCloseTo(frame.y + frame.height / 2, 0);
