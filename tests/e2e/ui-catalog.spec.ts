@@ -108,7 +108,8 @@ for (const width of [390, 1440]) {
     const field = page.getByRole('textbox', { name: /^Serial/ });
     const correction = page.getByRole('button', { name: 'Use HX850-26-0186' });
     const frame = page.locator('.field-body').filter({ has: field });
-    await expect(frame).toContainText('Serial · Mismatch (HX850-26-0186)');
+    const caption = frame.getByText('Serial · Mismatch (HX850-26-0186)', { exact: true });
+    await expect(caption).toHaveCSS('height', '16px');
     await expect(field).toHaveValue('HX850-26-0168');
     await expect(field).toHaveCSS('border-top-width', '0px');
     await expect(frame).toHaveCSS('border-top-width', '1px');

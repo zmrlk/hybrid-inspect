@@ -72,6 +72,11 @@
     border: 1px solid var(--rb-line); border-radius: var(--rb-r-nav); background: var(--rb-bg);
   }
   .inline .entry { gap: var(--rb-s-1); min-height: var(--rb-hit); padding-block: var(--rb-s-2); }
+  .inline.with-trailing .entry {
+    grid-area: 1 / 1 / 2 / -1; grid-template-columns: subgrid;
+  }
+  .inline.with-trailing .caption { grid-column: 1 / -1; }
+  .inline.with-trailing .trailing { grid-area: 1 / 2; }
   .inline .trailing { display: flex; align-items: center; align-self: end; min-height: calc(var(--rb-s-5) + var(--rb-s-1)); margin-bottom: var(--rb-s-2); }
   .inline input, .inline textarea {
     min-width: 0; min-height: calc(var(--rb-s-5) + var(--rb-s-1)); padding: 0;
