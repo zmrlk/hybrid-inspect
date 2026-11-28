@@ -6,7 +6,7 @@ import { proposeCommands } from '../../../../../src/device/control';
 import { createSimulator, parseServiceEffects } from '../../../../../src/device/simulator';
 import type { Certification } from '../../../../../src/domain';
 import {
-  actionSteps, comparison, deltaLimit, diagnosisReason, interlocks, qualificationBadge, removalLabel, verdict,
+  actionSteps, comparison, diagnosisReason, interlocks, qualificationBadge, removalLabel, verdict,
 } from '../../../../../src/screens/tech/device/station';
 
 const profile = parseDeviceProfile(JSON.parse(readFileSync('public/demo/devices/rb-hp-1.profile.json', 'utf8')));
@@ -45,11 +45,12 @@ describe('device station view', () => {
     expect(removalLabel(['wifi_password'])).toEqual(['Stripped', 'success']);
   });
 
-  it('explains the catalogue action with the approved readings and the profile limit', () => {
-    expect(deltaLimit(profile)).toEqual({ limit: 8, meaning: 'points to a blocked exchanger' });
+  it('explains the catalogue action with the approved readings and the action threshold', () => {
     const start = createSimulator(profile, before).read();
-    expect(diagnosisReason(profile, start)).toBe('ΔT 11.2 K (> 8.0 K) with E-HP and 420 rpm points to a blocked exchanger.');
-    expect(diagnosisReason(profile, { ...start, 'sensor.evaporator_delta_k': '8.0' })).toBeNull();
+    expect(action.thresholds).toMatchObject([{ reading: 'sensor.evaporator_delta_k', op: 'lt', value: 8, unit: 'K' }]);
+    expect(diagnosisReason(profile, start, action.thresholds)).toBe('ΔT 11.2 K (> 8.0 K) with E-HP and 420 rpm points to a blocked exchanger.');
+    expect(diagnosisReason(profile, { ...start, 'sensor.evaporator_delta_k': '8.0' }, action.thresholds)).toBeNull();
+    expect(diagnosisReason(profile, start, [])).toBeNull();
   });
 
   it('puts the safety step first and moves the current step with the confirmed work', () => {

@@ -3,7 +3,7 @@
  * profile, the import and the control results already hold; limits are enforced in
  * `src/device/control`, never here.
  */
-import type { Certification, FieldAction } from '../../../domain';
+import type { Certification, FieldAction, FieldActionThreshold } from '../../../domain';
 import type { DeviceProfile } from '../../../domain/device-profile';
 import type { QualificationKind } from '../../../domain/vocab';
 import type { Proposal } from '../../../device/control';
@@ -101,31 +101,30 @@ export function removalLabel(reasons: readonly string[]): [string, Tone] {
 }
 
 const DT = 'sensor.evaporator_delta_k';
+const SIGN = { lt: '<', gt: '>' } as const;
+
+/** `< 8.0 K`: a catalogue threshold as the action states it. */
+export const thresholdLabel = (t: Pick<FieldActionThreshold, 'op' | 'value' | 'unit'>, digits = 1) =>
+  `${SIGN[t.op]} ${t.value.toFixed(digits)}${t.unit ? ` ${t.unit}` : ''}`;
 
 /**
- * Exchanger ΔT limit and what exceeding it means, from the approved profile's reading description
- * ("above 8 K points to a blocked exchanger"). Null when the profile states no limit.
+ * Why the readings support the catalogue action: the exchanger ΔT against the action's own
+ * threshold from the manual, the active fault and the fan speed, and what the approved profile
+ * says the excess points to, e.g.
+ * `ΔT 11.2 K (> 8.0 K) with E-HP and 420 rpm points to a blocked exchanger.`
+ * Null when the action has no ΔT threshold or the reading meets it: the screen then claims nothing.
  */
-// TODO(MOJE-223): read the limit from its pack data field once the pack carries it.
-export function deltaLimit(profile: DeviceProfile): { limit: number; meaning: string } | null {
-  const text = profile.readings.find((r) => r.key === DT)?.description ?? '';
-  const m = /above (\d+(?:\.\d+)?) K (points to [^.]+)/.exec(text);
-  return m ? { limit: Number(m[1]), meaning: m[2] } : null;
-}
-
-/**
- * Why the readings support the catalogue action, built only from the approved readings and the
- * profile limit, e.g. `ΔT 11.2 K (> 8.0 K) with E-HP and 420 rpm points to a blocked exchanger.`
- * Null when ΔT is missing or within the limit: the screen then claims nothing.
- */
-export function diagnosisReason(profile: DeviceProfile, read: Record<string, string>): string | null {
-  const known = deltaLimit(profile);
-  const dt = read[DT];
-  if (!known || dt === undefined || !(Number(dt) > known.limit)) return null;
-  const limit = known.limit.toFixed(decimals(dt));
+export function diagnosisReason(
+  profile: DeviceProfile, read: Record<string, string>, thresholds: readonly FieldActionThreshold[] = [],
+): string | null {
+  const t = thresholds.find((x) => x.reading === DT);
+  const dt = Number(read[DT]);
+  if (!t || read[DT] === undefined || !(t.op === 'lt' ? dt > t.value : dt < t.value)) return null;
+  const exceeded = thresholdLabel({ ...t, op: t.op === 'lt' ? 'gt' : 'lt' }, decimals(read[DT]));
   const also = [read['fault.active'], read['sensor.fan_rpm'] && withUnit(profile, 'sensor.fan_rpm', read['sensor.fan_rpm'])]
     .filter((x): x is string => !!x && x !== 'none');
-  return `ΔT ${withUnit(profile, DT, dt)} (> ${limit} K)${also.length ? ` with ${also.join(' and ')}` : ''} ${known.meaning}.`;
+  const meaning = /(points to [^.]+)/.exec(profile.readings.find((r) => r.key === DT)?.description ?? '')?.[1];
+  return `ΔT ${withUnit(profile, DT, read[DT])} (${exceeded})${also.length ? ` with ${also.join(' and ')}` : ''}${meaning ? ` ${meaning}` : ''}.`;
 }
 
 export interface ActionStep { label: string; state: 'done' | 'current' | 'todo'; safety: boolean }

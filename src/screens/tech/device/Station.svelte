@@ -16,7 +16,7 @@
   import { localDay } from '../profile/presentation';
   import { approve, connect, DEMO_EXPORT, diagnoseLive, prepareWrite, sanitize, service, station, write } from './session.svelte';
   import {
-    actionSteps, comparison, deltaLimit, diagnosisReason, interlocks, KIND_LABELS, qualificationBadge, removalLabel, STEPS,
+    actionSteps, comparison, diagnosisReason, interlocks, KIND_LABELS, qualificationBadge, removalLabel, STEPS, thresholdLabel,
     verdict, warrantyLabel, withUnit, type StepPath, type Tone,
   } from './station';
 
@@ -61,11 +61,11 @@
   const profile = $derived(station.profile);
   const value = (key: string) => station.imported?.readings.find(r => r.key === key)?.value;
 
-  const dtLimit = $derived(profile && deltaLimit(profile));
+  const dtLimit = $derived(action.current?.thresholds?.find(t => t.reading === 'sensor.evaporator_delta_k'));
   const resetLimit = $derived(profile?.settings.find(s => s.key === 'fault.reset')?.conditions.find(c => c.reading === 'sensor.hp_bar'));
   const tiles = $derived(profile ? [
     { label: 'Fault', value: value('fault.active') ?? '—', caption: '> 30 bar' },
-    { label: 'Evaporator ΔT', value: withUnit(profile, 'sensor.evaporator_delta_k', value('sensor.evaporator_delta_k')), caption: dtLimit ? `Limit ≤ ${dtLimit.limit.toFixed(1)} K` : '' },
+    { label: 'Evaporator ΔT', value: withUnit(profile, 'sensor.evaporator_delta_k', value('sensor.evaporator_delta_k')), caption: dtLimit ? `Limit ${thresholdLabel(dtLimit)}` : '' },
     { label: 'High pressure', value: withUnit(profile, 'sensor.hp_bar', value('sensor.hp_bar')), caption: resetLimit ? `Reset < ${resetLimit.value} bar` : '' },
     { label: 'Fan speed', value: withUnit(profile, 'sensor.fan_rpm', value('sensor.fan_rpm')), caption: '550–800 rpm' },
     { label: 'Compressor', value: withUnit(profile, 'counter.compressor_hours', value('counter.compressor_hours')), caption: `${withUnit(profile, 'counter.starts', value('counter.starts'))} starts` },
@@ -91,8 +91,8 @@
     ...Object.fromEntries(station.card.readings.map(r => [r.key, r.value])),
   }, null, 2) : '');
 
-  const reason = $derived(profile && station.card
-    ? diagnosisReason(profile, Object.fromEntries(station.card.readings.map(r => [r.key, r.value]))) : null);
+  const reason = $derived(profile && station.card && action.current
+    ? diagnosisReason(profile, Object.fromEntries(station.card.readings.map(r => [r.key, r.value])), action.current.thresholds) : null);
   const work = $derived(station.effects.find(e => e.actionId === action.current?.id) ?? null);
   const serviced = $derived(!!work && station.serviced === work.actionId);
   const steps = $derived(action.current ? actionSteps(action.current, serviced, !!station.after) : []);
