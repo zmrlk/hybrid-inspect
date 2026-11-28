@@ -4,8 +4,9 @@
   let { text }: { text: string } = $props();
 </script>
 
-{#each unbreakableParts(text) as part, i (i)}{#if part.keep}<span>{part.text}</span>{:else}{part.text}{/if}{/each}
+{#each unbreakableParts(text) as part, i (i)}<span class:keep={part.keep}>{part.text}</span>{/each}
 
 <style>
-  span { white-space: nowrap; }
+  span { overflow-wrap: anywhere; }
+  .keep { white-space: nowrap; }
 </style>
