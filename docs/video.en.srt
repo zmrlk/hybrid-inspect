@@ -1,0 +1,146 @@
+1
+00:00:00,000 --> 00:00:02,500
+A technician photographs a pump.
+
+2
+00:00:02,500 --> 00:00:07,000
+A colleague’s badge or a customer label
+can end up in a cloud tool.
+
+3
+00:00:07,000 --> 00:00:13,000
+Sometimes we only spot the blur or glare
+back at the office.
+
+4
+00:00:13,000 --> 00:00:20,000
+The service manager needs the warranty PDF
+and the parts list to plan the repair.
+
+5
+00:00:20,000 --> 00:00:26,000
+Let’s try RedactBay on this pump.
+There’s a badge beside the nameplate.
+
+6
+00:00:26,000 --> 00:00:31,000
+I’m taking Chrome offline
+and running the review.
+
+7
+00:00:31,000 --> 00:00:37,000
+Gemini Nano reads the photo and my note
+together, in one turn.
+
+8
+00:00:37,000 --> 00:00:43,000
+The plate is legible. The draft card
+records vibration at full flow.
+
+9
+00:00:43,000 --> 00:00:47,000
+The result says “On device.”
+Zero bytes sent.
+
+10
+00:00:47,000 --> 00:00:55,000
+The grid points to a name and phone number
+on the badge. Cloud review is locked.
+
+11
+00:00:55,000 --> 00:00:58,000
+I draw a box over the badge.
+
+12
+00:00:58,000 --> 00:01:04,000
+The export repaints those pixels
+and strips the metadata, including GPS.
+
+13
+00:01:04,000 --> 00:01:12,000
+Nano checks the exported image again.
+This time it finds no personal data.
+
+14
+00:01:12,000 --> 00:01:15,000
+Here’s exactly what would be sent.
+
+15
+00:01:15,000 --> 00:01:20,000
+If I change the card,
+I have to approve it again.
+
+16
+00:01:20,000 --> 00:01:25,000
+Back online, here’s a different pump.
+Its seal is leaking.
+
+17
+00:01:25,000 --> 00:01:29,000
+I send this pump’s approved inspection.
+
+18
+00:01:29,000 --> 00:01:34,000
+Gemini reads the four-page warranty.
+This 2026 unit is covered.
+
+19
+00:01:34,000 --> 00:01:40,000
+Page one says, “A leaking mechanical seal
+is a covered defect.”
+
+20
+00:01:40,000 --> 00:01:45,000
+Gemini calls the Firestore catalogue
+for the matching seal kit.
+
+21
+00:01:45,000 --> 00:01:48,000
+Here’s the stock count.
+
+22
+00:01:48,000 --> 00:01:55,000
+Here are the repair steps. My note shows
+a pressure check scheduled for Friday.
+
+23
+00:01:55,000 --> 00:02:00,000
+This scorched impeller is excluded
+under clause three point three.
+
+24
+00:02:00,000 --> 00:02:04,000
+This browser has no local model.
+
+25
+00:02:04,000 --> 00:02:10,000
+I can fill out a manual card
+or ask for a cloud photo review.
+
+26
+00:02:10,000 --> 00:02:17,000
+It tells me the photo will leave
+this device. I agree to send it.
+
+27
+00:02:17,000 --> 00:02:25,000
+The badge now says “Cloud.”
+Beside it are the time and bytes sent.
+
+28
+00:02:25,000 --> 00:02:32,000
+Firebase AI Logic runs Nano in Chrome.
+In this mode, the raw photo stays here.
+
+29
+00:02:32,000 --> 00:02:37,000
+The warranty model receives the approved
+card and the exported image.
+
+30
+00:02:37,000 --> 00:02:40,000
+Firestore supplies the parts list.
+
+31
+00:02:40,000 --> 00:02:45,000
+The code and demo cases are in the repo.
