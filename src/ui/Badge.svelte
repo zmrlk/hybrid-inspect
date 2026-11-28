@@ -12,20 +12,20 @@
   import { sourceLabel } from '../lib/components/aiSource';
   import Icon from './Icon.svelte';
 
-  type Props =
-    | { origin: AiOrigin; detail?: string; tone?: never; children?: never }
-    | { origin?: never; detail?: never; tone?: 'neutral' | 'success' | 'attention' | 'danger' | 'solid'; children: Snippet };
+  type Props = { mono?: boolean } & (
+    { origin: AiOrigin; detail?: string; tone?: never; children?: never }
+    | { origin?: never; detail?: never; tone?: 'neutral' | 'success' | 'attention' | 'danger' | 'solid'; children: Snippet });
 
   let props: Props = $props();
 </script>
 
 {#if props.origin}
-  <span class="badge ai">
+  <span class="badge ai" class:mono={props.mono}>
     <Icon name={props.origin === 'in_cloud' ? 'cloud' : props.origin === 'on_device' ? 'chip' : 'doc'} size={16} />
     {sourceLabel(props.origin)}{#if props.detail}<span class="detail">{` · ${props.detail}`}</span>{/if}
   </span>
 {:else}
-  <span class="badge {props.tone ?? 'neutral'}">{@render props.children()}</span>
+  <span class="badge {props.tone ?? 'neutral'}" class:mono={props.mono}>{@render props.children()}</span>
 {/if}
 
 <style>
@@ -36,5 +36,6 @@
   .attention { background: var(--rb-warn-bg); color: var(--rb-warn); }
   .danger { background: var(--rb-stop-bg); color: var(--rb-stop); }
   .ai { padding: var(--rb-s-1) var(--rb-s-2); border: 1px solid var(--rb-line-strong); font-weight: 600; background: var(--rb-ai-bg); color: var(--rb-ai); }
+  .mono { font-family: var(--rb-font-mono); font-variant-numeric: tabular-nums; }
   .detail { font-variant-numeric: tabular-nums; }
 </style>
