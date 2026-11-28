@@ -10,13 +10,15 @@ const repo = createMemoryRepository('local', DEMO_SEED);
 const base = DEMO_SEED.fieldActions!.find((a) => a.displayCode === 'FA-104')!;
 const outside = DEMO_SEED.docLibrary!.find((d) => d.source === 'web_search')!;
 const draft = (patch: Partial<FieldAction>): FieldAction => ({
-  ...base, status: 'ai_draft', approvedBy: null, draftedBy: { origin: 'in_cloud', at: '2026-11-28T10:00:00Z' }, ...patch,
+  ...base, status: 'ai_draft', approvedBy: null, thresholds: [], parts: [], draftedBy: { origin: 'in_cloud', at: '2026-11-28T10:00:00Z' }, ...patch,
 });
 
 document.getElementById('add')!.addEventListener('click', async () => {
   await repo.put('fieldActions', draft({
-    id: 'fa_aw9_eev', displayCode: 'FA-109', title: 'Check expansion valve EEV', requiredQualifications: ['f_gas'],
-    source: { ...base.source, pdfPage: 19, quote: 'Check EEV coil (46 Ω ± 2 Ω).' },
+    id: 'fa_aw9_sensor', displayCode: 'FA-109', title: 'Replace outdoor temperature sensor',
+    steps: ['Measure the sensor resistance at 25 C', 'Replace sensor AW9-TS-01 if it reads open or shorted'],
+    parts: [{ partNumber: 'AW9-TS-01', qty: 1 }],
+    source: { ...base.source, pdfPage: 19, quote: 'Measure the sensor resistance: 10 kOhm at 25 C. Replace sensor AW9-TS-01 if it reads open or shorted.' },
   }));
   await repo.put('fieldActions', draft({
     id: 'fa_hx1200_seal', displayCode: 'FA-311',
