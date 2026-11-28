@@ -18,7 +18,7 @@ Components every screen builds from. Screens import from `src/ui/index.ts` only 
 | `Button` | Actions. At most one `primary` per screen; unwanted actions are `link`. | `variant` primary · secondary · destructive · link, `size` pointer · touch, `block`, `disabled`, `href`, `icon` |
 | `Card` | One independent block: `tone` default (tonal grey), `inset` (page background inside a tonal panel), `dark` (current case with the step track), `stop` (hard stop answer); `accent` marks a network request or AI note. | `tone`, `padding`, `accent`, `label` |
 | `ListRow` | Row with leading slot, title, meta, trailing slot; `compact` removes dividers and fits a static result in 32 px. Links and buttons retain their touch target. | `title`, `meta`, `href`, snippets `leading`, `trailing`, `below` |
-| `Field` | Labelled input or textarea with hint and announced error; `search` gives the pill search box. | `label`, `value` (bindable), `hint`, `error`, `multiline`, `mono`, `search` |
+| `Field` | Labelled input or textarea with hint and announced error; `search` gives the pill search box. With `inline` the label and value share a frame. The optional `trailing` snippet sits beside the value. | `label`, `value` (bindable), `hint`, `error`, `multiline`, `mono`, `search`, `inline`, snippet `trailing` |
 | `Badge` | State with words (`solid` for “On phone”), or AI source. With `origin` the text comes only from `sourceLabel(origin)`, i.e. the SDK `inferenceSource`. | `tone` or `origin` + `detail` |
 | `Stepper` | Case steps as dots on a line (boarding pass) with `aria-current="step"`; `stop` colours the current step. | `steps`, `tone` light · dark, `stop` |
 | `Banner` | Screen state: `offline`, `no-model`, `attention`, `stop` (alert), `info`. | `kind`, `title`, snippet `action` |
@@ -27,7 +27,7 @@ Components every screen builds from. Screens import from `src/ui/index.ts` only 
 | `Table` | Network panel lists; numeric columns right-aligned, scrolls inside its own box. | `caption`, `columns`, `rows`, `rowKey`, `selected`, snippet `cell` |
 | `Tabs` | Sections inside a record (Documentation, Steps, Messages, Device); arrow keys move between tabs. | `label`, `tabs`, `active` (bindable), snippet `panel` |
 | `SideNav` | Dark desktop menu. | `brand`, `label`, `items` |
-| `BottomBar` | Phone tabs around a large Capture; Capture is optional for roles without capture rights. | `label`, `items`, `capture` (`href`, `label`, `current`) |
+| `BottomBar` | Phone tabs around a large Capture; Capture is optional for roles without capture rights. Set an item’s `badge` to its unread count; zero hides the badge. | `label`, `items`, `capture` (`href`, `label`, `current`) |
 | `Redacted` | Ink bar for data that stays on the device; always labelled. | `label`, `width` |
 | `Icon` | One stroke icon set on a 24 px grid. | `name`, `size`, `label` |
 
