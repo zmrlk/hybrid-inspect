@@ -41,16 +41,16 @@ test.beforeAll(async () => {
   peerCode = bundle.output[0].code;
 });
 
-async function prepare(page: Page) {
+async function prepare(page: Page, { kind = shared.decision!.kind, outcome = null as Visit['outcome'] } = {}) {
   const peer = await page.context().newPage();
   await peer.route('**/__close-fixture', (r) => r.fulfill({ contentType: 'text/html', body: '<title>Visit fixture</title>' }));
   await peer.route('**' + peerModule, (r) => r.fulfill({ contentType: 'text/javascript', body: peerCode }));
   await peer.goto('/__close-fixture');
   const tech = 'tech_01';
   const seed: DemoSeed = {
-    cases: [{ ...shared, id: caseId, technicianId: tech, payload: { ...shared.payload,
+    cases: [{ ...shared, id: caseId, technicianId: tech, decision: { ...shared.decision!, kind }, payload: { ...shared.payload,
       card: { ...shared.payload.card, equipment: 'Brevaro Duo 2 · Twin-group commercial espresso machine with extended steam assembly' } } }],
-    visits: [{ ...visit, status: 'on_site', completedAt: null, outcome: null, partsUsed: [], technicianId: tech, caseIds: [caseId] }],
+    visits: [{ ...visit, status: 'on_site', completedAt: null, outcome, partsUsed: [], technicianId: tech, caseIds: [caseId] }],
     workOrders: [{ ...order, assignedTechnicianId: tech, status: 'in_progress' }],
     partStock: [{ ...stock, id: vanStockId, ownerId: tech, qty: 2 }],
     partShipments: [{ id: shipmentId, networkId: order.networkId, caseId, workOrderId: order.id,
@@ -91,7 +91,7 @@ async function readRecords(peer: Page) {
 test('the A8 report joins a device-only contact to the selected outcome and used part', async ({ page }) => {
   await prepare(page);
   await page.getByRole('checkbox', { name: 'Fixed on first visit' }).check();
-  await page.getByRole('button', { name: new RegExp('^' + partName) }).click();
+  await expect(page.getByRole('button', { name: new RegExp('^' + partName) })).toContainText('1 from van · Restock');
   const outbound: string[] = [];
   page.on('request', (r) => outbound.push(r.url(), r.postData() ?? ''));
   await page.getByRole('button', { name: /^Customer PDF/ }).click();
@@ -103,9 +103,8 @@ test('the A8 report joins a device-only contact to the selected outcome and used
 });
 
 test('one gasket is charged once and incomplete submission needs consent', async ({ page }) => {
-  const peer = await prepare(page);
+  const peer = await prepare(page, { kind: 'file_warranty_claim' });
   await page.getByRole('checkbox', { name: 'Fixed on first visit' }).check();
-  await page.getByRole('button', { name: new RegExp('^' + partName) }).click();
   await expect(page.getByText('BRV-GSK-58 × 3 · shipped')).toBeVisible();
   await page.getByRole('checkbox', { name: 'Prepare a claim draft' }).check();
   await page.getByRole('radio', { name: 'Discarded' }).check();
@@ -141,6 +140,14 @@ test('one gasket is charged once and incomplete submission needs consent', async
   expect(after.partStock!.find((s) => s.id === vanStockId)?.qty).toBe(1);
   expect(after.claims!.filter((c) => c.id === claim.id)).toHaveLength(1);
   expect(after.claims!.find((c) => c.id === claim.id)?.status).toBe('submitted');
+});
+
+test('an outcome saved on the decision screen is preselected with its part and no claim row', async ({ page }) => {
+  await prepare(page, { outcome: 'fixed' });
+  await expect(page.getByRole('checkbox', { name: 'Fixed on first visit' })).toBeChecked();
+  await expect(page.getByText('Ready', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: new RegExp('^' + partName) })).toContainText('1 from van · Restock');
+  await expect(page.getByRole('checkbox', { name: 'Prepare a claim draft' })).toHaveCount(0);
 });
 
 test('a follow-up leaves the order open without consuming a part or creating a claim', async ({ page }) => {
@@ -192,11 +199,19 @@ test('unassigned cases cannot be closed by the active technician', async ({ page
   await expect(page.getByRole('button', { name: 'Close visit' })).toHaveCount(0);
 });
 
-test('the demo heat pump case opens on the close step at 390 px', async ({ page }, info) => {
+test('the demo heat pump case arrives from the decision as fixed at 390 px', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  const peer = await prepare(page);
+  await peer.evaluate(async () => {
+    const repo = window.closeTestRepo;
+    const demo = (await repo.get('cases', 'C-2284'))!;
+    await repo.put('visits', { ...(await repo.get('visits', demo.visitId))!, outcome: 'fixed' });
+  });
   await page.goto('/?case=C-2284#/tech/close');
   await expect(page.getByRole('heading', { name: 'Close visit' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Current case C-2284' })).toContainText('Aurel AW-9');
+  await expect(page.getByRole('checkbox', { name: 'Fixed on first visit' })).toBeChecked();
+  await expect(page.getByRole('button', { name: /^Drain heater cable/ })).toContainText('1 from van · Restock');
   await expect(page.getByRole('button', { name: /^Customer PDF/ })).toBeVisible();
   const path = process.env.CLOSE_SCREENSHOTS ? join(process.env.CLOSE_SCREENSHOTS, 'close-demo-390.png') : info.outputPath('close-demo.png');
   await page.screenshot({ path });

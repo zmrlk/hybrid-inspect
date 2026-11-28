@@ -4,6 +4,7 @@
   import type { Repository } from '../../../data/repository';
   import type { DraftStore } from '../../../lib/drafts/activeCaseDraft';
   import { Badge, Banner, Button, Card, CaseCard, CheckItem, Field, ListRow, SegmentedControl, Sheet, type StepState } from '../../../ui';
+  import { caseCode } from '../../../lib/format/caseCode';
   import { createVisitFlow } from './flow.svelte';
   import { closeOutcomes, outcomeLabels, type FailedPart, type VisitData } from './visit';
 
@@ -37,7 +38,7 @@
     {:else if flow.editable && form.outcome}<Badge tone="success">Ready</Badge>{/if}
   </header>
 
-  <CaseCard caseId={shared.id} {time} model={shared.payload.card.equipment ?? data.device.model}
+  <CaseCard caseId={caseCode(shared)} {time} model={shared.payload.card.equipment ?? data.device.model}
     serial={flow.data.device.serialNumber} {steps} />
 
   <h1>{flow.completed ? 'Visit closed' : 'Close visit'}</h1>
@@ -45,7 +46,7 @@
   {#if flow.editable || flow.completed}
     {#each outcomes as outcome (outcome)}
       <CheckItem label={outcomeLabels[outcome]} checked={chosen === outcome} disabled={flow.busy || flow.completed}
-        onchange={(checked) => { form.outcome = checked ? outcome : null; }} />
+        onchange={(checked) => flow.chooseOutcome(checked ? outcome : null)} />
     {/each}
   {:else}
     <Banner kind="attention" title="This visit is not on site." />
@@ -78,7 +79,7 @@
     {#snippet trailing()}<Badge tone="solid">Stays on phone</Badge>{/snippet}
   </ListRow></Card>
 
-  {#if flow.editable && !flow.data.claim}
+  {#if flow.editable && !flow.data.claim && shared.decision?.kind === 'file_warranty_claim'}
     <CheckItem label="Prepare a claim draft" checked={form.withClaim} disabled={flow.busy} onchange={(checked) => { form.withClaim = checked; }} />
   {/if}
   {#if flow.showDisposition}

@@ -34,6 +34,14 @@ describe('visit closure', () => {
   beforeEach(async () => { env = await setup(); });
   afterEach(() => { env.close(); });
 
+  it('suggests the decision part for a fixed outcome and drops it for a follow-up', () => {
+    const { flow, stock } = env;
+    flow.chooseOutcome('fixed');
+    expect(flow.form.quantities).toEqual({ [stock.id]: 1 });
+    flow.chooseOutcome('parts_needed');
+    expect(flow.form.quantities).toEqual({});
+  });
+
   it('charges the gasket once even on a simultaneous save and a subsequent repository retry', async () => {
     const { flow, repo, stock, visit, order } = env;
     flow.form.outcome = 'fixed';

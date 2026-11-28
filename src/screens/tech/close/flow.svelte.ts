@@ -5,17 +5,30 @@ import type { DraftStore } from '../../../lib/drafts/activeCaseDraft';
 import { completeVisit, saveDraftEvidence, sendClaim } from './save';
 import { assessedDraft, draftClaim, loadVisit, localReport, missingEvidence, type FailedPart, type VisitData } from './visit';
 
-/** Reload when the active case arrives from another tab or the technician retries. */
+/** Reload when the active case or its visit changes in another tab, or the technician retries. */
 export function createVisitLoader(app: AppContext) {
   let revision = $state(0);
-  // A second local tab may receive its shared case after its first read.
-  $effect(() => {
+  const onChange = () => {
     let previous: string | undefined;
-    return app.repo.subscribeDoc('cases', app.activeCaseId, (record: SharedCase | null) => {
-      const version = JSON.stringify(record);
+    return (doc: unknown) => {
+      const version = JSON.stringify(doc);
       if (previous !== undefined && version !== previous) revision++;
       previous = version;
+    };
+  };
+  // A second local tab may receive the case or the outcome saved on the decision screen after its first read.
+  $effect(() => {
+    let stopVisit: (() => void) | undefined;
+    let visitId: string | undefined;
+    const caseChanged = onChange();
+    const stopCase = app.repo.subscribeDoc('cases', app.activeCaseId, (record: SharedCase | null) => {
+      caseChanged(record);
+      if (record?.visitId === visitId) return;
+      stopVisit?.();
+      visitId = record?.visitId;
+      stopVisit = visitId ? app.repo.subscribeDoc('visits', visitId, onChange()) : undefined;
     });
+    return () => { stopCase(); stopVisit?.(); };
   });
   const result = $derived.by(() => {
     void revision;
@@ -29,11 +42,18 @@ function removedPart(data: VisitData): FailedPart {
     (data.claim?.evidence.failed_part_kept.note === 'Failed part discarded.' ? 'discarded' : 'unrecorded');
 }
 
+/** One of each van part the decision called for; the technician can untap it. */
+function suggestedParts(data: VisitData): Record<string, number> {
+  const needed = new Set(data.shared.decision?.partsAvailability.map((p) => p.partNumber));
+  return Object.fromEntries(data.van.filter((s) => s.qty > 0 && needed.has(s.partNumber)).map((s) => [s.id, 1]));
+}
+
 /** Keeps visit entry, report preview and claim consent independent of the rendering component. */
 export function createVisitFlow(data: VisitData, repo: Repository, session: AppSession, drafts: DraftStore) {
   let current = $state.raw(data);
   const form = $state({
-    outcome: data.visit.outcome as VisitOutcome | null, quantities: {} as Record<string, number>,
+    outcome: data.visit.outcome as VisitOutcome | null,
+    quantities: data.visit.outcome === 'fixed' ? suggestedParts(data) : {},
     withClaim: !!data.claim || data.shared.decision?.kind === 'file_warranty_claim',
     disposition: removedPart(data), partNumber: data.claim?.failedPartKept?.partNumber ?? '',
     editingEvidence: false, consent: false,
@@ -79,6 +99,11 @@ export function createVisitFlow(data: VisitData, repo: Repository, session: AppS
     get completed() { return completed; }, get editable() { return editable; }, get claim() { return claim; },
     get gaps() { return gaps; }, get showDisposition() { return showDisposition; },
     get canSend() { return canSend; }, get canSubmit() { return canSubmit; },
+    chooseOutcome(outcome: VisitOutcome | null) {
+      if (!editable || busy) return;
+      form.outcome = outcome;
+      form.quantities = outcome === 'fixed' ? suggestedParts(current) : {};
+    },
     preview: () => localReport(current, completed ? current.visit : { outcome: form.outcome, partsUsed: lines }, drafts),
     save: () => write(async () => {
       if (!editable) throw new Error('This visit is not on site.');
