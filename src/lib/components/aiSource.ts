@@ -27,3 +27,8 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB sent`;
   return `${(bytes / 1024 / 1024).toFixed(2)} MB sent`;
 }
+
+/** Run time for a source badge; under 0.1 s it says so instead of rounding to 0.0 s. */
+export function formatDuration(ms: number): string {
+  return ms < 100 ? '<0.1 s' : `${(ms / 1000).toFixed(1)} s`;
+}

@@ -1,18 +1,30 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { ActiveCaseDraft } from '../../../domain';
+  import type { Repository } from '../../../data/repository';
+  import type { LocalModelStatus } from '../../../lib/contracts';
   import type { DraftStore } from '../../../lib/drafts/activeCaseDraft';
-  import { Banner, Button, Field, Icon } from '../../../ui';
+  import { localStatus } from '../../../lib/ai/local';
+  import { Badge, Banner, Button, Card, CaseCard, Field, Icon, ListRow, SegmentedControl } from '../../../ui';
+  import { caseHeader, type CaseHeader } from './caseHeader';
   import { openCaptureDraft, type MaterialEdit } from './draft';
-  import Photo from './Photo.svelte';
+  import Photo, { type CaptureMode } from './Photo.svelte';
   import VoiceNote from './VoiceNote.svelte';
 
-  let { caseId, store }: { caseId: string; store: DraftStore } = $props();
+  let { caseId, store, repo }: { caseId: string; store: DraftStore; repo: Repository } = $props();
   let draft = $state.raw<ActiveCaseDraft | null>(null);
+  let header = $state.raw<CaseHeader | null>(null);
   let status = $state<'opening' | 'empty' | 'saving' | 'saved' | 'error'>('opening');
+  let mode = $state<CaptureMode>('nameplate');
+  let noteOpen = $state(false);
+  let model = $state<LocalModelStatus | null>(null);
   let active = false;
   let editor: Awaited<ReturnType<typeof openCaptureDraft>>;
   let offline = $state(!navigator.onLine);
+  const modes: { value: CaptureMode; label: string }[] = [
+    { value: 'nameplate', label: 'Nameplate' }, { value: 'damage', label: 'Damage' }, { value: 'device', label: 'Whole device' },
+  ];
+  const plate = $derived(draft?.card.equipment && draft.card.serialNumber ? draft.card.equipment + ' · ' + draft.card.serialNumber : '');
 
   async function open() {
     status = 'opening';
@@ -21,12 +33,14 @@
       if (!active) return;
       draft = editor.draft;
       status = draft.rawPhoto || draft.note ? 'saved' : 'empty';
+      header = await caseHeader(repo, draft, 'Capture');
     } catch { if (active) status = 'error'; }
   }
 
   onMount(() => {
     active = true;
     void open();
+    void localStatus().then(value => { if (active) model = value; });
     return () => { active = false; };
   });
 
@@ -49,53 +63,69 @@
 <svelte:window onoffline={() => offline = true} ononline={() => offline = false} />
 
 <div class="capture">
-  <header>
-    <div class="heading">
-      <h1>Capture</h1>
-      {#if draft?.rawPhoto}
-        <Button variant="primary" icon="chev" size="touch" href="#/tech/check" disabled={status !== 'saved'}>Review photo</Button>
+  <div class="top">
+    <Button variant="link" size="touch" icon="back" href="#/tech/today">Today</Button>
+    {#if model === 'unavailable'}
+      <Badge tone="attention">Manual mode · No local model</Badge>
+    {:else}
+      <Badge tone="neutral"><Icon name="shield" size={16} /> On phone · 0 B</Badge>
+    {/if}
+  </div>
+  {#if header}<CaseCard {...header} />{/if}
+  {#if offline}<Banner kind="offline" title="Offline. You can still capture and edit." />{/if}
+  <Photo photo={draft?.rawPhoto ?? null} disabled={!draft} {mode} {plate}
+    onphoto={(rawPhoto) => { if (draft) void save({ rawPhoto }); }} />
+  <SegmentedControl label="Capture mode" options={modes} bind:value={mode} />
+  {#snippet saveState()}
+    {#if status !== 'error'}
+      <span role="status">
+        <Badge tone={status === 'saved' ? 'success' : 'neutral'}>
+          {status === 'saved' ? 'Saved on this device' : status === 'saving' ? 'Saving…' : status === 'opening' ? 'Opening draft…' : 'New draft'}
+        </Badge>
+      </span>
+    {/if}
+  {/snippet}
+  <Card label="Voice note" padding={noteOpen ? 'md' : 'none'}>
+    <div class="note" spellcheck="false">
+      {#if noteOpen}
+        <ListRow compact title="Voice note">
+          {#snippet leading()}<Icon name="mic" size={16} />{/snippet}
+          {#snippet trailing()}{@render saveState()}{/snippet}
+        </ListRow>
+        <Field label="Field note" multiline value={draft?.note ?? ''} disabled={!draft}
+          placeholder="What do you see or hear at the device?"
+          oninput={(e) => noteChanged((e.currentTarget as HTMLTextAreaElement).value)} />
+        <div class="note-actions">
+          {#if draft}<VoiceNote append={(text) => noteChanged([draft?.note, text].filter(Boolean).join(' '))} />{/if}
+          <Button variant="link" size="touch" onclick={() => noteOpen = false}>Done</Button>
+        </div>
+      {:else}
+        <ListRow lines={2} title={draft?.note ? '“' + draft.note + '”' : 'Add a voice note'} onclick={draft ? () => noteOpen = true : undefined}>
+          {#snippet leading()}<Icon name="mic" size={16} />{/snippet}
+          {#snippet below()}{@render saveState()}{/snippet}
+        </ListRow>
+      {/if}
+      {#if status === 'error'}
+        <Banner kind="stop" title={draft ? 'Draft could not be saved on this device.' : 'Draft storage could not be opened.'}>
+          {#snippet action()}<Button size="touch" onclick={() => draft ? save({}) : open()}>Retry</Button>{/snippet}
+        </Banner>
       {/if}
     </div>
-    <p><Icon name="lock" size={16} /> Only approved material is shared with the service network.</p>
-  </header>
-  {#if offline}<Banner kind="offline" title="Offline. You can still capture and edit." />{/if}
-  <div class="layout">
-    <Photo photo={draft?.rawPhoto ?? null} disabled={!draft}
-      onphoto={(rawPhoto) => { if (draft) void save({ rawPhoto }); }} />
-    <section class="details" aria-label="Draft details" spellcheck="false">
-      <Field label="Field note" multiline value={draft?.note ?? ''} disabled={!draft}
-        placeholder="What do you see or hear at the device?"
-        oninput={(e) => noteChanged((e.currentTarget as HTMLTextAreaElement).value)} />
-      <div class="note-actions">
-        {#if status === 'error'}
-          <Banner kind="stop" title={draft ? 'Draft could not be saved on this device.' : 'Draft storage could not be opened.'}>
-            {#snippet action()}<Button size="touch" onclick={() => draft ? save({}) : open()}>Retry</Button>{/snippet}
-          </Banner>
-        {:else}
-          <p class="state" role="status">
-            <Icon name={status === 'saved' ? 'check' : 'cases'} size={16} />
-            {status === 'saved' ? 'Saved on this device' : status === 'saving' ? 'Saving…' : status === 'opening' ? 'Opening draft…' : 'New draft'}
-          </p>
-        {/if}
-        {#if draft}<VoiceNote append={(text) => noteChanged([draft?.note, text].filter(Boolean).join(' '))} />{/if}
-      </div>
-    </section>
-  </div>
+  </Card>
+  {#if draft?.rawPhoto}
+    <div class="primary">
+      <Button variant="primary" size="touch" block icon="camera" href="#/tech/check" disabled={status !== 'saved'}>
+        {model === 'unavailable' ? 'Fill card manually' : 'Check photo'}
+      </Button>
+    </div>
+  {/if}
 </div>
 
 <style>
-  .capture { display: grid; gap: var(--rb-s-5); font: var(--rb-t-body); color: var(--rb-ink); }
-  header { display: grid; gap: var(--rb-s-2); }
-  .heading { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); flex-wrap: wrap; }
-  h1 { font: var(--rb-t-display); }
-  header p, .state { display: flex; align-items: center; gap: var(--rb-s-2); color: var(--rb-ink-muted); }
-  .layout { display: grid; gap: var(--rb-s-6); grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-  .details { display: grid; gap: var(--rb-s-3); align-content: start; min-width: 0; padding: var(--rb-s-5); align-self: start; background: var(--rb-bg); border: 1px solid var(--rb-line); border-radius: var(--rb-r-md); }
-  .note-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); flex-wrap: wrap; }
-  .state { font: var(--rb-t-caption); }
-  @media (max-width: 46rem) {
-    .capture, .layout { gap: var(--rb-s-4); }
-    .layout { grid-template-columns: minmax(0, 1fr); }
-    .details { padding: var(--rb-s-4); }
-  }
+  .capture { display: grid; gap: var(--rb-s-3); max-width: 640px; margin-inline: auto; }
+  .top, .note-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); flex-wrap: wrap; }
+  .note { display: grid; gap: var(--rb-s-2); min-width: 0; }
+  /* Photo controls sit under the primary action, as quiet links in thumb reach. */
+  .primary { order: 1; }
+  .capture :global(.photo-controls) { order: 2; }
 </style>

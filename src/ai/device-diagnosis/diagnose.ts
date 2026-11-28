@@ -69,7 +69,8 @@ async function createCloudModel(): Promise<CloudModel> {
   const template = await createDecisionModel(cloudModel);
   const schema = template.generationConfig.responseSchema;
   if (!(schema instanceof ObjectSchema)) throw new Error('The catalogue decision schema is unavailable.');
-  const { firebaseApp } = await import('../../lib/firebase/app');
+  const { firebaseApp, startAppCheck } = await import('../../lib/firebase/app');
+  startAppCheck();
   return getGenerativeModel(getAI(firebaseApp, { backend: new GoogleAIBackend() }), {
     mode: InferenceMode.ONLY_IN_CLOUD,
     inCloudParams: {
@@ -124,7 +125,7 @@ export async function diagnose(card: DiagnosticCard, context: Context, cloudMode
     return result;
   }
   const prompt: Content = { role: 'user', parts: [{ type: 'text', text:
-    'Read the approved controller card. Compare the active fault, sensor readings and dry-run minutes with the service manual and warranty terms. Cite the exact page and decisive reading line. Assess only what the readings prove. Use INSUFFICIENT_EVIDENCE when warranty conditions require a missing commissioning or maintenance record. Never propose device writes.',
+    'Read the approved controller card. Compare the active fault, sensor readings and dry-run minutes with the service manual and warranty terms. Cite the exact page and decisive reading line. Assess only what the readings prove. Use INSUFFICIENT_EVIDENCE when warranty conditions require a missing commissioning or maintenance record; a missing warranty record changes only the warranty status, never the decision kind. Never propose device writes.',
   }] };
   const { response } = await send({
     contents: [prompt], tools: [{ functionDeclarations: [{ name: READ_CARD, description: 'Read the technician-approved diagnostic card with source line numbers.' }] }],
@@ -142,6 +143,7 @@ export async function diagnose(card: DiagnosticCard, context: Context, cloudMode
     pack, technician, actions: context.actions, documents, library: documents.map(d => d.entry),
     stock: context.stock.filter(s => s.networkId === technician.networkId), now: context.now,
     payload, image: null, errorCodes: [fault.value],
+    readings: card.readings.filter(r => r.key.startsWith('sensor.')).map(r => ({ key: r.key, value: Number(r.value), unit: r.unit })),
   }, {
     online: () => true, localModel: () => { throw new CloudError('network'); },
     cloudModel: async () => ({ generateContent: async request => {

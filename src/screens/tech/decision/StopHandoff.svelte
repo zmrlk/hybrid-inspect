@@ -3,7 +3,7 @@
   import type { SharedCase } from '../../../domain';
   import { SharedCase as pumpCases } from '../../../../contracts/examples/case-3-industrial-pump-stop.json';
   import { PROTOTYPE_CASE_CODES } from '../../../data/memory/seed/prototype';
-  import { Card, Badge } from '../../../ui';
+  import { Card, Badge, NumberSafeText, Text, Thumbnail } from '../../../ui';
 
   let { record, repository, connected, manufacturer }: {
     record: SharedCase; repository: Repository; connected: boolean; manufacturer: string;
@@ -58,8 +58,8 @@
   </div>
   {#if caption}
     <div class="export">
-      {#if preview}<img src={preview} alt="Approved export" />{/if}
-      <span>{caption}</span>
+      {#if preview}<Thumbnail compact src={preview} alt="Approved export" />{/if}
+      <Text variant="caption" tone="muted"><NumberSafeText text={caption} /></Text>
     </div>
   {/if}
 </Card>
@@ -67,6 +67,5 @@
 <style>
   .recipient, .export { display: flex; align-items: center; gap: var(--rb-s-3); }
   .recipient { justify-content: space-between; }
-  .export { margin-top: var(--rb-s-2); font: var(--rb-t-caption); color: var(--rb-ink-muted); }
-  img { width: var(--rb-s-7); height: var(--rb-s-6); border-radius: var(--rb-r-sm); object-fit: cover; }
+  .export { margin-top: var(--rb-s-2); }
 </style>

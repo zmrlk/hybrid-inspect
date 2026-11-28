@@ -5,17 +5,20 @@
   technician confirms each interlock, and compare the readings before and after.
 -->
 <script lang="ts">
+  import { formatDuration } from '../../../lib/components/aiSource';
   import type { ScreenRoute } from '../../../app/router';
   import type { SharedCase } from '../../../domain';
   import { caseCode } from '../../../lib/format/caseCode';
   import {
-    Badge, Banner, Button, Card, CheckItem, CitationCard, Redacted, SideNav, Table, Text, VerdictCard, type IconName, type NavItem,
+    Badge, Banner, Button, Card, CheckItem, EmptyState, CitationCard, Redacted, SideNav, Table, Text, VerdictCard, type IconName, type NavItem,
   } from '../../../ui';
   import { useAssignedCase } from '../decision/case.svelte';
   import { watchRecord } from '../decision/record.svelte';
-  import { approve, connect, DEMO_EXPORT, prepareWrite, sanitize, station, write } from './session.svelte';
+  import { localDay } from '../profile/presentation';
+  import { approve, connect, DEMO_EXPORT, diagnoseLive, prepareWrite, sanitize, service, station, write } from './session.svelte';
   import {
-    comparison, interlocks, KIND_LABELS, removalLabel, STEPS, verdict, warrantyLabel, withUnit, type StepPath, type Tone,
+    actionSteps, comparison, diagnosisReason, interlocks, KIND_LABELS, prefixLabel, qualificationBadge, removalLabel, STEPS, thresholdLabel,
+    verdict, warrantyLabel, withUnit, type StepPath, type Tone,
   } from './station';
 
   let { route }: { route: ScreenRoute } = $props();
@@ -26,13 +29,11 @@
   const repo = () => app.repo;
   const device = watchRecord(repo, 'devices', () => record?.deviceId ?? null);
   const pack = watchRecord(repo, 'devicePacks', () => device.current?.packId ?? null);
-  const action = watchRecord(repo, 'fieldActions', () => record?.decision?.fieldActionId ?? null);
-  const manual = watchRecord(repo, 'docLibrary', () => action.current?.source.docId ?? null);
   const tech = watchRecord(repo, 'technicians', () => app.technicianId);
 
   $effect(() => { void connect(); });
 
-  // A step opened without the result of the one before it starts the station from the read.
+  // A step opened without the result of the one before it keeps its address and title and points back to the read.
   const ready: Record<StepPath, () => boolean> = {
     '/tech/device': () => true,
     '/tech/device/sanitize': () => !!station.card,
@@ -40,7 +41,7 @@
     '/tech/device/write': () => station.proposals.length > 0,
     '/tech/device/verify': () => !!station.after,
   };
-  $effect(() => { if (!ready[step]()) location.replace('#/tech/device'); });
+  const missing = $derived(!ready[step]());
 
   const go = (path: StepPath) => { location.hash = path; };
   const nav: NavItem[] = $derived([
@@ -52,14 +53,20 @@
   const identify = $derived(station.imported?.identify);
   const plate = $derived(record?.payload.device.serialNumber ?? null);
   const code = $derived(record ? caseCode(record as SharedCase) : '');
-  const decision = $derived(record?.decision ?? null);
+  // A live cloud diagnosis of the approved card replaces the decision stored on the case, badge included.
+  const decision = $derived(station.diagnosis
+    ? { ...station.diagnosis, kind: station.diagnosis.nextStep }
+    : record?.decision ?? null);
+  const action = watchRecord(repo, 'fieldActions', () => decision?.fieldActionId ?? null);
+  const manual = watchRecord(repo, 'docLibrary', () => action.current?.source.docId ?? station.diagnosis?.citation.docId ?? null);
   const profile = $derived(station.profile);
   const value = (key: string) => station.imported?.readings.find(r => r.key === key)?.value;
 
+  const dtLimit = $derived(action.current?.thresholds?.find(t => t.reading === 'sensor.evaporator_delta_k'));
   const resetLimit = $derived(profile?.settings.find(s => s.key === 'fault.reset')?.conditions.find(c => c.reading === 'sensor.hp_bar'));
   const tiles = $derived(profile ? [
     { label: 'Fault', value: value('fault.active') ?? '—', caption: '> 30 bar' },
-    { label: 'Evaporator ΔT', value: withUnit(profile, 'sensor.evaporator_delta_k', value('sensor.evaporator_delta_k')), caption: 'Limit ≤ 8.0 K' },
+    { label: 'Evaporator ΔT', value: withUnit(profile, 'sensor.evaporator_delta_k', value('sensor.evaporator_delta_k')), caption: dtLimit ? `Limit ${thresholdLabel(dtLimit)}` : '' },
     { label: 'High pressure', value: withUnit(profile, 'sensor.hp_bar', value('sensor.hp_bar')), caption: resetLimit ? `Reset < ${resetLimit.value} bar` : '' },
     { label: 'Fan speed', value: withUnit(profile, 'sensor.fan_rpm', value('sensor.fan_rpm')), caption: '550–800 rpm' },
     { label: 'Compressor', value: withUnit(profile, 'counter.compressor_hours', value('counter.compressor_hours')), caption: `${withUnit(profile, 'counter.starts', value('counter.starts'))} starts` },
@@ -85,18 +92,30 @@
     ...Object.fromEntries(station.card.readings.map(r => [r.key, r.value])),
   }, null, 2) : '');
 
+  const reason = $derived(profile && station.card && action.current
+    ? diagnosisReason(profile, Object.fromEntries(station.card.readings.map(r => [r.key, r.value])), action.current.thresholds) : null);
+  const work = $derived(station.effects.find(e => e.actionId === action.current?.id) ?? null);
+  const serviced = $derived(!!work && station.serviced === work.actionId);
+  const steps = $derived(action.current ? actionSteps(action.current, serviced, !!station.after) : []);
+  const qualification = $derived(action.current && tech.current
+    ? qualificationBadge(action.current.requiredQualifications, tech.current.certifications, localDay(new Date())) : null);
+  const glyph = { done: '✓', current: '→', todo: '○' } as const;
+
   const checks = $derived(profile && station.proposals[0] && station.current
     ? interlocks(station.proposals[0], profile, station.current) : []);
   let confirmed = $state<string[]>([]);
   $effect(() => { void station.proposals; confirmed = []; });
-  const mayWrite = $derived(checks.length > 0 && checks.every(c => c.met && confirmed.includes(c.label)) && !station.busy);
+  const mayWrite = $derived(checks.length > 0 && (!work || serviced) && checks.every(c => c.met && confirmed.includes(c.label)) && !station.busy);
 
   const rows = $derived(profile && station.before && station.after ? comparison(profile, station.before, station.after) : []);
   const result = $derived(profile && station.before && station.after ? verdict(profile, station.before, station.after) : null);
 
   async function primary() {
     if (step === '/tech/device' && pack.current && await sanitize(pack.current)) go('/tech/device/sanitize');
-    else if (step === '/tech/device/sanitize' && approve()) go('/tech/device/diagnose');
+    else if (step === '/tech/device/sanitize' && record && approve()) {
+      await diagnoseLive(app.repo, record, new URLSearchParams(location.search).get('demo') === 'fixture');
+      go('/tech/device/diagnose');
+    }
     else if (step === '/tech/device/diagnose' && action.current && prepareWrite(action.current)) go('/tech/device/write');
     else if (step === '/tech/device/write' && record && app.technicianId && mayWrite) {
       const member = app.session.membership;
@@ -139,15 +158,15 @@
         {:else if step === '/tech/device/sanitize'}
           {#if onDevice}<Badge origin="on_device" detail="0 B sent" />{:else}<Badge tone="neutral">Rules only · 0 B sent</Badge>{/if}
         {:else if step === '/tech/device/diagnose' && decision}
-          <Badge origin={decision.origin} detail={decision.origin === 'in_cloud' ? `${(decision.ms / 1000).toFixed(1)} s` : undefined} />
+          <Badge origin={decision.origin} detail={decision.origin === 'in_cloud' ? formatDuration(decision.ms) : undefined} />
         {:else if step === '/tech/device/write'}<Badge tone="neutral">Simulator · RB-HP-1</Badge>
         {:else if result}<Badge tone={result.cleared ? 'success' : 'attention'}>{result.cleared ? 'Verified' : 'Not verified'}</Badge>{/if}
       </div>
       <div class="row">
         <Text variant="caption" tone="muted">{code}</Text>
-        {#if step === '/tech/device/verify'}
+        {#if step === '/tech/device/verify' && !missing}
           <Button variant="primary" href="#/tech/close">{head[step].button}</Button>
-        {:else}
+        {:else if !missing}
           <Button variant="primary" disabled={blocked} onclick={primary}>{head[step].button}</Button>
         {/if}
       </div>
@@ -155,6 +174,11 @@
 
     {#if station.error}<Banner kind="stop" title="The station stopped">{station.error}</Banner>{/if}
 
+    {#if missing}
+      <EmptyState title="Read the controller first.">
+        {#snippet action()}<Button variant="primary" href="#/tech/device">Read & Identify</Button>{/snippet}
+      </EmptyState>
+    {:else}
     <div class="split">
       {#if step === '/tech/device'}
         <Card label="Controller readings">
@@ -209,26 +233,40 @@
           <div class="stack">
             <VerdictCard tone={decision.kind === 'fix_on_site' ? 'success' : 'stop'}
               label={[KIND_LABELS[decision.kind], action.current?.displayCode, warrantyLabel(decision.warranty.status)].filter(Boolean).join(' · ')}
-              title={action.current?.title ?? decision.summary} detail={decision.summary} />
+              title={action.current?.title ?? decision.summary} detail={reason ?? (action.current ? decision.summary : undefined)} />
             {#if action.current}
               <CitationCard title={manual.current?.title ?? 'Manual'} page={action.current.source.pdfPage ?? '—'}
                 quote={action.current.source.quote} href={action.current.source.pdfPage ? `${action.current.source.url}#page=${action.current.source.pdfPage}` : undefined} />
+            {:else if station.diagnosis}
+              {@const c = station.diagnosis.citation}
+              <CitationCard title={manual.current?.title ?? 'Manual'} page={c.pdfPage ?? '—'} quote={c.quote} href={c.pdfPage ? `${c.url}#page=${c.pdfPage}` : undefined} />
             {/if}
             {#if decision.warranty.quote}
               <CitationCard title="Warranty terms" page="{decision.warranty.pdfPage ?? '—'} · {warrantyLabel(decision.warranty.status)}" quote={decision.warranty.quote} />
             {/if}
           </div>
         </Card>
+        {#if action.current}
         <Card label="Steps">
-          {#if action.current}
             <Card tone="inset">
               <div class="stack">
-                <Text variant="eyebrow">Steps · {action.current.displayCode}</Text>
-                {#each action.current.steps as s, i (i)}<Text as="p" variant="body">{i + 1}. {s}</Text>{/each}
+                <div class="between">
+                  <Text variant="eyebrow">Steps · {action.current.displayCode}</Text>
+                  {#if qualification}{@render tag(qualification.met ? 'success' : 'danger', qualification.text)}{/if}
+                </div>
+                <ol class="steps">
+                  {#each steps as s, i (i)}
+                    <li class="row" aria-current={s.state === 'current' ? 'step' : undefined}>
+                      <Text variant="body" tone={s.state === 'done' ? 'success' : s.state === 'current' && s.safety ? 'attention' : s.state === 'todo' ? 'muted' : 'default'}>{glyph[s.state]}</Text>
+                      <Text variant="body"><strong>{i + 1}.</strong> {s.label}</Text>
+                      <span class="visually-hidden">{s.state === 'done' ? 'done' : s.state === 'current' ? 'current step' : 'waiting'}</span>
+                    </li>
+                  {/each}
+                </ol>
               </div>
             </Card>
-          {/if}
         </Card>
+        {/if}
 
       {:else if step === '/tech/device/write' && profile}
         <Card label="Supervised write">
@@ -239,6 +277,10 @@
                 <div class="pre"><Text variant="body" mono>{station.proposals.map(p => `write.${p.key} = ${p.value}`).join('\n')}</Text></div>
               </div>
             </Card>
+            {#if work}
+              <CheckItem label={work.label} checked={serviced} disabled={serviced || !app.technicianId}
+                onchange={on => { if (on && app.technicianId) service(work, app.technicianId); }} />
+            {/if}
             <Text variant="eyebrow">Safety interlocks</Text>
             {#each checks as c (c.label)}
               <CheckItem label="{c.label} ({c.status})" checked={confirmed.includes(c.label)} disabled={!c.met}
@@ -251,7 +293,7 @@
             <Text variant="eyebrow">Read-only key prefixes</Text>
             <Card tone="inset">
               <div class="stack">
-                {#each profile.forbiddenWrites as f (f.prefix)}<Text as="p" variant="caption">{f.prefix}* · {f.why}</Text>{/each}
+                {#each profile.forbiddenWrites as f (f.prefix)}<Text as="p" variant="caption">{f.prefix}* · {prefixLabel(f)}</Text>{/each}
               </div>
             </Card>
           </div>
@@ -260,7 +302,7 @@
       {:else if step === '/tech/device/verify' && result}
         <Card label="Before and after">
           <div class="stack">
-            <VerdictCard tone={result.cleared ? 'success' : 'attention'} label="Re-read from the simulator" title={result.title} />
+            <VerdictCard tone={result.cleared ? 'success' : 'attention'} label="" title={result.title} />
             <Table caption="Readings before and after the write" hideCaption compact rowKey="key" {rows}
               columns={[{ key: 'key', label: 'Key' }, { key: 'before', label: 'Before', nowrap: true }, { key: 'after', label: 'After', nowrap: true }, { key: 'status', label: 'Status', nowrap: true }]}>
               {#snippet cell(row, col)}
@@ -282,11 +324,12 @@
         </Card>
       {/if}
     </div>
+    {/if}
   </div>
 </div>
 
 <style>
-  .station { display: grid; grid-template-columns: auto minmax(0, 1fr); min-height: calc(100dvh - var(--rb-nav-h) - var(--rb-s-5) - var(--rb-s-4)); }
+  .station { display: grid; grid-template-columns: auto minmax(0, 1fr); min-height: 100dvh; }
   .work { display: grid; align-content: start; gap: var(--rb-s-5); min-width: 0; padding: var(--rb-s-5); }
   header, .row, .between { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); flex-wrap: wrap; }
   .row { justify-content: flex-start; }
@@ -294,6 +337,9 @@
   .stack { display: grid; gap: var(--rb-s-3); }
   .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rb-s-3); }
   .pre { white-space: pre-wrap; }
+  .steps { display: grid; gap: var(--rb-s-3); margin: 0; padding: 0; list-style: none; }
+  .steps .row { flex-wrap: nowrap; align-items: baseline; gap: var(--rb-s-2); }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (max-width: 1024px) {
     .split { grid-template-columns: minmax(0, 1fr); }
   }

@@ -13,4 +13,12 @@ describe('unbreakableParts', () => {
   it('returns plain text untouched', () => {
     expect(unbreakableParts('Routine inspection')).toEqual([{ text: 'Routine inspection', keep: false }]);
   });
+
+  it.each([[24, true], [25, false]] as const)('wraps a %i-character code according to its length', (length, keep) => {
+    const code = 'HX' + '4'.repeat(length - 2);
+    const text = `circulation “${code}” HX-450`;
+    const parts = unbreakableParts(text);
+    expect(parts.map(part => part.text).join('')).toBe(text);
+    expect(parts.filter(part => part.keep).map(part => part.text)).toEqual(keep ? [code, 'HX-450'] : ['HX-450']);
+  });
 });

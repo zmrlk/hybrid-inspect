@@ -28,7 +28,7 @@ describe('evaluateStopRules', () => {
     expect(v.steps).toEqual([]);
     expect(v.kind).toBe('file_warranty_claim');
     expect(v.nextStep).toMatch(/Do not run or repair the pump/);
-    expect(v.hits[0].source).toEqual({ pdfPage: 3, quote: 'Scorch marks on an impeller vane are evidence of thermal overload.' });
+    expect(v.hits[0].source).toEqual({ pdfPage: 3, quote: 'Scorch marks on a vane indicate dry running.' });
   });
 
   it('a matched rule wins over the model proposal', () => {

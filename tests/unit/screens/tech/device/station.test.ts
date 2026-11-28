@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import type { FieldAction } from '../../../../../src/domain';
 import { parseDeviceProfile } from '../../../../../src/domain/device-profile';
 import { proposeCommands } from '../../../../../src/device/control';
-import { createSimulator } from '../../../../../src/device/simulator';
-import { comparison, interlocks, removalLabel, verdict } from '../../../../../src/screens/tech/device/station';
+import { createSimulator, parseServiceEffects } from '../../../../../src/device/simulator';
+import type { Certification } from '../../../../../src/domain';
+import {
+  actionSteps, comparison, diagnosisReason, interlocks, prefixLabel, qualificationBadge, removalLabel, verdict,
+} from '../../../../../src/screens/tech/device/station';
 
 const profile = parseDeviceProfile(JSON.parse(readFileSync('public/demo/devices/rb-hp-1.profile.json', 'utf8')));
 const before = readFileSync('public/demo/devices/rb-hp-1-before.txt', 'utf8');
@@ -40,5 +43,44 @@ describe('device station view', () => {
     expect(removalLabel([])).toEqual(['Kept', 'danger']);
     expect(removalLabel(['note_withheld'])).toEqual(['Withheld', 'attention']);
     expect(removalLabel(['wifi_password'])).toEqual(['Stripped', 'success']);
+  });
+
+  it('explains the catalogue action with the approved readings and the action threshold', () => {
+    const start = createSimulator(profile, before).read();
+    expect(action.thresholds).toMatchObject([{ reading: 'sensor.evaporator_delta_k', op: 'lt', value: 8, unit: 'K' }]);
+    expect(diagnosisReason(profile, start, action.thresholds)).toBe('ΔT 11.2 K (> 8.0 K) with E-HP and 420 rpm points to a blocked exchanger.');
+    expect(diagnosisReason(profile, { ...start, 'sensor.evaporator_delta_k': '8.0' }, action.thresholds)).toBeNull();
+    expect(diagnosisReason(profile, start, [])).toBeNull();
+  });
+
+  it('puts the safety step first and moves the current step with the confirmed work', () => {
+    const states = (serviced: boolean, written: boolean) => actionSteps(action, serviced, written).map(s => s.state);
+    const steps = actionSteps(action, false, false);
+    expect(steps[0]).toEqual({ label: 'Switch off the unit and the main breaker', state: 'current', safety: true });
+    expect(states(false, false)).toEqual(['current', 'todo', 'todo', 'todo', 'todo']);
+    expect(states(true, false)).toEqual(['done', 'done', 'done', 'done', 'current']);
+    expect(states(true, true)).toEqual(['done', 'done', 'done', 'done', 'done']);
+  });
+
+  it('shows the certificates the action needs and flags an expired one', () => {
+    const sep: Certification = { kind: 'electrical', grade: 'E', scope: 'G1', number: 'SEP-E-1', validUntil: '2027-01-01', verifiedBy: null };
+    expect(qualificationBadge(['electrical'], [sep], '2026-11-28')).toEqual({ text: 'SEP E · No F-gas', met: true });
+    expect(qualificationBadge(['electrical'], [sep], '2027-01-02')).toEqual({ text: 'No valid SEP · No F-gas', met: false });
+  });
+
+  it('lowers ΔT only after the technician confirms the cleaned exchanger', () => {
+    const s = createSimulator(profile, before);
+    const [effect] = parseServiceEffects(JSON.parse(readFileSync('public/demo/devices/rb-hp-1.service.json', 'utf8')), profile);
+    expect(effect.label).toBe('Outdoor exchanger cleaned');
+    expect(s.service(effect, 'tech_01')).toEqual({ ok: true });
+    expect(s.read()['sensor.evaporator_delta_k']).toBe('5.1');
+    expect(s.journal.at(-2)).toMatchObject({ op: 'service', key: effect.actionId, value: 'tech_01', ok: true });
+  });
+
+  it('labels every read-only prefix of the profile briefly', () => {
+    expect(profile.forbiddenWrites.map(prefixLabel)).toEqual([
+      'Factory serial & model', 'Hours & dry-run evidence', 'Cut-out thresholds', 'F-gas loop', 'Customer Wi-Fi & GPS',
+    ]);
+    expect(prefixLabel({ prefix: 'other.', why: 'Kept as data.' })).toBe('Kept as data.');
   });
 });

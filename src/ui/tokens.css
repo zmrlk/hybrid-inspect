@@ -47,6 +47,8 @@
   --rb-ai-bg: #f2f2f2;
 
   /* "Stays on this device" bar and masks over personal data. */
+  /* The editor uses the same opaque paint as the exported JPEG in both themes. */
+  --rb-mask-paint: #111111;
   --rb-redact: #0a0a0a;
   --rb-on-redact: #ffffff;
 

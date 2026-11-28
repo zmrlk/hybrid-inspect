@@ -7,16 +7,19 @@
 </script>
 
 <label class:checked class:disabled>
-  <input type="checkbox" {checked} {disabled} aria-labelledby="{id}-label" aria-describedby={detail ? `${id}-detail` : undefined} onchange={(event) => onchange(event.currentTarget.checked)} />
   <span class="box" aria-hidden="true">{#if checked}<Icon name="check" size={16} />{:else}{number ?? ''}{/if}</span>
-  <span class="copy"><span id="{id}-label">{label}</span>
+  <span class="copy">
+    <span>
+      <input type="checkbox" {checked} {disabled} aria-label={label} aria-describedby={detail ? `${id}-detail` : undefined} onchange={(event) => onchange(event.currentTarget.checked)} />
+      {label}
+    </span>
     {#if detail}<span class="detail" id="{id}-detail">{detail}</span>{/if}
   </span>
 </label>
 
 <style>
   label { position: relative; display: flex; align-items: center; gap: var(--rb-s-3); min-height: var(--rb-hit); padding: var(--rb-s-2) var(--rb-s-3); border-radius: var(--rb-r-md); background: var(--rb-surface); color: var(--rb-ink); font: var(--rb-t-body-strong); cursor: pointer; }
-  input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
   .box { flex: none; width: var(--rb-r-xl); height: var(--rb-r-xl); display: grid; place-items: center; border: 2px solid currentColor; border-radius: var(--rb-r-sm); }
   .copy { display: grid; min-width: 0; overflow-wrap: anywhere; }
   .detail { color: var(--rb-ink-muted); font: var(--rb-t-caption); }

@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { formatDuration } from '../../../lib/components/aiSource';
   import { onDestroy } from 'svelte';
   import type { Message, VisitOutcome } from '../../../domain';
   import { caseCode } from '../../../lib/format/caseCode';
-  import { Badge, Button, Card, CaseCard, CheckItem, CitationCard, ListRow, LockedSteps, SegmentedControl, Tabs, VerdictCard } from '../../../ui';
+  import { NumberSafeText, Text, Badge, Button, Card, CaseCard, CheckItem, CitationCard, ListRow, LockedSteps, SegmentedControl, Tabs, VerdictCard } from '../../../ui';
   import { useDecision, type DecisionInput } from './controller.svelte';
   import { allOutcomeOptions, outcomeLabels, progress, repairOutcomes } from './presentation';
   import StopHandoff from './StopHandoff.svelte';
@@ -27,7 +28,7 @@
   const title = $derived(model.halted ? (decision.kind === 'stop' && model.safety[0] || 'Stop work on site')
     : showAction && model.action ? model.action.title : model.repair ? model.reason ?? 'Checking repair conditions…' : decision.summary);
   const detail = $derived(decision.origin === 'in_cloud' || decision.origin === 'on_device'
-    ? (decision.ms / 1000).toFixed(1) + ' s · ' + Math.round(decision.bytesSent / 1000) + ' KB' : undefined);
+    ? formatDuration(decision.ms) + ' · ' + Math.round(decision.bytesSent / 1000) + ' KB' : undefined);
   const tabs = ['Steps', 'Manual', 'Log', 'Chat'];
   let activeTab = $state('Steps');
   let lastMessage = $state.raw<Message | null>(null);
@@ -77,7 +78,7 @@
 
   {#snippet parts()}
     {#each decision.partsAvailability as part}
-      <p>{part.name} · {part.partNumber} · Van · {part.inVan} · Warehouse · {part.inWarehouse}</p>
+      <p>{part.name} · <NumberSafeText text={part.partNumber} /> · Van · {part.inVan} · Warehouse · {part.inWarehouse}</p>
     {/each}
   {/snippet}
 
@@ -105,7 +106,7 @@
           {#if tab === 'Steps'}
             {#if showAction && model.action && model.manual}
               <Citation citation={model.action.source} title={model.manual.title} />
-              <h2>Safety checks</h2>
+              <Text as="h2" variant="eyebrow">Safety checks</Text>
               {#each model.safety as item (item)}
                 <CheckItem label={item} checked={model.checked.includes(item)} disabled={!model.mayConfirm} onchange={(value) => model.checkSafety(item, value)} />
               {:else}
@@ -115,7 +116,7 @@
             <LockedSteps label="Repair steps" locked={!model.steps.length}
               progress={Math.min(model.completedSteps + 1, model.steps.length) + ' of ' + model.steps.length}>
               {#if !model.steps.length && showAction && model.action}
-                <span class="count">{model.action.steps.length} {model.action.steps.length === 1 ? 'step' : 'steps'}</span>
+                <Text variant="caption" tone="muted">{model.action.steps.length} {model.action.steps.length === 1 ? 'step' : 'steps'}</Text>
               {/if}
               {#each model.steps as step, i}
                 <CheckItem label={step} number={i + 1} checked={i < model.completedSteps} disabled={i > model.completedSteps}
@@ -130,7 +131,7 @@
           {:else}
             <Card label="Chat">
               {#if lastMessage}
-                <p><strong>{lastMessage.from.id === props.record.technicianId ? 'You' : 'Support'}</strong> {lastMessage.text}</p>
+                <p><strong>{lastMessage.from.id === props.record.technicianId ? 'You' : 'Support'}</strong> <NumberSafeText text={lastMessage.text} /></p>
               {/if}
               <Button variant="link" size="touch" href="#/tech/messages">Reply →</Button>
             </Card>
@@ -149,7 +150,7 @@
   {#if !model.halted && (model.canSave || model.visit?.outcome)}
     <Card label="Outcome">
       <div class="stack">
-        <div class="pair"><h2>Outcome</h2>
+        <div class="pair"><Text as="h2" variant="eyebrow">Outcome</Text>
           {#if decision.partsAvailability[0]}
             {@const part = decision.partsAvailability[0]}
             <Badge tone={part.inVan > 0 ? 'success' : 'attention'}>Van: {part.inVan} · {part.partNumber}</Badge>
@@ -183,9 +184,7 @@
 
 <style>
   article, .stack { display: grid; gap: var(--rb-s-3); min-width: 0; }
-  article { max-width: 40rem; margin-inline: auto; color: var(--rb-ink); overflow-wrap: anywhere; }
+  article { max-width: 40rem; margin-inline: auto; overflow-wrap: anywhere; }
   .top, .pair { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--rb-s-2); }
-  h2 { margin: 0; font: var(--rb-t-caption); color: var(--rb-ink-muted); text-transform: uppercase; }
-  .count { font: var(--rb-t-caption); color: var(--rb-ink-muted); }
-  p { margin: 0; font: var(--rb-t-body); }
+  p { margin: 0; }
 </style>

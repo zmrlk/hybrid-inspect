@@ -1,7 +1,7 @@
 <script lang="ts">
   import { GRID_CELLS, type GridCell, type MaskBox } from '../../../lib/contracts';
   import { cellToBox, clampBox, toImageBox } from '../../../lib/redaction/geometry';
-  import { Button, MaskOverlay } from '../../../ui';
+  import { Button, Disclosure, MaskOverlay, Photo } from '../../../ui';
 
   let { image, boxes, hints, names = {}, disabled, onchange, onerror }: {
     image: Blob; boxes: MaskBox[]; hints: GridCell[]; names?: Partial<Record<GridCell, string>>; disabled: boolean;
@@ -70,10 +70,9 @@
 </script>
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape') cancel(); }} />
-<div class="stage">
-  <div class="photo">
-    <img src={source || undefined} alt="Original with selected masks" draggable="false"
-      onload={(e) => { const img = e.currentTarget as HTMLImageElement; size = { width: img.naturalWidth, height: img.naturalHeight }; }} {onerror} />
+{#if source}
+  <Photo fit="contain" src={source} alt="Original with selected masks"
+    onload={img => { size = { width: img.naturalWidth, height: img.naturalHeight }; }} {onerror}>
     {#if size.width}
       <svg viewBox={'0 0 ' + size.width + ' ' + size.height} role="img" aria-label="Mask selection"
         onpointerdown={start} onpointermove={move} onpointerup={finish}
@@ -84,33 +83,25 @@
       </svg>
       {#each boxes as box}<MaskOverlay label={name(box)} {box} imageWidth={size.width} imageHeight={size.height} />{/each}
     {/if}
-  </div>
-</div>
+  </Photo>
+{/if}
 <div class="tools">
   {#if hints.length}
     <Button size="touch" disabled={disabled || !size.width} onclick={() => addCells(hints)}>Mask suggested areas</Button>
   {/if}
   <Button size="touch" disabled={disabled || !boxes.length} onclick={() => onchange(boxes.slice(0, -1))}>Undo last mask</Button>
 </div>
-<details>
-  <summary>Choose grid area</summary>
+<Disclosure label="Choose grid area">
   <div class="grid" role="group" aria-label="Add a mask by location">
     {#each GRID_CELLS as cell}<Button size="touch" disabled={disabled || !size.width} onclick={() => addCells([cell])}>{cell}</Button>{/each}
   </div>
-</details>
+</Disclosure>
 
 <style>
-  .stage { display: grid; place-items: center; background: var(--rb-surface); border-radius: var(--rb-r-md); overflow: hidden; }
-  .photo { position: relative; max-width: 100%; line-height: 0; }
-  img { display: block; max-width: 100%; max-height: 55vh; width: auto; height: auto; }
   svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; user-select: none; }
   .hint { fill: none; stroke: var(--rb-focus); stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
   /* Match the opaque pixels painted by applyMasks in both colour schemes. */
-  .mask { fill: rgb(17 17 17); }
+  .mask { fill: var(--rb-mask-paint); }
   .tools { display: flex; gap: var(--rb-s-2); flex-wrap: wrap; }
-  summary { width: fit-content; align-content: center; min-height: var(--rb-hit); padding-inline: var(--rb-s-3); border-radius: var(--rb-r-sm); font: var(--rb-t-body-strong); cursor: pointer; transition: background-color var(--rb-dur-fast) var(--rb-ease); }
-  summary:active { background: var(--rb-surface-strong); }
-  summary:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { summary { transition: none; } }
   .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rb-s-1); }
 </style>

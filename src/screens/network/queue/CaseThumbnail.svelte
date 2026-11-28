@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Thumbnail } from '../../../ui';
   import type { Repository } from '../../../data/repository';
 
   let { repository, caseId, approvedHash }: { repository: Repository; caseId: string; approvedHash: string } = $props();
@@ -21,8 +22,4 @@
   });
 </script>
 
-{#if src}<img {src} alt="" />{/if}
-
-<style>
-  img { width: var(--rb-hit-pointer); height: var(--rb-s-6); border-radius: var(--rb-r-sm); object-fit: cover; }
-</style>
+{#if src}<Thumbnail compact {src} alt="" />{/if}

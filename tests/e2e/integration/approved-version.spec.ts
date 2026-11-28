@@ -113,7 +113,8 @@ test('AI request and shared case carry the same approved version; the old versio
   // The draft changes after the preview was shown: the old version must never be sent anywhere.
   await page.getByLabel('Work done').fill(newWork);
   await approve(page).click();
-  await expect(page).toHaveURL(/#\/tech\/decision$/);
+  // A live cloud decision reads the manufacturer PDFs and can take far longer than the default wait.
+  await expect(page).toHaveURL(/#\/tech\/decision$/, { timeout: live ? 90_000 : 5_000 });
   if (live) {
     const shared: SharedCase = await page.evaluate(async ({ contextModule, caseId }) => {
       const { useApp } = await import(contextModule);
@@ -126,7 +127,7 @@ test('AI request and shared case carry the same approved version; the old versio
     expect(origin).toBe('in_cloud');
     return;
   }
-  await expect(page.getByText(/Cloud · \d+\.\d s · \d+ KB/)).toBeVisible();
+  await expect(page.getByText(/Cloud · (<0\.1|\d+\.\d) s · \d+ KB/)).toBeVisible();
 
   const saved: SharedCase = await page.evaluate(async ({ contextModule, caseId }) => {
     const { useApp } = await import(contextModule);
