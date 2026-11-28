@@ -1,12 +1,17 @@
 <script lang="ts">
-  import type { SharedCase, WarrantyClaim } from '../../../domain';
+  import type { Company, SharedCase, Technician, Visit, WarrantyClaim } from '../../../domain';
   import type { QueueTriage } from '../../../ai/queue-triage/triage';
   import type { FirestoreRepository } from '../../../data/firestore/repository';
   import type { Repository, Unsubscribe } from '../../../data/repository';
-  import { Badge, Banner, Button, Icon, ListRow } from '../../../ui';
-  import { filters, queueRow, queueTriage, type QueueFilter } from './queue';
+  import { Badge, Banner, Button, Card, Icon, SavedViews, Table, Timeline, VerdictCard } from '../../../ui';
+  import { queueTriage } from './queue';
   import { useApp } from '../../../app/context.svelte';
 
+  import { caseEvents, extraViews, presentCase, savedViews, type PresentedCase } from './presentation';
+
+  const columns: { key: keyof PresentedCase; label: string }[] = [
+    { key: 'id', label: 'Case' }, { key: 'model', label: 'Device & Reason' }, { key: 'state', label: 'State' },
+  ];
   const app = useApp();
 
   let cases = $state.raw<SharedCase[]>([]);
@@ -15,39 +20,58 @@
   let ready = $state(false);
   let error = $state(false);
   let attempt = $state(0);
-  let filter = $state<QueueFilter>('All cases');
+  let filter = $state('All');
+  let extra = $state(false);
+  let selectedId = $state('');
+  let technicians = $state.raw(new Map<string, Technician>());
+  let companies = $state.raw(new Map<string, Company>());
+  let visits = $state.raw(new Map<string, Visit>());
   let query = $state('');
   let limit = $state(20);
 
   const rows = $derived.by(() => {
     const linked = new Map(claims.flatMap(claim => claim.caseIds.map(id => [id, claim] as const)));
     const byId = new Map(claims.map(claim => [claim.id, claim]));
-    return cases.map(c => queueRow(c, c.claimId ? byId.get(c.claimId) : linked.get(c.id), answers.get(c.id)))
+    return cases.map(c => {
+      const technician = technicians.get(c.technicianId);
+      return presentCase(c, c.claimId ? byId.get(c.claimId) : linked.get(c.id), answers.get(c.id),
+        technician, technician && companies.get(technician.companyId), visits.get(c.visitId));
+    })
       .sort((a, b) => Number(b.stop) - Number(a.stop) || Number(b.urgent) - Number(a.urgent)
         || Date.parse(b.c.createdAt) - Date.parse(a.c.createdAt) || a.c.id.localeCompare(b.c.id));
   });
-  const searched = $derived(rows.filter(({c}) =>
-    [c.id, c.payload.card.equipment, c.payload.device.model, c.payload.device.serialNumber]
-      .some(value => value?.toLowerCase().includes(query.trim().toLowerCase()))));
-  const matches = $derived(searched.filter(row => row.categories.includes(filter)));
+  const needle = $derived(query.trim().toLowerCase());
+  const searched = $derived(rows.filter(row =>
+    [row.id, row.model, row.c.payload.device.model, row.serial, row.partner].some(value => value?.toLowerCase().includes(needle))));
+  const choices = $derived([...savedViews, ...(extra ? extraViews : [])].map(value => ({
+    value, label: value, count: searched.filter(row => row.flags.some(flag => flag === value)).length,
+  })));
+  const matches = $derived(searched.filter(row => row.flags.some(flag => flag === filter)));
+  const visible = $derived(matches.slice(0, limit));
+  const selected = $derived(visible.find(row => row.id === selectedId) ?? visible[0]);
+  const citation = $derived(selected?.c.decision?.docAnswer.citations[0]);
   const modelFailed = $derived(rows.some(row => row.triage?.state === 'failed'));
 
-  function caseLink(id: string) {
+  function caseLink(id: string, path = 'case') {
     const url = new URL(location.href);
     url.searchParams.set('case', id);
-    url.hash = '/network/case';
+    url.hash = '/network/' + path;
     return url.href;
   }
 
-  function openCase(event: MouseEvent, id: string) {
+  function openCase(event: MouseEvent, id: string, path = 'case') {
     if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     app.openCase(id);
-    location.hash = '/network/case';
+    location.hash = '/network/' + path;
   }
 
-  function select(next: QueueFilter) { filter = next; limit = 20; }
-  function clearFilters() { query = ''; select('All cases'); }
+  function select(next: string) { filter = next; limit = 20; }
+  function clearFilters() { query = ''; select('All'); }
+  function toggleExtra() {
+    extra = !extra;
+    if (!extra && extraViews.some(view => view === filter)) select('All');
+  }
 
   $effect(() => {
     attempt;
@@ -56,6 +80,10 @@
     const triage = queueTriage(result => { answers = result; });
     let haveCases = false;
     let haveClaims = false;
+    selectedId = '';
+    technicians = new Map();
+    companies = new Map();
+    visits = new Map();
     ready = false;
     error = false;
     claims = [];
@@ -85,6 +113,9 @@
         haveClaims = true;
         ready = haveCases;
       }));
+      off.push(repo.subscribe('technicians', {}, docs => { technicians = new Map(docs.map(t => [t.id, t])); }));
+      off.push(repo.subscribe('companies', {}, docs => { companies = new Map(docs.map(c => [c.id, c])); }));
+      off.push(repo.subscribe('visits', {}, docs => { visits = new Map(docs.map(v => [v.id, v])); }));
       if (repo.watchStatus) off.push(repo.watchStatus(status => {
         if (status.error || status.released) fail();
       }));
@@ -95,13 +126,42 @@
   });
 </script>
 
+{#snippet caseIdentity(row: PresentedCase)}
+  <a class="identity" href={caseLink(row.id)} aria-label={`Open ${row.number ?? 'case'} · ${row.model}`}
+    onclick={(event) => openCase(event, row.id)}>
+    {#if row.image}<img src={row.image} alt="" />{/if}
+    <span>
+      <strong>{row.number ?? 'Case'}</strong>
+      <small>{row.serial ?? 'Unreadable'}</small>
+    </span>
+  </a>
+{/snippet}
+
+{#snippet device(row: PresentedCase)}
+  <div class="device">
+    <Badge tone={row.stop ? 'danger' : row.urgent || row.completeness === 'Incomplete' ? 'attention' : row.fixed ? 'success' : 'neutral'}>{row.badge}</Badge>
+    <b>{row.model}</b>
+    {#if row.triage?.origin}<Badge origin={row.triage.origin} />{/if}
+  </div>
+  <small>{row.summary}{row.partner ? ` · ${row.partner}` : ''}</small>
+{/snippet}
+
+{#snippet state(row: PresentedCase)}
+  <Badge tone={row.state === 'Unread' || row.state === 'Submitted' ? 'attention' : row.state.startsWith('Taken') ? 'success' : 'neutral'}>{row.state}</Badge>
+  {#if row.count}<small>{row.count}{row.slaHours !== undefined ? ` · ${row.slaHours} h` : ''}</small>{/if}
+{/snippet}
+
 <section class="queue" aria-labelledby="queue-heading">
   <header>
-    <h1 id="queue-heading">Cases and claims</h1>
-    <label class="search">
-      <Icon name="search" size={20} />
-      <input type="search" aria-label="Search by case, device or serial" placeholder="Case, device or serial" bind:value={query} oninput={() => limit = 20} />
-    </label>
+    <div class="title"><h1 id="queue-heading">Cases &amp; claims</h1>
+      {#if selected?.triage?.origin}<Badge origin={selected.triage.origin} />{/if}
+      {#if modelFailed}<span class="model-status" role="status"><Icon name="chip" size={16} /> AI summary unavailable</span>{/if}
+    </div>
+    {#if selected?.adjudicate && app.session.can('claim.decide')}
+      <Button variant="primary" href={caseLink(selected.id, 'claim')} onclick={event => openCase(event, selected.id, 'claim')}>
+        Adjudicate {selected.number ?? 'claim'} →
+      </Button>
+    {/if}
   </header>
 
   {#if error}
@@ -111,76 +171,99 @@
   {:else if !ready}
     <p role="status">Loading cases…</p>
   {:else}
-    <div class="filters" role="group" aria-label="Filter cases">
-      {#each filters as choice}
-        <button type="button" aria-pressed={filter === choice} onclick={() => select(choice)}>
-          {choice} <span>{searched.filter(r => r.categories.includes(choice)).length}</span>
-        </button>
-      {/each}
+    <div class="toolbar">
+      <div class="views">
+        <SavedViews label="Filter cases" items={choices} value={filter} onchange={select} />
+        <button class="more" aria-label="More filters" aria-expanded={extra} onclick={toggleExtra}>…</button>
+      </div>
+      <label class="search">
+        <Icon name="search" size={16} />
+        <input type="search" aria-label="Search serial or partner" placeholder="Search serial or partner"
+          bind:value={query} oninput={() => limit = 20} />
+      </label>
     </div>
-    {#if modelFailed}
-      <Banner kind="no-model" title="AI summary unavailable">Cases without a summary show the approved service card.</Banner>
-    {/if}
-    {#if matches.length}
-      <ul aria-label="Case queue">
-        {#each matches.slice(0, limit) as row (row.c.id)}
-          {@const card = row.c.payload.card}
-          <li>
-            <ListRow title={card.equipment?.trim() || row.c.payload.device.model || 'Unidentified device'}
-              meta={[row.c.id, row.c.payload.device.serialNumber].filter(Boolean).join(' · ')}
-              href={caseLink(row.c.id)} onclick={event => openCase(event, row.c.id)}>
-              {#snippet below()}
-                <span class="badges">
-                  {#if row.stop}<Badge tone="danger">STOP · Urgent</Badge>
-                  {:else if row.urgent}<Badge tone="attention">Urgent</Badge>
-                  {:else if row.triage?.urgency === 'normal'}<Badge>Normal priority</Badge>
-                  {:else}<Badge>{row.triage ? 'Priority unassessed' : 'Checking priority…'}</Badge>{/if}
-                  <Badge tone={row.completeness === 'Complete' ? 'neutral' : 'attention'}>{row.completeness}</Badge>
-                  {#if row.suggested}<Badge tone="attention">Suggested unjustified</Badge>{/if}
-                </span>
-                <span class="summary">{row.triage?.summary || card.symptom?.trim() || 'No symptom recorded.'}</span>
-                {#if row.triage?.origin}
-                  <span class="source"><Badge origin={row.triage.origin} /> {row.triage.reason ?? ''}</span>
-                {:else if row.triage?.state === 'empty'}
-                  <span class="source">No approved text to summarize</span>
-                {/if}
-              {/snippet}
-            </ListRow>
-          </li>
-        {/each}
-      </ul>
-      {#if matches.length > limit}<Button size="touch" onclick={() => limit += 20}>Show more cases</Button>{/if}
+
+    {#if selected}
+      <div class="split">
+        <div class="results">
+          <Table caption="Case queue" {columns} rows={visible} rowKey="id" selected={selected.id}
+            compact hideCaption onselect={(row) => { selectedId = row.id; }}>
+            {#snippet cell(row, col)}
+              {#if col.key === 'id'}{@render caseIdentity(row)}
+              {:else if col.key === 'model'}{@render device(row)}
+              {:else}{@render state(row)}{/if}
+            {/snippet}
+          </Table>
+          {#if matches.length > limit}<Button size="touch" onclick={() => limit += 20}>Show more cases</Button>{/if}
+        </div>
+
+        <Card label="Selected case">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="eyebrow">{selected.number ?? 'Case'} · {selected.state}</span>
+              <Button variant="link" href={caseLink(selected.id)} onclick={event => openCase(event, selected.id)}>Open case</Button>
+            </div>
+            <VerdictCard tone={selected.stop ? 'stop' : selected.fixed ? 'success' : 'attention'}
+              label={selected.badge} title={selected.model} code={selected.serial}
+              detail={citation ? `${citation.pdfPage ? `p. ${citation.pdfPage}: ` : ''}“${citation.quote}”` : selected.summary} />
+            <div class="timeline">
+              <h2 class="eyebrow">Timeline</h2>
+              <Timeline events={caseEvents(selected)} />
+            </div>
+            {#if selected.triage?.origin && !selected.stop}
+              <small>{selected.urgent ? 'Urgent' : 'Normal priority'} · {selected.triage.reason}</small>
+            {/if}
+            {#if selected.suggested}<small>Suggested unjustified</small>{/if}
+          </div>
+        </Card>
+      </div>
     {:else if cases.length}
       <div class="empty"><h2>No matching cases</h2><Button size="touch" onclick={clearFilters}>Clear filters</Button></div>
     {:else}
-      <div class="empty"><h2>No shared cases yet</h2><p>Approved service cards appear here.</p></div>
+      <h2>No shared cases yet</h2>
     {/if}
   {/if}
 </section>
 
 <style>
-  .queue { display: grid; min-width: 0; gap: var(--rb-s-4); color: var(--rb-ink); font: var(--rb-t-body); }
-  header { display: flex; flex-wrap: wrap; gap: var(--rb-s-4); align-items: center; justify-content: space-between; }
-  h1 { font: var(--rb-t-display); letter-spacing: -0.025em; }
+  .queue, .panel, .results, .timeline { display: grid; min-width: 0; }
+  .queue { gap: var(--rb-s-5); color: var(--rb-ink); font: var(--rb-t-body); }
+  header, .toolbar, .panel-head, .views, .title, .device, .identity, .model-status { display: flex; align-items: center; gap: var(--rb-s-2); }
+  header, .toolbar, .panel-head { justify-content: space-between; flex-wrap: wrap; }
+  header { padding-bottom: var(--rb-s-3); border-bottom: 1px solid var(--rb-line); }
+  h1 { font: var(--rb-t-title); }
   h2 { font: var(--rb-t-lead); }
-  .search { max-width: 100%; display: flex; align-items: center; gap: var(--rb-s-2); padding: 0 var(--rb-s-3); background: var(--rb-bg); border: 1px solid var(--rb-line); border-radius: var(--rb-r-sm); color: var(--rb-ink-muted); }
-  input { border: 0; min-width: 0; min-height: var(--rb-hit-pointer); width: 100%; background: transparent; color: var(--rb-ink); font: var(--rb-t-body); }
-  .filters, .badges, .source { display: flex; align-items: center; flex-wrap: wrap; gap: var(--rb-s-2); }
-  button { background: transparent; border: 0; border-radius: var(--rb-r-sm); color: var(--rb-ink-muted); min-height: var(--rb-hit-pointer); padding: 0 var(--rb-s-3); font: var(--rb-t-body-strong); cursor: pointer; }
-  button[aria-pressed='true'] { color: var(--rb-on-action); background: var(--rb-action); }
-  button span { font: var(--rb-t-caption); font-variant-numeric: tabular-nums; }
-  ul { padding: 0; margin: 0; list-style: none; border-block: 1px solid var(--rb-line); background: var(--rb-bg); }
-  li + li { border-top: 1px solid var(--rb-line); }
-  .badges, .summary, .source { width: 100%; overflow-wrap: anywhere; }
-  .source { font: var(--rb-t-caption); color: var(--rb-ink-muted); }
-  .empty { display: grid; justify-items: start; gap: var(--rb-s-3); padding: var(--rb-s-5) 0; }
-  :is(button, input):focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
-  button:active { background: var(--rb-surface-strong); color: var(--rb-ink); }
-  @media (hover: hover) and (pointer: fine) { button[aria-pressed='false']:hover { background: var(--rb-surface); } }
+  .title { flex-wrap: wrap; }
+  .toolbar, .title { gap: var(--rb-s-4); }
+  .views, .device { flex-wrap: wrap; }
+  .more { color: var(--rb-ink); border: 0; border-radius: var(--rb-r-sm); cursor: pointer; background: transparent; font: inherit; }
+  .more { min-height: var(--rb-hit-pointer); min-width: var(--rb-hit-pointer); }
+  .search { display: flex; align-items: center; gap: var(--rb-s-3); min-width: 0; padding-inline: var(--rb-s-4); border-radius: var(--rb-r-pill); background: var(--rb-surface); color: var(--rb-ink-muted); }
+  input { min-width: 0; width: 100%; min-height: var(--rb-hit-pointer); border: 0; background: transparent; color: var(--rb-ink); font: inherit; }
+  .split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--rb-s-5); align-items: start; }
+  .results, .panel, .timeline, .empty { gap: var(--rb-s-3); }
+  .identity { color: inherit; text-decoration: none; font: var(--rb-t-caption); font-family: var(--rb-font-mono); overflow-wrap: anywhere; }
+  .identity img { width: var(--rb-hit-pointer); height: var(--rb-s-6); border-radius: var(--rb-r-sm); object-fit: cover; }
+  .identity span { min-width: 0; }
+  small, .eyebrow, .model-status { color: var(--rb-ink-muted); font: var(--rb-t-caption); }
+  small { display: block; overflow-wrap: anywhere; }
+  .identity small { font-family: var(--rb-font-mono); }
+  .device { row-gap: var(--rb-s-1); margin-bottom: var(--rb-s-1); overflow-wrap: anywhere; }
+  .eyebrow { text-transform: uppercase; }
+  .timeline { padding: var(--rb-s-4); border: 1px solid var(--rb-line); border-radius: var(--rb-r-md); background: var(--rb-bg); }
+  .empty { display: grid; justify-items: start; }
+  :is(a, button, input):focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
+  :is(.identity, .more):active { background: var(--rb-surface-strong); }
+  @media (hover: hover) and (pointer: fine) {
+    .identity:hover { text-decoration: underline; }
+    .more:hover { background: var(--rb-surface); }
+  }
+  @media (max-width: 1100px) { .split { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 760px) {
     .search { width: 100%; }
-    input, button { min-height: var(--rb-hit); }
-    .filters { gap: var(--rb-s-1); }
+    input, .more, .identity { min-height: var(--rb-hit); }
+    .more { min-width: var(--rb-hit); }
+    .queue { gap: var(--rb-s-4); }
   }
-  @media (prefers-reduced-motion: reduce) { button, input { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { a, button, input { transition: none; } }
 </style>

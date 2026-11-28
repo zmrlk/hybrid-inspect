@@ -2,7 +2,6 @@ import { expect, test, type Page } from '@playwright/test';
 import pump from '../../../../../contracts/examples/case-3-industrial-pump-stop.json' with { type: 'json' };
 import heat from '../../../../../contracts/examples/case-1-heat-pump-fix-on-site.json' with { type: 'json' };
 
-const pumpId = pump.SharedCase[0].id;
 const longName = 'Halvorn HX-1200 Mk II variable-speed industrial pump with dual mechanical seals';
 
 async function enterQueue(page: Page) {
@@ -12,15 +11,15 @@ async function enterQueue(page: Page) {
   await page.route(/^https:\/\//, route => route.abort());
   await page.goto('/');
   await page.getByRole('link', { name: 'Service network', exact: true }).click();
-  await expect(page.getByRole('list', { name: 'Case queue' })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Case queue' })).toBeVisible();
 }
 
-async function putCases(page: Page, cases: unknown[]) {
-  await page.evaluate(docs => {
+async function publish(page: Page, collection: string, docs: unknown[]) {
+  await page.evaluate(({ collection, docs }) => {
     const peer = new BroadcastChannel('redactbay-demo:local');
-    for (const doc of docs) peer.postMessage({ t: 'put', c: 'cases', doc });
+    for (const doc of docs) peer.postMessage({ t: 'put', c: collection, doc });
     peer.close();
-  }, cases);
+  }, { collection, docs });
 }
 
 for (const width of [1440, 390]) {
@@ -28,20 +27,23 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await enterQueue(page);
     const stop = structuredClone(pump.SharedCase[0]);
+    stop.id = 'C-9901';
     stop.payload.card.equipment = longName;
-    await putCases(page, [stop]);
-    await page.getByRole('button', { name: /^Incomplete\b/ }).click();
+    await publish(page, 'cases', [stop]);
+    await page.getByRole('searchbox').fill(stop.id);
+    await page.getByRole('button', { name: /^Missing evidence/ }).click();
     await expect(page.getByRole('heading', { name: 'No matching cases' })).toBeVisible();
-    await page.getByRole('button', { name: /^Urgent\b/ }).click();
-    const row = page.getByRole('link', { name: new RegExp(longName) });
-    await expect(row).toContainText('STOP · Urgent');
+    await page.getByRole('button', { name: /^STOP/ }).click();
+    const table = page.getByRole('table', { name: 'Case queue' });
+    await expect(table.getByText('STOP', { exact: true })).toBeVisible();
     await expect(page.getByText('AI summary unavailable', { exact: true })).toBeVisible();
-    await expect(row).not.toContainText(/On device|Cloud/);
-    await row.scrollIntoViewIfNeeded();
-    await expect(row).toBeInViewport({ ratio: 1 });
+    await expect(table).not.toContainText(/On device|Cloud/);
+    const link = table.getByRole('link', { name: new RegExp(longName) });
+    await link.scrollIntoViewIfNeeded();
+    await expect(link).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    await info.attach(`queue-${width}.png`, { body: await page.screenshot({ path: info.outputPath(`queue-${width}.png`) }), contentType: 'image/png' });
-    await row.focus();
+    await info.attach(`worst-${width}.png`, { body: await page.screenshot({ path: info.outputPath(`worst-${width}.png`) }), contentType: 'image/png' });
+    await link.focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(url => url.hash === '#/network/case' && url.searchParams.get('case') === stop.id);
     await expect(page.getByRole('heading', { name: 'Case', exact: true })).toBeVisible();
@@ -57,24 +59,86 @@ test('long queues, missing evidence and empty searches keep network navigation a
     return c;
   });
   bulk[0].payload.card.symptom = '';
-  await putCases(page, bulk);
-  const list = page.getByRole('list', { name: 'Case queue' });
-  await expect(list.getByRole('link')).toHaveCount(20);
+  await publish(page, 'cases', bulk);
+  await page.getByRole('searchbox').fill('case_extra_');
+  const table = page.getByRole('table', { name: 'Case queue' });
+  await expect(table.getByRole('link')).toHaveCount(20);
   await page.getByRole('button', { name: 'Show more cases' }).click();
-  await expect(list.getByRole('link')).toHaveCount(39);
-  await page.getByRole('button', { name: /^Incomplete\b/ }).click();
-  await expect(list.getByRole('link')).toHaveCount(1);
-  await expect(list).toContainText('case_extra_0');
-  await page.getByRole('button', { name: /^Complete\b/ }).click();
-  await expect(list).not.toContainText('case_extra_0');
-  await page.getByRole('button', { name: /^Suggested unjustified\b/ }).click();
-  await expect(list.getByRole('link')).toHaveCount(1);
-  await expect(list).toContainText(pumpId);
+  await expect(table.getByRole('link')).toHaveCount(36);
+  await page.getByRole('button', { name: /^Missing evidence/ }).click();
+  await expect(table.getByRole('link')).toHaveCount(1);
+  await expect(table.getByRole('link')).toHaveAttribute('href', /case=case_extra_0#/);
+  await page.getByRole('button', { name: 'More filters' }).click();
+  await page.getByRole('button', { name: /^Complete/ }).click();
+  await expect(table.locator('a[href*="case=case_extra_0#"]')).toHaveCount(0);
+  await expect(table.getByRole('link')).toHaveCount(20);
+  const claim = structuredClone(pump.WarrantyClaim[0]);
+  const stop = structuredClone(pump.SharedCase[0]);
+  stop.claimId = claim.id = 'claim_extra_stop';
+  stop.id = 'case_extra_stop';
+  claim.caseIds = [stop.id];
+  await publish(page, 'claims', [claim]);
+  await publish(page, 'cases', [stop]);
+  await page.getByRole('button', { name: /^Suggested unjustified/ }).click();
+  await expect(table.getByRole('link')).toHaveCount(1);
+  await expect(table.getByRole('link')).toHaveAttribute('href', /case=case_extra_stop#/);
+  await page.getByRole('button', { name: /^Urgent/ }).click();
+  await expect(table.getByRole('link')).toHaveCount(1);
   await page.getByRole('searchbox').fill('no-such-device');
   await expect(page.getByRole('heading', { name: 'No matching cases' })).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();
-  await expect(list.getByRole('link')).toHaveCount(20);
+  await expect(table.getByRole('link')).toHaveCount(20);
   await page.getByRole('searchbox').fill('no-such-device');
   await page.getByRole('link', { name: 'Devices', exact: true }).click();
   await expect(page).toHaveURL(/#\/network\/devices$/);
 });
+
+test('selection updates the verdict, timeline and adjudication destination', async ({ page }) => {
+  await enterQueue(page);
+  const c = structuredClone(pump.SharedCase[0]);
+  c.id = 'C-9902';
+  c.payload.card.equipment = 'Northgate sample pump';
+  const claim = structuredClone(pump.WarrantyClaim[0]);
+  c.claimId = claim.id = 'claim_9902';
+  claim.status = 'submitted';
+  claim.caseIds = [c.id];
+  await publish(page, 'claims', [claim]);
+  await publish(page, 'cases', [c]);
+  const row = page.getByRole('row').filter({ hasText: c.id });
+  await row.getByRole('button').focus();
+  await page.keyboard.press('Space');
+  const panel = page.getByRole('region', { name: 'Selected case' });
+  await expect(panel).toContainText(c.payload.card.equipment);
+  await expect(panel).toContainText(c.decision.docAnswer.citations[0].quote);
+  await expect(panel.getByRole('list', { name: 'Case activity' })).toBeVisible();
+  await page.getByRole('link', { name: 'Adjudicate C-9902' }).click();
+  await expect(page).toHaveURL(url => url.hash === '#/network/claim' && url.searchParams.get('case') === c.id);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the four walkthrough cases in the ${colorScheme} network queue`, async ({ page }, info) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await enterQueue(page);
+    const table = page.getByRole('table', { name: 'Case queue' });
+    await expect(table.getByRole('link')).toHaveCount(4);
+    await expect(table).toContainText('STOP · SR-04');
+    await expect(table).toContainText('C-2290');
+    await expect(table).toContainText('Unreadable');
+    await expect(table).toContainText('C-2288');
+    await expect(table).toContainText('C-2284');
+    await expect(page.getByRole('link', { name: 'Adjudicate C-2291' })).toBeVisible();
+    await expect(page.getByText('AI summary unavailable', { exact: true })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const file = `queue-${colorScheme}-1440.png`;
+    await info.attach(file, { body: await page.screenshot({ path: info.outputPath(file) }), contentType: 'image/png' });
+    await page.getByRole('button', { name: /^Needs decision/ }).click();
+    await expect(table.getByRole('link')).toHaveCount(2);
+    await page.getByRole('button', { name: /^Fixed/ }).click();
+    await expect(table.getByRole('link')).toHaveCount(2);
+    await page.getByRole('button', { name: /^All/ }).click();
+    await page.getByRole('searchbox').fill('Northgate');
+    await expect(table.getByRole('link')).toHaveCount(1);
+    await expect(table).toContainText('C-2290');
+  });
+}
