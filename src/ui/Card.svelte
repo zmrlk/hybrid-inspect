@@ -2,6 +2,7 @@
   @component
   Surface for one independent block.
   - `tone="default"`: tonal grey surface on the white page.
+  - `tone="inset"`: a page-coloured card inside a tonal panel.
   - `tone="dark"`: the current case as a dark card with the step track (boarding pass).
   - `tone="stop"`: a hard stop answer on the stop background.
   `accent` draws a 4 px edge that carries meaning: `danger` for a stop, `info` for a request
@@ -11,7 +12,7 @@
   import type { Snippet } from 'svelte';
 
   type Props = {
-    tone?: 'default' | 'dark' | 'stop';
+    tone?: 'default' | 'inset' | 'dark' | 'stop';
     padding?: 'none' | 'md' | 'lg';
     accent?: 'none' | 'danger' | 'info';
     label?: string;
@@ -27,6 +28,7 @@
 
 <style>
   .card { font: var(--rb-t-body); background: var(--rb-surface); color: var(--rb-ink); border-radius: var(--rb-r-lg); overflow: hidden; min-width: 0; }
+  .tone-inset { background: var(--rb-bg); border: 1px solid var(--rb-line); border-radius: var(--rb-r-md); }
   .tone-dark { background: var(--rb-card-dark); color: var(--rb-on-dark); box-shadow: var(--rb-sh-card); }
   .tone-stop { background: var(--rb-stop-bg); }
   .pad-md { padding: var(--rb-s-4); }
