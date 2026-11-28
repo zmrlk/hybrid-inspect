@@ -5,7 +5,7 @@
  * from the same `.env.local` as the app.
  */
 import '../../../../src/lib/firebase/app';
-import { issueJoinCode, joinDemoSession, signInDemoClient } from '../../../../src/data/demo-session/join';
+import { issueJoinCode, joinDemoSession, newDemoId, signInDemoClient } from '../../../../src/data/demo-session/join';
 import { seedDemoSession } from '../../../../src/data/demo-session/seed';
 import type { ActiveCaseDraft } from '../../../../src/domain';
 import { openDraftStore } from '../../../../src/lib/drafts/activeCaseDraft';
@@ -31,15 +31,29 @@ async function heatPumpDraft(caseId: string): Promise<ActiveCaseDraft> {
   };
 }
 
+/** The first call of a fresh page can come before Firestore's channel is up; it reports `unavailable`. */
+async function whenOnline<T>(call: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await call();
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'unavailable' || attempt === 3) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+  }
+}
+
 const probe = {
   async seed() {
     const client = await signInDemoClient();
-    const demoId = await seedDemoSession(client);
-    return { uid: client.uid, demoId, code: await issueJoinCode(client, demoId) };
+    const demoId = newDemoId();
+    // Seeding is idempotent for one demoId, so a retry cannot create a second sandbox.
+    await whenOnline(() => seedDemoSession(client, demoId));
+    return { uid: client.uid, demoId, code: await whenOnline(() => issueJoinCode(client, demoId)) };
   },
   async join(code: string) {
     const client = await signInDemoClient();
-    await joinDemoSession(client, code);
+    await whenOnline(() => joinDemoSession(client, code));
     return { uid: client.uid };
   },
   async draft(caseId: string) {
