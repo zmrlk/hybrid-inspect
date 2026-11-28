@@ -59,7 +59,7 @@ warranty text behind it.
 13
 00:00:54,000 --> 00:00:59,000
 Its badge shows the source,
-the time and the data sent.
+the time and the request size.
 
 14
 00:00:59,000 --> 00:01:03,000
