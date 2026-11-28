@@ -14,6 +14,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { build } from 'vite';
+import heatPump from '../../../contracts/examples/case-1-heat-pump-fix-on-site.json' with { type: 'json' };
 
 const hostedUrl = process.env.REDACTBAY_URL;
 const authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
@@ -21,6 +22,8 @@ const firestoreHost = process.env.FIRESTORE_EMULATOR_HOST;
 const PREFIX = '/__hosted-probe/';
 const LOOPBACK = new Set(['localhost', '127.0.0.1']);
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript' };
+const FA_104 = heatPump.FieldAction.find((a) => a.id === 'fa_aw9_clean_hx')!;
+
 /** The service card the probe stores with the D1 draft; the on-device stand-in reads the same card back. */
 const HEAT_PUMP_CARD = {
   equipment: 'Aurel AW-9 outdoor heat pump', serialNumber: 'AW9-25-1182', severity: 'LOW',
@@ -217,11 +220,9 @@ test('D1 heat pump: a new masked photo is approved, decided in the cloud and rep
   await test.info().attach('d1-decision-source', { body: (await source.textContent())! + (hostedUrl ? ' (live model)' : ' (emulators, model answered at the HTTP boundary)'), contentType: 'text/plain' });
   await expect(tech.getByText('FA-104')).toBeVisible();
 
-  await tech.getByRole('checkbox', { name: 'Switch off the unit and the main breaker' }).check();
-  await tech.getByRole('checkbox', { name: 'Wait 5 minutes for the fan to stop' }).check();
-  const steps = tech.getByRole('checkbox', { name: /^(Remove the side panel|Brush and rinse|Check the fan|Restore power)/ });
-  await expect(steps).toHaveCount(4);
-  for (let i = 0; i < 4; i++) await steps.nth(i).check();
+  // Safety checks and steps come from the approved catalogue action, as the screen shows them.
+  for (const item of FA_104.safety) await tech.getByRole('checkbox', { name: item }).check();
+  for (const step of FA_104.steps) await tech.getByRole('checkbox', { name: step }).check();
   await tech.getByRole('button', { name: 'Save: Fixed on first visit' }).click();
   await expect(tech.getByRole('heading', { name: 'Close visit', level: 1 })).toBeVisible();
   await tech.getByRole('button', { name: 'Close visit' }).click();
