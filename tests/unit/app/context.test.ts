@@ -11,7 +11,7 @@ const tick = () => new Promise((r) => setTimeout(r));
 
 function technicianOnly(): Sandbox {
   const membership = {
-    uid: 'u_tech', ...expandAccess(['technician']), technicianId: 'tech_02', companyId: 'co_tech_02', networkId: 'net_tavmelby',
+    uid: 'u_tech', ...expandAccess(['technician']), technicianId: 'tech_02', companyId: 'co_tech_02', networkId: 'net_aurel',
     grantedBy: 'u_owner', grantedAt: '2026-11-27T20:00:00Z', joinCode: 'ABCDEFGHJKLM',
   };
   return { uid: 'u_tech', demoId: 'DEMO23456789', ownerUid: 'u_owner', membership, repo: createMemoryRepository('DEMO23456789') };

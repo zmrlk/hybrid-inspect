@@ -407,7 +407,7 @@ function build(proposal: Proposal, payload: ApprovedPayloadRecord, input: Decisi
     { kind, fieldActionId: action?.id ?? null, steps },
     input.stopRulePacks ?? STOP_RULE_PACKS,
   );
-  const stopped = stop.hits.length > 0;
+  const stopped = stop.hits.length > 0 || stop.unchecked;
   // Under a stop rule every text the technician reads leads to the stop, never to the replaced repair.
   const finalSummary = `${offline ? `${OFFLINE_NOTICE}. ` : ''}${stopped ? stop.nextStep! : summary}`;
   const shownCitations = stopped && action ? citations.filter((c) => c !== action.source) : citations;

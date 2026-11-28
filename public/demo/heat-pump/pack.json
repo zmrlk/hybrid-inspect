@@ -2,14 +2,14 @@
   "DocLibraryEntry": [
     {
       "id": "doc_aw9_manual",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "manufacturer": "Tavmelby",
       "models": [
         "AW-9"
       ],
       "kind": "manual",
       "title": "AW-9 service manual",
-      "url": "https://hybrid-inspect-2026.web.app/demo/heat-pump/aw9-service-manual.pdf",
+      "url": "/demo/heat-pump/aw9-service-manual.pdf",
       "language": "en",
       "version": "2026-01",
       "source": "library",
@@ -28,7 +28,7 @@
   ],
   "DevicePack": [
     {
-      "id": "pack_tavmelby_aw",
+      "id": "pack_aurel_aw",
       "family": "heat_pump",
       "manufacturer": "Tavmelby",
       "models": [
@@ -59,7 +59,7 @@
           }
         }
       ],
-      "packId": "pack_tavmelby_aw",
+      "packId": "pack_aurel_aw",
       "title": "Clean outdoor heat exchanger and check fan",
       "steps": [
         "Remove the side panel",
@@ -78,7 +78,7 @@
       "parts": [],
       "source": {
         "docId": "doc_aw9_manual",
-        "url": "https://hybrid-inspect-2026.web.app/demo/heat-pump/aw9-service-manual.pdf",
+        "url": "/demo/heat-pump/aw9-service-manual.pdf",
         "source": "library",
         "pdfPage": 14,
         "quote": "E-HP: check the outdoor heat exchanger for dirt and the fan for free rotation."
@@ -100,7 +100,7 @@
     },
     {
       "id": "fa_aw9_replace_fan",
-      "packId": "pack_tavmelby_aw",
+      "packId": "pack_aurel_aw",
       "title": "Replace outdoor fan motor",
       "steps": [
         "Disconnect fan connector X4",
@@ -125,7 +125,7 @@
       ],
       "source": {
         "docId": "doc_aw9_manual",
-        "url": "https://hybrid-inspect-2026.web.app/demo/heat-pump/aw9-service-manual.pdf",
+        "url": "/demo/heat-pump/aw9-service-manual.pdf",
         "source": "library",
         "pdfPage": 18,
         "quote": "E-FN: replace the outdoor fan motor AW9-FM-01 if the fan does not turn with power applied."
@@ -147,7 +147,7 @@
     },
     {
       "id": "fa_aw9_clear_condensate",
-      "packId": "pack_tavmelby_aw",
+      "packId": "pack_aurel_aw",
       "title": "Clear condensate drain",
       "steps": [
         "Remove ice from the base by hand",
@@ -163,7 +163,7 @@
       "parts": [],
       "source": {
         "docId": "doc_aw9_manual",
-        "url": "https://hybrid-inspect-2026.web.app/demo/heat-pump/aw9-service-manual.pdf",
+        "url": "/demo/heat-pump/aw9-service-manual.pdf",
         "source": "library",
         "pdfPage": 25,
         "quote": "Ice at the base of the unit means a blocked condensate drain: clear the drain and the heater cable."
@@ -187,7 +187,7 @@
   "StopRule": [
     {
       "id": "stop_aw9_refrigerant_leak",
-      "packId": "pack_tavmelby_aw",
+      "packId": "pack_aurel_aw",
       "title": "Refrigerant leak signs",
       "when": {
         "symptomKeywords": [
@@ -209,7 +209,7 @@
     },
     {
       "id": "stop_aw9_compressor",
-      "packId": "pack_tavmelby_aw",
+      "packId": "pack_aurel_aw",
       "title": "Compressor protection",
       "when": {
         "symptomKeywords": [
@@ -231,7 +231,7 @@
   "PartStock": [
     {
       "id": "stock_wh_main_aw9_fm_01",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "AW9-FM-01",
@@ -245,7 +245,7 @@
     },
     {
       "id": "stock_wh_main_aw9_fb_01",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "AW9-FB-01",
@@ -259,7 +259,7 @@
     },
     {
       "id": "stock_wh_main_aw9_ts_01",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "AW9-TS-01",
@@ -273,7 +273,7 @@
     },
     {
       "id": "stock_wh_main_aw9_hc_01",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "AW9-HC-01",
@@ -287,7 +287,7 @@
     },
     {
       "id": "stock_wh_main_aw9_ps_01",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "warehouse",
       "ownerId": "wh_main",
       "partNumber": "AW9-PS-01",

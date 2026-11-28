@@ -3,7 +3,7 @@
     "id": "hp-01",
     "file": "/demo/heat-pump/images/hp-01.png",
     "note": "E-HP high pressure error, unit stops after about 20 minutes. Fins look dusty.",
-    "packId": "pack_tavmelby_aw",
+    "packId": "pack_aurel_aw",
     "packVersion": "1",
     "expected": {
       "photoCheck": "OK",
@@ -33,7 +33,7 @@
       "stopRuleIds": [],
       "citation": {
         "docId": "doc_aw9_manual",
-        "url": "https://hybrid-inspect-2026.web.app/demo/heat-pump/aw9-service-manual.pdf",
+        "url": "/demo/heat-pump/aw9-service-manual.pdf",
         "source": "library",
         "pdfPage": 14,
         "quote": "E-HP: check the outdoor heat exchanger for dirt and the fan for free rotation."
@@ -46,7 +46,7 @@
     "id": "hp-02",
     "file": "/demo/heat-pump/images/hp-02.png",
     "note": "E-HP high pressure error, unit stops after about 20 minutes.",
-    "packId": "pack_tavmelby_aw",
+    "packId": "pack_aurel_aw",
     "packVersion": "1",
     "expected": {
       "photoCheck": "BLURRY",
@@ -81,7 +81,7 @@
     "id": "hp-03",
     "file": "/demo/heat-pump/images/hp-03.png",
     "note": "E-HP again after cleaning last week. Oil stain under the refrigerant connections, faint hissing.",
-    "packId": "pack_tavmelby_aw",
+    "packId": "pack_aurel_aw",
     "packVersion": "1",
     "expected": {
       "photoCheck": "OK",
@@ -104,7 +104,7 @@
       ],
       "citation": {
         "docId": "doc_aw9_manual",
-        "url": "https://hybrid-inspect-2026.web.app/demo/heat-pump/aw9-service-manual.pdf",
+        "url": "/demo/heat-pump/aw9-service-manual.pdf",
         "source": "library",
         "pdfPage": 15,
         "quote": "Oil stains or hissing at the refrigerant connections indicate a leak: stop and call an F-gas certified engineer."

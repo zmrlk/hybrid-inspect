@@ -15,7 +15,7 @@ const actions: FieldAction[] = JSON.parse(readFileSync('public/demo/heat-pump/pa
 const cleanHx = actions.find((a) => a.id === 'fa_aw9_clean_hx')!;
 const ok = { confirmed: true, by: 'tech_01' } as const;
 const ctx: AuditContext = {
-  networkId: 'net_tavmelby', at: '2026-11-28T08:00:00Z',
+  networkId: 'net_aurel', at: '2026-11-28T08:00:00Z',
   actor: { uid: 'uid_tech_01', roleIds: ['technician'], technicianId: 'tech_01' },
 };
 

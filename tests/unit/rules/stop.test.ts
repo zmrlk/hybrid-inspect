@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { checkDecision, DomainValidationError, type ServiceDecision, type StopRule } from '../../../src/domain';
 import {
-  STOP_RULE_PACKS, UnknownPackVersionError, evaluateStopRules, loadStopRulePacks, type StopInput, type StopRulePack,
+  NO_STOP_RULES, STOP_RULE_PACKS, UnknownPackVersionError, evaluateStopRules, loadStopRulePacks, type StopInput, type StopRulePack,
 } from '../../../src/rules/stop';
 
 const halvorn = (over: Partial<StopInput> = {}): StopInput => ({
@@ -51,7 +51,7 @@ describe('evaluateStopRules', () => {
   });
 
   it('does not apply rules of another pack', () => {
-    const v = evaluateStopRules({ ...halvorn({ symptom: 'scorch marks on the fan', severity: 'CRITICAL' }), packId: 'pack_tavmelby_aw' }, repair);
+    const v = evaluateStopRules({ ...halvorn({ symptom: 'scorch marks on the fan', severity: 'CRITICAL' }), packId: 'pack_aurel_aw' }, repair);
     expect(v.stopRuleIds).toEqual([]);
     expect(v.kind).toBe('fix_on_site');
   });
@@ -97,6 +97,24 @@ describe('evaluateStopRules', () => {
 
   it('throws for an unknown version of a known pack', () => {
     expect(() => evaluateStopRules(halvorn({ packVersion: '2', symptom: 'scorch' }))).toThrow(UnknownPackVersionError);
+  });
+
+  it('a sandbox seeded before the brand rename keeps its pack id and its refrigerant stop', () => {
+    const v = evaluateStopRules({ packId: 'pack_aurel_aw', packVersion: '1', symptom: 'Oil stain under the connections', errorCodes: [], severity: null }, repair);
+    expect(v.stopRuleIds).toContain('stop_aw9_refrigerant_leak');
+    expect(v).toMatchObject({ kind: 'escalate', fieldActionId: null, steps: [], unchecked: false });
+  });
+
+  it('fails closed for a pack with no entry: escalate, no steps, no rule ids', () => {
+    const v = evaluateStopRules(testInput({ packId: 'pack_unknown', symptom: 'oil stain' }), repair);
+    expect(v).toEqual({
+      hits: [], stopRuleIds: [], kind: 'escalate', fieldActionId: null, steps: [], nextStep: NO_STOP_RULES, unchecked: true,
+    });
+  });
+
+  it('a pack declared with an empty rule list keeps the proposal', () => {
+    const v = evaluateStopRules({ packId: 'pack_brevaro_duo', packVersion: '1', symptom: 'oil stain', errorCodes: [], severity: null }, repair);
+    expect(v).toMatchObject({ kind: 'fix_on_site', fieldActionId: repair.fieldActionId, steps: repair.steps, unchecked: false });
   });
 });
 

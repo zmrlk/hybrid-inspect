@@ -4,13 +4,13 @@ import { askManual, citationHref, createAskModel } from './answer';
 
 const URL_ = 'https://hybrid-inspect-2026.web.app/demo/warranty-hx.pdf';
 const entry: DocLibraryEntry = {
-  id: 'doc_halvorn_warranty', networkId: 'net_tavmelby', manufacturer: 'Halvorn Industrial Pumps',
+  id: 'doc_halvorn_warranty', networkId: 'net_aurel', manufacturer: 'Halvorn Industrial Pumps',
   models: ['HX-450', 'HX-850', 'HX-1200'], kind: 'warranty_terms', title: 'Limited Warranty, HX Series',
   url: URL_, language: 'en', version: '1', source: 'library', status: 'verified',
   proposedBy: { role: 'net_knowledge', id: 'net_kn_01', at: '2026-11-01T09:00:00Z' },
   verifiedBy: { id: 'net_admin_01', at: '2026-11-02T09:00:00Z' }, pages: 4,
 };
-const target = { networkId: 'net_tavmelby', manufacturer: 'Halvorn Industrial Pumps', model: 'HX-450' };
+const target = { networkId: 'net_aurel', manufacturer: 'Halvorn Industrial Pumps', model: 'HX-450' };
 const CASES: [string, string, DocLibraryEntry][] = [
   ['answered', 'Is pump damage from dry running covered by the warranty?', entry],
   ['outside_docs', 'What torque do the impeller bolts need?', entry],

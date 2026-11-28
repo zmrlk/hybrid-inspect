@@ -2,14 +2,14 @@
   "DocLibraryEntry": [
     {
       "id": "doc_bd2_manual",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "manufacturer": "Brevaro",
       "models": [
         "Duo 2"
       ],
       "kind": "manual",
       "title": "Duo 2 service manual",
-      "url": "https://hybrid-inspect-2026.web.app/demo/espresso/duo2-service-manual.pdf",
+      "url": "/demo/espresso/duo2-service-manual.pdf",
       "language": "en",
       "version": "2026-01",
       "source": "library",
@@ -69,7 +69,7 @@
       ],
       "source": {
         "docId": "doc_bd2_manual",
-        "url": "https://hybrid-inspect-2026.web.app/demo/espresso/duo2-service-manual.pdf",
+        "url": "/demo/espresso/duo2-service-manual.pdf",
         "source": "library",
         "pdfPage": 2,
         "quote": "Group gaskets are wear parts and may be replaced by an authorized partner."
@@ -94,7 +94,7 @@
   "Technician": [
     {
       "id": "tech_02",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "companyId": "co_tech_02",
       "displayName": "Ben L.",
       "authorizations": [
@@ -128,7 +128,7 @@
   "Device": [
     {
       "id": "dev_es_0002",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "packId": "pack_brevaro_duo",
       "family": "espresso_machine",
       "model": "Duo 2",
@@ -150,7 +150,7 @@
   "WorkOrder": [
     {
       "id": "wo_es_0002",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "deviceId": "dev_es_0002",
       "status": "resolved",
       "priority": "urgent",
@@ -250,7 +250,7 @@
           "citations": [
             {
               "docId": "doc_bd2_manual",
-              "url": "https://hybrid-inspect-2026.web.app/demo/espresso/duo2-service-manual.pdf",
+              "url": "/demo/espresso/duo2-service-manual.pdf",
               "source": "library",
               "pdfPage": 2,
               "quote": "Group gaskets are wear parts and may be replaced by an authorized partner."
@@ -261,7 +261,7 @@
           "webSearchQueries": [],
           "urlsRead": [
             {
-              "url": "https://hybrid-inspect-2026.web.app/demo/espresso/duo2-service-manual.pdf",
+              "url": "/demo/espresso/duo2-service-manual.pdf",
               "status": "URL_RETRIEVAL_STATUS_SUCCESS"
             }
           ],
@@ -312,7 +312,7 @@
   "PartStock": [
     {
       "id": "stock_van_tech02_gsk58",
-      "networkId": "net_tavmelby",
+      "networkId": "net_aurel",
       "location": "van",
       "ownerId": "tech_02",
       "partNumber": "BRV-GSK-58",

@@ -72,7 +72,7 @@ function asDemoFixtures(seed: DemoSeed): DemoSeed {
 export function localSandbox(): Sandbox {
   const access = expandAccess(DEFAULT_ROLES.map((r) => r.id));
   const membership: Membership = {
-    uid: LOCAL_UID, ...access, technicianId: 'tech_01', companyId: 'co_tech_01', networkId: 'net_tavmelby',
+    uid: LOCAL_UID, ...access, technicianId: 'tech_01', companyId: 'co_tech_01', networkId: 'net_aurel',
     grantedBy: null, grantedAt: new Date(0).toISOString(), joinCode: null,
   };
   return { uid: LOCAL_UID, demoId: 'local', ownerUid: LOCAL_UID, membership, repo: createMemoryRepository('local', asDemoFixtures(DEMO_SEED)) };

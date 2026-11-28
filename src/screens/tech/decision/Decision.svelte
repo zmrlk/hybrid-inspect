@@ -9,6 +9,7 @@
   import StopHandoff from './StopHandoff.svelte';
   import StopEvidence from './StopEvidence.svelte';
   import Citation from './Citation.svelte';
+  import { MANUAL_NOT_ATTACHED } from '../approve/decision';
 
   const props: DecisionInput = $props();
   const model = useDecision(() => props);
@@ -19,6 +20,8 @@
   const time = $derived(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
     .format(new Date(model.visit?.plannedStart ?? props.record.createdAt)));
   const warranty = $derived(decision.warranty);
+  const manualNotice = $derived(decision.summary.startsWith(MANUAL_NOT_ATTACHED)
+    ? decision.summary.slice(0, decision.summary.indexOf('. ') + 1) : null);
   const tone = $derived(model.halted ? 'stop' : model.repair && !model.reason ? 'success' : 'attention');
   const showAction = $derived(model.repair && !model.loading && !model.reason && model.action && model.manual);
   const stopLabel = $derived(['STOP', ...model.stopRules.map(rule =>
@@ -65,6 +68,8 @@
     <VerdictCard {label} {title} {tone} code={model.halted ? '0 STEPS' : showAction ? model.action?.displayCode?.trim() : undefined}
       detail={model.halted ? (decision.kind === 'stop' ? decision.summary : 'A stop rule applies to this case.') : undefined} />
   </div>
+
+  {#if manualNotice}<p role="status">{manualNotice}</p>{/if}
 
   {#if !props.connected || decision.origin === 'on_device' && !model.steps.length}
     <p role="status">{props.connected ? 'Offline decision' : 'Reconnect to confirm conditions.'}</p>

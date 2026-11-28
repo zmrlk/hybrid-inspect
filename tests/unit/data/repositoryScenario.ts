@@ -27,7 +27,7 @@ const heatPumpCase = (JSON.parse(readFileSync('contracts/examples/case-1-heat-pu
 export function approval(id: string) {
   const sharedCase: SharedCase = { ...heatPumpCase, id };
   const audit = {
-    id: `${id}__approved`, networkId: 'net_tavmelby', action: 'payload.approved',
+    id: `${id}__approved`, networkId: 'net_aurel', action: 'payload.approved',
     actor: { uid: 'uid-repo-owner', roleIds: ['net_admin', 'tech_owner'], technicianId: 'tech_01' },
     target: { kind: 'case', id }, at: '2026-11-28T10:00:00Z', summary: 'Technician approved the shared case.',
     before: null, after: 'approved',
@@ -44,7 +44,7 @@ const pumpClaim = (JSON.parse(readFileSync('contracts/examples/case-3-industrial
 
 /** A van line of `tech_01` and an open visit on the heat pump work order, for the visit close scenario. */
 export const vanLine = (id: string, qty: number): PartStock => ({
-  id, networkId: 'net_tavmelby', location: 'van', ownerId: 'tech_01', partNumber: `HX-${id}`, name: 'Test part', qty,
+  id, networkId: 'net_aurel', location: 'van', ownerId: 'tech_01', partNumber: `HX-${id}`, name: 'Test part', qty,
   priceEur: 10, fits: [], updatedAt: '2026-11-28T08:00:00Z',
 });
 export const openVisit = (id: string): Visit => ({

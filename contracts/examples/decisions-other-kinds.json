@@ -17,7 +17,7 @@
         "citations": [
           {
             "docId": "doc_halvorn_warranty",
-            "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+            "url": "/demo/halvorn/warranty.pdf",
             "source": "library",
             "pdfPage": 1,
             "quote": "A leaking mechanical seal is a covered defect."
@@ -28,7 +28,7 @@
         "webSearchQueries": [],
         "urlsRead": [
           {
-            "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+            "url": "/demo/halvorn/warranty.pdf",
             "status": "URL_RETRIEVAL_STATUS_SUCCESS"
           }
         ],
@@ -131,7 +131,7 @@
         "citations": [
           {
             "docId": "doc_halvorn_warranty",
-            "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+            "url": "/demo/halvorn/warranty.pdf",
             "source": "library",
             "pdfPage": 2,
             "quote": "Claims require a legible serial number and the returned failed part."
@@ -142,7 +142,7 @@
         "webSearchQueries": [],
         "urlsRead": [
           {
-            "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+            "url": "/demo/halvorn/warranty.pdf",
             "status": "URL_RETRIEVAL_STATUS_SUCCESS"
           }
         ],

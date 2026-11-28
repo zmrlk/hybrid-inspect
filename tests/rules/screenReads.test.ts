@@ -51,7 +51,7 @@ function membership(uid: string, roleIds: RoleId[], technicianId: string | null,
 }
 
 const warehouseLine: PartStock = {
-  id: 'stock_wh_main_imp850', networkId: 'net_tavmelby', location: 'warehouse', ownerId: 'wh_main', partNumber: 'HX-IMP-850',
+  id: 'stock_wh_main_imp850', networkId: 'net_aurel', location: 'warehouse', ownerId: 'wh_main', partNumber: 'HX-IMP-850',
   name: 'Impeller HX-850', qty: 3, priceEur: 410, fits: ['HX-850'], updatedAt: '2026-11-28T08:00:00Z',
 } as PartStock;
 
@@ -74,7 +74,7 @@ beforeAll(async () => {
   b.set(doc(owner, `demos/${DEMO}`), { ...net.Demo[0], id: DEMO, ownerUid: OWNER, expiresAt: inMs(3_600_000) });
   b.set(at(owner, `memberships/${OWNER}`), membership(OWNER, OWNER_ROLES, 'tech_03', 'co_tech_03', null));
   for (const role of DEFAULT_ROLES) b.set(at(owner, `roles/${role.id}`), role);
-  b.set(at(owner, 'networks/net_tavmelby'), net.Network[0]);
+  b.set(at(owner, 'networks/net_aurel'), net.Network[0]);
   b.set(at(owner, 'companies/co_tech_03'), { ...net.Company[0], id: 'co_tech_03', name: 'CM Pump Works', ownerTechnicianId: 'tech_03' });
   b.set(at(owner, 'technicians/tech_03'), technician);
   b.set(at(owner, `devicePacks/${pack.id}`), pack);
@@ -83,7 +83,7 @@ beforeAll(async () => {
   // A draft next to the approved action: an unfiltered field action query would include it and be refused.
   b.set(at(owner, `fieldActions/${approvedAction.id}`), approvedAction);
   b.set(at(owner, `auditEvents/${approvedAction.id}__approved`), {
-    id: `${approvedAction.id}__approved`, networkId: 'net_tavmelby', action: 'fieldaction.approved', at: '2026-11-28T10:00:00Z',
+    id: `${approvedAction.id}__approved`, networkId: 'net_aurel', action: 'fieldaction.approved', at: '2026-11-28T10:00:00Z',
     actor: { uid: OWNER, roleIds: OWNER_ROLES, technicianId: 'tech_03' },
     target: { kind: 'fieldAction', id: approvedAction.id }, summary: 'Engineer approved the action.', before: null, after: 'approved',
   });
