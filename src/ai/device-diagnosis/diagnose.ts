@@ -124,7 +124,7 @@ export async function diagnose(card: DiagnosticCard, context: Context, cloudMode
     return result;
   }
   const prompt: Content = { role: 'user', parts: [{ type: 'text', text:
-    'Read the approved controller card. Compare the active fault, sensor readings and dry-run minutes with the service manual and warranty terms. Cite the exact page and decisive reading line. Assess only what the readings prove. Use INSUFFICIENT_EVIDENCE when warranty conditions require a missing commissioning or maintenance record. Never propose device writes.',
+    'Read the approved controller card. Compare the active fault, sensor readings and dry-run minutes with the service manual and warranty terms. Cite the exact page and decisive reading line. Assess only what the readings prove. Use INSUFFICIENT_EVIDENCE when warranty conditions require a missing commissioning or maintenance record; a missing warranty record changes only the warranty status, never the decision kind. Never propose device writes.',
   }] };
   const { response } = await send({
     contents: [prompt], tools: [{ functionDeclarations: [{ name: READ_CARD, description: 'Read the technician-approved diagnostic card with source line numbers.' }] }],
