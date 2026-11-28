@@ -1,12 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Badge, Banner, Button, Card, CaseCard, CheckItem, Divider, Field, Text, Thumbnail } from '../../../ui';
+  import { Badge, Banner, Button, Card, CaseCard, CheckItem, Divider, Field, Photo, Text, Thumbnail } from '../../../ui';
   import { PAYLOAD_CARD_FIELDS } from '../../../lib/privacy/payload';
   import { useApp } from '../../../app/context.svelte';
   import type { ActiveCaseDraft, Device, SharedCase, SiteContact, Visit } from '../../../domain';
   import type { ServiceCard } from '../../../lib/contracts';
   import { caseCode } from '../../../lib/format/caseCode';
   import { checkMaskedExport } from '../mask/exportCheck';
+  import { localStatus } from '../../../lib/ai/local';
   import { caseForApproval, draftRevision, preparePreview, previewVersion, PrivateNoteError, type Preview } from './preview';
   import { openApprovalSession, type ApprovalSession } from './session';
   import Site from './Site.svelte';
@@ -46,7 +47,24 @@
   let notice = $state('');
   let fixNote = $state(false);
   let fixMasks = $state(false);
+  // No on-device model: code checks the export and the technician confirms the masks before the preview.
+  let withoutModel = $state(false);
+  let confirmed = $state(false);
+  let maskedUrl = $state('');
   let alive = true;
+
+  $effect(() => {
+    const exported = withoutModel && !confirmed ? draft?.maskedExport : null;
+    if (!exported) { maskedUrl = ''; return; }
+    const url = URL.createObjectURL(exported);
+    maskedUrl = url;
+    return () => URL.revokeObjectURL(url);
+  });
+
+  function confirmMasks(checked: boolean) {
+    confirmed = checked;
+    if (checked) void refresh();
+  }
 
   const selectedSite = $derived(include ? { ...site } : null);
   const siteValid = $derived(!include || Boolean(site.addressLine.trim() && site.postalCode.trim() && site.city.trim()));
@@ -84,7 +102,7 @@
   /** A draft that has masks but no checked export yet gets the same on-device check as the mask editor. */
   async function ensureMaskedExport(loaded: ActiveCaseDraft): Promise<ActiveCaseDraft> {
     if (loaded.maskedExport || !loaded.rawPhoto || loaded.review?.photoCheck !== 'OK') return loaded;
-    const { image, result, blocked } = await checkMaskedExport(loaded, session!.review);
+    const { image, result, blocked } = await checkMaskedExport(loaded, session!.review, withoutModel);
     if (!result.ok || blocked) {
       fixMasks = true;
       throw new Error(result.ok ? 'Personal details may remain. Edit the masks.' : 'On-device check failed. Retry when the local model is available.');
@@ -126,8 +144,10 @@
       }
       visit = found;
       device = record;
+      withoutModel = !session.review && (await localStatus()) === 'unavailable';
       draft = await ensureMaskedExport(draft);
-      preview = await preparePreview(draft, record.model, session.review);
+      if (withoutModel && !confirmed) return;
+      preview = await preparePreview(draft, record.model, session.review, withoutModel && confirmed);
     } catch (e) {
       fixNote = e instanceof PrivateNoteError;
       error = e instanceof Error ? e.message : 'The export could not be checked.';
@@ -299,6 +319,16 @@
         {/each}
       </section>
     {/if}
+    {#if withoutModel && !confirmed && draft?.maskedExport && !busy && !error}
+      <Card label="Masks checked without on-device model">
+        <div class="zone">
+          <Banner kind="no-model" title="No on-device model on this device">Only code has checked this export: masks applied and the JPEG re-encoded without photo metadata. Look at every part of the photo before you confirm.</Banner>
+          {#if maskedUrl}<Photo fit="contain" src={maskedUrl} alt="Masked JPEG to confirm" />{/if}
+          <CheckItem label="I checked the masked photo: the masks cover all personal data" checked={confirmed} onchange={confirmMasks} />
+          <Button href="#/tech/mask" variant="link" size="touch">Edit masks</Button>
+        </div>
+      </Card>
+    {/if}
     {#if preview && card}
       <Card padding="none" label="What leaves">
         <div class="zone">
@@ -316,6 +346,7 @@
           <Button variant="content" size="touch" href="#/tech/mask" aria-label="Edit masks">
             <Thumbnail src={imageUrl} alt="Masked JPEG for the service network" />
             <span class="what"><Text as="strong" variant="bodyStrong">Masked JPEG · {masks(preview.masks)}</Text>
+              {#if preview.approved.privacyCheck === 'technician_confirmed'}<Text variant="caption" tone="muted">Checked without on-device model · confirmed by you</Text>{/if}
               <span title={preview.approved.imageSha256}><Text variant="caption" tone="muted" mono>{short(preview.approved.imageSha256)}</Text></span>
               <span class="visually-hidden">{preview.approved.imageSha256}</span></span>
           </Button>

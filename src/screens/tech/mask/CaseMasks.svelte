@@ -5,6 +5,7 @@
   import type { DraftStore } from '../../../lib/drafts/activeCaseDraft';
   import type { Recheck } from '../../../lib/privacy/decide';
   import { checkMaskedExport } from './exportCheck';
+  import { localStatus } from '../../../lib/ai/local';
   import { Badge, Banner, Button, Card, Photo, Text } from '../../../ui';
   import MaskEditor from './MaskEditor.svelte';
 
@@ -25,12 +26,15 @@
   let conflict = $state(false);
   let preview = $state('');
   let previousFindings = $state.raw<PrivacyFinding[] | null>(null);
+  // Without an on-device model the export is checked by code only and the technician confirms the masks later.
+  let withoutModel = $state(false);
   let ready = $derived(!!result?.ok && !!draft?.maskedExport && !error && !busy);
   let findings = $derived(previousFindings ?? draft?.review?.findings ?? []);
   let hints = $derived([...new Set(findings.flatMap((f) => f.cell ? [f.cell] : []))]);
   let names = $derived(Object.fromEntries((draft?.review?.findings ?? []).flatMap((f) => f.cell ? [[f.cell, kinds[f.kind]]] : [])));
 
   onMount(() => {
+    void localStatus().then((status) => { if (active) withoutModel = status === 'unavailable'; });
     store.load(caseId)
       .then((loaded) => { if (active) draft = loaded; })
       .catch(() => { error = 'The draft could not be opened on this device.'; })
@@ -80,7 +84,7 @@
       // A retry must revoke any previous export before the potentially slow local review.
       if (draft.maskedExport && !(await save(draft, draft.masks, null))) return;
       const original = draft;
-      const { image, result: checked, blocked } = await checkMaskedExport(original);
+      const { image, result: checked, blocked } = await checkMaskedExport(original, undefined, withoutModel);
       if (!active) return;
       if (await save(original, original.masks, blocked ? null : image)) {
         result = checked;
@@ -137,6 +141,8 @@
           <div><Badge origin={result.run.origin} /></div>
           {#if result.run.data.photoCheck === 'SUBJECT_NOT_VISIBLE'}
             <Banner kind="attention" title="Device hidden">Adjust the masks so the device stays visible.</Banner>
+          {:else if result.run.origin === 'manual'}
+            <Banner kind="attention" title="Checked without on-device model">The export is re-encoded without photo metadata. You confirm on the next screen that your masks cover all personal data.</Banner>
           {:else if result.run.data.privacy !== 'CLEAN' || findings.length}
             <Banner kind="attention" title="Personal details may remain">Edit the masks and check the export again.</Banner>
           {/if}
@@ -145,7 +151,7 @@
           <Button variant="link" size="touch" href="#/tech/check">Review private details in the note</Button>
         {/if}
         <div class="summary"><Text variant="caption" tone="muted">{draft.masks.length} {draft.masks.length === 1 ? 'mask' : 'masks'} · Stays on this device</Text></div>
-        {#if busy}<span role="status">{busy === 'saving' ? 'Saving masks…' : 'Reviewing the masked JPEG on this device…'}</span>{/if}
+        {#if busy}<span role="status">{busy === 'saving' ? 'Saving masks…' : withoutModel ? 'Preparing the masked JPEG on this device…' : 'Reviewing the masked JPEG on this device…'}</span>{/if}
       </div></Card></aside>
     </div>
     <div class="action">

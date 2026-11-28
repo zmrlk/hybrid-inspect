@@ -1,4 +1,4 @@
-import type { AiOrigin, AiRun, ApprovedPayload, LocalReview, ServiceCard } from '../contracts';
+import type { AiOrigin, AiRun, ApprovedPayload, LocalReview, PhotoCheck, ServiceCard } from '../contracts';
 import { reviewLocally } from '../ai/local';
 import { recheckInCloudWithConsent } from '../cloud/review';
 import { isMaskedExport, maskCount, PAYLOAD_CARD_FIELDS } from './payload';
@@ -55,6 +55,15 @@ export type Reviewer = (image: Blob, note: string) => Promise<AiRun<LocalReview>
  */
 export interface RecheckOptions { cloud?: boolean; review?: Reviewer }
 
+/**
+ * Stands in for the model when the device has none. Only code has looked at the photo: its sharpness
+ * comes from the pixel measurement of the original, and personal data is assumed present, so the export
+ * passes only as `technician_confirmed` with at least one mask (see {@link canEscalate}).
+ */
+export function reviewWithoutModel(photoCheck: PhotoCheck, card: ServiceCard): Reviewer {
+  return async () => ({ origin: 'manual', ms: 0, data: { photoCheck, privacy: 'PERSONAL_DATA', findings: [], card } });
+}
+
 export async function recheckMaskedExport(
   maskedImage: Blob,
   card: ServiceCard,
@@ -100,7 +109,10 @@ export function canEscalate(
   else if (!recheck.ok) codes.push('recheck_failed');
   else {
     const { origin, data } = recheck.run;
-    if (!MODEL_ORIGINS.has(origin)) codes.push('not_a_model_check');
+    // A code-only check (no model on the device) counts only when the technician confirms the masks.
+    if (!MODEL_ORIGINS.has(origin) && !(origin === 'manual' && payload?.privacyCheck === 'technician_confirmed')) {
+      codes.push('not_a_model_check');
+    }
     if (origin === 'in_cloud' && originalOrigin !== 'in_cloud') codes.push('cloud_recheck_without_consent');
     const modelClean = data.privacy === 'CLEAN' && data.findings.length === 0;
     if (payload?.privacyCheck === 'technician_confirmed') {
