@@ -1,7 +1,7 @@
 <script lang="ts">
   import { useApp } from '../../../app/context.svelte';
   import type { Device } from '../../../domain';
-  import { Badge, Button, Card, Field, ListRow, Text } from '../../../ui';
+  import { Avatar, Badge, Button, Card, Field, ListRow, Text } from '../../../ui';
   import { day, deviceOfCase, findDevices, loadDeviceRecord, type DeviceRecord } from './deviceRecord';
 
   const app = useApp();
@@ -108,7 +108,7 @@
           <ol class="stack" aria-label="Service history">
             {#each history as row, i (row.id)}
               <li class="entry">
-                <Badge tone={i === 0 ? 'solid' : 'neutral'}>{i + 1}</Badge>
+                <Avatar initials={String(i + 1)} emphasis={i === 0} />
                 <div class="grow">
                   <Card tone="inset">
                     <div class="stack">
@@ -146,8 +146,8 @@
             <Text as="h2" variant="eyebrow">Warehouse stock</Text>
             {#if stock.length === 0}<Text as="p" variant="caption" tone="muted">None in warehouse</Text>{/if}
             {#each stock as line (line.id)}
-              <ListRow compact title="{line.partNumber} {line.name}">
-                {#snippet trailing()}<Text variant="caption"><strong>{line.qty}</strong></Text>{/snippet}
+              <ListRow compact trailingStrong title="{line.partNumber} {line.name}">
+                {#snippet trailing()}{line.qty}{/snippet}
               </ListRow>
             {/each}
           </div>
