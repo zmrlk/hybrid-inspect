@@ -70,8 +70,9 @@ test('missing evidence turns the main action into a request and the status retur
 
 test('a claim the technician has not sent yet cannot be decided', async ({ page }) => {
   await page.route(/^https:\/\//, route => route.abort());
-  await page.goto('/?demo=fixture&model=unavailable&case=C-2291#/network/claim');
+  await page.goto('/?demo=fixture&model=unavailable&case=C-2291');
   await page.getByRole('link', { name: 'Service network', exact: true }).click();
+  await expect(page.getByRole('table', { name: 'Case queue' })).toBeVisible();
   await page.evaluate(() => { location.hash = '/network/claim'; });
   await expect(page.getByRole('heading', { name: 'Claim · C-2291' })).toBeVisible();
   await expect(page.getByText('The technician has not sent this claim yet')).toBeVisible();
@@ -80,11 +81,8 @@ test('a claim the technician has not sent yet cannot be decided', async ({ page 
 
 test('the technician role is refused', async ({ page }) => {
   await page.route(/^https:\/\//, route => route.abort());
-  await page.goto('/?demo=fixture&model=unavailable&case=C-2291');
-  await page.getByRole('link', { name: 'Service network', exact: true }).click();
-  await page.getByText(/^Role: /).click();
-  await page.getByRole('radio', { name: /^Owner technician/ }).check();
-  await page.evaluate(() => { location.hash = '/network/claim'; });
+  await page.goto('/?demo=fixture&model=unavailable&case=C-2291#/network/claim');
+  await expect(page.getByText('Role: Owner technician')).toBeVisible();
   await expect(page.getByText('Access restricted')).toBeVisible();
   await expect(page.getByRole('button', { name: /Reject|Accept goodwill|Request/ })).toHaveCount(0);
 });
