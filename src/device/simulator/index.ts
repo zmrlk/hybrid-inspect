@@ -13,7 +13,8 @@ export const SIMULATED_SOURCE = 'simulated' as const;
 
 export interface JournalEntry {
   at: string;
-  op: 'identify' | 'read' | 'write';
+  /** `service`: a person confirmed physical work of a field action; `key` is the action id, `value` who confirmed. */
+  op: 'identify' | 'read' | 'write' | 'service';
   key?: string;
   value?: string;
   ok: boolean;
@@ -30,6 +31,39 @@ export interface DeviceSimulator {
   /** Current state as an RB-HP-1 export, parseable by `readExport`. */
   exportText(): string;
   write(key: string, value: string): WriteCheck;
+  /**
+   * Applies the sensor readings the physical work of a field action leaves behind, after a person
+   * confirmed it. Faults, modes and counters change only through {@link write}.
+   */
+  service(effect: ServiceEffect, confirmedBy: string): WriteCheck;
+}
+
+/** Sensor readings after the physical work of one field action, kept as data next to the profile. */
+export interface ServiceEffect {
+  actionId: string;
+  label: string;
+  readings: Record<string, string>;
+}
+
+const NUMBER = /^-?\d{1,6}(\.\d{1,4})?$/;
+
+/** Accepts only numeric `sensor.*` readings the profile describes, so an effect can never clear a fault. */
+export function parseServiceEffects(x: unknown, profile: DeviceProfile): ServiceEffect[] {
+  const data = x as { format?: unknown; effects?: unknown };
+  if (data?.format !== EXPORT_FORMAT || !Array.isArray(data.effects)) throw new Error('not an RB-HP-1 service file');
+  const known = new Set(profile.readings.map((r) => r.key));
+  return data.effects.map((e: { actionId?: unknown; label?: unknown; readings?: unknown }, i) => {
+    const entries = Object.entries((e.readings ?? {}) as Record<string, unknown>);
+    if (typeof e.actionId !== 'string' || !e.actionId || typeof e.label !== 'string' || !e.label || !entries.length) {
+      throw new Error(`effect ${i} needs actionId, label and readings`);
+    }
+    for (const [k, v] of entries) {
+      if (!k.startsWith('sensor.') || !known.has(k) || typeof v !== 'string' || !NUMBER.test(v)) {
+        throw new Error(`effect ${i}: ${k} is not a numeric sensor reading of the profile`);
+      }
+    }
+    return { actionId: e.actionId, label: e.label, readings: Object.fromEntries(entries) as Record<string, string> };
+  });
 }
 
 type Effect = (value: string, set: (readKey: string, v: string) => void, current: Record<string, string>) => void;
@@ -96,6 +130,24 @@ export function createSimulator(
         }
       }
       journal.push({ at: now(), op: 'write', key, value, ok: result.ok, ...(result.ok ? {} : { reason: result.reason }) });
+      return result;
+    },
+    service(effect, confirmedBy) {
+      let result: WriteCheck = { ok: true };
+      try {
+        [effect] = parseServiceEffects({ format: EXPORT_FORMAT, effects: [effect] }, profile);
+      } catch (e) {
+        result = { ok: false, reason: e instanceof Error ? e.message : String(e) };
+      }
+      if (result.ok && !confirmedBy.trim()) result = { ok: false, reason: 'physical work needs a person to confirm it' };
+      if (result.ok) {
+        for (const [k, v] of Object.entries(effect.readings)) {
+          const e = entries.find((x) => x.section === 'read' && x.key === k);
+          if (e) e.value = v;
+          else entries.push({ section: 'read', key: k, value: v, line: 0 });
+        }
+      }
+      journal.push({ at: now(), op: 'service', key: effect.actionId, value: confirmedBy, ok: result.ok, ...(result.ok ? {} : { reason: result.reason }) });
       return result;
     },
   };

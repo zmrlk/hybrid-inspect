@@ -66,7 +66,7 @@ for (const width of [1440, 390]) {
     await link.focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(url => url.hash === '#/network/case' && url.searchParams.get('case') === stop.id);
-    await expect(page.getByRole('heading', { name: 'Case', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: stop.id + ' · ' + longName, exact: true })).toBeVisible();
   });
 }
 
@@ -109,8 +109,8 @@ test('long queues, missing evidence and empty searches keep network navigation a
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(table.getByRole('link')).toHaveCount(20);
   await page.getByRole('searchbox').fill('no-such-device');
-  await page.getByRole('link', { name: 'Devices', exact: true }).click();
-  await expect(page).toHaveURL(/#\/network\/devices$/);
+  await page.getByRole('link', { name: 'RedactBay Network', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Service network', exact: true })).toBeVisible();
 });
 
 test('selection updates the verdict, timeline and adjudication destination', async ({ page }) => {

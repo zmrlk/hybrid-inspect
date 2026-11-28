@@ -33,8 +33,8 @@
 
 <div class="rb-field" class:invalid={Boolean(error)} class:search>
   <div class="field-body" class:inline class:with-trailing={Boolean(trailing)}>
-    <label for={id} class="entry">
-      <span class="caption" class:visually-hidden={search}>{label}</span>
+    <div class="entry">
+      <label for={id} class="caption" class:visually-hidden={search}>{label}</label>
       {#if multiline}
         <span class="multiline">
           <span class="measure" class:mono aria-hidden="true">{value || placeholder || ''}{' '}</span>
@@ -44,7 +44,7 @@
         {#if search}<span class="search-icon"><Icon name={icon} size={16} /></span>{/if}
         <input {id} {type} bind:value {placeholder} {disabled} class:mono aria-invalid={Boolean(error)} aria-describedby={hint || error ? `${id}-note` : undefined} {oninput} />
       {/if}
-    </label>
+    </div>
     {#if trailing}<div class="trailing">{@render trailing()}</div>{/if}
   </div>
   {#if error}
