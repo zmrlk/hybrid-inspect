@@ -6,6 +6,9 @@ import {
   terminate, updateDoc, where, writeBatch, type Firestore,
 } from 'firebase/firestore';
 import { DEFAULT_ROLES, permissionsFor, type RoleId } from '../../src/domain';
+import { draftId } from '../../src/ai/action-draft/draft';
+import { createFirestoreRepository } from '../../src/data/firestore/repository';
+import type { AuditEvent, FieldAction } from '../../src/domain';
 
 const PROJECT_ID = 'carnet-c6be0';
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080').split(':');
@@ -141,6 +144,21 @@ describe('demo sandbox', () => {
     await denied(updateDoc(ref, { thresholds: [{ ...t, source: { pdfPage: 0, quote: t.source.quote } }] }));
     await denied(updateDoc(ref, { thresholds: [t, t, t, t, t] }));
     await denied(updateDoc(ref, { thresholds: 'lt 8' }));
+  });
+
+  it('approves and withdraws an A6 draft drafted from the longest document id', async () => {
+    // Through the repository, which checks every document against the contract before writing.
+    const repo = createFirestoreRepository(ownerA, 'demo_a', 'uid-owner-a');
+    const id = draftId('d'.repeat(64), '2026-11-28T13:59:59Z', 999);
+    const draft = { ...hp.FieldAction[0], id, status: 'ai_draft', approvedBy: null } as unknown as FieldAction;
+    await repo.put('fieldActions', draft);
+    for (const status of ['approved', 'withdrawn'] as const) {
+      const event = `${id}__${status}`;
+      await repo.put('auditEvents', audit(event, 'uid-owner-a', `fieldaction.${status}`, { kind: 'fieldAction', id }) as AuditEvent);
+      await repo.put('fieldActions', { ...draft, status, approvedBy: { engineerId: 'uid-owner-a', at: '2026-11-28T14:00:00Z' } });
+    }
+    expect((await repo.get('fieldActions', id))?.status).toBe('withdrawn');
+    repo.close();
   });
 
   it('accepts stop rules with or without a display code and enforces its type and length', async () => {

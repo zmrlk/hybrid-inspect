@@ -6,7 +6,7 @@ import {
 } from '../../../../src/domain';
 import { InvalidModelOutputError } from '../../../../src/lib/contracts.validate';
 import { splitPages } from '../../../../src/lib/cloud/warranty';
-import { approveDraft, draftActions, type DraftDocument } from '../../../../src/ai/action-draft/draft';
+import { approveDraft, draftActions, draftId, type DraftDocument } from '../../../../src/ai/action-draft/draft';
 
 const TEXT = `=== Page 1 ===
 1.3 This manual applies to the Duo 2 only.
@@ -135,5 +135,16 @@ describe('approveDraft', () => {
     const proposed = { ...entry, status: 'proposed', verifiedBy: null } as DocLibraryEntry;
     const d = await draft();
     expect(() => approveDraft(d, [proposed], entry.networkId, 'net_eng_01', engineer, AT)).toThrow(DomainReferenceError);
+  });
+});
+
+describe('draft id', () => {
+  it('keeps the audit event id of the longest document id within the 64-character contract id', () => {
+    const longest = 'd'.repeat(63) + 'x';
+    const id = draftId(longest, AT, 999);
+    expect(`${id}__withdrawn`.length).toBeLessThanOrEqual(64);
+    expect(`${id}__withdrawn`).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
+    expect(draftId('d'.repeat(63) + 'y', AT, 999)).not.toBe(id);
+    expect(draftId(longest, AT, 1)).not.toBe(id);
   });
 });
