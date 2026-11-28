@@ -2,13 +2,13 @@
   import type { Snippet } from 'svelte';
   import RoleSwitcher from '../../../app/RoleSwitcher.svelte';
   import { useApp } from '../../../app/context.svelte';
-  import { routes } from '../../../app/router';
+  import { menuRoutes } from '../../../app/router';
   import { BottomBar, type IconName } from '../../../ui';
   import { shellState } from './shellState';
 
   let { path, children }: { path: string; children: Snippet } = $props();
   const app = useApp();
-  const shell = $derived(shellState(app, routes, path));
+  const shell = $derived(shellState(app, menuRoutes, path));
   const icons: Record<string, IconName> = {
     Today: 'home', Customers: 'customers', Messages: 'messages', Profile: 'profile',
   };
