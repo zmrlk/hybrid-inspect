@@ -99,6 +99,7 @@
   {#if loading}
     <p role="status">Opening the visit…</p>
   {:else if !current}
+    <Text as="h1" variant="title">Case</Text>
     {#if error}<Banner kind="stop" title={error} />
     {:else}<Banner kind="attention" title="Visit unavailable" />{/if}
     <div class="controls">
