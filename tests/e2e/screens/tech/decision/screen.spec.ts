@@ -27,9 +27,9 @@ const second = (page: Page) => page.getByRole('checkbox', { name: decision.safet
 const steps = (page: Page) => page.getByRole('checkbox', { name: decision.steps[0], exact: true });
 
 async function confirmSafety(page: Page) {
-  await approve(page).check();
+  await page.getByText(decision.safetyFirst[0], { exact: true }).click();
   await expect(steps(page)).toHaveCount(0);
-  await second(page).check();
+  await page.getByText(decision.safetyFirst[1], { exact: true }).click();
   await expect(steps(page)).toBeEnabled();
 }
 
@@ -53,12 +53,12 @@ test('reveals only the approved procedure and closes it when its source or autho
   await expect(page.getByRole('link', { name: /AW-9 service manual.*p\. 14/ })).toHaveAttribute('href', /aw9-service-manual\.pdf#page=14$/);
   await expect(steps(page)).toHaveCount(0);
   await confirmSafety(page);
-  await steps(page).check();
+  await steps(page).press('Space');
   const next = page.getByRole('checkbox', { name: decision.steps[1], exact: true });
   await expect(next).toBeEnabled();
-  await second(page).uncheck();
+  await second(page).press('Space');
   await expect(steps(page)).toHaveCount(0);
-  await second(page).check();
+  await page.getByText(decision.safetyFirst[1], { exact: true }).click();
   await expect(steps(page)).not.toBeChecked();
   await expect(next).toBeDisabled();
   const action = example.FieldAction.find(a => a.id === decision.fieldActionId)!;
@@ -131,11 +131,21 @@ test('requires fresh confirmation after reconnecting', async ({ page, context })
 test('persists the selected outcome for an open visit', async ({ page }) => {
   const visit = example.Visit.find(v => v.id === heat.visitId)!;
   await put(page, 'visits', { ...visit, status: 'on_site', outcome: null, completedAt: null });
-  await page.getByRole('radio', { name: 'Parts needed' }).check();
+  await page.getByText('Parts needed', { exact: true }).click();
   await page.getByRole('button', { name: 'Save: Parts needed' }).click();
   await expect(page).toHaveURL(/case=C-2284#\/tech\/close$/);
   await page.goto('/?case=C-2284#/tech/decision');
   await expect(page.getByRole('radio', { name: 'Parts needed' })).toBeChecked();
+});
+
+test('saves an escalation and opens Close after a fixed outcome', async ({ page }) => {
+  await page.getByText('Escalate', { exact: true }).click();
+  await page.getByRole('button', { name: 'Save: Escalate' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Visit outcome saved' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/tech\/decision$/);
+  await page.getByRole('radio', { name: 'Fixed', exact: true }).press('Space');
+  await page.getByRole('button', { name: 'Save: Fixed on first visit' }).click();
+  await expect(page).toHaveURL(/case=C-2284#\/tech\/close$/);
 });
 
 test('shows the five decisions and sends the STOP reason with the request', async ({ page }, info) => {
@@ -190,7 +200,7 @@ for (const width of [390, 1440]) {
   test('decision, stop and missing authorization fit at ' + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await approve(page).check();
+    await page.getByText(decision.safetyFirst[0], { exact: true }).click();
     await expect(page.getByRole('button', { name: 'Save: Fixed on first visit' })).toBeEnabled();
     await capture(page, info, 'T05-' + width);
     const scan = () => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
