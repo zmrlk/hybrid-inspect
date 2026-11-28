@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Hybrid Inspect is a Chrome web app for field service technicians. The technician photographs a device, its nameplate or damage and adds a short note. Gemini Nano runs on the device through Firebase AI Logic (`ONLY_ON_DEVICE`) to check the photo, detect personal data and draft a service card, so the raw photo never leaves the browser. Only after the user masks personal data and approves the card does the cloud model (`ONLY_IN_CLOUD`) resolve warranty coverage, parts and repair steps against a synthetic warranty PDF.
+RedactBay is a Chrome web app for field service technicians. The technician photographs a device, its nameplate or damage and adds a short note. Gemini Nano runs on the device through Firebase AI Logic (`ONLY_ON_DEVICE`) to check the photo, detect personal data and draft a service card, so the raw photo never leaves the browser. Only after the user masks personal data and approves the card does the cloud model (`ONLY_IN_CLOUD`) resolve warranty coverage, parts and repair steps against a synthetic warranty PDF.
 
 ## Directory ownership
 
