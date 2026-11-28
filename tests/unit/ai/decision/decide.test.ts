@@ -65,7 +65,7 @@ const hxBase = (card: Partial<ApprovedPayloadRecord['card']> = {}): DecisionInpu
 const unsafeRule: StopRule = {
   id: 'stop_live_parts', packId: 'pack_halvorn_hx', title: 'Exposed live parts', message: 'Do not touch the pump. Isolate it and call the network.',
   decision: 'stop', when: { symptomKeywords: ['exposed wiring'], errorCodes: [], severityAtLeast: null },
-  source: { pdfPage: 3, quote: 'Scorch marks on an impeller vane are evidence of thermal overload.' },
+  source: { pdfPage: 3, quote: 'Scorch marks on a vane indicate dry running.' },
 };
 const stopPacks: StopRulePack[] = [{ packId: 'pack_halvorn_hx', packVersion: '1', rules: [unsafeRule] }];
 
