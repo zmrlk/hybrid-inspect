@@ -65,7 +65,9 @@ export function openLibrary(app: Scope) {
       set({ docs: docs.filter((d) => d.status !== 'retired') }, 'docs');
       void names(docs);
     }),
-    repo.subscribe('fieldActions', {}, (actions) => set({ actions }, 'actions')),
+    // Firestore shows drafts only to roles that draft or approve; an unfiltered query from any other role is refused.
+    repo.subscribe('fieldActions', session.can('fieldaction.draft') || session.can('fieldaction.approve') ? {} : { status: 'approved' },
+      (actions) => set({ actions }, 'actions')),
     repo.subscribe('devicePacks', {}, (packs) => set({ packs }, 'packs')),
   ];
 
