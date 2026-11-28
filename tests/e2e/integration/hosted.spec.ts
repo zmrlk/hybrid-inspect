@@ -42,6 +42,8 @@ test.skip(!hostedUrl && !(authHost && firestoreHost), 'Set REDACTBAY_URL, or run
 test.use({ launchOptions: { args: ['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'] } });
 
 test.beforeAll(async () => {
+  // The probe calls the hosted project like the deployed app does, not with the end-to-end test provider.
+  if (hostedUrl) delete process.env.VITE_APPCHECK_PROVIDER;
   await build({
     configFile: false, logLevel: 'warn', base: PREFIX, envDir: fileURLToPath(new URL('../../..', import.meta.url)),
     root: fileURLToPath(new URL('./hosted', import.meta.url)),
@@ -72,7 +74,12 @@ async function device(browser: Browser, origin: string, width = 1440, nano = tru
       }),
     } });
   }, HEAT_PUMP_CARD);
-  if (!hostedUrl) {
+  if (hostedUrl) {
+    // An automated browser fails reCAPTCHA Enterprise attestation, so the hosted run proves the live model with a
+    // debug token registered in the project's App Check settings. It comes from the environment, never from the repo.
+    const token = process.env.APPCHECK_DEBUG_TOKEN;
+    if (token) await context.addInitScript((value) => { Object.assign(globalThis, { FIREBASE_APPCHECK_DEBUG_TOKEN: value }); }, token);
+  } else {
     await context.addInitScript(([auth, firestore]) => {
       // Debug mode keeps App Check from loading reCAPTCHA; its token exchange is refused below and the emulators ignore App Check.
       Object.assign(globalThis, {
