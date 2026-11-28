@@ -6,6 +6,7 @@
   } from '../../../ui';
   import { claims, events, nav, steps, tabs, visits } from './fixtures';
 
+  const tabsForSteps = ['#/tech/today', '#/tech/capture', '#/tech/check', '#/tech/approve', '#/tech/decision', '#/tech/close'];
   const views = [
     { value: 'decision', label: 'Needs decision', count: 2 },
     { value: 'stop', label: 'STOP', count: 1 },
@@ -26,6 +27,8 @@
   let safeFan = $state(false);
   let done = $state(false);
   let outcome = $state('fixed');
+  const cardSerial = 'HX850-26-0186';
+  let serial = $state('HX850-26-0168');
   let sheetOpen = $state(false);
 </script>
 
@@ -126,12 +129,20 @@
     </div>
     <div class="group">
       <h2>Case states</h2>
-      <CaseCard caseId="C-2291" time="10:15" model="Halvorn HX-850" serial="S/N MISMATCH" tone="stop"
-        steps={steps.map((s,i) => ({...s,state:i < 4 ? 'done' : i === 4 ? 'current' : 'todo'}))}
+      <CaseCard caseId="C-2291" time="10:15" model="Halvorn HX-1200 Mk II Variable-Speed Dual-Seal" serial="ID_REF_99887766554433221100" tone="stop"
+        steps={steps.map((s,i) => ({...s,href:tabsForSteps[i],state:i < 4 ? 'done' : i === 4 ? 'current' : 'todo'}))}
         next="Isolate pump &amp; send claim" href="#/tech/case" />
       <Banner kind="offline" title="Offline · 2 waiting" />
       <Banner kind="attention" title="C-2290 · Missing photo" />
-      <Field label="Serial" value="AW9-25-1182" mono error="Serial mismatch" />
+      <Field inline mono label={serial === cardSerial ? 'Serial' : `Serial · Mismatch (${cardSerial})`} bind:value={serial}>
+        {#snippet trailing()}
+          {#if serial === cardSerial}
+            <Badge tone="success">Match</Badge>
+          {:else}
+            <Button variant="link" onclick={() => serial = cardSerial}><Badge tone="attention">Use {cardSerial}</Badge></Button>
+          {/if}
+        {/snippet}
+      </Field>
       <EmptyState title="No visits scheduled today" />
       <div><Badge origin="manual" /></div>
     </div>
