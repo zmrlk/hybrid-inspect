@@ -9,7 +9,7 @@ import { fakeIndexedDb } from '../../../drafts/fakeIndexedDb';
 
 async function setup() {
   const seed = buildSeed();
-  const shared = seed.cases!.find((c) => c.id === 'case_es_0002')!;
+  const shared = seed.cases!.find((c) => c.id === 'C-2288')!;
   const visit = seed.visits!.find((v) => v.id === shared.visitId)!;
   Object.assign(visit, { status: 'on_site', outcome: null, completedAt: null, partsUsed: [] });
   const order = seed.workOrders!.find((o) => o.id === shared.workOrderId)!;

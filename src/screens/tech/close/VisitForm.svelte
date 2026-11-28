@@ -16,8 +16,6 @@
     { value: 'unrecorded', label: 'Not recorded' }, { value: 'discarded', label: 'Discarded' }, { value: 'van', label: 'Kept in van' },
     { value: 'site', label: 'Kept on site' }, { value: 'returned', label: 'Returned' },
   ];
-  // Short codes exist only for the published demo cases; other cases show their repository ID.
-  const demoCodes: Record<string, string> = { case_hp_0001: 'C-2284', case_es_0002: 'C-2288', case_ip_0003: 'C-2291' };
   const steps: { label: string; state: StepState }[] = ['Arrive', 'Capture', 'Check', 'Leaves', 'Decision', 'Close']
     .map((label, i) => ({ label, state: i < 5 ? 'done' : 'current' }));
 
@@ -39,7 +37,7 @@
     {:else if flow.editable && form.outcome}<Badge tone="success">Ready</Badge>{/if}
   </header>
 
-  <CaseCard caseId={demoCodes[shared.id] ?? shared.id} {time} model={shared.payload.card.equipment ?? data.device.model}
+  <CaseCard caseId={shared.id} {time} model={shared.payload.card.equipment ?? data.device.model}
     serial={flow.data.device.serialNumber} {steps} />
 
   <h1>{flow.completed ? 'Visit closed' : 'Close visit'}</h1>
@@ -77,7 +75,7 @@
   {/each}
 
   <Card padding="none"><ListRow title="Customer PDF" onclick={() => { report = flow.preview(); open = true; }}>
-    {#snippet trailing()}<Badge>Stays on phone</Badge>{/snippet}
+    {#snippet trailing()}<Badge tone="solid">Stays on phone</Badge>{/snippet}
   </ListRow></Card>
 
   {#if flow.editable && !flow.data.claim}

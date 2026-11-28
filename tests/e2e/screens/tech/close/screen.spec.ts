@@ -13,6 +13,8 @@ const [shared] = example.SharedCase;
 const [visit] = example.Visit;
 const [order] = example.WorkOrder;
 const [stock] = example.PartStock;
+// The demo seed already stocks this gasket in the active technician's van.
+const vanStockId = 'stock_van_tech01_gsk58';
 const partName = 'Group gasket 8.5 mm';
 const caseId = 'espresso_close';
 const shipmentId = 'espresso_delivery';
@@ -50,7 +52,7 @@ async function prepare(page: Page) {
       card: { ...shared.payload.card, equipment: 'Brevaro Duo 2 · Twin-group commercial espresso machine with extended steam assembly' } } }],
     visits: [{ ...visit, status: 'on_site', completedAt: null, outcome: null, partsUsed: [], technicianId: tech, caseIds: [caseId] }],
     workOrders: [{ ...order, assignedTechnicianId: tech, status: 'in_progress' }],
-    partStock: [{ ...stock, ownerId: tech, qty: 2 }],
+    partStock: [{ ...stock, id: vanStockId, ownerId: tech, qty: 2 }],
     partShipments: [{ id: shipmentId, networkId: order.networkId, caseId, workOrderId: order.id,
       partNumber: stock.partNumber, qty: 3, fromStockId: 'stock_wh_main_gsk58', toTechnicianId: tech,
       status: 'shipped', createdAt: shared.createdAt, updatedAt: shared.createdAt }],
@@ -115,7 +117,7 @@ test('one gasket is charged once and incomplete submission needs consent', async
   const saved = records.visits!.find((v) => v.id === visit.id)!;
   expect(saved).toMatchObject({ outcome: 'fixed', status: 'completed', partsUsed: [{ partNumber: stock.partNumber, qty: 1, from: 'van' }] });
   expect(records.workOrders!.find((o) => o.id === order.id)?.status).toBe('resolved');
-  expect(records.partStock!.find((s) => s.id === stock.id)?.qty).toBe(1);
+  expect(records.partStock!.find((s) => s.id === vanStockId)?.qty).toBe(1);
   const claim = records.claims!.find((c) => c.workOrderId === order.id)!;
   expect(claim.status).toBe('draft');
   expect(claim.check?.missing).toContain('failed_part_kept');
@@ -136,7 +138,7 @@ test('one gasket is charged once and incomplete submission needs consent', async
   await expect(page.getByText('submitted', { exact: true })).toBeVisible();
   const after = await readRecords(peer);
   expect(after.visits!.find((v) => v.id === visit.id)).toEqual(saved);
-  expect(after.partStock!.find((s) => s.id === stock.id)?.qty).toBe(1);
+  expect(after.partStock!.find((s) => s.id === vanStockId)?.qty).toBe(1);
   expect(after.claims!.filter((c) => c.id === claim.id)).toHaveLength(1);
   expect(after.claims!.find((c) => c.id === claim.id)?.status).toBe('submitted');
 });
@@ -150,7 +152,7 @@ test('a follow-up leaves the order open without consuming a part or creating a c
   const records = await readRecords(peer);
   expect(records.visits.find((v) => v.id === visit.id)).toMatchObject({ outcome: 'parts_needed', partsUsed: [] });
   expect(records.workOrders.find((o) => o.id === order.id)?.status).toBe('second_visit_needed');
-  expect(records.partStock.find((s) => s.id === stock.id)?.qty).toBe(2);
+  expect(records.partStock.find((s) => s.id === vanStockId)?.qty).toBe(2);
   expect(records.claims.filter((c) => c.workOrderId === order.id)).toHaveLength(0);
 });
 
@@ -179,7 +181,24 @@ for (const width of [1440, 390]) {
 }
 
 test('unassigned cases cannot be closed by the active technician', async ({ page }) => {
-  await page.goto('/?case=case_es_0002#/tech/close');
+  const peer = await prepare(page);
+  await peer.evaluate(async (id) => {
+    const repo = window.closeTestRepo;
+    const assigned = (await repo.get('cases', id))!;
+    await repo.put('cases', { ...assigned, id: id + '_other', technicianId: 'tech_other' });
+  }, caseId);
+  await page.goto('/?case=' + caseId + '_other#/tech/close');
   await expect(page.getByText('No approved case for this visit')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Close visit' })).toHaveCount(0);
+});
+
+test('the demo heat pump case opens on the close step at 390 px', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?case=C-2284#/tech/close');
+  await expect(page.getByRole('heading', { name: 'Close visit' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Current case C-2284' })).toContainText('Aurel AW-9');
+  await expect(page.getByRole('button', { name: /^Customer PDF/ })).toBeVisible();
+  const path = process.env.CLOSE_SCREENSHOTS ? join(process.env.CLOSE_SCREENSHOTS, 'close-demo-390.png') : info.outputPath('close-demo.png');
+  await page.screenshot({ path });
+  await info.attach('Demo case at 390 px', { path, contentType: 'image/png' });
 });
