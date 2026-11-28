@@ -1,4 +1,4 @@
-import type { VisitOutcome } from '../../../domain';
+import { VISIT_OUTCOMES, type VisitOutcome } from '../../../domain';
 import type { StepState } from '../../../ui';
 
 const fixtureCodes: Record<string, string> = {
@@ -22,5 +22,6 @@ export const outcomeLabels: Record<VisitOutcome, string> = {
   not_covered_quoted: 'Not covered · quoted', customer_action: 'Customer action', no_access: 'No access',
 };
 
-export const outcomeOptions = (['fixed', 'parts_needed', 'escalated'] as const)
-  .map(value => ({ value, label: outcomeLabels[value] }));
+export const repairOutcomes: VisitOutcome[] = ['fixed', 'parts_needed', 'escalated'];
+
+export const allOutcomeOptions = VISIT_OUTCOMES.map(value => ({ value, label: outcomeLabels[value] }));

@@ -3,7 +3,8 @@
   import type { VisitOutcome } from '../../../domain';
   import { Badge, Button, Card, CaseCard, CheckItem, CitationCard, LockedSteps, SegmentedControl, Tabs, VerdictCard } from '../../../ui';
   import { useDecision, type DecisionInput } from './controller.svelte';
-  import { displayCode, outcomeLabels, outcomeOptions, progress } from './presentation';
+  import { allOutcomeOptions, displayCode, outcomeLabels, progress, repairOutcomes } from './presentation';
+  import StopHandoff from './StopHandoff.svelte';
   import StopEvidence from './StopEvidence.svelte';
   import Citation from './Citation.svelte';
 
@@ -29,6 +30,9 @@
   let activeTab = $state('Steps');
   let choice = $state<VisitOutcome | null>(null);
   const selected = $derived(choice ?? model.visit?.outcome ?? 'fixed');
+  const options = $derived(model.repair
+    ? allOutcomeOptions.filter(o => repairOutcomes.includes(o.value) || o.value === model.visit?.outcome)
+    : allOutcomeOptions);
   let mounted = true;
   onDestroy(() => { mounted = false; });
 
@@ -75,12 +79,7 @@
 
   {#if model.halted}
     {#each decision.kind === 'stop' ? model.safety.slice(1) : model.safety as item}<p>{item}</p>{/each}
-    <Card label="Approved export">
-      <div class="pair"><strong>To: Service network</strong>
-        {#if !props.connected}<Badge tone="attention">Offline</Badge>{/if}
-      </div>
-      <p>{payload.imageStored ? (payload.maskCount > 0 ? 'Masked JPEG · ' : 'Approved JPEG · ') : ''}{serial}</p>
-    </Card>
+    <StopHandoff repository={props.repository} record={props.record} connected={props.connected} />
     {@render citations()}
     <StopEvidence repository={props.repository} record={props.record} />
     {@render parts()}
@@ -134,7 +133,7 @@
           {/if}
         </div>
         {#if model.canSave}
-          <SegmentedControl label="Visit outcome" options={outcomeOptions} value={selected}
+          <SegmentedControl label="Visit outcome" {options} value={selected}
             onchange={(value) => { choice = value; }} />
         {:else if model.visit?.outcome}
           <p>{outcomeLabels[model.visit.outcome]}</p>

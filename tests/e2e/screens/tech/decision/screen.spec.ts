@@ -117,7 +117,8 @@ test('persists the selected outcome for an open visit', async ({ page }) => {
   await expect(page.getByRole('radio', { name: 'Parts needed' })).toBeChecked();
 });
 
-test('shows the five decisions and sends the STOP reason with the request', async ({ page }) => {
+test('shows the five decisions and sends the STOP reason with the request', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   for (const other of otherKinds.ServiceDecision) {
     const model = other.kind === 'collect_evidence' ? 'HX-450' : 'HX-1200';
     await put(page, 'cases', {
@@ -129,6 +130,7 @@ test('shows the five decisions and sends the STOP reason with the request', asyn
     });
     await expect(page.getByText(other.summary, { exact: true })).toBeVisible();
     await expect(steps(page)).toHaveCount(0);
+    await capture(page, info, other.kind + '-390');
   }
 
   const stopCase = stopped.SharedCase[0];
@@ -153,9 +155,14 @@ test('shows the five decisions and sends the STOP reason with the request', asyn
 async function capture(page: Page, info: TestInfo, name: string) {
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const viewport = page.viewportSize()!;
+  await page.screenshot({ path: info.outputPath(name + '-viewport.png'), animations: 'disabled' });
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.setViewportSize({ width: viewport.width, height });
   const screenshot = info.outputPath(name + '.png');
   await page.screenshot({ path: screenshot, fullPage: true, animations: 'disabled' });
   await info.attach(name, { path: screenshot, contentType: 'image/png' });
+  await page.setViewportSize(viewport);
 }
 
 for (const width of [390, 1440]) {
@@ -179,10 +186,11 @@ for (const width of [390, 1440]) {
     await capture(page, info, 'authorization-' + width);
 
     const pump = stopped.SharedCase[0];
+    await page.goto('/?case=' + pump.id + '#/tech/decision');
+    await expect(page.getByText('Case unavailable', { exact: true })).toBeVisible();
     await put(page, 'cases', { ...pump, technicianId: heat.technicianId,
       decision: { ...pump.decision!, origin: 'demo_fixture', ms: 0, bytesSent: 0 } });
     await put(page, 'claims', { ...stopped.WarrantyClaim[0], technicianId: heat.technicianId });
-    await page.goto('/?case=' + pump.id + '#/tech/decision');
     await expect(page.getByRole('region', { name: /STOP · Rule/ })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Claim evidence' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ask network' })).toBeEnabled();
