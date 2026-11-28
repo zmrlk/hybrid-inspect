@@ -35,7 +35,7 @@ test('the start page opens one sandbox for the network and a paired technician',
 
   await network.goto('/');
   await network.getByRole('button', { name: 'Open side-by-side demo' }).click();
-  await expect(network).toHaveURL(/\?sandbox=[2-9A-Z]{12}#\/network\/queue$/, { timeout: 60_000 });
+  await expect(network).toHaveURL(/\?sandbox=[2-9A-Z]{12}(&case=[^#]+)?#\/network\/queue$/, { timeout: 60_000 });
   const demoId = sandboxOf(network)!;
   await expect(queueRow(network, 'C-2291')).toContainText('STOP');
 
@@ -47,7 +47,7 @@ test('the start page opens one sandbox for the network and a paired technician',
   await tech.goto('/');
   await tech.getByLabel('Join code').fill(code.toLowerCase());
   await tech.getByRole('button', { name: 'Join', exact: true }).click();
-  await expect(tech).toHaveURL(new RegExp(`\\?sandbox=${demoId}#/tech/today$`));
+  await expect(tech).toHaveURL(new RegExp(`\\?sandbox=${demoId}(&case=[^#]+)?#/tech/today$`));
   await expect(tech.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
 
   // The joined device starts the STOP case from its own start page; the network queue updates without a reload.
@@ -68,7 +68,7 @@ test('the start page opens one sandbox for the network and a paired technician',
   // Reset moves the owner to a fresh sandbox with the opening state.
   await network.goto(`/?sandbox=${demoId}#/`);
   await network.getByRole('button', { name: 'Reset demo' }).click();
-  await expect(network).toHaveURL(new RegExp(`\\?sandbox=(?!${demoId})[2-9A-Z]{12}#/network/queue$`), { timeout: 60_000 });
+  await expect(network).toHaveURL(new RegExp(`\\?sandbox=(?!${demoId})[2-9A-Z]{12}(&case=[^#]+)?#/network/queue$`), { timeout: 60_000 });
   expect(sandboxOf(network)).not.toBe(demoId);
   await expect(queueRow(network, 'C-2291')).toContainText('STOP');
   await expect(queueRow(network, 'C-2291')).not.toContainText('Submitted');
