@@ -311,6 +311,12 @@ describe('thresholds from the pack data', () => {
     expect(checkThresholds(hpAction, [{ key: threshold.reading, value: 6.5, unit: 'K' }])[0].holds).toBe(true);
   });
 
+  it('at the limit the manual is not met yet: below 8.0 K means 8.0 K still needs the repair', () => {
+    expect(threshold).toMatchObject({ op: 'lt', value: 8, unit: 'K' });
+    expect(checkThresholds(hpAction, [{ key: threshold.reading, value: 8.0, unit: 'K' }])[0].holds).toBe(false);
+    expect(checkThresholds(hpAction, [{ key: threshold.reading, value: 7.9, unit: 'K' }])[0].holds).toBe(true);
+  });
+
   it('a missing reading, another unit or an action without thresholds compares nothing', () => {
     expect(checkThresholds(hpAction, [])).toEqual([]);
     expect(checkThresholds(hpAction, [{ key: threshold.reading, value: 11.2, unit: '°C' }])).toEqual([]);
