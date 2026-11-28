@@ -19,6 +19,7 @@ export function useMessages() {
     get selected() { return selected; },
     get messages() { return messages.current; },
     get reply() { return reply?.current; },
+    get canCapture() { return app.session.can('case.capture'); },
     open(id: string) { if (cases.current?.some((item) => item.id === id)) app.openCase(id); },
     edit(text: string) { composer?.edit(text); },
     send() { return composer?.send(); },
