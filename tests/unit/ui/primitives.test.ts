@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 import ActiveCaseBar from '../../../src/ui/ActiveCaseBar.svelte';
 import Avatar from '../../../src/ui/Avatar.svelte';
 import Highlight from '../../../src/ui/Highlight.svelte';
-import ListRow from '../../../src/ui/ListRow.svelte';
 import Badge from '../../../src/ui/Badge.svelte';
 import Button from '../../../src/ui/Button.svelte';
 import FilePicker from '../../../src/ui/FilePicker.svelte';

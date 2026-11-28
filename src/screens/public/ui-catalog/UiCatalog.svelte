@@ -110,7 +110,7 @@
   <section class="controls" aria-label="Privacy and offline states">
     <div class="group">
       <h2>What leaves this phone</h2>
-      <Photo src="/demo/heat-pump/images/hp-01.png" alt="Aurel AW-9">
+      <Photo stage ratio="16/10" src="/demo/heat-pump/images/hp-01.png" alt="Aurel AW-9">
         <MaskOverlay label="Phone" box={{x:18,y:36,width:24,height:19}} imageWidth={100} imageHeight={100} />
         <MaskOverlay label="Face" box={{x:69,y:8,width:23,height:27}} imageWidth={100} imageHeight={100} />
       </Photo>

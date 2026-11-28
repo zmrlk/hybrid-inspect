@@ -177,6 +177,7 @@ test('the jury headline uses the phone and desktop type sizes and marks its priv
     const heading = page.getByRole('heading', { name: 'Today', exact: true });
     await expect(heading).toHaveCSS('font-size', '30px');
     await expect(heading).toHaveCSS('line-height', '36px');
+    await hero.screenshot({ path: 'test-results/jury-hero-' + width + '.png' });
   }
 });
 
@@ -233,4 +234,19 @@ test('activity time moves below the title only in a timeline narrower than 360 p
   const stamp = (await time.boundingBox())!;
   expect(stamp.x).toBeGreaterThanOrEqual(heading.x + heading.width);
   expect(stamp.y).toBeLessThan(heading.y + heading.height);
+});
+
+test('the cropped stage keeps masks aligned with the centered source image', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/public/ui-catalog');
+  const photo = page.getByRole('img', { name: 'Aurel AW-9', exact: true }).locator('..').filter({ hasText: 'Phone' });
+  await expect(photo.locator('img')).toHaveCSS('object-fit', 'cover');
+  await expect(photo.locator('img')).toHaveCSS('object-position', '50% 50%');
+  const frame = (await photo.boundingBox())!;
+  expect(frame.height).toBeCloseTo(frame.width * 10 / 16, 0);
+  const source = await photo.locator('img').evaluate(image => image.naturalWidth / image.naturalHeight);
+  const plane = (await photo.locator('.overlays').boundingBox())!;
+  expect(plane.width).toBeCloseTo(Math.max(frame.width, frame.height * source), 0);
+  expect(plane.y + plane.height / 2).toBeCloseTo(frame.y + frame.height / 2, 0);
+  await photo.screenshot({ path: 'test-results/photo-stage-390.png' });
 });
