@@ -9,22 +9,22 @@
   const title = (item: SharedCase) =>
     item.id + ' · ' + (item.payload.device.model || item.payload.card.equipment || item.deviceId);
 
-  function tag(item: SharedCase): { tone: 'success' | 'danger'; text: string } | null {
-    if (item.decision?.fieldActionId) return { tone: 'success', text: item.decision.fieldActionId };
-    if (item.decision?.kind === 'stop') return { tone: 'danger', text: 'Stop' };
-    return null;
-  }
+  type Tone = 'success' | 'attention' | 'danger' | 'neutral';
+  const verdicts: Record<NonNullable<SharedCase['decision']>['kind'], { tone: Tone; text: string }> = {
+    fix_on_site: { tone: 'success', text: 'Fix on site' },
+    file_warranty_claim: { tone: 'neutral', text: 'Warranty claim' },
+    escalate: { tone: 'attention', text: 'Escalated' },
+    collect_evidence: { tone: 'attention', text: 'Missing evidence' },
+    stop: { tone: 'danger', text: 'Stop' },
+  };
 
   const sender = (message: Message) => message.from.role.startsWith('net_') ? 'Network' : 'You';
 </script>
 
 <div class="screen">
   {#if inbox.selected}
-    <Card tone="dark" label="Active case">
-      <div class="active">
-        <span>Active · {title(inbox.selected)}</span>
-        <a href="#/tech/case">Resume →</a>
-      </div>
+    <Card tone="dark" padding="none" label="Active case">
+      <a class="active" href="#/tech/case"><span>Active · {title(inbox.selected)}</span><span class="resume">Resume →</span></a>
     </Card>
   {/if}
 
@@ -35,7 +35,7 @@
   {:else if inbox.cases}
     <Card padding="none" label="Case conversations">
       {#each inbox.cases as item (item.id)}
-        {@const badge = tag(item)}
+        {@const badge = item.decision && verdicts[item.decision.kind]}
         <ListRow title={title(item)} meta={item.decision?.summary || item.payload.card.nextStep || undefined} onclick={() => inbox.open(item.id)}>
           {#snippet trailing()}
             {#if badge}<Badge tone={badge.tone}>{badge.text}</Badge>{/if}
@@ -83,9 +83,9 @@
   .thread { gap: var(--rb-s-3); }
   h1 { margin: 0; font: var(--rb-t-display); }
   .active, .head { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); }
-  .active { font: var(--rb-t-body-strong); }
-  .active a { display: inline-flex; align-items: center; min-height: var(--rb-hit); color: var(--rb-on-dark); }
-  .active a:active { color: var(--rb-on-dark-muted); }
+  .active { min-height: var(--rb-hit); padding: 0 var(--rb-s-4); font: var(--rb-t-body-strong); color: var(--rb-on-dark); text-decoration: none; }
+  .active:active { color: var(--rb-on-dark-muted); }
+  .resume { text-decoration: underline; }
   .eyebrow { font: var(--rb-t-caption); color: var(--rb-ink-muted); }
   .photo { display: inline-flex; align-items: center; gap: var(--rb-s-1); min-height: var(--rb-hit); font: var(--rb-t-body-strong); color: var(--rb-ink); }
   .photo:active { color: var(--rb-ink-muted); }
