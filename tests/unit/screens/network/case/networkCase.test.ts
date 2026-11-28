@@ -85,6 +85,14 @@ describe('network case', () => {
     expect(get(review)).toMatchObject({ status: 'available', image: null, reply: 'closed' });
   });
 
+  it('keeps the first keystroke of a manual reply', async () => {
+    const review = observe(setup());
+    await vi.waitFor(() => expect(get(review).threadReady).toBe(true));
+    void review.start();
+    review.edit('P');
+    expect(get(review)).toMatchObject({ reply: 'editing', text: 'P', origin: 'manual' });
+  });
+
   it('filters edits before sending and sends the approved text once with the original model source', async () => {
     const app = setup();
     const generate = vi.fn(async () => ({ ...manualDraft(shared.id), text: 'Proposed reply.', draftOrigin: 'in_cloud' as const }));
