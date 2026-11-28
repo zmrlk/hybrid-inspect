@@ -85,6 +85,7 @@
 </script>
 
 <div class="profile">
+  <h1 class="visually-hidden">Profile</h1>
   {#if active}
     <ActiveCaseBar caseId={active.caseId} model={active.model} href={active.href} />
   {/if}
@@ -101,7 +102,7 @@
     <header class="who">
       <div>
         {#if company}<p class="eyebrow">{company.name}</p>{/if}
-        <h1>{technician.displayName}</h1>
+        <h2>{technician.displayName}</h2>
       </div>
       <span aria-hidden="true"><Badge tone="neutral">{initials(technician.displayName)}</Badge></span>
     </header>
@@ -174,7 +175,8 @@
   .profile { display: grid; align-content: start; min-width: 0; gap: var(--rb-s-3); max-width: 64ch; margin-inline: auto; }
   .who { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); }
   .who > div { min-width: 0; }
-  h1 { font: var(--rb-t-display); overflow-wrap: anywhere; }
+  h2 { font: var(--rb-t-display); overflow-wrap: anywhere; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .eyebrow { margin: 0 0 var(--rb-s-2); font: var(--rb-t-caption); color: var(--rb-ink-muted); text-transform: uppercase; }
   .who .eyebrow { margin: 0; }
   ul { display: grid; margin: 0; padding: 0; list-style: none; }

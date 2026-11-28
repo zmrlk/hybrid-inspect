@@ -10,7 +10,7 @@ async function openProfile(page: Page, width: number) {
   await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
   await page.clock.setFixedTime(new Date('2026-11-28T10:00:00Z'));
   await page.goto('/#/tech/profile');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeAttached();
 }
 
 // A second tab's repository changes travel on this channel in the local sandbox.
@@ -89,7 +89,7 @@ for (const width of [390, 1440]) {
     await expect(certificates.filter({ hasText: 'SEP E' })).toContainText('14 d left');
     await expect(card(page, 'Van stock')).toContainText('Van is empty');
 
-    await page.getByRole('group', { name: 'Role' }).getByText('Technician', { exact: true }).click();
+    await page.getByRole('group', { name: 'Role', exact: true }).getByRole('radio', { name: 'Technician', exact: true }).check();
     await expect(page.getByRole('button', { name: 'Pair laptop' })).toHaveCount(0);
     await fitsWidth(page, width);
     await capture(page, 'profile-worst-' + width);
