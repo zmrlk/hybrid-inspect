@@ -2,6 +2,8 @@
 // each name can change (own CSS today, a component library later) without touching screens.
 // Values come from the --rb-* variables in src/ui/tokens.css.
 export { default as ActiveCaseBar } from './ActiveCaseBar.svelte';
+export { default as Avatar } from './Avatar.svelte';
+export { default as Highlight } from './Highlight.svelte';
 export { default as Badge } from './Badge.svelte';
 export { default as Banner } from './Banner.svelte';
 export { default as BottomBar } from './BottomBar.svelte';
@@ -31,6 +33,7 @@ export { default as SavedViews } from './SavedViews.svelte';
 export { default as Timeline } from './Timeline.svelte';
 export { default as MaskOverlay } from './MaskOverlay.svelte';
 export { default as Photo } from './Photo.svelte';
+export { default as NumberSafeText } from './NumberSafeText.svelte';
 export { default as Text } from './Text.svelte';
 export type { IconName } from './icons';
 export type { NavItem, StepState, TabItem } from './types';

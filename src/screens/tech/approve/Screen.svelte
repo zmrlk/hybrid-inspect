@@ -3,7 +3,7 @@
   import { Badge, Banner, Button, Card, CaseCard, CheckItem, Divider, Field, Text, Thumbnail } from '../../../ui';
   import { PAYLOAD_CARD_FIELDS } from '../../../lib/privacy/payload';
   import { useApp } from '../../../app/context.svelte';
-  import type { ActiveCaseDraft, Device, SiteContact, Visit } from '../../../domain';
+  import type { ActiveCaseDraft, Device, SharedCase, SiteContact, Visit } from '../../../domain';
   import type { ServiceCard } from '../../../lib/contracts';
   import { caseCode } from '../../../lib/format/caseCode';
   import { checkMaskedExport } from '../mask/exportCheck';
@@ -38,6 +38,9 @@
   let imageUrl = $state('');
   let busy = $state(true);
   let sent = $state(false);
+  let deciding = $state(false);
+  let decisionError = $state('');
+  let approvedCase = $state.raw<{ record: SharedCase; image: Blob } | null>(null);
   let reset = $state(false);
   let error = $state('');
   let notice = $state('');
@@ -207,7 +210,10 @@
         } catch { notice = 'The local draft could not be removed.'; }
         return 'sent';
       });
-      if (outcome === 'sent') sent = true;
+      if (outcome === 'sent') {
+        sent = true;
+        approvedCase = { record: data.sharedCase, image: current.approved.image };
+      }
       if (outcome === 'changed') {
         notice = 'The draft changed. Review the new preview and approve it again.';
         await refresh();
@@ -217,6 +223,21 @@
       consent = null;
       error = e instanceof Error ? e.message : 'The case could not be sent. Try again.';
     } finally { busy = false; }
+    if (approvedCase) await decide();
+  }
+
+  /** The gateway gets the approved case only; a failure leaves the shared case without a decision and offers a retry. */
+  async function decide() {
+    const approved = approvedCase;
+    if (!approved || deciding) return;
+    deciding = true;
+    decisionError = '';
+    try {
+      await session!.decide(approved.record, approved.image);
+      if (alive) location.hash = '#/tech/decision';
+    } catch (e) {
+      decisionError = e instanceof Error ? e.message : 'The decision could not be made. Try again.';
+    } finally { deciding = false; }
   }
 
   function edit(key: TextField, text: string) {
@@ -252,7 +273,14 @@
 
   {#if sent}
     <Banner kind="info" title="Export approved">{notice}</Banner>
-    <Button href="#/tech/decision" variant="primary" size="touch" block>Get decision</Button>
+    {#if decisionError}
+      <Banner kind="stop" title={decisionError} />
+      <Button variant="primary" size="touch" block disabled={deciding} onclick={decide}>Retry decision</Button>
+    {:else if deciding}
+      <p class="status" role="status">Getting decision…</p>
+    {:else}
+      <Button href="#/tech/decision" variant="primary" size="touch" block>Get decision</Button>
+    {/if}
   {:else}
     {#if notice}<Banner kind="attention" title={notice} />{/if}
     {#if error}

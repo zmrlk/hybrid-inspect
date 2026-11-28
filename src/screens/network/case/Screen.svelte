@@ -108,7 +108,7 @@
         {:else}
           <ol class="stack" aria-label="Conversation">
             {#each $review.messages as message (message.id)}
-              <li><Card tone="inset"><Text as="p" variant="body">{message.from.id === shared.technicianId ? (tech ?? 'Technician') : 'Network'} ({clock(message.at)}): {message.text}</Text></Card></li>
+              <li><Card tone="inset"><Text as="p" variant="body">{message.from.id === shared.technicianId ? (tech ?? 'Technician') : 'Network'} ({clock(message.at)}): <NumberSafeText text={message.text} /></Text></Card></li>
             {/each}
           </ol>
         {/if}

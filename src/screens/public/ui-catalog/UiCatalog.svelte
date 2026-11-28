@@ -1,7 +1,7 @@
 <script lang="ts">
   import {
     ActiveCaseBar, Badge, Banner, BottomBar, Button, Card, CaseCard, CheckItem, CitationCard, EmptyState,
-    Field, Photo, Text, ListRow, LockedSteps, MaskOverlay, Redacted, SavedViews, SearchHeader, SegmentedControl,
+    Field, Highlight, NumberSafeText, Photo, Text, ListRow, LockedSteps, MaskOverlay, Redacted, SavedViews, SearchHeader, SegmentedControl,
     Sheet, SideNav, TechnicianFrame, WorkspaceFrame, Table, Tabs, Timeline, VerdictCard, VisitRow,
   } from '../../../ui';
   import { claims, events, nav, steps, tabs, visits } from './fixtures';
@@ -36,6 +36,14 @@
 
 <Card tone="page" padding="none"><div class="catalog">
   <header><Text as="h1" variant="display">UI catalog</Text></header>
+  <div class="group">
+    <Text variant="body" tone="stop">E-HP</Text>
+    <Text variant="body" tone="attention">ΔT 11.2 K</Text>
+    <Text variant="body" tone="success">Verified</Text>
+    <div><Badge tone="solid" text="Procedure FA-104 confirmed for AW9-25-1182. Rinse outdoor coil at low pressure and verify ΔT drops below 8.0 K." /></div>
+  </div>
+  <Text as="p" variant="body"><NumberSafeText text="Procedure FA-104 confirmed for AW9-25-1182." /></Text>
+  <Text as="h2" variant="hero">Keep the customer <Highlight>on the device</Highlight>. Send the network a complete case.</Text>
   <div class="showcase">
     <TechnicianFrame embedded>
       <div class="phone-body">
@@ -113,7 +121,7 @@
   <section class="controls" aria-label="Privacy and offline states">
     <div class="group">
       <Text as="h2" variant="title">What leaves this phone</Text>
-      <Photo src="/demo/heat-pump/images/hp-01.png" alt="Aurel AW-9">
+      <Photo stage ratio="16/10" src="/demo/heat-pump/images/hp-01.png" alt="Aurel AW-9">
         <MaskOverlay label="Phone" box={{x:18,y:36,width:24,height:19}} imageWidth={100} imageHeight={100} />
         <MaskOverlay label="Face" box={{x:69,y:8,width:23,height:27}} imageWidth={100} imageHeight={100} />
       </Photo>

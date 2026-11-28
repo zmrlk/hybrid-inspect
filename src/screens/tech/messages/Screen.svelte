@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Message, SharedCase } from '../../../domain';
   import { caseCode } from '../../../lib/format/caseCode';
-  import { ActiveCaseBar, Badge, Button, Card, EmptyState, Field, ListRow, Text } from '../../../ui';
+  import { ActiveCaseBar, Badge, Button, Card, EmptyState, Field, ListRow, NumberSafeText, Text } from '../../../ui';
   import { previewLine } from './inbox';
   import { useMessages } from './useMessages.svelte';
 
@@ -69,7 +69,7 @@
             <ol aria-label="Conversation">
               {#each inbox.messages as message (message.id)}
                 <li>
-                  <Card tone="inset" accent={message.kind === 'info_request' ? 'info' : 'none'}>{sender(message)} ({clock.format(new Date(message.at))}): {message.text}</Card>
+                  <Card tone="inset" accent={message.kind === 'info_request' ? 'info' : 'none'}>{sender(message)} ({clock.format(new Date(message.at))}): <NumberSafeText text={message.text} /></Card>
                 </li>
               {/each}
             </ol>
