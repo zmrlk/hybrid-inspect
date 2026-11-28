@@ -1,10 +1,10 @@
 <script lang="ts">
   import { GRID_CELLS, type GridCell, type MaskBox } from '../../../lib/contracts';
   import { cellToBox, clampBox, toImageBox } from '../../../lib/redaction/geometry';
-  import { Button } from '../../../ui';
+  import { Button, MaskOverlay } from '../../../ui';
 
-  let { image, boxes, hints, disabled, onchange, onerror }: {
-    image: Blob; boxes: MaskBox[]; hints: GridCell[]; disabled: boolean;
+  let { image, boxes, hints, names = {}, disabled, onchange, onerror }: {
+    image: Blob; boxes: MaskBox[]; hints: GridCell[]; names?: Partial<Record<GridCell, string>>; disabled: boolean;
     onchange: (boxes: MaskBox[]) => void; onerror: () => void;
   } = $props();
 
@@ -19,6 +19,15 @@
     size = { width: 0, height: 0 };
     return () => URL.revokeObjectURL(url);
   });
+
+  /** A box placed from a flagged grid area carries that finding's name; a drawn box is just a mask. */
+  function name(box: MaskBox) {
+    const cell = GRID_CELLS.find((c) => {
+      const b = cellToBox(c, size);
+      return b.x === box.x && b.y === box.y && b.width === box.width && b.height === box.height;
+    });
+    return (cell && names[cell]) || 'Mask';
+  }
 
   function point(event: PointerEvent) {
     const bounds = (event.currentTarget as SVGSVGElement).getBoundingClientRect();
@@ -73,6 +82,7 @@
         {#each boxes as box}<rect class="mask" {...box} />{/each}
         {#if selection}<rect class="mask" {...selection} />{/if}
       </svg>
+      {#each boxes as box}<MaskOverlay label={name(box)} {box} imageWidth={size.width} imageHeight={size.height} />{/each}
     {/if}
   </div>
 </div>

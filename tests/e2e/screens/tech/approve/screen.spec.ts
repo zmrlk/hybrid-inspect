@@ -20,21 +20,22 @@ test.afterAll(async () => { await server?.close(); });
 const caseId = 'case_approval_test';
 const equipment = 'Aurel AW-9 outdoor heat pump · hydraulic distribution assembly for the north workshop';
 const symptom = 'During the morning inspection the pressure reading dropped after the circulation cycle.';
-const consent = (page: Page) => page.getByLabel('I approve this exact export');
-const send = (page: Page) => page.getByRole('button', { name: 'Send approved case' });
+const approve = (page: Page) => page.getByRole('button', { name: /^(Re-)?approve & get decision$/i });
+const version = (page: Page) => page.locator('article.approval').getAttribute('data-version');
+const shareSite = (page: Page) => page.getByText('Share site address', { exact: true }).click();
 
-async function seed(page: Page, options: { note?: string; id?: string; detached?: boolean; workDone?: string } = {}) {
-  const { note = 'Synthetic local-only service observation', id = caseId, detached = false, workDone = 'Visual inspection' } = options;
+async function seed(page: Page, options: { note?: string; id?: string; detached?: boolean; workDone?: string; serial?: string } = {}) {
+  const { note = 'Synthetic local-only service observation', id = caseId, detached = false, workDone = 'Visual inspection', serial = 'AW9-SYN-441' } = options;
   const address = url + '?demo=fixture&case=' + id;
   if (page.url().split('#')[0] !== address) await page.goto(address);
-  await page.evaluate(async ({ id, equipment, symptom, note, detached, workDone, contextModule, maskModule }) => {
+  await page.evaluate(async ({ id, equipment, symptom, note, detached, workDone, serial, contextModule, maskModule }) => {
     const { useApp } = await import(contextModule);
     const { maskForCloud } = await import(maskModule);
     const rawPhoto = await (await fetch('/demo/heat-pump/images/hp-01.png')).blob();
     // The synthetic hp-01 scene contains a face in the window and a phone number on a tilted note.
     const masks = [{ x: 774, y: 86, width: 114, height: 176 }, { x: 200, y: 288, width: 215, height: 123 }];
     const maskedExport = await maskForCloud(rawPhoto, masks);
-    const card = { equipment, symptom, serialNumber: 'AW9-SYN-441', workDone, nextStep: null, severity: 'LOW' as const };
+    const card = { equipment, symptom, serialNumber: serial, workDone, nextStep: null, severity: 'LOW' as const };
     const now = new Date().toISOString();
     const draft: ActiveCaseDraft = {
       id, visitId: detached ? null : 'visit_hp_0001', workOrderId: detached ? null : 'wo_hp_0001',
@@ -48,7 +49,7 @@ async function seed(page: Page, options: { note?: string; id?: string; detached?
     };
     await useApp().drafts.save(draft);
     location.hash = '#/tech/approve';
-  }, { id, equipment, symptom, note, detached, workDone, contextModule, maskModule });
+  }, { id, equipment, symptom, note, detached, workDone, serial, contextModule, maskModule });
 }
 
 const record = (page: Page, id = caseId): Promise<SharedCase | null> => page.evaluate(async ({ contextModule, caseId }) => {
@@ -76,7 +77,7 @@ async function changeDraft(page: Page, change: 'card' | 'mask' | 'bytes' | 'site
 async function screenshot(page: Page, info: TestInfo, name: string) {
   const dir = process.env.APPROVAL_EVIDENCE_DIR ?? info.outputDir;
   await mkdir(dir, { recursive: true });
-  const path = join(dir, 'MOJE-299-ekran-20261127-' + name + '.png');
+  const path = join(dir, 'MOJE-299-ekran-20261128-' + name + '.png');
   await page.screenshot({ path, fullPage: true });
   await info.attach(name, { path, contentType: 'image/png' });
 }
@@ -93,28 +94,24 @@ test('sends exactly the previewed card, separately selected site, version and JP
     }
   });
   await seed(page);
-  await expect(consent(page)).toBeEnabled();
-  await page.getByText('Export details').click();
-  const versionText = page.locator('dt').filter({ hasText: /^Version$/ }).locator('..').locator('dd');
-  const firstVersion = await versionText.innerText();
-  await consent(page).check();
-  await consent(page).uncheck();
-  await expect(send(page)).toBeDisabled();
-  await consent(page).check();
-  await page.getByLabel('Share site details').check();
-  await expect(consent(page)).not.toBeChecked();
-  await expect(versionText).not.toHaveText(firstVersion);
-  await consent(page).check();
+  await expect(approve(page)).toBeEnabled();
+  const firstVersion = await version(page);
+  expect(firstVersion).toMatch(/^[0-9a-f]{32}$/);
+  await shareSite(page);
+  await expect(page.getByRole('checkbox', { name: 'Share site address' })).toBeChecked();
+  await expect.poll(() => version(page)).toMatch(/^[0-9a-f]{32}$/);
+  expect(await version(page)).not.toBe(firstVersion);
+  const siteVersion = await version(page);
   await page.getByLabel('Contact phone').fill('555-010-0200');
-  await expect(send(page)).toBeDisabled();
-  await consent(page).check();
-  const expectedVersion = await versionText.innerText();
+  await expect.poll(() => version(page)).not.toBe(siteVersion);
+  await expect.poll(() => version(page)).toMatch(/^[0-9a-f]{32}$/);
+  const expectedVersion = await version(page);
   const hash = await page.locator('.photo img').evaluate(async (img: HTMLImageElement) => {
     const bytes = await (await fetch(img.src)).arrayBuffer();
     return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('');
   });
-  await expect(page.getByText(hash, { exact: true })).toBeVisible();
-  await send(page).click();
+  await expect(page.locator('.hash')).toHaveAttribute('title', hash);
+  await approve(page).click();
   await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
   const saved = await record(page);
   expect(saved?.payload).toMatchObject({
@@ -145,10 +142,9 @@ test('sends exactly the previewed card, separately selected site, version and JP
 
 test('attaches a standalone capture to an assigned visit before sharing', async ({ page }) => {
   await seed(page, { note: 'Annual synthetic inspection', detached: true });
-  await expect(consent(page)).toHaveCount(0);
+  await expect(approve(page)).toHaveCount(0);
   await page.getByRole('button', { name: /wo_0010/ }).click();
-  await consent(page).check();
-  await send(page).click();
+  await approve(page).click();
   await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
   expect(await record(page)).toMatchObject({ deviceId: 'dev_0010', visitId: 'visit_0010', workOrderId: 'wo_0010' });
 });
@@ -156,14 +152,14 @@ test('attaches a standalone capture to an assigned visit before sharing', async 
 for (const change of ['card', 'mask', 'bytes', 'site'] as const) {
   test('rejects old approval after changing ' + change, async ({ page }) => {
     await seed(page);
-    await consent(page).check();
+    await expect(approve(page)).toBeEnabled();
     await changeDraft(page, change);
-    await send(page).click();
+    await approve(page).click();
     await expect(page.getByText('The draft changed.', { exact: false })).toBeVisible();
     expect(await record(page)).toBeNull();
     if (change === 'card' || change === 'site') {
-      await expect(consent(page)).toBeEnabled();
-      await expect(send(page)).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Re-approve & get decision' })).toBeEnabled();
+      await expect(page.getByText('Approval reset', { exact: true })).toBeVisible();
     } else {
       await expect(page.getByRole('alert')).toContainText('Check the masked photo again');
     }
@@ -172,8 +168,7 @@ for (const change of ['card', 'mask', 'bytes', 'site'] as const) {
 
 test('a retry preserves the first approval and a later export cannot overwrite it', async ({ page }) => {
   await seed(page);
-  await consent(page).check();
-  await send(page).click();
+  await approve(page).click();
   await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
   const first = await record(page);
   const draftAfterSending = await page.evaluate(async ({ contextModule, caseId }) => {
@@ -183,32 +178,47 @@ test('a retry preserves the first approval and a later export cannot overwrite i
   expect(draftAfterSending).toBeNull();
   const reopen = async (workDone?: string) => {
     await page.evaluate(() => { location.hash = '#/tech/mask'; });
-    await expect(page.getByRole('heading', { name: 'Approve', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'What leaves', exact: true })).toHaveCount(0);
     await seed(page, { workDone });
   };
   await reopen();
-  await consent(page).check();
-  await send(page).click();
+  await approve(page).click();
   await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
   expect(await record(page)).toEqual(first);
 
   await reopen('A later, different repair');
-  await consent(page).check();
-  await send(page).click();
+  await approve(page).click();
   await expect(page.getByRole('alert')).toContainText('A different version');
   expect(await record(page)).toEqual(first);
+});
+
+test('a serial that differs from the device record can be replaced before approval', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seed(page, { serial: 'HX850-26-0168' });
+  const device = await page.evaluate(async ({ contextModule }) => {
+    const { useApp } = await import(contextModule);
+    return useApp().repo.get('devices', 'dev_hp_0001');
+  }, { contextModule });
+  await expect(page.getByText('Mismatch (' + device.serialNumber + ')', { exact: false })).toBeVisible();
+  await expect(approve(page)).toBeEnabled();
+  await screenshot(page, info, 'approve-mismatch-390');
+  await page.getByRole('button', { name: 'Use ' + device.serialNumber }).click();
+  await expect(page.getByRole('button', { name: 'Re-approve & get decision' })).toBeVisible();
+  await approve(page).click();
+  await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
+  expect((await record(page))?.payload.card.serialNumber).toBe(device.serialNumber);
 });
 
 for (const width of [1440, 390]) {
   test('reviews long data and a private-note error at ' + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await seed(page);
-    await consent(page).check();
-    await send(page).scrollIntoViewIfNeeded();
-    await expect(send(page)).toBeInViewport({ ratio: 1 });
+    await expect(approve(page)).toBeEnabled();
+    await approve(page).scrollIntoViewIfNeeded();
+    await expect(approve(page)).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await screenshot(page, info, 'approve-' + width);
-    await send(page).click();
+    await approve(page).click();
     await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
     expect((await record(page))?.payload.site).toBeNull();
 
@@ -216,7 +226,7 @@ for (const width of [1440, 390]) {
     await seed(page, { note: 'Contact dispatch@example.invalid about the pressure reading.', id: privateNoteCase });
     await expect(page.getByRole('alert')).toContainText('Remove contact details');
     await expect(page.getByRole('link', { name: 'Edit capture' })).toBeVisible();
-    await expect(send(page)).toHaveCount(0);
+    await expect(approve(page)).toHaveCount(0);
     expect(await record(page, privateNoteCase)).toBeNull();
     await screenshot(page, info, 'approve-error-' + width);
   });
