@@ -1,7 +1,7 @@
 <script lang="ts">
   import { formatDuration } from '../../../lib/components/aiSource';
   import { onMount } from 'svelte';
-  import type { ActiveCaseDraft, DevicePack } from '../../../domain';
+  import type { ActiveCaseDraft, DevicePack, FieldAction } from '../../../domain';
   import { matchPack } from '../../../domain/packs/match';
   import type { Repository } from '../../../data/repository';
   import type { AiOrigin, GridCell, LocalModelStatus, PhotoCheck, ServiceCard } from '../../../lib/contracts';
@@ -12,12 +12,15 @@
   import { Badge, Banner, Button, Card, CaseCard, CheckItem, ListRow, LockedSteps, MaskOverlay, Photo } from '../../../ui';
   import { caseHeader, type CaseHeader } from '../capture/caseHeader';
   import CardEditor from './CardEditor.svelte';
+  import Identify from './Identify.svelte';
   import { checkOriginal, findingLabel, packHint, qualityLabel, type CheckStep } from './review';
 
   let { repository, store, caseId }: { repository: Repository; store: DraftStore; caseId: string | null } = $props();
   let mounted = false;
   let draft = $state.raw<ActiveCaseDraft | null>(null);
   let packs = $state.raw<DevicePack[]>([]);
+  let actions = $state.raw<FieldAction[]>([]);
+  let errorCode = $state<string | null>(null);
   let loading = $state(true);
   let busy = $state('');
   let error = $state('');
@@ -70,7 +73,9 @@
         const current = await store.load(caseId);
         if (!mounted || !current) return;
         draft = current;
-        unsubscribe = repository.subscribe('devicePacks', {}, rows => { packs = rows; });
+        const offPacks = repository.subscribe('devicePacks', {}, rows => { packs = rows; });
+        const offActions = repository.subscribe('fieldActions', { status: 'approved' }, rows => { actions = rows; });
+        unsubscribe = () => { offPacks(); offActions(); };
         if (!current.rawPhoto) return;
         photoUrl = URL.createObjectURL(current.rawPhoto);
         const bitmap = await createImageBitmap(current.rawPhoto);
@@ -137,6 +142,7 @@
       runDetail = formatDuration(result.ms) + ' · ' + result.bytesSent + ' B';
       plateCell = result.plateCell;
       nameplateNote = result.nameplateNote;
+      errorCode = result.errorCode;
     } catch {
       error = 'The local check could not be completed or saved. Retry or edit the card by hand.';
       model = await localStatus();
@@ -145,7 +151,7 @@
     }
   }
 
-  async function saveCard(card: ServiceCard) {
+  async function saveCard(card: ServiceCard, byHand = true, readOnDevice = false) {
     const previous = draft;
     if (busy || !previous) return;
     busy = 'Saving card…';
@@ -154,11 +160,13 @@
       // Without an on-device model only the pixel measurement has looked at the photo; personal data is
       // assumed present, so the export later needs masks and the technician's confirmation. The review keeps
       // the card as it was before typing, so the typed values still count as entered by hand.
-      const review = previous.review ?? (model === 'unavailable' && measured
+      let review = previous.review ?? (model === 'unavailable' && measured
         ? { photoCheck: measured, privacy: 'PERSONAL_DATA' as const, findings: [], card: previous.card, source: 'code_only' as const } : null);
+      // A later nameplate read counts as read, not typed, so the card keeps the on-device badge.
+      if (readOnDevice && review) review = { ...review, card: { ...review.card, equipment: card.equipment, serialNumber: card.serialNumber } };
       if (JSON.stringify(previous.card) !== JSON.stringify(card) || review !== previous.review) {
         const { approvalRevoked } = await persist(previous, { review, card });
-        editedByHand = true;
+        editedByHand ||= byHand;
         saved = approvalRevoked
           ? 'Card saved on this device. Previous approval withdrawn.'
           : 'Card saved on this device.';
@@ -249,6 +257,10 @@
             </ListRow>
           {/if}
         </Card>
+        {#if !retake && photoUrl && (draft.review || model === 'unavailable')}
+          <Identify card={draft.card} {packs} {actions} photo={draft.rawPhoto} {errorCode} {model} busy={!!busy}
+            onsave={(card, read) => saveCard(card, false, read)} onedit={edit} />
+        {/if}
         {#if saved}<Banner kind="info" title={saved} />{/if}
         {#if retake || !photoUrl}
           <Button variant="primary" size="touch" block href="#/tech/capture">{retake ? 'Retake photo' : 'Add photo'}</Button>
