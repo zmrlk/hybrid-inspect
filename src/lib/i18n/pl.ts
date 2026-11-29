@@ -63,9 +63,9 @@ export const pl: Translation<typeof en> = {
   'case.step.arrive': 'Przyjazd',
   'case.step.capture': 'Zdjęcie',
   'case.step.check': 'Kontrola',
-  'case.step.leaves': 'Co wychodzi',
+  'case.step.leaves': 'Eksport',
   'case.step.decision': 'Decyzja',
-  'case.step.close': 'Zamknięcie',
+  'case.step.close': 'Koniec',
 
   'ui.activeCase.active': (caseId, model) => `W toku · ${caseId} · ${model}`,
   'ui.activeCase.resume': 'Wróć do sprawy →',

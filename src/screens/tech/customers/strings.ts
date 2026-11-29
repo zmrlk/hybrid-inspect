@@ -1,4 +1,4 @@
-import { defineStrings } from '../../../lib/i18n/index.svelte';
+import { defineStrings, tPlural } from '../../../lib/i18n/index.svelte';
 
 const en = {
   addCustomer: 'Add customer',
@@ -27,6 +27,8 @@ const en = {
   open: 'Open',
   osmCredit: 'Address data © OpenStreetMap contributors',
   title: 'Customers',
+  unpaidTag: (count: number) => (count === 1 ? 'Unpaid' : `${count} unpaid`),
+  deviceCount: (count: number) => `${count} devices`,
   onPhoneOnly: 'On phone only',
   opening: 'Opening local records…',
   allCustomers: 'All customers',
@@ -70,6 +72,8 @@ const pl: Parameters<typeof defineStrings<typeof en>>[0]['pl'] = {
   open: 'Otwarte',
   osmCredit: 'Dane adresowe © autorzy OpenStreetMap',
   title: 'Klienci',
+  unpaidTag: (count: number) => (count === 1 ? 'Nieopłacone' : `nieopłacone: ${count}`),
+  deviceCount: (count: number) => `${count} ${tPlural(count, { one: 'urządzenie', few: 'urządzenia', many: 'urządzeń', other: 'urządzenia' })}`,
   onPhoneOnly: 'Tylko w telefonie',
   opening: 'Otwieranie lokalnej kartoteki…',
   allCustomers: 'Wszyscy klienci',

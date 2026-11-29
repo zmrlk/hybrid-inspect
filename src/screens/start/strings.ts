@@ -45,7 +45,7 @@ const pl = {
   intro: "Model na urządzeniu maskuje dane osobowe na zdjęciach, w notatkach głosowych i dziennikach z USB. Następnie Gemini w chmurze wskazuje stronę instrukcji lub składa zgłoszenie gwarancyjne z kompletem dowodów (5/5).",
   launchDemo: "Otwórz pokaz na dwóch urządzeniach",
   pairDevice: "Połącz drugie urządzenie (kod ważny 10 minut)",
-  technicianEntry: "Technik · Telefon 390",
+  technicianEntry: "Serwisant · Telefon 390",
   networkEntry: "Sieć serwisowa · 1440",
   joinCode: "Kod dołączenia",
   joinSession: "Dołącz",

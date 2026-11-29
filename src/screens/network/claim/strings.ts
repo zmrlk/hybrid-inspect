@@ -92,7 +92,7 @@ export const strings = defineStrings({
     openFromQueue: "Otwórz zgłoszenie w sekcji „Sprawy i zgłoszenia”",
     emptyTitle: "Brak zgłoszenia gwarancyjnego dla tej sprawy",
     backToQueue: "Wróć do kolejki",
-    draftHint: "Technik jeszcze nie wysłał zgłoszenia",
+    draftHint: "Serwisant jeszcze nie wysłał zgłoszenia",
     evidenceTitle: "Dowody",
     requestRow: "Poproś →",
     termsTitle: "Warunki gwarancji",
