@@ -1,10 +1,17 @@
+type LockTask = () => void | Promise<void>;
+
+export interface AssignmentLocks {
+  request(name: string, task: LockTask): Promise<void>;
+  request(name: string, options: { mode: 'shared' }, task: LockTask): Promise<void>;
+  query(): Promise<LockManagerSnapshot>;
+}
+
 // The journal lives as long as the in-memory demo. A shared Web Lock marks each open
 // repository, including tabs that have not assigned anything yet. After the last tab
 // closes (or crashes), the first new repository discards the old sequence numbers.
-export function visitAssignments(demoId: string) {
+export function visitAssignments(demoId: string, locks: AssignmentLocks) {
   const key = 'redactbay:visit-assignments:' + demoId;
   const members = 'redactbay:visit-members:' + demoId;
-  const locks = navigator.locks;
   let leave!: () => void;
   const lifetime = new Promise<void>(resolve => { leave = resolve; });
   let member: Promise<void> | undefined;
