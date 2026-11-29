@@ -1,4 +1,3 @@
-import { locks } from 'node:worker_threads';
 import { webcrypto } from 'node:crypto';
 import { get } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -20,7 +19,6 @@ afterEach(() => {
 });
 
 async function setup(roleId: RoleId = 'net_coordinator') {
-  vi.stubGlobal('navigator', { locks });
   vi.stubGlobal('crypto', webcrypto);
   const repo = createMemoryRepository(crypto.randomUUID(), seed);
   cleanups.push(repo.close);
