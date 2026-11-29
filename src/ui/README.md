@@ -63,6 +63,11 @@ Level of Karol's component reference (MOJE-569). All new props are optional; exi
 | K4 | `StatTiles` | `label, items: {label, value: string \| null, icon, tone?, detail?}[]`. `value` is caller-formatted text; `null` shows "No data", never zero. |
 | K9 | `StickyAction` | `label, icon?, href?, onclick?, disabled?, type?, note?, secondary?, nav? = true`. The single primary action, stuck above the phone navigation. |
 | K10 | `BottomBar` floating | `variant?: 'bar' \| 'floating'`. Floating is a dark pill; inside `TechnicianFrame` the dock band becomes transparent. |
+| K3 | `StepTimeline` | `label, items: {id, title, eyebrow?, state: 'done' \| 'running' \| 'waiting' \| 'stop', time?, date?}[]`. Mark and word per state; time replaces the word on the right. |
+| K6 | `ConfidenceBar` | `label, value: number \| null, detail?`. `value` is a measured ratio 0–1; anything else shows "Not measured" and no bar. |
+| K7 | `OptionList` | `label, options: {value, title, detail?, metric?, metricDetail?, metricTone?, tags?, best?}[], value (bindable), onchange?, bestLabel? = 'Best'`. Radio group of cards. |
+| K8 | `ChangeSummary` | `title? = 'What changes', before?, after?, rows?: {label, value, tone?}[]`. Before and after pair with an arrow, then rows. |
+| K5 | `CompareChart` | `label, points: {label, predicted, actual}[], unit?, series?`. Paired bars, legend and a data table for screen readers; empty shows "No data yet". |
 
 ## Rules the components enforce
 

@@ -44,3 +44,8 @@ export { default as Disclosure } from './Disclosure.svelte';
 export { default as ShortcutTiles } from './ShortcutTiles.svelte';
 export { default as StatTiles } from './StatTiles.svelte';
 export { default as StickyAction } from './StickyAction.svelte';
+export { default as StepTimeline } from './StepTimeline.svelte';
+export { default as ConfidenceBar } from './ConfidenceBar.svelte';
+export { default as OptionList } from './OptionList.svelte';
+export { default as ChangeSummary } from './ChangeSummary.svelte';
+export { default as CompareChart } from './CompareChart.svelte';
