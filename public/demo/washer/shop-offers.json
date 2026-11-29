@@ -1,6 +1,6 @@
 [
   {
-    "shop": "Neruvik",
+    "shop": "Qevrulnax · demo",
     "km": 1.4,
     "stock": [
       {"code": "WV7-DP-01", "pln": 137.0, "available": false},
@@ -12,7 +12,7 @@
     ]
   },
   {
-    "shop": "Velmoraq",
+    "shop": "Zolqemvix · demo",
     "km": 3.2,
     "stock": [
       {"code": "WV7-DP-01", "pln": 140.0, "available": true},
@@ -24,7 +24,7 @@
     ]
   },
   {
-    "shop": "Orvanelk",
+    "shop": "Vuqenloryx · demo",
     "km": 6.8,
     "stock": [
       {"code": "WV7-DP-01", "pln": 136.0, "available": true},

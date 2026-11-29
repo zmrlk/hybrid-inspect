@@ -9,18 +9,18 @@ for (const width of [390, 1440]) {
     await panel.getByLabel('Part number').fill('AW9-TS-01');
     await expect(panel.getByText('Unverified')).toHaveCount(3);
     await panel.getByText('Availability', { exact: true }).click();
-    await expect(panel.getByText('Velmoraq')).toBeVisible();
+    await expect(panel.getByText('Zolqemvix · demo')).toBeVisible();
     await panel.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await page.screenshot({ path: info.outputPath('shops-' + width + '.png') });
     const bounds = await panel.boundingBox();
     expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width + 1);
     await panel.getByRole('button', { name: 'Record order' }).first().click();
-    await expect(panel.getByText(/Ordered · AW9-TS-01 · Velmoraq/)).toBeVisible();
+    await expect(panel.getByText(/Ordered · AW9-TS-01 · Zolqemvix · demo/)).toBeVisible();
     await page.getByRole('button', { name: 'Take payment' }).click();
     await page.getByText('Free visit', { exact: true }).click();
     await page.getByRole('button', { name: 'Mark paid' }).click();
     await page.getByRole('button', { name: 'Customer history' }).click();
-    await expect(page.getByText(/AW9-TS-01 · Velmoraq/)).toBeVisible();
+    await expect(page.getByText(/AW9-TS-01 · Zolqemvix · demo/)).toBeVisible();
   });
 }
 
