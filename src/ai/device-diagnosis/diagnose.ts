@@ -22,11 +22,15 @@ export interface DiagnosticCard {
 const prepared = new WeakSet<DiagnosticCard>();
 const approvals = new WeakMap<DiagnosticCard, string>();
 
-/** Builds an immutable local preview. Free text, history, site data and unrecognised keys stay on the laptop. */
+/**
+ * Builds an immutable local preview. Free text, history, site data and unrecognised keys stay on the laptop.
+ * The pack is matched by its id and model, never by brand: a sandbox keeps the brand it was seeded with,
+ * while the controller reports the brand of the current device profile.
+ */
 export function buildDiagnosticCard(clean: SanitizedExport, profile: DeviceProfile, pack: DevicePack): DiagnosticCard {
   const { manufacturer, model, firmware, serial } = clean.identify;
   if (profile.status !== 'approved' || !profile.approvedBy || profile.packId !== pack.id ||
-      manufacturer !== pack.manufacturer || manufacturer !== profile.identify.manufacturer ||
+      manufacturer !== profile.identify.manufacturer ||
       !pack.models.includes(model) || !profile.identify.models.includes(model) || !profile.identify.firmware.includes(firmware)) {
     throw new Error('The controller does not match the approved device profile and pack.');
   }
@@ -96,10 +100,11 @@ export async function diagnose(card: DiagnosticCard, context: Context, cloudMode
   const approvedAt = approvals.get(card);
   if (!approvedAt) throw new Error('Approve this diagnostic card before cloud diagnosis.');
   const { pack, technician } = context;
-  if (pack.id !== card.packId || pack.manufacturer !== card.manufacturer || !pack.models.includes(card.model)) {
+  if (pack.id !== card.packId || !pack.models.includes(card.model)) {
     throw new Error('The approved card belongs to a different device pack.');
   }
-  const target = { manufacturer: card.manufacturer, model: card.model, networkId: technician.networkId };
+  // Library documents were stored with the pack, so they carry the pack's brand, not the controller's.
+  const target = { manufacturer: pack.manufacturer, model: card.model, networkId: technician.networkId };
   const documents = context.documents.filter(d => d.pdf && d.pages?.length && pack.docIds.includes(d.entry.id) &&
     sourceRejection(d.entry, target) === null);
   if (!documents.length) throw new Error('A verified pack PDF with page text is required.');

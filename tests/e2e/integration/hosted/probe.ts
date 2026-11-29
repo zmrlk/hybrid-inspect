@@ -11,18 +11,36 @@ import type { ActiveCaseDraft } from '../../../../src/domain';
 import { openDraftStore } from '../../../../src/lib/drafts/activeCaseDraft';
 import { maskForCloud } from '../../../../src/lib/privacy/payload';
 
-/** What capture, check and masking leave on the device for the heat pump photo of the demo pack. */
-async function heatPumpDraft(caseId: string): Promise<ActiveCaseDraft> {
-  const card = {
-    equipment: 'Aurel AW-9 outdoor heat pump', serialNumber: 'AW9-25-1182', severity: 'LOW' as const,
-    symptom: 'E-HP stop after 20 min; outdoor fins blocked by leaves, delta T 11.2 K.', workDone: null, nextStep: null,
-  };
-  const rawPhoto = await (await fetch('/demo/heat-pump/images/hp-01.png')).blob();
-  const masks = [{ x: 774, y: 86, width: 114, height: 176 }, { x: 200, y: 288, width: 215, height: 123 }];
+/** The two drafts the hosted spec sends to the decision gateway: a clear repair and a claim with missing evidence. */
+const DRAFTS = {
+  heat_pump: {
+    photo: '/demo/heat-pump/images/hp-01.png', note: 'Fins packed with leaves on the north side.', visitId: 'visit_hp_0001', workOrderId: 'wo_hp_0001', deviceId: 'dev_hp_0001',
+    masks: [{ x: 774, y: 86, width: 114, height: 176 }, { x: 200, y: 288, width: 215, height: 123 }],
+    card: {
+      equipment: 'Tavmelby AW-9 outdoor heat pump', serialNumber: 'AW9-25-1182', severity: 'LOW' as const,
+      symptom: 'E-HP stop after 20 min; outdoor fins blocked by leaves, delta T 11.2 K.', workDone: null, nextStep: null,
+    },
+  },
+  // A new visit photo (case-05): nameplate unreadable, no commissioning record on file.
+  unreadable_nameplate: {
+    photo: '/demo/images/case-05.png', note: 'Drip under the pump since this morning.', visitId: 'visit_0010', workOrderId: 'wo_0010', deviceId: 'dev_0010',
+    masks: [{ x: 0, y: 0, width: 40, height: 40 }],
+    card: {
+      equipment: 'Halvorn HX-1200 Mk II circulation pump', serialNumber: null, severity: 'MEDIUM' as const,
+      symptom: 'Seal weeping at the shaft; nameplate unreadable because of glare, serial number not visible.', workDone: null, nextStep: null,
+    },
+  },
+} as const;
+
+/** What capture, check and masking leave on the device for one of {@link DRAFTS}. */
+async function captured(caseId: string, kind: keyof typeof DRAFTS): Promise<ActiveCaseDraft> {
+  const { photo, masks, note, card: fixed, ...ids } = DRAFTS[kind];
+  const card = { ...fixed };
+  const rawPhoto = await (await fetch(photo)).blob();
   const now = new Date().toISOString();
   return {
-    id: caseId, visitId: 'visit_hp_0001', workOrderId: 'wo_hp_0001', deviceId: 'dev_hp_0001',
-    rawPhoto, maskedExport: await maskForCloud(rawPhoto, masks), masks, note: 'Fins packed with leaves on the north side.', card,
+    id: caseId, ...ids,
+    rawPhoto, maskedExport: await maskForCloud(rawPhoto, [...masks]), masks: [...masks], note, card,
     review: { photoCheck: 'OK', privacy: 'PERSONAL_DATA', card, findings: [
       { kind: 'face', cell: 'top-right', description: 'Face in the window' },
       { kind: 'phone_number', cell: 'left', description: 'Phone on a note' },
@@ -56,10 +74,12 @@ const probe = {
     await whenOnline(() => joinDemoSession(client, code));
     return { uid: client.uid };
   },
-  async draft(caseId: string) {
+  /** `caseId` or `caseId|kind` with a key of {@link DRAFTS}; the heat pump is the default. */
+  async draft(arg: string) {
+    const [caseId, kind = 'heat_pump'] = arg.split('|') as [string, keyof typeof DRAFTS | undefined];
     const store = await openDraftStore();
     try {
-      await store.save(await heatPumpDraft(caseId));
+      await store.save(await captured(caseId, kind));
     } finally {
       store.close();
     }

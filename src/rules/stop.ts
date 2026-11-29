@@ -38,8 +38,10 @@ export interface StopVerdict {
   kind: DecisionKind | null;
   fieldActionId: string | null;
   steps: string[];
-  /** The safe next step from the strongest matched rule; `null` when nothing matched. */
+  /** The safe next step from the strongest matched rule, or the escalation for a pack without rules; `null` otherwise. */
   nextStep: string | null;
+  /** True when the pack has no stop rules on file, so no repair proposal can be cleared as safe. */
+  unchecked: boolean;
 }
 
 export class UnknownPackVersionError extends Error {
@@ -48,6 +50,8 @@ export class UnknownPackVersionError extends Error {
     this.name = 'UnknownPackVersionError';
   }
 }
+
+export const NO_STOP_RULES = 'No stop rules for this pack. Do not repair on site; escalate to the network.';
 
 /** Most restrictive first: when several rules match, the first kind present wins. */
 const STRENGTH: readonly StopRule['decision'][] = ['stop', 'escalate', 'file_warranty_claim'];
@@ -88,7 +92,9 @@ function matches(rule: StopRule, input: StopInput): boolean {
 
 /**
  * Evaluates the stop rules of exactly this pack version. A known pack with an unknown version
- * throws instead of silently running without rules; a pack with no entry has no stop rules.
+ * throws instead of silently running without rules. A pack with no entry fails closed: the verdict
+ * escalates, because a missing rule set cannot show that a repair is safe. A pack that has no stop
+ * rules declares an entry with an empty rule list.
  */
 export function evaluateStopRules(
   input: StopInput,
@@ -98,20 +104,25 @@ export function evaluateStopRules(
   const forPack = packs.filter((p) => p.packId === input.packId);
   const pack = forPack.find((p) => p.packVersion === input.packVersion);
   if (forPack.length > 0 && !pack) throw new UnknownPackVersionError(input.packId, input.packVersion);
+  if (!pack) {
+    return {
+      hits: [], stopRuleIds: [], kind: 'escalate', fieldActionId: null, steps: [], nextStep: NO_STOP_RULES, unchecked: true,
+    };
+  }
 
-  const hits: StopHit[] = (pack?.rules ?? [])
+  const hits: StopHit[] = pack.rules
     .filter((r) => matches(r, input))
     .map((r) => ({ ruleId: r.id, title: r.title, message: r.message, decision: r.decision, source: r.source }));
 
   if (hits.length === 0) {
     return {
       hits, stopRuleIds: [], kind: proposal?.kind ?? null, fieldActionId: proposal?.fieldActionId ?? null,
-      steps: proposal ? [...proposal.steps] : [], nextStep: null,
+      steps: proposal ? [...proposal.steps] : [], nextStep: null, unchecked: false,
     };
   }
   const strongest = STRENGTH.map((d) => hits.find((h) => h.decision === d)).find((h) => h !== undefined)!;
   return {
     hits, stopRuleIds: hits.map((h) => h.ruleId), kind: strongest.decision, fieldActionId: null,
-    steps: [], nextStep: strongest.message,
+    steps: [], nextStep: strongest.message, unchecked: false,
   };
 }

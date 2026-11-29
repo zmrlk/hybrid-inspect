@@ -14,6 +14,8 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { build } from 'vite';
+import { EVIDENCE_KINDS } from '../../../src/domain/vocab';
+import { headings } from '../../../src/screens/tech/decision/review';
 import heatPump from '../../../contracts/examples/case-1-heat-pump-fix-on-site.json' with { type: 'json' };
 
 const hostedUrl = process.env.REDACTBAY_URL;
@@ -26,7 +28,7 @@ const FA_104 = heatPump.FieldAction.find((a) => a.id === 'fa_aw9_clean_hx')!;
 
 /** The service card the probe stores with the D1 draft; the on-device stand-in reads the same card back. */
 const HEAT_PUMP_CARD = {
-  equipment: 'Aurel AW-9 outdoor heat pump', serialNumber: 'AW9-25-1182', severity: 'LOW',
+  equipment: 'Tavmelby AW-9 outdoor heat pump', serialNumber: 'AW9-25-1182', severity: 'LOW',
   symptom: 'E-HP stop after 20 min; outdoor fins blocked by leaves, delta T 11.2 K.', workDone: null, nextStep: null,
 };
 const STUB_DECISION = {
@@ -42,6 +44,8 @@ test.skip(!hostedUrl && !(authHost && firestoreHost), 'Set REDACTBAY_URL, or run
 test.use({ launchOptions: { args: ['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'] } });
 
 test.beforeAll(async () => {
+  // The probe calls the hosted project like the deployed app does, not with the end-to-end test provider.
+  if (hostedUrl) delete process.env.VITE_APPCHECK_PROVIDER;
   await build({
     configFile: false, logLevel: 'warn', base: PREFIX, envDir: fileURLToPath(new URL('../../..', import.meta.url)),
     root: fileURLToPath(new URL('./hosted', import.meta.url)),
@@ -72,7 +76,15 @@ async function device(browser: Browser, origin: string, width = 1440, nano = tru
       }),
     } });
   }, HEAT_PUMP_CARD);
-  if (!hostedUrl) {
+  if (hostedUrl) {
+    // An automated browser fails reCAPTCHA Enterprise attestation, so the hosted run proves the live model with a
+    // debug token registered in the project's App Check settings. It comes from the environment, never from the repo,
+    // and is set only in documents of the app's own origin, so third-party frames such as reCAPTCHA never receive it.
+    const token = process.env.APPCHECK_DEBUG_TOKEN;
+    if (token) await context.addInitScript(([origin, value]) => {
+      if (location.origin === origin) Object.assign(globalThis, { FIREBASE_APPCHECK_DEBUG_TOKEN: value });
+    }, [new URL(hostedUrl).origin, token]);
+  } else {
     await context.addInitScript(([auth, firestore]) => {
       // Debug mode keeps App Check from loading reCAPTCHA; its token exchange is refused below and the emulators ignore App Check.
       Object.assign(globalThis, {
@@ -235,6 +247,31 @@ test('D1 heat pump: a new masked photo is approved, decided in the cloud and rep
   await expect(tech.getByRole('heading', { name: 'Visit closed', level: 1 })).toBeVisible();
   await expect(tech.getByText('Fixed on first visit')).toBeVisible();
   await evidence(tech, 'd1-tech-visit-closed-390');
+});
+
+// Criterion 3: a boundary case on the live model, on a new visit photo (case-05) rather than a seeded case.
+// Only the hosted run calls the model; the emulator stub always repairs.
+test('live model: collect evidence on a new visit photo (case-05) with an unreadable nameplate', async ({ browser, baseURL }) => {
+  test.skip(!hostedUrl, 'Needs the live model on the hosted project.');
+  test.setTimeout(180_000);
+  const { tech, open } = await demo(browser, baseURL);
+  const caseId = 'case_case05_' + Date.now().toString(36);
+  await probe(tech, 'draft', caseId + '|unreadable_nameplate');
+  await open(tech, 'tech/approve', caseId);
+  await tech.getByRole('button', { name: /^(Re-)?approve & get decision$/i }).click();
+  await expect(tech).toHaveURL(/#\/tech\/decision$/, { timeout: 90_000 });
+  const main = tech.locator('main');
+  await expect(main.getByText(/Cloud\s*· (<0\.1|\d+\.\d) s · \d+ KB/).first()).toBeVisible({ timeout: 90_000 });
+  await expect(main.getByText(/On device\s*·/)).toHaveCount(0);
+  await expect(main.getByText(headings.collect_evidence, { exact: true })).toBeVisible();
+  const shown = await main.innerText();
+  await test.info().attach('case05-live-decision', { body: shown, contentType: 'text/plain' });
+  await evidence(tech, 'case05-live-decision-390');
+  // No serial and no commissioning record: the gateway must not hand out repair steps.
+  await expect(tech.getByRole('checkbox', { name: 'Remove the side panel' })).toHaveCount(0);
+  const missing = EVIDENCE_KINDS.map(kind => kind.replaceAll('_', ' '));
+  const listed = await main.locator('p').allInnerTexts();
+  expect(listed.map(t => t.trim()).filter(t => missing.includes(t)).length).toBeGreaterThan(0);
 });
 
 test('a device outside the sandbox and a technician on network screens are refused', async ({ browser, baseURL }) => {

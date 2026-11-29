@@ -29,7 +29,7 @@
   let outcome = $state('fixed');
   const cardSerial = 'HX850-26-0186';
   let serial = $state('HX850-26-0168');
-  let model = $state('Aurel AW-9');
+  let model = $state('Tavmelby AW-9');
   let shareSite = $state(false);
   let sheetOpen = $state(false);
 </script>
@@ -49,7 +49,7 @@
       <div class="phone-body">
         <SearchHeader searchHref="#/tech/customers" profileHref="#/tech/profile" initials="SR" />
         <div class="heading"><Text as="h2" variant="display">Today</Text><Text variant="eyebrow">4 visits · Synced</Text></div>
-        <CaseCard caseId="C-2284" time="08:30" model="Aurel AW-9" serial="AW9-25-1182" symptom="E-HP stop after 20 min; fins blocked"
+        <CaseCard caseId="C-2284" time="08:30" model="Tavmelby AW-9" serial="AW9-25-1182" symptom="E-HP stop after 20 min; fins blocked"
           {steps} next="Clean outdoor coil and check fan" href="#/tech/decision" />
         <Card label="Day brief">
           <div class="brief"><Text variant="caption" tone="muted">Day brief</Text><Badge origin="demo_fixture" /></div>
@@ -121,7 +121,7 @@
   <section class="controls" aria-label="Privacy and offline states">
     <div class="group">
       <Text as="h2" variant="title">What leaves this phone</Text>
-      <Photo stage ratio="16/10" src="/demo/heat-pump/images/hp-01.png" alt="Aurel AW-9">
+      <Photo stage ratio="16/10" src="/demo/heat-pump/images/hp-01.png" alt="Tavmelby AW-9">
         <MaskOverlay label="Phone" box={{x:18,y:36,width:24,height:19}} imageWidth={100} imageHeight={100} />
         <MaskOverlay label="Face" box={{x:69,y:8,width:23,height:27}} imageWidth={100} imageHeight={100} />
       </Photo>

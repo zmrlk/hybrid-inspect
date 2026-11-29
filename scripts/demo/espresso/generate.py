@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "public/demo/espresso"
-BASE_URL = "https://hybrid-inspect-2026.web.app/demo/espresso"
+BASE_URL = "/demo/espresso"
 
 MANUAL_FILE = "duo2-service-manual.pdf"
 MANUAL_VERSION = "2026-01"

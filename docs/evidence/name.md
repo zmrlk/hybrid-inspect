@@ -16,7 +16,7 @@ Source checked at `42c24aabb0770e42e507f0458ab211def51d1c00` on `MOJE-114-next`.
 
 - `git grep -in RedactBay -- README.md src` exited 0. The [start screen](../../src/screens/start/Start.svelte) and both role headers contain the name. The root README was absent. The command succeeded on matches under `src`.
 - The [HTML title](../../index.html) still says “Hybrid Inspect”.
-- The [video script](../video-script.md) uses the previous name in the narration and the previous GitHub address in the end card. The [English captions](../video.en.srt) also use the previous name. The [submission checklist](../compliance.md) lists the previous repository and demo addresses.
+- The video script and English captions at that commit used the previous name. Both now live in `docs/submission/` ([script](../submission/VIDEO-SCRIPT.md), [captions](../submission/video.en.srt)), use RedactBay and leave the repository address off the end card until it is public. The [submission checklist](../compliance.md) lists the previous repository and demo addresses.
 
 ## Repeat after the repository rename and public deployment
 

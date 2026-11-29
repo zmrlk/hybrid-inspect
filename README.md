@@ -18,9 +18,9 @@ Demo: **https://redactbay.web.app** The on-device path needs desktop Chrome with
 
 **Sandbox.** **Open side-by-side demo** signs in anonymously and seeds a separate demo session in Firestore that expires after 7 days. The owner can pair a second device with a join code valid for 10 minutes (phone as technician, laptop as network) and use **Reset demo** to start over with fresh data. Firestore rules only allow members of a live session to read or write it. <!-- src/data/demo-session/seed.ts:94-106 · src/data/demo-session/join.ts:33-38 · src/screens/start/Start.svelte:123,135 · firestore.rules:44-47 -->
 
-**On-device model.** Desktop Chrome needs `chrome://flags/#prompt-api-multimodal-input` and `chrome://flags/#prompt-api` set to Enabled, then a restart (older Chrome: `#prompt-api-for-gemini-nano-multimodal-input`). Without Gemini Nano, the Check screen switches to manual mode and the technician fills in the card by hand. <!-- src/screens/tech/check/PhotoCheck.svelte:197-198 -->
+**On-device model.** Desktop Chrome needs `chrome://flags/#prompt-api-multimodal-input` and `chrome://flags/#prompt-api` set to Enabled, then a restart (older Chrome: `#prompt-api-for-gemini-nano-multimodal-input`). Without Gemini Nano, the Check screen switches to manual mode: the technician fills in the card by hand, masks the photo, confirms that the masks cover all personal data, and **What leaves** shows "Checked without on-device model · confirmed by you" before the case goes to the cloud decision. <!-- src/screens/tech/check/PhotoCheck.svelte:197-198,235 · src/screens/tech/approve/preview.ts:44-73 · src/screens/tech/approve/Screen.svelte:359 · tests/e2e/integration/hosted.spec.ts:294 -->
 
-**Without network calls.** Add `?demo=fixture` to the URL: the decision comes from a stand-in that passes the same catalogue, citation and STOP checks and is labelled **Demo fixture**. <!-- src/screens/tech/approve/session.ts:23 · src/screens/tech/approve/decision.ts:34-58 -->
+**Without a cloud model call.** Add `?demo=fixture` to the URL: the decision comes from a stand-in that calls no model and reads no documents, passes the same catalogue, citation and STOP checks and is labelled **Demo fixture**. Approving the case still saves it to the demo session. <!-- src/screens/tech/approve/session.ts:23,29-45 · src/screens/tech/approve/decision.ts:34-58,76-79 -->
 
 ## Hybrid architecture
 
@@ -43,16 +43,16 @@ flowchart LR
 | Voice note | Speech-to-text forced to run locally, then code rules and Gemini Nano clean the note; no audio or raw note goes to the network. | <!-- src/ai/note-cleanup/clean.ts:5-10 --> `src/ai/note-cleanup/clean.ts` |
 | Device log (laptop) | An RB-HP-1 export read over Web Serial or from a file. Code rules drop every `config` value (Wi-Fi name and password, coordinates) and cut phones, e-mails and entry codes; Gemini Nano keeps only verbatim technical fragments of notes. Without the local model a note is withheld. | <!-- src/device/serial/index.ts:2,13 · src/device/sanitize/sanitize.ts:1-12 --> `src/device/sanitize/sanitize.ts` |
 | Masking | Rectangles are painted into new JPEG bytes without the source EXIF or GPS metadata. Only blobs produced by the mask function are accepted for approval. | <!-- src/lib/redaction/mask.ts:6,25-29 · src/lib/privacy/payload.ts:20-30 · src/lib/privacy/payload.ts:105-113 --> `src/lib/privacy/payload.ts` |
-| Re-check and approval | The masked export is checked again on the device; the cloud gate stays closed until it passes. The shared case is built from an allow-list of six card fields plus the masked image, its SHA-256 and a version hash; any change to card, photo or masks needs a new approval. | <!-- src/screens/tech/approve/preview.ts:57-65 · src/lib/privacy/payload.ts:5 · src/screens/tech/approve/preview.ts:78-100 · src/lib/privacy/payload.ts:130-135 --> `src/screens/tech/approve/preview.ts` |
+| Re-check and approval | The masked export is checked again on the device; the cloud gate stays closed until it passes. The shared case is built from an allow-list of six card fields plus the masked JPEG, its SHA-256 and a version hash, and, only when the technician ticks **Share site address**, the site address and site contact; any change to card, photo, masks or site needs a new approval. The 0 B figure applies to the on-device checks; approval uploads the shared case. | <!-- src/screens/tech/approve/preview.ts:57-65 · src/lib/privacy/payload.ts:5 · src/screens/tech/approve/preview.ts:84-120 · src/screens/tech/approve/Screen.svelte:78,372-373 · src/screens/tech/approve/session.ts:29-45 · src/lib/privacy/payload.ts:130-135 --> `src/screens/tech/approve/preview.ts` |
 
 ### In the cloud
 
 | Step | What runs | Code |
 |---|---|---|
-| Decision | **Approve & get decision** sends the approved export, and nothing else from the draft, once per approved version. | <!-- src/screens/tech/approve/decision.ts:66-86 --> `src/screens/tech/approve/decision.ts` |
-| Model | Firebase AI Logic in `InferenceMode.PREFER_IN_CLOUD`, JSON schema, the manufacturer PDFs and the masked image inline, and a `checkPartStock` function the model must call first. An answer whose `inferenceSource` is not `in_cloud` is discarded. | <!-- src/ai/decision/decide.ts:498-510 · src/ai/decision/decide.ts:280-313 · src/ai/decision/decide.ts:124-128 --> `src/ai/decision/decide.ts` |
+| Decision | **Approve & get decision** sends the approved card and masked image, and nothing else from the draft; the site address and contact stay in the shared case and are not sent to the model. When the shared version already has a stored decision, that decision is returned without a new call. When the call or storing its result fails, the case stays without a decision and the next attempt calls the model again. | <!-- src/screens/tech/approve/decision.ts:66-87 · src/ai/decision/decide.ts:290-293 --> `src/screens/tech/approve/decision.ts` |
+| Model | Firebase AI Logic in `InferenceMode.PREFER_IN_CLOUD`, JSON schema, the manufacturer PDFs and the masked image inline, and a `checkPartStock` function; when an action in the catalogue lists parts, the first round forces that call. An answer whose `inferenceSource` is not `in_cloud` is discarded. | <!-- src/ai/decision/decide.ts:498-510 · src/ai/decision/decide.ts:280-313 · src/ai/decision/decide.ts:302-307 · src/ai/decision/decide.ts:124-128 --> `src/ai/decision/decide.ts` |
 | What the model may choose | A decision kind, an action id from the network's approved catalogue and citations. Steps, safety notes and parts come from data, never from the model. | <!-- src/ai/decision/decide.ts:1-7 · src/ai/decision/decide.ts:130-136 · src/ai/decision/decide.ts:357-368 --> |
-| Checks in code | Each quote must be found on the cited PDF page, or the decision is rejected; coverage without a checkable clause becomes `NEEDS_REVIEW`; the technician's qualifications are checked; STOP rules from data replace the steps. | <!-- src/ai/decision/decide.ts:223-248 · src/ai/decision/decide.ts:444-460 · src/ai/decision/decide.ts:394-402 · src/ai/decision/decide.ts:404-413 · src/rules/stop-rules.json --> |
+| Checks in code | Each quote is searched for in the cited PDF: when it is on another page, the page number is corrected to the page where it is; a quote found on no page rejects the decision; when the page text is not available, only a quote the network already verified is kept. `COVERED` or `NOT_COVERED` without a checkable clause becomes `NEEDS_REVIEW`; `NEEDS_REVIEW` and `INSUFFICIENT_EVIDENCE` may come without a quote. The technician's qualifications are checked; STOP rules from data replace the steps. | <!-- src/ai/decision/decide.ts:223-248 · src/ai/decision/decide.ts:236-247 · src/ai/decision/decide.ts:444-457 · src/ai/decision/decide.ts:394-402 · src/ai/decision/decide.ts:404-413 · src/rules/stop-rules.json --> |
 | No connection | Gemini Nano picks from the saved catalogue only, without documents; the decision says "Offline — confirm when connected". | <!-- src/ai/decision/decide.ts:25 · src/ai/decision/decide.ts:338-348 · src/ai/decision/decide.ts:485-486 --> |
 | Network side | Queue triage and reply drafts use `PREFER_ON_DEVICE` with the SDK source shown; the warranty claim check reads the warranty PDF in `ONLY_IN_CLOUD`. All inputs are approved shared data. | <!-- src/ai/queue-triage/triage.ts:121-146 · src/ai/reply-draft/reply.ts:198-202 · src/ai/claim-check/check.ts:138-159 --> |
 
@@ -60,21 +60,23 @@ flowchart LR
 
 | Stays on the device | Leaves, after approval |
 |---|---|
-| Raw photo, its EXIF/GPS metadata, the raw note, voice audio, the raw device log, the private case draft | Six card fields (equipment, serial number, symptom, work done, next step, severity), the masked JPEG, its SHA-256, the version hash, mask count and approval time |
+| Raw photo, its EXIF/GPS metadata, the raw note, voice audio, the raw device log, the private case draft | Six card fields (equipment, serial number, symptom, work done, next step, severity), the masked JPEG, its SHA-256, the version hash, mask count and approval time; the site address and site contact only when the technician ticks **Share site address** |
 
-<!-- src/lib/privacy/payload.ts:5 · src/screens/tech/approve/preview.ts:87-100 · src/screens/tech/approve/preview.ts:86 · src/screens/tech/approve/Screen.svelte:303-307 -->
+<!-- src/lib/privacy/payload.ts:5 · src/screens/tech/approve/preview.ts:84-120 · src/screens/tech/approve/Screen.svelte:303-307,372-373 · src/screens/tech/approve/session.ts:29-45 -->
 
 The network needs an identified device and a description of the fault to decide; it does not need a customer's face, badge or Wi-Fi password. The **What leaves** screen shows both columns before approval. <!-- src/screens/tech/approve/Screen.svelte:303-307 -->
 
-Every AI result carries a source badge whose text comes only from the SDK `inferenceSource` (or **Manual** / **Demo fixture**), with measured time and bytes sent. <!-- src/ui/Badge.svelte:1-8 · src/lib/contracts.ts:23-26 · src/screens/tech/check/PhotoCheck.svelte:124-125 -->
+Every AI result carries a source badge whose text comes only from the SDK `inferenceSource` (or **Manual** / **Demo fixture**). The photo check and the decision screen add the measured time and the bytes sent; the other badges (queue triage, reply draft, mask re-check, close summary, library) show the source only. For a cloud decision the bytes are the size of the JSON request built for the SDK, counted before it is sent, not a network capture. <!-- src/ui/Badge.svelte:1-8 · src/lib/contracts.ts:23-26 · src/screens/tech/check/PhotoCheck.svelte:137,181 · src/screens/tech/decision/Decision.svelte:30-31 · src/ai/decision/decide.ts:141,310 · src/screens/network/queue/Screen.svelte:147 · src/screens/tech/mask/CaseMasks.svelte:141 -->
 
 ### Measured
 
 | Run | Result |
 |---|---|
-| Cloud decision, AW-9 heat-pump case | 2.0 s, 64 KB sent |
-| Cloud decision, case C-2290 | 3.6 s, 565 KB sent |
-| On-device photo check with Gemini Nano (Check screen, Chrome 158, 390 px wide) | 15.4 s and 18.8 s warm, 36.4 s cold start; 0 B sent from the device <!-- src/ai/decision/decide.ts:346 · docs/evidence/nano-flow.md --> |
+| Cloud decision on https://redactbay.web.app, heat-pump path without Gemini Nano, action FA-104 | 3.1 s, 61 KB request, as shown on the badge |
+| Cloud decision on https://redactbay.web.app, new visit photo case-05 with an unreadable nameplate (collect evidence) | 2.1 s, 114 KB request, as shown on the badge |
+| On-device photo check with Gemini Nano (Check screen, Chrome 158, 390 px wide) | 15.4 s and 18.8 s warm, 36.4 s cold start; 0 B sent from the device |
+
+The cloud times come from one automated run of `tests/e2e/integration/hosted.spec.ts` against the live model on 28 November 2026; the request size is counted before the SDK sends it (see above). The Gemini Nano times were measured on one machine for MOJE-540 (PR #171); `docs/evidence/nano-flow.md` is an earlier run on an older build with different timings.
 
 ### Firebase products
 

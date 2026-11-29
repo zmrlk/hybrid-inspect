@@ -116,4 +116,22 @@ describe('approved controller diagnosis', () => {
     const cleanExport = await clean();
     expect(() => buildDiagnosticCard(cleanExport, { ...profile, status: 'ai_draft' }, pack)).toThrow('profile');
   });
+
+  it('accepts a sandbox seeded under the previous brand: the pack id and model decide, not the brand', async () => {
+    const legacyPack: DevicePack = { ...pack, manufacturer: 'Aurel' };
+    const legacyDocs = context.documents.map(d => ({ ...d, entry: { ...d.entry, manufacturer: 'Aurel' } }));
+    const card = buildDiagnosticCard(await clean(), profile, legacyPack);
+    expect(card).toMatchObject({ packId: 'pack_aurel_aw', manufacturer: profile.identify.manufacturer, model: 'AW-9' });
+    approveDiagnosticCard(card);
+    const result = await diagnose(card, { ...context, pack: legacyPack, documents: legacyDocs }, cloud().factory);
+    expect(result).toMatchObject({ kind: 'action', fieldActionId: action.id });
+  });
+
+  it('still refuses a pack with another id or without the controller model', async () => {
+    const sanitized = await clean();
+    expect(() => buildDiagnosticCard(sanitized, profile, { ...pack, id: 'pack_other' })).toThrow('does not match');
+    expect(() => buildDiagnosticCard(sanitized, profile, { ...pack, models: ['AW-12'] })).toThrow('does not match');
+    const foreign = await clean(source.replace(/^identify\.manufacturer=.*$/m, 'identify.manufacturer=Other Heat'));
+    expect(() => buildDiagnosticCard(foreign, profile, pack)).toThrow('does not match');
+  });
 });

@@ -9,7 +9,7 @@
       ],
       "kind": "manual",
       "title": "Duo 2 service manual",
-      "url": "https://hybrid-inspect-2026.web.app/demo/espresso/duo2-service-manual.pdf",
+      "url": "/demo/espresso/duo2-service-manual.pdf",
       "language": "en",
       "version": "2026-01",
       "source": "library",
@@ -69,7 +69,7 @@
       ],
       "source": {
         "docId": "doc_bd2_manual",
-        "url": "https://hybrid-inspect-2026.web.app/demo/espresso/duo2-service-manual.pdf",
+        "url": "/demo/espresso/duo2-service-manual.pdf",
         "source": "library",
         "pdfPage": 2,
         "quote": "Group gaskets are wear parts and may be replaced by an authorized partner."
@@ -250,7 +250,7 @@
           "citations": [
             {
               "docId": "doc_bd2_manual",
-              "url": "https://hybrid-inspect-2026.web.app/demo/espresso/duo2-service-manual.pdf",
+              "url": "/demo/espresso/duo2-service-manual.pdf",
               "source": "library",
               "pdfPage": 2,
               "quote": "Group gaskets are wear parts and may be replaced by an authorized partner."
@@ -261,7 +261,7 @@
           "webSearchQueries": [],
           "urlsRead": [
             {
-              "url": "https://hybrid-inspect-2026.web.app/demo/espresso/duo2-service-manual.pdf",
+              "url": "/demo/espresso/duo2-service-manual.pdf",
               "status": "URL_RETRIEVAL_STATUS_SUCCESS"
             }
           ],

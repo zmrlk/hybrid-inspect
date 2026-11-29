@@ -143,6 +143,11 @@
           }
         }
       ]
+    },
+    {
+      "packId": "pack_brevaro_duo",
+      "packVersion": "1",
+      "rules": []
     }
   ]
 }

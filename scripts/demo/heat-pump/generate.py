@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the fictional Aurel AW-9 heat pump pack in public/demo/heat-pump/.
+"""Generates the fictional Tavmelby AW-9 heat pump pack in public/demo/heat-pump/.
 
 Outputs: the 32-page service manual PDF and its `=== Page N ===` text export (`.txt`, read by
 `loadPageTexts`), the pack records (`pack.json`, shaped like
@@ -32,17 +32,16 @@ def find_chrome() -> str:
 
 CHROME = find_chrome()
 
-HOSTING = 'https://hybrid-inspect-2026.web.app'
 MANUAL_FILE = 'aw9-service-manual.pdf'
-MANUAL_URL = f'{HOSTING}/demo/heat-pump/{MANUAL_FILE}'
+MANUAL_URL = f'/demo/heat-pump/{MANUAL_FILE}'
 DOC_ID = 'doc_aw9_manual'
 DOC_VERSION = '2026-01'
 PACK_ID = 'pack_aurel_aw'
 PACK_VERSION = '1'
 NETWORK_ID = 'net_aurel'
-BRAND = 'Aurel'
+BRAND = 'Tavmelby'
 MODEL = 'AW-9'
-TITLE = 'Aurel AW-9 air-to-water heat pump - Service manual (fictional)'
+TITLE = 'Tavmelby AW-9 air-to-water heat pump - Service manual (fictional)'
 
 # Quotes cited by pack records and contract examples; each must appear verbatim on its page.
 Q_WARRANTY_CLEANING = 'Cleaning of the outdoor heat exchanger may be performed by an authorized partner.'
@@ -72,10 +71,10 @@ ERROR_CODES = [
 
 # Each page: heading and blocks. A block is a paragraph string or a table (list of rows).
 PAGES = [
-    ('Aurel AW-9 service manual', [
+    ('Tavmelby AW-9 service manual', [
         'Air-to-water heat pump, outdoor monobloc unit, 9 kW.',
         f'Document version {DOC_VERSION}. Pack version {PACK_VERSION}. Applies to model {MODEL}.',
-        'Synthetic demo document. Aurel is a fictional brand; every name, number and contact in this manual is invented.',
+        'Synthetic demo document. Tavmelby is a fictional brand; every name, number and contact in this manual is invented.',
         'Read the warranty terms on pages 3 and 4 before any repair. Field actions approved by the service network are listed on page 22.',
     ]),
     ('Contents', None),
@@ -210,7 +209,7 @@ PAGES = [
         '31.1 Refrigerant recovery requires an F-gas certificate. Dispose of the unit through an authorized collection point.',
     ]),
     ('Document information', [
-        f'Aurel service network (fictional). Contact: service@aurel.example. Document {DOC_ID}, version {DOC_VERSION}, pack {PACK_ID} version {PACK_VERSION}.',
+        f'Tavmelby service network (fictional). Contact: service@tavmelby.example. Document {DOC_ID}, version {DOC_VERSION}, pack {PACK_ID} version {PACK_VERSION}.',
     ]),
 ]
 
@@ -457,7 +456,7 @@ def scene(serial: str, *, face: bool, phone: bool, oil: bool, blur: bool) -> str
     <g transform="translate(390 420)"><circle r="150" fill="#3b4348"/>{blades}{grille}<circle r="18" fill="#8d979c"/></g>
     <rect x="600" y="280" width="160" height="220" rx="4" fill="#f7f7f2" stroke="#7f878a" stroke-width="2"/>
     <g font-family="Arial, sans-serif" fill="#1e2427">
-      <text x="614" y="314" font-size="26" font-weight="bold">AUREL</text>
+      <text x="614" y="314" font-size="26" font-weight="bold">TAVMELBY</text>
       <text x="614" y="344" font-size="22" font-weight="bold">{MODEL}</text>
       <text x="614" y="368" font-size="12">Air-to-water heat pump</text>
       <text x="614" y="398" font-size="14" font-weight="bold">S/N {serial}</text>

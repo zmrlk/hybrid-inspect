@@ -11,7 +11,7 @@ import type {
   ApprovedPayloadRecord, DevicePack, DocLibraryEntry, FieldAction, PartStock, SharedCase, StopRule, Technician,
 } from '../../../../src/domain';
 import { splitPages } from '../../../../src/lib/cloud/warranty';
-import type { StopRulePack } from '../../../../src/rules/stop';
+import { NO_STOP_RULES, type StopRulePack } from '../../../../src/rules/stop';
 
 const NOW = '2026-11-28T10:00:00Z';
 const pages = splitPages(readFileSync('public/demo/warranty-hx.txt', 'utf8'));
@@ -19,6 +19,8 @@ const pages = splitPages(readFileSync('public/demo/warranty-hx.txt', 'utf8'));
 // ---- Fixtures: the heat pump case (fix on site) and the Halvorn pump case (warranty PDF with page text).
 
 const hpAction = case1.FieldAction[0] as FieldAction;
+/** The pack is on file with no stop rules, so a proposal is not held back for missing rules. */
+const noRules = (pack: DevicePack): StopRulePack[] => [{ packId: pack.id, packVersion: pack.version, rules: [] }];
 const hpBase = (): DecisionInput => ({
   payload: (case1.SharedCase[0] as SharedCase).payload,
   image: null,
@@ -29,7 +31,7 @@ const hpBase = (): DecisionInput => ({
   technician: case1.Technician[0] as Technician,
   stock: [],
   now: NOW,
-  stopRulePacks: [],
+  stopRulePacks: noRules(case1.DevicePack[0] as DevicePack),
 });
 
 const hxDoc = case3.DocLibraryEntry[0] as DocLibraryEntry;
@@ -59,7 +61,7 @@ const hxBase = (card: Partial<ApprovedPayloadRecord['card']> = {}): DecisionInpu
   technician: case3.Technician[0] as Technician,
   stock,
   now: NOW,
-  stopRulePacks: [],
+  stopRulePacks: noRules(case3.DevicePack[0] as DevicePack),
 });
 
 const unsafeRule: StopRule = {
@@ -183,6 +185,18 @@ describe('decideOnSite online', () => {
     expect(decision.summary).toBe(unsafeRule.message);
     expect(decision.docAnswer.answer).toBe(unsafeRule.message);
     expect(decision.docAnswer.citations.map((c) => c.quote)).not.toContain(hxSealAction.source.quote);
+  });
+
+  it('a pack without stop rules on file escalates instead of approving the proposed repair', async () => {
+    const { decision } = await decideOnSite(
+      { ...hpBase(), stopRulePacks: [] },
+      deps([{ text: {
+        kind: 'fix_on_site', fieldActionId: hpAction.id, summary: 'Clean the heat exchanger.', citations: [],
+        warranty: { status: 'NEEDS_REVIEW', reason: 'No clause read.', docId: null, pdfPage: null, quote: null }, missingEvidence: [],
+      } }]),
+    );
+    expect(decision).toMatchObject({ kind: 'escalate', stopRuleIds: [], steps: [], safetyFirst: [], fieldActionId: null });
+    expect(decision.summary).toBe(NO_STOP_RULES);
   });
 });
 
@@ -309,6 +323,12 @@ describe('thresholds from the pack data', () => {
     expect(checkThresholds(hpAction, [{ key: threshold.reading, value: 11.2, unit: 'K' }]))
       .toEqual([{ threshold, reading: { key: threshold.reading, value: 11.2, unit: 'K' }, holds: false }]);
     expect(checkThresholds(hpAction, [{ key: threshold.reading, value: 6.5, unit: 'K' }])[0].holds).toBe(true);
+  });
+
+  it('at the limit the manual is not met yet: below 8.0 K means 8.0 K still needs the repair', () => {
+    expect(threshold).toMatchObject({ op: 'lt', value: 8, unit: 'K' });
+    expect(checkThresholds(hpAction, [{ key: threshold.reading, value: 8.0, unit: 'K' }])[0].holds).toBe(false);
+    expect(checkThresholds(hpAction, [{ key: threshold.reading, value: 7.9, unit: 'K' }])[0].holds).toBe(true);
   });
 
   it('a missing reading, another unit or an action without thresholds compares nothing', () => {

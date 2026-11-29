@@ -75,8 +75,8 @@ def to_storage(path, markdown, commit, repository):
     body = re.sub(r'href="([^"]+)"', absolute, body)
     source = "https://github.com/%s/blob/%s/%s" % (repository, commit, path)
     header = (
-        '<p><em>Źródło: <a href="%s">%s</a>, commit <code>%s</code>. '
-        "Strona publikowana automatycznie; zmiany wprowadzaj w repozytorium.</em></p>"
+        '<p><em>Source: <a href="%s">%s</a>, commit <code>%s</code>. '
+        "This page is published automatically; make changes in the repository.</em></p>"
         % (html.escape(source), html.escape(path), html.escape(commit[:7]))
     )
     return header + body

@@ -6,6 +6,9 @@ import type { DocLibraryEntry, ServiceDecision, SharedCase } from '../../../doma
 import { runCloud } from '../../../lib/cloud/resilience';
 import { ensureSignedIn } from '../../../lib/firebase/auth';
 
+/** Opens the summary of a decision made while a pack manual could not be loaded; the decision screen shows it. */
+export const MANUAL_NOT_ATTACHED = 'Manual not attached';
+
 /** A document whose PDF or page text does not load is still listed, so only network-verified quotes are kept. */
 async function packDocument(entry: DocLibraryEntry): Promise<PackDocument> {
   try {
@@ -13,6 +16,22 @@ async function packDocument(entry: DocLibraryEntry): Promise<PackDocument> {
   } catch {
     return { entry, pdf: null, pages: null };
   }
+}
+
+/**
+ * Names the manuals that did not reach the model, so the decision never reads as if it had them: a pack
+ * document missing from the library is named by its id, one that did not load by its title.
+ */
+export function withUnattachedManuals(
+  decision: ServiceDecision, { pack, documents }: Pick<DecisionInput, 'pack' | 'documents'>,
+): ServiceDecision {
+  const listed = new Set(documents.map(d => d.entry.id));
+  const missing = [
+    ...pack.docIds.filter(id => !listed.has(id)),
+    ...documents.filter(d => d.pdf === null).map(d => d.entry.title),
+  ];
+  if (!missing.length) return decision;
+  return { ...decision, summary: `${MANUAL_NOT_ATTACHED}: ${missing.join(', ')}. ${decision.summary}` };
 }
 
 /** Everything the decision may use, read from the repository the case was approved in. */
@@ -77,11 +96,11 @@ export async function requestDecision(repo: Repository, record: SharedCase, imag
   const input = await decisionInput(repo, record, image, !fixture);
   const decision = fixture
     ? asFixture((await decideOnSite(input, fixtureDeps(input))).decision)
-    : (await runCloud(async () => {
+    : withUnattachedManuals((await runCloud(async () => {
       // Offline, sign-in would fail before the on-device catalogue choice gets its turn.
       if (navigator.onLine) await ensureSignedIn();
       return decideOnSite(input, defaultDeps);
-    })).decision;
+    })).decision, input);
   await repo.put('cases', { ...await sharedVersion(repo, record), decision });
   return decision;
 }

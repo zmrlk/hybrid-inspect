@@ -12,7 +12,7 @@
       ],
       "kind": "warranty_terms",
       "title": "Halvorn pump warranty terms",
-      "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+      "url": "/demo/halvorn/warranty.pdf",
       "language": "en",
       "version": "2026-01",
       "source": "library",
@@ -222,7 +222,7 @@
           "citations": [
             {
               "docId": "doc_halvorn_warranty",
-              "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+              "url": "/demo/halvorn/warranty.pdf",
               "source": "library",
               "pdfPage": 3,
               "quote": "Scorch marks on a vane indicate dry running."
@@ -233,7 +233,7 @@
           "webSearchQueries": [],
           "urlsRead": [
             {
-              "url": "https://hybrid-inspect-2026.web.app/demo/halvorn/warranty.pdf",
+              "url": "/demo/halvorn/warranty.pdf",
               "status": "URL_RETRIEVAL_STATUS_SUCCESS"
             }
           ],

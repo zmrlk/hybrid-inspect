@@ -14,7 +14,7 @@ Status: `done` (evidence linked), `open` (work tracked in Jira), `final` (checke
 | 4 | Public GitHub/GitLab repository with all source, assets and instructions needed to run it | `zmrlk/hybrid-inspect` (private until submission day) | repository made public on 30.11 | final (MOJE-124) |
 | 5 | Open source license, detectable and visible in the repository About section (Apache preferred) | `LICENSE` (Apache-2.0) | GitHub About shows "Apache-2.0" | final |
 | 6 | Repository explains the value proposition and how to run the project | `README.md` | README sections "What it does", "Run locally", "Judge mode" | open (MOJE-123) |
-| 7 | Demo video ≤ 3:00, public on YouTube, English or English subtitles, showing the project working on the platform | `docs/video-script.md` (target 2:45), `docs/video.en.srt` | YouTube link and duration | open (MOJE-161, MOJE-124) |
+| 7 | Demo video ≤ 3:00, public on YouTube, English or English subtitles, showing the project working on the platform | `docs/submission/VIDEO-SCRIPT.md` (cut 2:55), `docs/submission/video.en.srt` | YouTube link and duration | open (MOJE-161, MOJE-124) |
 | 8 | Text description in English: how Firebase AI Logic is used, features, value proposition | `docs/devpost.md` | submission form | open (MOJE-123) |
 | 9 | Summary of what was built during the submission period; disclose pre-existing code | `docs/devpost.md` section "Built during the contest" | new repository, first commit 27.11.2026; only standard libraries and templates | open |
 | 10 | Application supports at least English | all UI text in English | screenshots in UI PRs | open (MOJE-120, 155–157) |

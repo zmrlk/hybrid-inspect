@@ -59,7 +59,7 @@ test('correcting an uncertain SDK nameplate read selects another pack and withdr
           const schema = responseConstraint.properties;
           if ('personalData' in schema) return JSON.stringify({ personalData: 'PRESENT', items: [{ kind: 'name_badge', cell: 'left' }] });
           if ('nameplate' in schema) return JSON.stringify({
-            nameplate: 'READABLE', manufacturer: 'Aurel', model: 'AW-9',
+            nameplate: 'READABLE', manufacturer: 'Tavmelby', model: 'AW-9',
             serialNumber: null, errorCode: 'E07', phoneInFrame: false,
           });
           return JSON.stringify({
@@ -114,7 +114,7 @@ test('missing local model permits manual entry without sending the photo or serv
   await page.getByLabel('Model', { exact: true }).fill('AW-9');
   await page.getByLabel('Serial number', { exact: true }).fill('AW9-26-0007');
   await page.getByRole('button', { name: 'Save card on this device' }).click();
-  await expect(page.getByText('Aurel · AW-9 · v1')).toBeVisible();
+  await expect(page.getByText('Tavmelby · AW-9 · v1')).toBeVisible();
   // Without a model the pixel check stands in for the review; personal data is assumed, so masking comes next.
   await expect(page.getByText('Checked without on-device model · Mask any personal data')).toBeVisible();
   await expect(page.getByText('Manual', { exact: true })).toBeVisible();

@@ -17,7 +17,7 @@ export const EXTRA_COMPANIES: Company[] = [
 export const EXTRA_TECHNICIANS: Technician[] = [
   {
     id: 'tech_04', networkId: 'net_aurel', companyId: 'co_tech_01', displayName: 'Dev R.',
-    authorizations: [{ manufacturer: 'Aurel', family: 'heat_pump', level: 'installer_commissioning', validUntil: '2027-12-31', grantedBy: 'net_admin_01' }],
+    authorizations: [{ manufacturer: 'Tavmelby', family: 'heat_pump', level: 'installer_commissioning', validUntil: '2027-12-31', grantedBy: 'net_admin_01' }],
     certifications: [
       { kind: 'f_gas', grade: null, scope: null, number: 'FG-000-0004', validUntil: '2029-06-30', verifiedBy: { id: 'net_admin_01', at: '2026-01-10T09:00:00Z' } },
       { kind: 'electrical', grade: 'E', scope: 'G1', number: 'SEP-E-0004', validUntil: '2026-10-31', verifiedBy: { id: 'net_admin_01', at: '2021-10-20T09:00:00Z' } },

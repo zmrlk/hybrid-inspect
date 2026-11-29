@@ -60,7 +60,7 @@ document.getElementById('run')!.addEventListener('click', async () => {
     for (let run = 1; run <= 2; run++) {
       const input: DecisionInput = {
         payload: c.payload, image: null, pack, actions: [action], library: [doc],
-        documents: [{ entry: doc, pdf, pages: splitPages(text) }], technician, stock, now: NOW, stopRulePacks: [],
+        documents: [{ entry: doc, pdf, pages: splitPages(text) }], technician, stock, now: NOW, stopRulePacks: [{ packId: pack.id, packVersion: pack.version, rules: [] }],
       };
       let modelCalls = 0;
       const deps: DecisionDeps = {

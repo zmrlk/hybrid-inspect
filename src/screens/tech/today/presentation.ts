@@ -7,7 +7,7 @@ const stages = [
 ] as const;
 
 const catalog = [
-  ['AW-9', 'Aurel AW-9', '/demo/heat-pump/images/hp-01.png'],
+  ['AW-9', 'Tavmelby AW-9', '/demo/heat-pump/images/hp-01.png'],
   ['Duo 2', 'Brevaro Duo 2', '/demo/espresso/images/leak.png'],
   ['HX-850', 'Halvorn HX-850', '/demo/images/case-10.png'],
   ['HX-1200 Mk II', 'Halvorn HX-1200 Mk II', '/demo/images/case-05.png'],

@@ -67,10 +67,10 @@ describe('draft store', () => {
 
   it('withdraws the approval when the nameplate model and serial in the card are corrected', async () => {
     const store = await openDraftStore(fakeIndexedDb(), 'drafts');
-    const read = { ...draft('Fan noise'), card: { ...card, equipment: 'Aurel AW-9', serialNumber: 'AW9-25-2210' } };
+    const read = { ...draft('Fan noise'), card: { ...card, equipment: 'Tavmelby AW-9', serialNumber: 'AW9-25-2210' } };
     await store.save(read);
     await store.approve('case_1');
-    const corrected = { ...read, card: { ...read.card, equipment: 'Aurel AW-12', serialNumber: 'AW12-25-0042' }, updatedAt: '2026-11-27T20:06:00Z' };
+    const corrected = { ...read, card: { ...read.card, equipment: 'Tavmelby AW-12', serialNumber: 'AW12-25-0042' }, updatedAt: '2026-11-27T20:06:00Z' };
     expect(await store.save(corrected)).toEqual({ approvalRevoked: true });
     expect(await store.isApproved('case_1')).toBe(false);
     expect(await store.countApproved()).toBe(0);

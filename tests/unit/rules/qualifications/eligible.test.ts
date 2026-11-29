@@ -16,13 +16,13 @@ const sep = (over: Partial<Certification> = {}): Certification => ({
 });
 
 const partner: EligibilityTechnician = {
-  authorizations: [{ manufacturer: 'Aurel', family: 'heat_pump', level: 'installer_service', validUntil: '2027-12-31', grantedBy: 'net_admin_01' }],
+  authorizations: [{ manufacturer: 'Tavmelby', family: 'heat_pump', level: 'installer_service', validUntil: '2027-12-31', grantedBy: 'net_admin_01' }],
   certifications: [fgas(), sep()],
 };
 
 const refrigerant: EligibilityAction = {
   id: 'fa_refrigerant_top_up', requiredQualifications: ['f_gas', 'electrical'], minAuthorization: 'service',
-  filterBy: { manufacturer: 'Aurel', family: 'heat_pump' }, status: 'approved',
+  filterBy: { manufacturer: 'Tavmelby', family: 'heat_pump' }, status: 'approved',
 };
 
 const codes = (t: EligibilityTechnician, a: EligibilityAction = refrigerant) => refusalReasons(t, a, DAY).map((r) => r.code);
@@ -51,7 +51,7 @@ describe('eligibleActions', () => {
 
   it('an authorization for another family blocks the action', () => {
     const t = { ...partner, authorizations: [{ ...partner.authorizations[0], family: 'espresso_machine' as const }] };
-    expect(refusalReasons(t, refrigerant, DAY)).toEqual([{ code: 'authorization_missing', manufacturer: 'Aurel', family: 'heat_pump' }]);
+    expect(refusalReasons(t, refrigerant, DAY)).toEqual([{ code: 'authorization_missing', manufacturer: 'Tavmelby', family: 'heat_pump' }]);
   });
 
   it('an authorization of another manufacturer blocks the action', () => {

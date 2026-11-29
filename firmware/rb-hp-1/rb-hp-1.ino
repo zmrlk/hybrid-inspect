@@ -8,7 +8,7 @@
 static const char EXPORT_TEXT[] PROGMEM = R"RBHP(
 RB-HP-1 EXPORT 1
 # Simulated export of a fictional controller. Exported before repair.
-identify.manufacturer=Aurel
+identify.manufacturer=Tavmelby
 identify.model=AW-9
 identify.serial=AW9-25-1182
 identify.firmware=2.4.1

@@ -11,8 +11,8 @@
   "Network": [
     {
       "id": "net_aurel",
-      "name": "Aurel Regional Service Centre",
-      "manufacturer": "Aurel",
+      "name": "Tavmelby Regional Service Centre",
+      "manufacturer": "Tavmelby",
       "claimDeadlineHours": 48,
       "serviceIntervalMonths": 12,
       "packIds": [
