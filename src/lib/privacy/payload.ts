@@ -64,15 +64,18 @@ const CONTACT_PATTERNS: [ContactKind, RegExp][] = [
   ['address', /\b\d{2}-\d{3}\s+\p{Lu}\p{Ll}+/u],
 ];
 
+/** Local contact-data check shared by card approval and questions that may reach the cloud. */
+export function contactKinds(text: string): ContactKind[] {
+  return [...new Set(CONTACT_PATTERNS.filter(([, pattern]) => pattern.test(text)).map(([kind]) => kind))];
+}
+
 /** Deterministic contact-data check over the card's text fields, run next to the model's own review. */
 export function findContactData(card: ServiceCard): ContactFinding[] {
   const findings: ContactFinding[] = [];
   for (const field of PAYLOAD_CARD_FIELDS) {
     const value = card[field];
     if (field === 'severity' || typeof value !== 'string') continue;
-    for (const [kind, pattern] of CONTACT_PATTERNS) {
-      if (pattern.test(value) && !findings.some((f) => f.field === field && f.kind === kind)) findings.push({ field, kind });
-    }
+    for (const kind of contactKinds(value)) findings.push({ field, kind });
   }
   return findings;
 }

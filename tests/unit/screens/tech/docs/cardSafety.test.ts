@@ -21,7 +21,7 @@ function draftVisit(symptom: string, deviceId = 'dev_hp_0001', severity: 'HIGH' 
   const draft = { visitId: order.visitIds[0], workOrderId: order.id, deviceId: order.deviceId, card };
   const app = { repo, activeCaseId: 'local_draft', technicianId: order.assignedTechnicianId,
     session: { membership: { networkId: order.networkId } }, drafts: { load: async () => draft } } as unknown as AppContext;
-  return { app, repo, seed, card };
+  return { app, repo, seed, card, draft };
 }
 
 it('applies the bundled safety bypass rule to the draft before approval', async () => {
@@ -52,6 +52,25 @@ it('rejects an action on page 900 even if its quote occurs in the pack', async (
   expect(docs?.repairBlocked).toBe(false);
   expect(docs?.actions.map(a => a.id)).not.toContain(action.id);
   expect(docs?.checks.some(c => c.key.startsWith(action.id))).toBe(false);
+});
+
+it('opens checks from a recognized local card without a network visit or serial', async () => {
+  const { app, repo, draft } = draftVisit('E-HP');
+  Object.assign(draft, { deviceId: null, workOrderId: null, visitId: null });
+  draft.card.equipment = 'aw9';
+  const read = vi.spyOn(repo, 'list');
+  const docs = await readCaseDocs(app, loadPages);
+  expect(docs).toMatchObject({ visit: null, model: 'AW-9', pack: { id: 'pack_aurel_aw' }, repairBlocked: false });
+  expect(docs?.checks.map(check => check.source.pdfPage)).toContain(14);
+  expect(read.mock.calls.some(([collection]) => collection === 'visits')).toBe(false);
+  draft.card.symptom = 'E-HP with bypassed safety switch';
+  expect(await readCaseDocs(app, loadPages)).toMatchObject({ repairBlocked: true, checks: [], actions: [] });
+});
+
+it('does not reinterpret a broken visit assignment as a local case', async () => {
+  const { app, draft } = draftVisit('E-HP');
+  draft.visitId = 'missing';
+  expect(await readCaseDocs(app, loadPages)).toBeNull();
 });
 
 it('hides the code match, selected repair and manual choice on the Identify screen during a stop', async () => {

@@ -2,7 +2,7 @@ import { GoogleAIBackend, InferenceMode, getAI, getGenerativeModel, type Generat
 import { sourceRejection, type DocTarget } from '../../domain/docs/library';
 import type { DocAnswer, DocLibraryEntry } from '../../domain/records';
 import { CREATE_OPTIONS } from '../../lib/ai/onDevice';
-import { citedPassage, NOT_FOUND, type AskManualResult } from './answer';
+import { checkedQuestion, citedPassage, NOT_FOUND, type AskManualResult } from './answer';
 
 export const DEFAULT_EXCERPT_CLOUD_MODEL = 'gemini-3.5-flash-lite';
 /** Longer questions go to the cloud with the whole PDF; Gemini Nano gets short questions over a few pages. */
@@ -85,8 +85,7 @@ export async function askExcerpt(
   { question, entry, target, pages }: ExcerptInput,
   model: Pick<GenerativeModel, 'generateContent'>,
 ): Promise<AskManualResult> {
-  const q = question.trim();
-  if (!q) throw new Error('question is empty');
+  const q = checkedQuestion(question);
   const base: DocAnswer = {
     question: q, answer: NOT_FOUND, citations: [], outsideLibrary: false, searchEntryPoint: null,
     webSearchQueries: [], urlsRead: [], origin: 'manual', ms: 0, bytesSent: 0,
