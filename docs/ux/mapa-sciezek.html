@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa ścieżek RedactBay</title>
+<style>
+:root{--bg:#f4f4f2;--surface:#fff;--ink:#202020;--muted:#6b6b6b;--line:#e4e4e0;--ok:#1f7a3d;--ok-bg:#e6f4ea;--part:#8a5a00;--part-bg:#fdf1d8;--no:#b42318;--no-bg:#fde8e6;--chip:#f0f0ec}
+@media (prefers-color-scheme: dark){:root{--bg:#121212;--surface:#1c1c1c;--ink:#ededed;--muted:#a0a0a0;--line:#2e2e2e;--ok:#7dd69a;--ok-bg:#16301f;--part:#f0c36a;--part-bg:#33280f;--no:#ff9a8f;--no-bg:#3a1714;--chip:#262626}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/22px -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif}
+main{max-width:1040px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:30px;line-height:36px;letter-spacing:-.02em;margin:0 0 16px}
+h2{font-size:22px;line-height:28px;margin:48px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
+h3{font-size:17px;line-height:24px;margin:32px 0 8px;color:var(--muted)}
+h4{font-size:17px;line-height:24px;margin:0;padding:16px 16px 4px;background:var(--surface);border-radius:14px 14px 0 0}
+h4+ul{margin:0 0 16px;padding:4px 16px 16px 32px;background:var(--surface);border-radius:0 0 14px 14px}
+li{margin:4px 0}
+li.path{list-style:none;margin:8px 0 8px -16px}
+.plabel{display:block;font-size:12px;line-height:18px;color:var(--muted);font-weight:500}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.step{background:var(--chip);border-radius:8px;padding:4px 8px;font-size:15px;line-height:22px}
+.arr{color:var(--muted);padding:0 4px}
+.st{display:inline-block;border-radius:999px;padding:0 8px;font-size:12px;line-height:22px;font-weight:600}
+.st.ok{color:var(--ok);background:var(--ok-bg)}.st.part{color:var(--part);background:var(--part-bg)}.st.no{color:var(--no);background:var(--no-bg)}
+code{font:12px/18px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--chip);border-radius:4px;padding:0 4px;overflow-wrap:anywhere}
+a{color:inherit}
+a:active{color:var(--muted)}
+a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*{transition:none;animation:none}}
+.tw{overflow-x:auto;background:var(--surface);border-radius:14px;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:22px}
+th,td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--muted);font-weight:500}
+@media (max-width:760px){h1{font-size:22px;line-height:28px}table{min-width:560px}}
+</style>
+</head>
+<body><main>
+<h1 id="redactbay-mapa-ścieżek-całej-aplikacji">RedactBay: mapa ścieżek całej aplikacji</h1>
+<p>Zgłoszenie: <a href="https://zmrlk.atlassian.net/browse/MOJE-569">MOJE-569</a>. Stan kodu: <code>MOJE-114-next</code> 5522fb3. Mapa nie zmienia kodu; to plan, który Karol akceptuje przed pisaniem ekranów.</p>
+<p>Skąd: Karol 29.11 ok. 14:24, w widoku sieci po otwarciu sprawy: „a gdzie mogę dodać nową sprawę? … A gdzie jakieś instrukcje? … Gdzie tutaj mam jakąś historię klienta?”. Decyzje: MOJE-114 kom. 13212 i 13214 (każda pozycja menu działa na danych demo albo znika, bez ukrytych zaślepek; z każdej sprawy w sieci droga do instrukcji, historii klienta i urządzenia oraz do serwisanta; widać, kto zakłada sprawę). Dopiski Karola 14:32 (język polski, MOJE-570) i 14:33 (poziom komponentów, MOJE-569 kom. 13227).</p>
+<p>Źródła: kod <code>src/screens/**</code>, <code>src/ui/**</code>, <code>src/app/router.ts</code>; dane demo <code>contracts/examples/*.json</code> i <code>src/data/memory/seed/**</code>; koncepcja <code>KONCEPCJA.md</code> §5, §6, §7a; prototyp MOJE-230 (<code>design/gemini</code>, 07964bc: 21 ekranów, w sieci tylko kolejka, sprawa, zgłoszenie, urządzenie, biblioteka).</p>
+<p>Legenda stanu: <span class="st ok">działa</span> (ścieżka przechodzi do końca na danych demo), <span class="st part">częściowo</span> (ekran jest, ale brakuje kroku, danych albo widocznego wejścia), <span class="st no">brak</span> (nie ma ekranu albo jest zaślepka „Not in this demo”).</p>
+<h2 id="1-najważniejsze-ustalenia">1. Najważniejsze ustalenia</h2>
+<ol type="1">
+<li><strong>Nowa sprawa w sieci nie istnieje.</strong> Sprawę zakłada dziś tylko serwisant (środkowy przycisk Capture). W sieci odpowiednikiem jest <strong>zlecenie serwisowe</strong> (work order), które zakłada koordynator: ekran „Visits and technicians” to zaślepka (<code>src/screens/network/dispatch/route.ts:4</code>), a przycisk „New work order” w Devices prowadzi właśnie do tej zaślepki (<code>src/screens/network/devices/Screen.svelte:86</code>). To jedyna ukryta zaślepka osiągalna kliknięciem.</li>
+<li><strong>Instrukcje.</strong> Serwisant widzi cytaty z instrukcji dopiero po decyzji (<code>src/screens/tech/decision/Decision.svelte:78</code>); ekran Documentation to zaślepka ukryta w menu (<code>src/screens/tech/docs/route.ts:4</code>, filtr <code>src/app/router.ts:38</code>); „Zapytaj instrukcję” jest w kodzie (<code>src/ai/ask-manual/answer.ts</code>), ale żaden ekran go nie używa (MOJE-318). Sieć ma Library, ale bez filtra na urządzenie sprawy i bez wejścia ze sprawy.</li>
+<li><strong>Historia klienta w sieci jest z założenia ograniczona.</strong> Kartoteka klienta należy do serwisanta i leży tylko na jego telefonie (<code>KONCEPCJA.md</code> §6, <code>src/screens/tech/customers/directory.ts:57</code>). Sieć zna klienta wyłącznie z jawnych pól sprawy (adres, kontakt, <code>src/screens/network/case/Screen.svelte:53</code>) i ze zleceń z polem <code>site</code> (<code>src/domain/records.ts:125</code>). „Historia klienta” w sieci to więc: wcześniejsze zlecenia i sprawy pod tym samym adresem plus historia urządzenia u wszystkich partnerów, z jasnym zdaniem, że pełna kartoteka jest u serwisanta. Dziś w sprawie sieci nie ma żadnego z tych elementów.</li>
+<li><strong>Historia urządzenia ze sprawy sieci działa</strong>, choć opis MOJE-569 mówił inaczej: link „History →” (<code>src/screens/network/case/Screen.svelte:82</code>) zachowuje <code>?case=</code> w adresie, a Devices otwiera urządzenie tej sprawy (<code>src/screens/network/devices/Screen.svelte:22</code>, <code>deviceRecord.ts:63</code>) z historią wizyt i linkami do spraw (<code>Screen.svelte:121</code>). Problem: niejasna etykieta i to, że pozycja menu Devices też zachowuje <code>?case=</code>, więc zamiast wyszukiwarki otwiera ostatnie urządzenie.</li>
+<li><strong>Kartoteka klientów serwisanta ma dane tylko w demo lokalnym.</strong> We wspólnej piaskownicy (przycisk „Open side-by-side demo”) lista jest pusta (<code>src/screens/tech/customers/directory.ts:65</code> i <code>:73</code>). W demo lokalnym jest 4 klientów i 1 wizyta.</li>
+<li><strong>Pięć pozycji menu sieci to ukryte zaślepki</strong> (Admin, Visits and technicians, Results, Partners, Parts), plus Documentation u serwisanta i How it works u jurora. Dane do nich są w seedzie: 5 techników w 4 firmach, 12 wizyt, zapasy części, wysyłka, 4 dokumenty biblioteki, role i członkostwa, dziennik zdarzeń (<code>src/data/memory/seed/records.ts:23</code>).</li>
+<li><strong>Języka polskiego nie ma.</strong> Interfejs jest tylko po angielsku; przełącznik PL/EN to MOJE-570.</li>
+</ol>
+<p>Liczby: <strong>32 cele</strong>, ścieżki <strong>działa 15 / częściowo 8 / brak 9</strong>.</p>
+<h2 id="2-role">2. Role</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Rola</th>
+<th>Urządzenie</th>
+<th>Rola w kodzie</th>
+<th>Ekran startowy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Serwisant (telefon)</td>
+<td>telefon, 390 px</td>
+<td><code>technician</code>, <code>tech_owner</code> (<code>src/domain/permissions.ts:11</code>)</td>
+<td>Today (<code>#/tech/today</code>)</td>
+</tr>
+<tr>
+<td>Serwisant przy urządzeniu (laptop)</td>
+<td>laptop, 1440 px, USB / plik logu</td>
+<td>te same role, ekran stanowiska</td>
+<td>Read &amp; Identify (<code>#/tech/device</code>)</td>
+</tr>
+<tr>
+<td>Koordynator</td>
+<td>desktop 1440</td>
+<td><code>net_coordinator</code> (<code>permissions.ts:21</code>)</td>
+<td>Cases &amp; claims</td>
+</tr>
+<tr>
+<td>Wsparcie techniczne</td>
+<td>desktop 1440</td>
+<td><code>net_support</code> (<code>permissions.ts:25</code>)</td>
+<td>Cases &amp; claims</td>
+</tr>
+<tr>
+<td>Opiekun gwarancji</td>
+<td>desktop 1440</td>
+<td><code>net_warranty</code> (<code>permissions.ts:26</code>)</td>
+<td>Cases &amp; claims</td>
+</tr>
+<tr>
+<td>Magazyn</td>
+<td>desktop 1440</td>
+<td><code>net_warehouse</code> (<code>permissions.ts:30</code>)</td>
+<td>Cases &amp; claims</td>
+</tr>
+<tr>
+<td>Administrator</td>
+<td>desktop 1440</td>
+<td><code>net_admin</code> (<code>permissions.ts:13</code>)</td>
+<td>Cases &amp; claims</td>
+</tr>
+<tr>
+<td>Inżynier wiedzy</td>
+<td>desktop 1440</td>
+<td><code>net_knowledge</code> (<code>permissions.ts:31</code>)</td>
+<td>Library (nie ma <code>case.read_network</code>)</td>
+</tr>
+<tr>
+<td>Juror</td>
+<td>dowolne, 390 i 1440</td>
+<td>brak konta, piaskownica demo</td>
+<td>Start (<code>#/</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-cele-i-ścieżki">3. Cele i ścieżki</h2>
+<p>Zapis ścieżki: ekran → ekran. Nazwy ekranów i przycisków jak w interfejsie (EN); w nawiasie adres.</p>
+<h3 id="31-serwisant-telefon">3.1 Serwisant (telefon)</h3>
+<h4 id="T1">T1. Zobaczyć plan dnia i otworzyć wizytę</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka</span><span class="flow"><span class="step">Start (<code>#/</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">Technician · Phone 390</span><span class="arr" aria-hidden="true">→</span><span class="step">Today (<code>#/tech/today</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">wiersz wizyty</span><span class="arr" aria-hidden="true">→</span><span class="step">Case (<code>#/tech/case</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">przycisk kroku (np. Open Capture)</span></span></li>
+<li>Widzi: godzina, model, numer seryjny, objaw, status wizyty; w Case kroki Arrive → Capture → Check → Leaves → Decision → Close i listę kontrolną.</li>
+<li>Stan: <span class="st ok">działa</span> (<code>src/screens/tech/today/Screen.svelte:94</code>, <code>today.svelte.ts:77</code>, <code>src/screens/tech/case/visit.ts:41</code>).</li>
+<li>Komponenty: Today: SearchHeader, CaseCard (K1), VisitRow, Card, BottomBar (K10). Case: CaseCard (K1), CheckItem, Button (K9), ListRow.</li>
+</ul>
+<h4 id="T2">T2. Założyć nową sprawę (bez zlecenia, na miejscu)</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka</span><span class="flow"><span class="step">dowolny ekran serwisanta</span><span class="arr" aria-hidden="true">→</span><span class="step">Capture na środku paska (<code>#/tech/capture</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">zdjęcie i notatka</span><span class="arr" aria-hidden="true">→</span><span class="step">Check</span><span class="arr" aria-hidden="true">→</span><span class="step">Mask</span><span class="arr" aria-hidden="true">→</span><span class="step">What leaves (Approve)</span><span class="arr" aria-hidden="true">→</span><span class="step">Decision</span></span></li>
+<li class="path"><span class="plabel">Inne wejście</span><span class="flow"><span class="step">Customers</span><span class="arr" aria-hidden="true">→</span><span class="step">New case (<code>src/screens/tech/customers/Screen.svelte:77</code>).</span></span></li>
+<li>Widzi: aparat, notatka głosowa, stan zapisu szkicu na urządzeniu.</li>
+<li>Stan: <span class="st ok">działa</span> (<code>src/screens/tech/_shell/TechShell.svelte:33</code>). Uwaga: Today nie ma osobnego „New case”; funkcja <code>newCase</code> istnieje, ale nic jej nie wywołuje (<code>src/screens/tech/today/today.svelte.ts:81</code>). Sprawa założona tak nie jest przypięta do klienta z kartoteki.</li>
+<li>Komponenty: Capture: Photo, Button (K9), BottomBar (K10).</li>
+</ul>
+<h4 id="T3">T3. Przeprowadzić sprawę do decyzji z cytatem</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka</span><span class="flow"><span class="step">Capture</span><span class="arr" aria-hidden="true">→</span><span class="step">Check (<code>#/tech/check</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">Review what leaves</span><span class="arr" aria-hidden="true">→</span><span class="step">Mask (<code>#/tech/mask</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">Continue to approval</span><span class="arr" aria-hidden="true">→</span><span class="step">What leaves (<code>#/tech/approve</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">Get decision</span><span class="arr" aria-hidden="true">→</span><span class="step">Decision (<code>#/tech/decision</code>)</span></span></li>
+<li>Widzi: wynik kontroli lokalnej (jakość, dane osobowe, tabliczka), maski, dokładnie to, co wyjdzie z telefonu, potem jeden następny krok, cytat z instrukcji i warunków gwarancji, plakietkę źródła AI.</li>
+<li>Stan: <span class="st ok">działa</span> (<code>src/screens/tech/check/PhotoCheck.svelte:256</code>, <code>src/screens/tech/mask/CaseMasks.svelte:159</code>, <code>src/screens/tech/approve/Screen.svelte:312</code>, <code>src/screens/tech/decision/Decision.svelte:78</code>).</li>
+<li>Komponenty: Check: Photo, CheckItem, Banner, Button (K9); brak osi kroków AI (K3) i paska pewności dla ponownej kontroli (K6). Approve: ekran „co wyjdzie” (K8, lokalnie w ekranie), MaskOverlay, Button (K9). Decision: VerdictCard, CitationCard, Stepper, SegmentedControl, Button (K9); warianty wyniku jako lista z najlepszym (K7) do rozważenia.</li>
+</ul>
+<h4 id="T4">T4. Znaleźć instrukcję tego urządzenia</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka dziś</span><span class="flow"><span class="step">Case</span><span class="arr" aria-hidden="true">→</span><span class="step">(brak wejścia) … dopiero Decision</span><span class="arr" aria-hidden="true">→</span><span class="step">cytaty</span></span></li>
+<li class="path"><span class="plabel">Ścieżka po zmianie</span><span class="flow"><span class="step">Case</span><span class="arr" aria-hidden="true">→</span><span class="step">kafel Manual (K2)</span><span class="arr" aria-hidden="true">→</span><span class="step">Documentation (<code>#/tech/docs?case=</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">dokument z biblioteki dla pakietu urządzenia</span><span class="arr" aria-hidden="true">→</span><span class="step">Ask the manual</span><span class="arr" aria-hidden="true">→</span><span class="step">odpowiedź z dokumentem, stroną i cytatem albo „Not in the documentation”. To samo wejście z Decision.</span></span></li>
+<li>Widzi: instrukcja serwisowa, warunki gwarancji, biuletyny, kody błędów dla modelu z tabliczki; spoza biblioteki oznaczone „outside network library”.</li>
+<li>Stan: <span class="st part">częściowo</span>: cytaty tylko po decyzji (<code>Decision.svelte:78</code>); Documentation to zaślepka ukryta w menu (<code>src/screens/tech/docs/route.ts:4</code>, <code>src/app/router.ts:38</code>); <code>src/ai/ask-manual/answer.ts</code> bez ekranu.</li>
+<li>Zgłoszenie: MOJE-318.</li>
+<li>Komponenty: Documentation: ListRow, CitationCard, Field, Badge, Button (K9); kafle skrótów (K2) w Case.</li>
+</ul>
+<h4 id="T5">T5. Zobaczyć historię klienta</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka dziś</span><span class="flow"><span class="step">Today</span><span class="arr" aria-hidden="true">→</span><span class="step">Search (SearchHeader)</span><span class="arr" aria-hidden="true">→</span><span class="step">Customers (<code>#/tech/customers</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">klient</span><span class="arr" aria-hidden="true">→</span><span class="step">Visit history</span></span></li>
+<li class="path"><span class="plabel">Ścieżka po zmianie</span><span class="flow"><span class="step">także Case</span><span class="arr" aria-hidden="true">→</span><span class="step">kafel Customer (K2)</span><span class="arr" aria-hidden="true">→</span><span class="step">karta klienta tej wizyty</span><span class="arr" aria-hidden="true">→</span><span class="step">wiersz urządzenia</span><span class="arr" aria-hidden="true">→</span><span class="step">historia urządzenia (T6).</span></span></li>
+<li>Widzi: nazwa, adres, telefon, e-mail (tylko na telefonie), urządzenia z gwarancją, lista wizyt.</li>
+<li>Stan: <span class="st part">częściowo</span>: dane tylko w demo lokalnym (<code>src/screens/tech/customers/directory.ts:65</code>, <code>:73</code>), 1 wizyta w 4 klientach (<code>directory.ts:22</code>); wiersze urządzeń i wizyt nie są klikalne (<code>src/screens/tech/customers/Screen.svelte:45</code>, <code>:58</code>); z Case nie ma drogi do klienta.</li>
+<li>Zgłoszenia: MOJE-302 (Weryfikacja), zmiana 4 w §8.</li>
+<li>Komponenty: Customers: Field (search), ListRow, Card, Badge, EmptyState, Button (K9); kafle liczb (K4) dla „urządzenia / wizyty / gwarancja do”.</li>
+</ul>
+<h4 id="T6">T6. Zobaczyć historię urządzenia</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka</span><span class="flow"><span class="step">Today</span><span class="arr" aria-hidden="true">→</span><span class="step">wizyta</span><span class="arr" aria-hidden="true">→</span><span class="step">Case</span><span class="arr" aria-hidden="true">→</span><span class="step">sekcja Service history</span></span></li>
+<li>Widzi: daty i rodzaj zdarzenia (uruchomienie, przegląd, naprawa).</li>
+<li>Stan: <span class="st part">częściowo</span>: tylko data i rodzaj, bez wyniku, serwisanta i linku do sprawy (<code>src/screens/tech/case/Screen.svelte:28</code>, <code>:137</code>); streszczenie historii to MOJE-370 (w toku).</li>
+<li>Komponenty: ListRow, Card; po zmianie oś zdarzeń z godzinami (K3).</li>
+</ul>
+<h4 id="T7">T7. Zapytać sieć i dostać odpowiedź</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka</span><span class="flow"><span class="step">Decision</span><span class="arr" aria-hidden="true">→</span><span class="step">Ask network (albo Send STOP claim)</span><span class="arr" aria-hidden="true">→</span><span class="step">Messages (<code>#/tech/messages</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">wątek przypięty do sprawy</span></span></li>
+<li>Widzi: rozmowa z siecią, licznik nieprzeczytanych na pasku.</li>
+<li>Stan: <span class="st ok">działa</span> (<code>Decision.svelte:181</code>, <code>src/screens/tech/messages/Screen.svelte:36</code>, <code>TechShell.svelte:17</code>).</li>
+<li>Komponenty: ActiveCaseBar, ListRow, Field, BottomBar (K10).</li>
+</ul>
+<h4 id="T8">T8. Zamknąć wizytę i wysłać zgłoszenie gwarancyjne</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka</span><span class="flow"><span class="step">Decision</span><span class="arr" aria-hidden="true">→</span><span class="step">Save outcome</span><span class="arr" aria-hidden="true">→</span><span class="step">Close visit (<code>#/tech/close</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">Prepare a claim draft</span><span class="arr" aria-hidden="true">→</span><span class="step">Send warranty claim</span><span class="arr" aria-hidden="true">→</span><span class="step">View visits</span><span class="arr" aria-hidden="true">→</span><span class="step">Today</span></span></li>
+<li>Widzi: wynik, zużyte części, listę dowodów i braków przed wysłaniem.</li>
+<li>Stan: <span class="st ok">działa</span> (<code>src/screens/tech/close/VisitForm.svelte:82</code>, <code>:110</code>, <code>src/screens/tech/close/Screen.svelte:21</code>).</li>
+<li>Komponenty: CaseCard (K1), CheckItem, SegmentedControl, Card, Button (K9); ekran potwierdzenia „co się zmieni” (K8) przed wysłaniem zgłoszenia.</li>
+</ul>
+<h4 id="T9">T9. Sprawdzić uprawnienia i części w samochodzie</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka</span><span class="flow"><span class="step">Today</span><span class="arr" aria-hidden="true">→</span><span class="step">awatar (SearchHeader)</span><span class="arr" aria-hidden="true">→</span><span class="step">Profile (<code>#/tech/profile</code>)</span></span></li>
+<li>Widzi: certyfikaty z ważnością, części w samochodzie, stan Gemini Nano, szkice offline.</li>
+<li>Stan: <span class="st ok">działa</span> (<code>src/screens/tech/profile/Screen.svelte:115</code>).</li>
+<li>Komponenty: Avatar, Card, ListRow, Badge, SegmentedControl; kafle liczb (K4) dla stanu samochodu.</li>
+</ul>
+<h4 id="T10">T10. Sparować laptop ze sprawą</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka</span><span class="flow"><span class="step">Profile</span><span class="arr" aria-hidden="true">→</span><span class="step">Pair laptop</span><span class="arr" aria-hidden="true">→</span><span class="step">kod</span><span class="arr" aria-hidden="true">→</span><span class="step">na laptopie Start</span><span class="arr" aria-hidden="true">→</span><span class="step">Join</span></span></li>
+<li>Stan: <span class="st ok">działa</span> (<code>src/screens/tech/profile/Screen.svelte:161</code>, <code>src/screens/start/Start.svelte:130</code>).</li>
+<li>Komponenty: Button (K9), Text (kod mono).</li>
+</ul>
+<h3 id="32-serwisant-przy-urządzeniu-laptop">3.2 Serwisant przy urządzeniu (laptop)</h3>
+<h4 id="L1">L1. Odczytać urządzenie, oczyścić log, dostać diagnozę, wykonać zapis i potwierdzić naprawę</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka</span><span class="flow"><span class="step">Decision (fix on site)</span><span class="arr" aria-hidden="true">→</span><span class="step">Open Laptop</span><span class="arr" aria-hidden="true">→</span><span class="step">Read &amp; Identify (<code>#/tech/device</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">Sanitize log</span><span class="arr" aria-hidden="true">→</span><span class="step">Log Sanitization</span><span class="arr" aria-hidden="true">→</span><span class="step">Approve telemetry</span><span class="arr" aria-hidden="true">→</span><span class="step">Cloud Diagnosis</span><span class="arr" aria-hidden="true">→</span><span class="step">Open simulator</span><span class="arr" aria-hidden="true">→</span><span class="step">Simulator Write</span><span class="arr" aria-hidden="true">→</span><span class="step">Write reset</span><span class="arr" aria-hidden="true">→</span><span class="step">Before / After</span><span class="arr" aria-hidden="true">→</span><span class="step">Attach &amp; close</span><span class="arr" aria-hidden="true">→</span><span class="step">Close visit</span></span></li>
+<li>Widzi: surowy log tylko lokalnie, oczyszczony log, diagnozę z cytatem, limity zapisu, porównanie przed i po.</li>
+<li>Stan: <span class="st ok">działa</span> (<code>src/screens/tech/device/Station.svelte:114</code>–<code>:131</code>, <code>:168</code>, wejście <code>Decision.svelte:135</code>).</li>
+<li>Komponenty: Stepper (5 kroków), CitationCard, Badge, Button; przed i po (K8, lokalnie w <code>Station.svelte:302</code>); oś kroków agenta z godzinami (K3) dla dziennika odczytów i zapisów.</li>
+</ul>
+<h4 id="L2">L2. Mieć instrukcję przy urządzeniu</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka dziś</span><span class="flow"><span class="step">Cloud Diagnosis</span><span class="arr" aria-hidden="true">→</span><span class="step">cytat instrukcji i warunków gwarancji</span></span></li>
+<li class="path"><span class="plabel">Ścieżka po zmianie</span><span class="flow"><span class="step">z każdego kroku stanowiska kafel Manual</span><span class="arr" aria-hidden="true">→</span><span class="step">Documentation tej sprawy (T4).</span></span></li>
+<li>Stan: <span class="st part">częściowo</span>: cytat tylko w kroku diagnozy (<code>Station.svelte:238</code>).</li>
+<li>Komponenty: CitationCard, kafel skrótu (K2).</li>
+</ul>
+<h3 id="33-sieć-serwisowa">3.3 Sieć serwisowa</h3>
+<h4 id="N1">N1. Zobaczyć kolejkę i otworzyć sprawę (koordynator, wsparcie, gwarancje, magazyn, administrator)</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka</span><span class="flow"><span class="step">Start</span><span class="arr" aria-hidden="true">→</span><span class="step">Service Network · 1440</span><span class="arr" aria-hidden="true">→</span><span class="step">Cases &amp; claims (<code>#/network/queue</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">zapisany widok (Needs decision, STOP, Missing evidence, Fixed, All)</span><span class="arr" aria-hidden="true">→</span><span class="step">wiersz</span><span class="arr" aria-hidden="true">→</span><span class="step">podgląd</span><span class="arr" aria-hidden="true">→</span><span class="step">Open case</span><span class="arr" aria-hidden="true">→</span><span class="step">Case (<code>#/network/case</code>)</span></span></li>
+<li>Widzi: numer sprawy, urządzenie i powód, stan, partner, priorytet z modelu lokalnego, oś zdarzeń.</li>
+<li>Stan: <span class="st ok">działa</span> (<code>src/screens/network/queue/Screen.svelte:131</code>, <code>:206</code>, <code>presentation.ts:7</code>).</li>
+<li>Komponenty: SavedViews, Table, Badge, Timeline (K3 częściowo), VerdictCard, SideNav; kafle liczb (K4) nad kolejką.</li>
+</ul>
+<h4 id="N2">N2. Dodać nową sprawę (zlecenie serwisowe) (koordynator, administrator)</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka po zmianie</span><span class="flow"><span class="step">Cases &amp; claims</span><span class="arr" aria-hidden="true">→</span><span class="step">New work order (tylko z <code>workorder.create</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">formularz: urządzenie po numerze seryjnym, objaw, jawne pola miejsca (adres, kontakt), priorytet</span><span class="arr" aria-hidden="true">→</span><span class="step">lista techników z najlepszym (autoryzacja producenta, ważne uprawnienia, część w samochodzie) (K7)</span><span class="arr" aria-hidden="true">→</span><span class="step">co się zmieni (K8)</span><span class="arr" aria-hidden="true">→</span><span class="step">Create</span><span class="arr" aria-hidden="true">→</span><span class="step">wiersz w Cases &amp; claims „Awaiting visit” i wizyta na Today serwisanta</span></span></li>
+<li>Inne role (wsparcie, gwarancje, magazyn): w nagłówku kolejki zdanie „Cases are opened by technicians on site (Capture) or by a coordinator (New work order)”.</li>
+<li>Stan: <span class="st no">brak</span>: zaślepka <code>src/screens/network/dispatch/route.ts:4</code>; jedyne wejście „New work order” w Devices prowadzi do zaślepki (<code>src/screens/network/devices/Screen.svelte:86</code>); kolejka nie ma przycisku.</li>
+<li>Zgłoszenie: MOJE-307.</li>
+<li>Komponenty: Field, ListRow, Badge, lista wariantów (K7), ekran „co się zmieni” (K8), Button (K9).</li>
+</ul>
+<h4 id="N3">N3. Znaleźć instrukcję urządzenia z otwartej sprawy (wsparcie, gwarancje, administrator)</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka dziś</span><span class="flow"><span class="step">Case</span><span class="arr" aria-hidden="true">→</span><span class="step">History</span><span class="arr" aria-hidden="true">→</span><span class="step">Devices</span><span class="arr" aria-hidden="true">→</span><span class="step">Open Library</span><span class="arr" aria-hidden="true">→</span><span class="step">Library (wszystkie dokumenty sieci)</span></span></li>
+<li class="path"><span class="plabel">Ścieżka po zmianie</span><span class="flow"><span class="step">Case</span><span class="arr" aria-hidden="true">→</span><span class="step">kafel Manual (K2)</span><span class="arr" aria-hidden="true">→</span><span class="step">Library przefiltrowana do pakietu urządzenia (<code>#/network/library?pack=</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">dokument z cytatem użytym w decyzji</span></span></li>
+<li>Widzi: dokumenty pakietu (zweryfikowane i do weryfikacji), cytat i stronę z decyzji.</li>
+<li>Stan: <span class="st part">częściowo</span>: Library działa (<code>src/screens/network/library/Screen.svelte:71</code>), ale ze sprawy prowadzą do niej dwa kliknięcia i bez filtra (<code>src/screens/network/devices/Screen.svelte:140</code>).</li>
+<li>Komponenty: kafle skrótów (K2), ListRow, Badge, CitationCard.</li>
+</ul>
+<h4 id="N4">N4. Zobaczyć historię urządzenia z otwartej sprawy (wszystkie role z <code>case.read_network</code>)</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka</span><span class="flow"><span class="step">Case</span><span class="arr" aria-hidden="true">→</span><span class="step">History</span><span class="arr" aria-hidden="true">→</span><span class="step">Devices z urządzeniem tej sprawy</span><span class="arr" aria-hidden="true">→</span><span class="step">Service history</span><span class="arr" aria-hidden="true">→</span><span class="step">link do każdej sprawy</span></span></li>
+<li>Widzi: model, numer seryjny i zgodność z kartą gwarancyjną, gwarancja, wizyty u wszystkich partnerów, pakiet, stan magazynu.</li>
+<li>Stan: <span class="st ok">działa</span> (<code>src/screens/network/case/Screen.svelte:82</code>, <code>src/screens/network/devices/Screen.svelte:22</code>, <code>:103</code>, <code>:121</code>). Do poprawy: etykieta „History →” na „Device history”; pozycja menu Devices nie powinna dziedziczyć <code>?case=</code>.</li>
+<li>Komponenty: Card, Avatar, ListRow, Badge, Button; oś zdarzeń z godzinami (K3), kafle liczb (K4).</li>
+</ul>
+<h4 id="N5">N5. Zobaczyć historię klienta z otwartej sprawy (wszystkie role z <code>case.read_network</code>)</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka po zmianie</span><span class="flow"><span class="step">Case</span><span class="arr" aria-hidden="true">→</span><span class="step">kafel Customer &amp; site (K2)</span><span class="arr" aria-hidden="true">→</span><span class="step">sekcja w sprawie: jawne pola miejsca, wcześniejsze zlecenia i sprawy pod tym adresem (ze zleceń z <code>site</code>), urządzenia pod tym adresem, zdanie „Full customer file stays on the technician's phone”</span></span></li>
+<li>Stan: <span class="st no">brak</span>: w sprawie są tylko pola Site, Contact, Access (<code>src/screens/network/case/Screen.svelte:53</code>); brak listy wcześniejszych zleceń.</li>
+<li>Zgłoszenie: MOJE-569 (kawałek „sprawa sieci: cztery drogi”).</li>
+<li>Komponenty: kafle skrótów (K2), ListRow, Badge, kafle liczb (K4: liczba wizyt, urządzeń).</li>
+</ul>
+<h4 id="N6">N6. Przejść do serwisanta sprawy (wszystkie role z <code>case.read_network</code>)</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka po zmianie</span><span class="flow"><span class="step">Case</span><span class="arr" aria-hidden="true">→</span><span class="step">nazwa serwisanta w nagłówku</span><span class="arr" aria-hidden="true">→</span><span class="step">Partners (<code>#/network/partners?technician=</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">karta serwisanta: firma, autoryzacje producentów, uprawnienia z ważnością, wizyty i sprawy</span></span></li>
+<li>Stan: <span class="st part">częściowo</span>: nazwa serwisanta w wątku (<code>src/screens/network/case/Screen.svelte:104</code>) i partner w kolejce (<code>src/screens/network/queue/Screen.svelte:149</code>), ale bez strony serwisanta; Partners to zaślepka (<code>src/screens/network/partners/route.ts:4</code>).</li>
+<li>Zgłoszenie: MOJE-320.</li>
+<li>Komponenty: Avatar, Card, ListRow, Badge, kafle liczb (K4).</li>
+</ul>
+<h4 id="N7">N7. Odpowiedzieć serwisantowi (wsparcie, koordynator, gwarancje, administrator)</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka</span><span class="flow"><span class="step">Case</span><span class="arr" aria-hidden="true">→</span><span class="step">Thread</span><span class="arr" aria-hidden="true">→</span><span class="step">Suggest reply albo pisanie</span><span class="arr" aria-hidden="true">→</span><span class="step">Send reply</span></span></li>
+<li>Widzi: rozmowa, szkic z modelu z plakietką źródła, dostępność części.</li>
+<li>Stan: <span class="st ok">działa</span> (<code>src/screens/network/case/Screen.svelte:123</code>).</li>
+<li>Komponenty: Card, Field, Badge, Button (K9).</li>
+</ul>
+<h4 id="N8">N8. Podjąć decyzję gwarancyjną (gwarancje, administrator)</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka</span><span class="flow"><span class="step">Cases &amp; claims</span><span class="arr" aria-hidden="true">→</span><span class="step">zgłoszenie</span><span class="arr" aria-hidden="true">→</span><span class="step">Adjudicate</span><span class="arr" aria-hidden="true">→</span><span class="step">Claim (<code>#/network/claim</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">dowody</span><span class="arr" aria-hidden="true">→</span><span class="step">Request (brak) albo decyzja</span><span class="arr" aria-hidden="true">→</span><span class="step">Back to queue</span></span></li>
+<li>Widzi: dowody 4 z 5, klauzula i strona warunków, sugestia modelu.</li>
+<li>Stan: <span class="st ok">działa</span> (<code>src/screens/network/queue/Screen.svelte:163</code>, <code>src/screens/network/claim/Screen.svelte:104</code>, <code>:150</code>).</li>
+<li>Komponenty: VerdictCard, ListRow, Badge, Button; pasek kompletności dowodów (K6), ekran „co się zmieni” przed decyzją (K8).</li>
+</ul>
+<h4 id="N9">N9. Przydzielić wizytę (koordynator, administrator)</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka po zmianie</span><span class="flow"><span class="step">menu Visits and technicians (<code>#/network/dispatch</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">lista zleceń bez wizyty</span><span class="arr" aria-hidden="true">→</span><span class="step">technicy z najlepszym (K7)</span><span class="arr" aria-hidden="true">→</span><span class="step">Assign</span><span class="arr" aria-hidden="true">→</span><span class="step">status wizyty na żywo</span></span></li>
+<li>Stan: <span class="st no">brak</span> (<code>src/screens/network/dispatch/route.ts:4</code>).</li>
+<li>Zgłoszenie: MOJE-307.</li>
+<li>Komponenty: Table, lista wariantów (K7), Badge, ekran „co się zmieni” (K8).</li>
+</ul>
+<h4 id="N10">N10. Wysłać część do sprawy (magazyn, administrator)</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka po zmianie</span><span class="flow"><span class="step">Case</span><span class="arr" aria-hidden="true">→</span><span class="step">część z listy dostępności</span><span class="arr" aria-hidden="true">→</span><span class="step">Parts (<code>#/network/parts?case=</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">magazyn i samochody</span><span class="arr" aria-hidden="true">→</span><span class="step">Ship to case</span><span class="arr" aria-hidden="true">→</span><span class="step">status wysyłki w sprawie i w Messages serwisanta</span></span></li>
+<li>Stan: <span class="st no">brak</span>: Parts to zaślepka (<code>src/screens/network/parts/route.ts:4</code>); dostępność widać w sprawie (<code>src/screens/network/case/Screen.svelte:115</code>) i w urządzeniu (<code>src/screens/network/devices/Screen.svelte:144</code>).</li>
+<li>Zgłoszenie: MOJE-308.</li>
+<li>Komponenty: Table, ListRow, kafle liczb (K4), lista wariantów źródła (K7: samochód, magazyn), Button (K9).</li>
+</ul>
+<h4 id="N11">N11. Zmienić uprawnienia (administrator)</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka po zmianie</span><span class="flow"><span class="step">menu Admin (<code>#/network/admin</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">Members</span><span class="arr" aria-hidden="true">→</span><span class="step">osoba</span><span class="arr" aria-hidden="true">→</span><span class="step">role</span><span class="arr" aria-hidden="true">→</span><span class="step">co się zmieni (K8: uprawnienia przed i po)</span><span class="arr" aria-hidden="true">→</span><span class="step">Save</span><span class="arr" aria-hidden="true">→</span><span class="step">wpis w dzienniku zdarzeń</span></span></li>
+<li>Stan: <span class="st no">brak</span>: zaślepka <code>src/screens/network/admin/route.ts:4</code>; dziś tylko przełącznik ról w demo (<code>src/app/RoleSwitcher.svelte:7</code>).</li>
+<li>Zgłoszenie: MOJE-312.</li>
+<li>Komponenty: Table, SegmentedControl, ekran „co się zmieni” (K8), Timeline (dziennik, K3).</li>
+</ul>
+<h4 id="N12">N12. Zobaczyć wyniki sieci (koordynator, administrator)</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka po zmianie</span><span class="flow"><span class="step">menu Results (<code>#/network/metrics</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">naprawy przy pierwszej wizycie, zgłoszenia kompletne za pierwszym razem, czas decyzji, bajty, które zostały na urządzeniach</span></span></li>
+<li>Stan: <span class="st no">brak</span> (<code>src/screens/network/metrics/route.ts:4</code>); liczba napraw przy pierwszej wizycie jest liczona w seedzie (<code>src/data/memory/seed/visits.ts:85</code>).</li>
+<li>Zgłoszenie: MOJE-310.</li>
+<li>Komponenty: kafle liczb (K4), wykres przewidywane a rzeczywiste (K5: decyzja na miejscu a wynik wizyty).</li>
+</ul>
+<h4 id="N13">N13. Zatwierdzić dokument i czynność terenową (inżynier wiedzy, administrator)</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka</span><span class="flow"><span class="step">menu Library</span><span class="arr" aria-hidden="true">→</span><span class="step">dokument „Review” albo czynność „Draft”</span><span class="arr" aria-hidden="true">→</span><span class="step">Verify / Approve albo Withdraw</span></span></li>
+<li>Stan: <span class="st ok">działa</span> (<code>src/screens/network/library/Screen.svelte:54</code>).</li>
+<li>Komponenty: ListRow, Badge, Banner, Button.</li>
+</ul>
+<h4 id="N14">N14. Sprawdzić partnerów i ważność kwalifikacji (koordynator, administrator)</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka po zmianie</span><span class="flow"><span class="step">menu Partners</span><span class="arr" aria-hidden="true">→</span><span class="step">firma</span><span class="arr" aria-hidden="true">→</span><span class="step">technicy</span><span class="arr" aria-hidden="true">→</span><span class="step">autoryzacje i uprawnienia z datą ważności</span></span></li>
+<li>Stan: <span class="st no">brak</span> (<code>src/screens/network/partners/route.ts:4</code>).</li>
+<li>Zgłoszenie: MOJE-320.</li>
+<li>Komponenty: Table, Badge, kafle liczb (K4).</li>
+</ul>
+<h3 id="34-juror">3.4 Juror</h3>
+<h4 id="J1">J1. Otworzyć demo bez konta</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka</span><span class="flow"><span class="step">Start (<code>#/</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">Open side-by-side demo</span><span class="arr" aria-hidden="true">→</span><span class="step">Cases &amp; claims, albo Technician · Phone 390 / Service Network · 1440</span></span></li>
+<li>Stan: <span class="st ok">działa</span> (<code>src/screens/start/Start.svelte:121</code>, <code>:125</code>).</li>
+<li>Komponenty: Highlight, Button, Badge (stan modelu lokalnego), ListRow (sprawy demo).</li>
+</ul>
+<h4 id="J2">J2. Zobaczyć obie strony tej samej sprawy</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka</span><span class="flow"><span class="step">Start</span><span class="arr" aria-hidden="true">→</span><span class="step">Pair second device</span><span class="arr" aria-hidden="true">→</span><span class="step">kod</span><span class="arr" aria-hidden="true">→</span><span class="step">drugie urządzenie Join</span><span class="arr" aria-hidden="true">→</span><span class="step">Today; albo przyciski Phone 390 / Network 1440 na stanowisku (<code>src/screens/tech/device/Station.svelte:49</code>)</span></span></li>
+<li>Stan: <span class="st ok">działa</span> (<code>Start.svelte:123</code>).</li>
+<li>Komponenty: Button, Text.</li>
+</ul>
+<h4 id="J3">J3. Sprawdzić, który model odpowiedział i ile danych wysłano</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka dziś</span><span class="flow"><span class="step">plakietki źródła rozsiane po ekranach (Badge origin) i bajty w sprawie sieci (<code>src/screens/network/case/Screen.svelte:74</code>, <code>:89</code>)</span></span></li>
+<li class="path"><span class="plabel">Ścieżka po zmianie</span><span class="flow"><span class="step">z każdej plakietki źródła i ze Start</span><span class="arr" aria-hidden="true">→</span><span class="step">panel „Model &amp; data” sprawy: kroki AI z trybem i miejscem wykonania (K3), bajty wysłane i zatrzymane (K4)</span></span></li>
+<li>Stan: <span class="st part">częściowo</span>.</li>
+<li>Zgłoszenie: MOJE-314.</li>
+<li>Komponenty: oś kroków agentów z godzinami (K3), kafle liczb (K4).</li>
+</ul>
+<h4 id="J4">J4. Przeczytać, jak to działa</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka po zmianie</span><span class="flow"><span class="step">Start</span><span class="arr" aria-hidden="true">→</span><span class="step">How it works (<code>#/how</code>)</span></span></li>
+<li>Stan: <span class="st no">brak</span>: zaślepka <code>src/screens/how/route.ts:4</code>, bez linku z żadnego ekranu.</li>
+<li>Zgłoszenie: MOJE-314 (fragment P2).</li>
+<li>Komponenty: Text, Card, kafle liczb (K4).</li>
+</ul>
+<h3 id="35-wszystkie-role">3.5 Wszystkie role</h3>
+<h4 id="X1">X1. Przełączyć język PL/EN</h4>
+<ul>
+<li class="path"><span class="plabel">Gdzie po zmianie</span><span class="flow"><span class="step">serwisant w Profile (wiersz Language, SegmentedControl English / Polski); sieć w górnym pasku obok roli; juror na Start w nagłówku; laptop w nagłówku stanowiska. Domyślnie EN; wybór zapamiętany w przeglądarce (wygoda widza, nie stan wspólny).</span></span></li>
+<li>Wymóg: każdy ekran z tej mapy ma pełny tekst po polsku, bez angielskich wtrąceń w interfejsie (dane demo, numery części, kody i nazwy modeli zostają). Cytaty z instrukcji zostają w oryginale.</li>
+<li>Stan: <span class="st no">brak</span> (brak słownika interfejsu w <code>src/</code>).</li>
+<li>Zgłoszenie: MOJE-570.</li>
+<li>Komponenty: SegmentedControl.</li>
+</ul>
+<h4 id="X2">X2. Przejść między stroną serwisanta i sieci w demo</h4>
+<ul>
+<li class="path"><span class="plabel">Ścieżka dziś</span><span class="flow"><span class="step">sieć</span><span class="arr" aria-hidden="true">→</span><span class="step">Role (RoleSwitcher, tylko właściciel piaskownicy, <code>src/screens/network/_shell/Screen.svelte:83</code>)</span><span class="arr" aria-hidden="true">→</span><span class="step">rola serwisanta</span><span class="arr" aria-hidden="true">→</span><span class="step">Today; z telefonu do sieci tylko przez adres Start, bo pasek serwisanta nie ma linku do Start.</span></span></li>
+<li class="path"><span class="plabel">Ścieżka po zmianie</span><span class="flow"><span class="step">Profile</span><span class="arr" aria-hidden="true">→</span><span class="step">Switch to network (właściciel piaskownicy)</span><span class="arr" aria-hidden="true">→</span><span class="step">Cases &amp; claims.</span></span></li>
+<li>Stan: <span class="st part">częściowo</span>.</li>
+<li>Zgłoszenie: MOJE-569 (drobna zmiana).</li>
+</ul>
+<h2 id="4-menu-po-zmianie">4. Menu po zmianie</h2>
+<p>Zasada: pozycja menu działa na danych demo albo znika. Zaślepka „Not in this demo” (<code>src/app/Placeholder.svelte:9</code>) nie zostaje w żadnej trasie: filtr <code>menuRoutes</code> (<code>src/app/router.ts:38</code>) i plik <code>Placeholder.svelte</code> znikają, a trasa ekranu, którego nie zdążymy zrobić, jest usuwana razem z każdym linkiem do niej.</p>
+<h3 id="serwisant-dolny-pasek-telefon">Serwisant (dolny pasek, telefon)</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Pozycja</th>
+<th>Ekran</th>
+<th>Stan po zmianie</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Today</td>
+<td><code>#/tech/today</code></td>
+<td>bez zmian</td>
+</tr>
+<tr>
+<td>Customers</td>
+<td><code>#/tech/customers</code></td>
+<td>dane także we wspólnej piaskownicy, klikalne urządzenia i wizyty</td>
+</tr>
+<tr>
+<td>Capture (środek)</td>
+<td><code>#/tech/capture</code></td>
+<td>bez zmian; to jest „nowa sprawa”</td>
+</tr>
+<tr>
+<td>Messages</td>
+<td><code>#/tech/messages</code></td>
+<td>bez zmian</td>
+</tr>
+<tr>
+<td>Profile</td>
+<td><code>#/tech/profile</code></td>
+<td>+ Language, + Switch to network (właściciel demo)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Documentation nie wchodzi do paska (decyzja Karola 27.11 18:30: dokumentacja wewnątrz sprawy). Wejście: kafel Manual w Case, Decision i na stanowisku.</p>
+<h3 id="sieć-menu-boczne-kolejność-z-koncepcjamd-6">Sieć (menu boczne, kolejność z <code>KONCEPCJA.md</code> §6)</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Pozycja</th>
+<th>Ekran</th>
+<th>Kto widzi (uprawnienie)</th>
+<th>Po zmianie</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cases &amp; claims</td>
+<td><code>#/network/queue</code></td>
+<td><code>case.read_network</code></td>
+<td>+ New work order (koordynator, administrator), + zdanie, kto zakłada sprawy</td>
+</tr>
+<tr>
+<td>Visits and technicians</td>
+<td><code>#/network/dispatch</code></td>
+<td><code>workorder.assign</code></td>
+<td>ekran z MOJE-307 albo trasa usunięta razem z „New work order”</td>
+</tr>
+<tr>
+<td>Devices</td>
+<td><code>#/network/devices</code></td>
+<td><code>case.read_network</code></td>
+<td>z menu otwiera wyszukiwarkę, ze sprawy urządzenie sprawy</td>
+</tr>
+<tr>
+<td>Partners</td>
+<td><code>#/network/partners</code></td>
+<td><code>partner.manage</code></td>
+<td>ekran z MOJE-320 albo usunięta</td>
+</tr>
+<tr>
+<td>Library</td>
+<td><code>#/network/library</code></td>
+<td><code>library.read</code></td>
+<td>+ filtr pakietu ze sprawy</td>
+</tr>
+<tr>
+<td>Parts</td>
+<td><code>#/network/parts</code></td>
+<td><code>parts.read</code></td>
+<td>ekran z MOJE-308 albo usunięta</td>
+</tr>
+<tr>
+<td>Results</td>
+<td><code>#/network/metrics</code></td>
+<td><code>metrics.read</code></td>
+<td>ekran z MOJE-310 albo usunięta</td>
+</tr>
+<tr>
+<td>Admin</td>
+<td><code>#/network/admin</code></td>
+<td><code>membership.manage</code></td>
+<td>ekran z MOJE-312 albo usunięta</td>
+</tr>
+</tbody>
+</table></div>
+<p>Uwaga do kodu: Visits and technicians nie ma ikony w <code>src/screens/network/_shell/Screen.svelte:24</code>, więc po odsłonięciu wpadnie na koniec listy z ikoną dokumentu.</p>
+<h3 id="juror-start">Juror (Start)</h3>
+<p>Open side-by-side demo · Technician · Phone 390 · Service Network · 1440 · Join · How it works (MOJE-314 albo bez linku) · Language.</p>
+<h2 id="5-przejścia-między-rolami">5. Przejścia między rolami</h2>
+<p><strong>Kto zakłada sprawę i jak to widać w sieci</strong></p>
+<ol type="1">
+<li>Serwisant na miejscu: Capture → … → What leaves → Get decision. Zatwierdzony eksport staje się sprawą (<code>SharedCase</code>) i od razu pojawia się w Cases &amp; claims (<code>src/screens/network/queue/Screen.svelte:106</code>). Po zmianie wiersz i nagłówek sprawy mówią „Opened by {technician} · {partner}, on site”.</li>
+<li>Koordynator w sieci (po MOJE-307): New work order → zlecenie z polem <code>createdBy</code> (<code>src/domain/records.ts:126</code>) i wizyta przypisana serwisantowi → wiersz „Awaiting visit · Work order by {coordinator}” w Cases &amp; claims → wizyta na Today serwisanta → serwisant otwiera wizytę i robi Capture → sprawa łączy się ze zleceniem (<code>workOrderId</code>, <code>records.ts:139</code>).</li>
+<li>Pytanie do sieci: Decision → Ask network / Send STOP claim → sprawa w Needs decision albo STOP → odpowiedź w Case → licznik w Messages serwisanta.</li>
+<li>Zgłoszenie gwarancyjne: Close visit → Send warranty claim → Adjudicate w kolejce → decyzja w Claim → status w Close visit i Messages serwisanta.</li>
+<li>Część (po MOJE-308): Parts → Ship to case → status wysyłki w sprawie sieci i w Messages serwisanta.</li>
+</ol>
+<p><strong>Z każdej sprawy w sieci: cztery drogi w jednym kliknięciu</strong> (kafle skrótów K2 pod nagłówkiem Case)</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Kafel</th>
+<th>Dokąd</th>
+<th>Stan dziś</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Manual</td>
+<td>Library przefiltrowana do pakietu urządzenia, z cytatem decyzji</td>
+<td>brak (dwa kliknięcia przez Devices)</td>
+</tr>
+<tr>
+<td>Device history</td>
+<td>Devices z urządzeniem sprawy</td>
+<td>działa jako „History →”</td>
+</tr>
+<tr>
+<td>Customer &amp; site</td>
+<td>sekcja w sprawie: pola miejsca, wcześniejsze zlecenia pod adresem, urządzenia pod adresem</td>
+<td>brak</td>
+</tr>
+<tr>
+<td>Technician</td>
+<td>Partners, karta serwisanta sprawy</td>
+<td>brak</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-komponenty-poziom-ze-wzorca-karola-z-2911-1433">6. Komponenty (poziom ze wzorca Karola z 29.11 14:33)</h2>
+<p>Wzorzec jakości i układu, nie treści ani marki; tokeny i zasady <code>isiko-design</code> zostają (jeden czarny przycisk, kolor tylko ze znaczeniem, bez fioletu). Brakujące komponenty powstają w <code>src/ui</code> przed ekranami, które ich używają.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Nr</th>
+<th>Komponent</th>
+<th>W <code>src/ui</code> dziś</th>
+<th>Stan</th>
+<th>Gdzie potrzebny</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>K1</td>
+<td>Karta główna sprawy z dwiema akcjami</td>
+<td><code>src/ui/CaseCard.svelte:11</code> (ciemna karta, kroki, jedno „Next” i link całej karty, <code>:19</code>–<code>:22</code>)</td>
+<td>częściowo: brak dwóch przycisków</td>
+<td>Today, Case, Close (np. Continue + Ask network)</td>
+</tr>
+<tr>
+<td>K2</td>
+<td>Kafle skrótów z ikoną</td>
+<td>brak</td>
+<td>brak</td>
+<td>Case serwisanta (Manual, Customer, Device history, Ask network), Case sieci (cztery drogi), stanowisko</td>
+</tr>
+<tr>
+<td>K3</td>
+<td>Oś kroków agentów (zaplanowane, w toku, zweryfikowane) z godzinami</td>
+<td><code>src/ui/Timeline.svelte:3</code> (godzina, bez stanu), <code>src/ui/Stepper.svelte:20</code> (stan, bez godziny)</td>
+<td>częściowo</td>
+<td>Check (lokalny model → maska → ponowna kontrola), Decision, Case sieci, panel jurora, dziennik Admin</td>
+</tr>
+<tr>
+<td>K4</td>
+<td>Kafle liczb z ikoną</td>
+<td>brak</td>
+<td>brak</td>
+<td>Results, kolejka sieci, Devices, Partners, Customers, panel jurora (bajty wysłane i zatrzymane)</td>
+</tr>
+<tr>
+<td>K5</td>
+<td>Wykres przewidywane a rzeczywiste</td>
+<td>brak</td>
+<td>brak</td>
+<td>Results (decyzja na miejscu a wynik wizyty), panel jurora</td>
+</tr>
+<tr>
+<td>K6</td>
+<td>Pasek pewności z procentem</td>
+<td>brak</td>
+<td>brak</td>
+<td>Claim (kompletność dowodów), Check (ponowna kontrola, np. 10/12); tylko z rzeczywistej liczby, nigdy z wymyślonej pewności modelu</td>
+</tr>
+<tr>
+<td>K7</td>
+<td>Lista wariantów z „najlepszym” i etykietami</td>
+<td>brak (<code>src/ui/SegmentedControl.svelte</code> to wybór, nie lista wariantów)</td>
+<td>brak</td>
+<td>New work order i przydział (technik), Parts (źródło części), Decision (wynik wizyty)</td>
+</tr>
+<tr>
+<td>K8</td>
+<td>Ekran „co się zmieni” (przed i po)</td>
+<td>brak jako komponent; lokalnie w <code>src/screens/tech/approve/Screen.svelte</code> i <code>src/screens/tech/device/Station.svelte:302</code></td>
+<td>częściowo</td>
+<td>What leaves, Simulator Write, Send warranty claim, decyzja w Claim, zmiana ról w Admin, New work order</td>
+</tr>
+<tr>
+<td>K9</td>
+<td>Jeden główny przycisk na dole</td>
+<td><code>src/ui/Button.svelte:27</code> (<code>block</code>, <code>size="touch"</code>); przyklejenie tylko lokalnie w <code>src/screens/tech/mask/CaseMasks.svelte:173</code></td>
+<td>częściowo</td>
+<td>każdy ekran kroku na telefonie</td>
+</tr>
+<tr>
+<td>K10</td>
+<td>Pływający pasek nawigacji</td>
+<td><code>src/ui/BottomBar.svelte:32</code> (pełna szerokość z linią u góry; tylko Capture ma cień)</td>
+<td>częściowo</td>
+<td>pasek serwisanta na 390</td>
+</tr>
+</tbody>
+</table></div>
+<p>Pozostałe cechy wzorca: szare tło i białe zaokrąglone karty (<code>src/ui/Card.svelte</code>, tokeny <code>src/ui/tokens.css</code>), duże liczby i ciche etykiety (<code>src/ui/Text.svelte</code>, <code>NumberSafeText.svelte</code>), kolor tylko przy statusie (<code>src/ui/Badge.svelte</code>). Na 1440 pływający pasek nie dotyczy sieci: tam zostaje <code>SideNav</code>.</p>
+<h2 id="7-ekrany-i-ich-komponenty">7. Ekrany i ich komponenty</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Ekran</th>
+<th>Komponenty</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start</td>
+<td>Highlight, Button, Badge, ListRow; po zmianie SegmentedControl (język)</td>
+</tr>
+<tr>
+<td>Today</td>
+<td>SearchHeader, K1 CaseCard, VisitRow, Card, K10 BottomBar</td>
+</tr>
+<tr>
+<td>Case (serwisant)</td>
+<td>K1, K2, CheckItem, K9, K3 (historia urządzenia)</td>
+</tr>
+<tr>
+<td>Capture</td>
+<td>Photo, K9, K10</td>
+</tr>
+<tr>
+<td>Check</td>
+<td>Photo, CheckItem, Banner, K3, K6, K9</td>
+</tr>
+<tr>
+<td>Mask</td>
+<td>MaskOverlay, Button, K9 (przyklejony)</td>
+</tr>
+<tr>
+<td>What leaves</td>
+<td>K8, MaskOverlay, K9</td>
+</tr>
+<tr>
+<td>Decision</td>
+<td>VerdictCard, CitationCard, Stepper, K2, K7, K9</td>
+</tr>
+<tr>
+<td>Close visit</td>
+<td>K1, CheckItem, SegmentedControl, K8, K9</td>
+</tr>
+<tr>
+<td>Documentation (nowy)</td>
+<td>K2 (wejście), ListRow, CitationCard, Field, Badge, K9</td>
+</tr>
+<tr>
+<td>Customers</td>
+<td>Field, ListRow, Card, Badge, EmptyState, K4, K9</td>
+</tr>
+<tr>
+<td>Messages</td>
+<td>ActiveCaseBar, ListRow, Field, K10</td>
+</tr>
+<tr>
+<td>Profile</td>
+<td>Avatar, Card, ListRow, Badge, SegmentedControl, K4</td>
+</tr>
+<tr>
+<td>Stanowisko (5 kroków)</td>
+<td>Stepper, CitationCard, Badge, K2, K3, K8</td>
+</tr>
+<tr>
+<td>Cases &amp; claims</td>
+<td>SavedViews, Table, Badge, VerdictCard, K3, K4</td>
+</tr>
+<tr>
+<td>Case (sieć)</td>
+<td>Card, Photo, Badge, K2, K3, Field, K9</td>
+</tr>
+<tr>
+<td>Claim</td>
+<td>VerdictCard, ListRow, Badge, K6, K8</td>
+</tr>
+<tr>
+<td>Devices</td>
+<td>Card, Avatar, ListRow, Badge, K3, K4</td>
+</tr>
+<tr>
+<td>Library</td>
+<td>ListRow, Badge, Banner, CitationCard</td>
+</tr>
+<tr>
+<td>Visits and technicians (nowy)</td>
+<td>Table, K7, K8, Badge</td>
+</tr>
+<tr>
+<td>Partners (nowy)</td>
+<td>Table, Avatar, Badge, K4</td>
+</tr>
+<tr>
+<td>Parts (nowy)</td>
+<td>Table, ListRow, K4, K7, K9</td>
+</tr>
+<tr>
+<td>Results (nowy)</td>
+<td>K4, K5</td>
+</tr>
+<tr>
+<td>Admin (nowy)</td>
+<td>Table, SegmentedControl, K8, K3</td>
+</tr>
+<tr>
+<td>How it works / Model &amp; data (nowy)</td>
+<td>Text, Card, K3, K4</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-lista-zmian">8. Lista zmian</h2>
+<p>Szacunek to czas jednej sesji (wątku), bez czekania na przegląd. Kolejność: najpierw komponenty, potem drogi z trzech pytań Karola, potem ekrany za zaślepkami.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Nr</th>
+<th>Zmiana</th>
+<th>Pliki</th>
+<th>Zgłoszenie</th>
+<th>Szacunek</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Komponenty K2 kafle skrótów, K4 kafle liczb, K6 pasek pewności; K1 z dwiema akcjami, K9 przyklejony przycisk, K10 pływający pasek, K3 stan kroku w osi</td>
+<td><code>src/ui/**</code></td>
+<td>nowe pod MOJE-569 (S0-4)</td>
+<td>3 h</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Komponenty K5 wykres, K7 lista wariantów, K8 „co się zmieni”</td>
+<td><code>src/ui/**</code></td>
+<td>nowe pod MOJE-569</td>
+<td>3 h</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Sprawa sieci: cztery kafle (Manual z filtrem pakietu, Device history, Customer &amp; site z wcześniejszymi zleceniami pod adresem, Technician), „Opened by”, menu Devices bez <code>?case=</code></td>
+<td><code>src/screens/network/case/**</code>, <code>library/**</code>, <code>devices/**</code></td>
+<td>MOJE-569</td>
+<td>2 h</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Documentation serwisanta z „Ask the manual”, wejścia z Case, Decision i stanowiska</td>
+<td><code>src/screens/tech/docs/**</code>, <code>case/**</code>, <code>decision/**</code>, <code>device/**</code></td>
+<td>MOJE-318</td>
+<td>3 h</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Kartoteka klientów we wspólnej piaskownicy, Case → klient, klikalne urządzenia i wizyty</td>
+<td><code>src/screens/tech/customers/**</code>, <code>case/**</code></td>
+<td>MOJE-302 + nowe</td>
+<td>2 h</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Historia urządzenia ze streszczeniem po obu stronach</td>
+<td><code>src/screens/network/devices/**</code>, <code>src/screens/tech/case/**</code></td>
+<td>MOJE-370 (w toku)</td>
+<td>w toku</td>
+</tr>
+<tr>
+<td>7</td>
+<td>New work order w kolejce, Visits and technicians, wizyta na Today serwisanta, zdanie „kto zakłada sprawy”</td>
+<td><code>src/screens/network/dispatch/**</code>, <code>queue/**</code></td>
+<td>MOJE-307</td>
+<td>3 h</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Partners z kartą serwisanta</td>
+<td><code>src/screens/network/partners/**</code></td>
+<td>MOJE-320</td>
+<td>2 h</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Parts i wysyłka części do sprawy</td>
+<td><code>src/screens/network/parts/**</code></td>
+<td>MOJE-308</td>
+<td>3 h</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Admin: członkowie, role jako dane, dziennik zdarzeń</td>
+<td><code>src/screens/network/admin/**</code></td>
+<td>MOJE-312</td>
+<td>3 h</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Results</td>
+<td><code>src/screens/network/metrics/**</code></td>
+<td>MOJE-310</td>
+<td>2 h</td>
+</tr>
+<tr>
+<td>12</td>
+<td>How it works i panel „Model &amp; data”</td>
+<td><code>src/screens/how/**</code>, <code>public/**</code></td>
+<td>MOJE-314</td>
+<td>2 h</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Przełącznik PL/EN i pełny tekst polski na każdym ekranie z mapy</td>
+<td>słownik + wszystkie ekrany</td>
+<td>MOJE-570</td>
+<td>6 h</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Profile: Switch to network; Today: „New case” w pustym stanie</td>
+<td><code>src/screens/tech/profile/**</code>, <code>today/**</code></td>
+<td>MOJE-569</td>
+<td>1 h</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Usunięcie <code>Placeholder.svelte</code> i filtra <code>menuRoutes</code>; trasy niezrobionych ekranów usunięte razem z linkami</td>
+<td><code>src/app/router.ts</code>, <code>src/app/Placeholder.svelte</code>, <code>route.ts</code></td>
+<td>MOJE-569 (integrator)</td>
+<td>0,5 h</td>
+</tr>
+</tbody>
+</table></div>
+<p>Razem ok. 35 h pracy sesji; zmiany 3–5 i 7–12 idą równolegle po zmianach 1–2. Kryteria odbioru: <code>tests/unit/ui/ACCEPTANCE-569.md</code>.</p>
+<h2 id="9-ograniczenia-mapy">9. Ograniczenia mapy</h2>
+<ul>
+<li>Mapa powstała z czytania kodu 5522fb3, bez uruchamiania aplikacji (zgodnie ze zleceniem: bez Chromium i testów E2E). Stany „działa” wynikają z kodu i danych seedu, nie z przeklikania.</li>
+<li>Ekrany nowe (Documentation, Visits and technicians, Partners, Parts, Results, Admin, How it works) nie mają prototypu MOJE-230; mapa opisuje ich treść, nie wygląd. Wygląd zatwierdza Karol.</li>
+<li>Zakres G5 i kolejność kawałków ustala koordynator koordynatorów (MOJE-534) po akceptacji mapy przez Karola.</li>
+</ul>
+
+</main></body></html>
