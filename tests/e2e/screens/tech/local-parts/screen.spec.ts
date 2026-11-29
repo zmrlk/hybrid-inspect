@@ -10,13 +10,14 @@ for (const width of [390, 1440]) {
     await expect(panel.getByText('Unverified')).toHaveCount(3);
     await panel.getByText('Availability', { exact: true }).click();
     await expect(panel.getByText('Velmoraq')).toBeVisible();
-    await panel.scrollIntoViewIfNeeded();
-    await panel.screenshot({ path: info.outputPath('shops-' + width + '.png') });
+    await panel.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.screenshot({ path: info.outputPath('shops-' + width + '.png') });
     const bounds = await panel.boundingBox();
     expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width + 1);
     await panel.getByRole('button', { name: 'Record order' }).first().click();
     await expect(panel.getByText(/Ordered · AW9-TS-01 · Velmoraq/)).toBeVisible();
     await page.getByRole('button', { name: 'Take payment' }).click();
+    await page.getByText('Free visit', { exact: true }).click();
     await page.getByRole('button', { name: 'Mark paid' }).click();
     await page.getByRole('button', { name: 'Customer history' }).click();
     await expect(page.getByText(/AW9-TS-01 · Velmoraq/)).toBeVisible();
@@ -29,7 +30,7 @@ test('the confirmed washer repair opens offers without retyping the part', async
   await page.getByRole('button', { name: 'Load demo visit' }).click();
   await page.getByRole('button', { name: 'Take photo' }).click();
   await page.getByLabel('Choose device photo').setInputFiles('public/demo/washer/images/wv-01.png');
-  await page.getByRole('button', { name: 'Fill card manually' }).click();
+  await page.getByRole('link', { name: 'Fill card manually' }).click();
   await page.getByRole('radio', { name: /WV-7/ }).check();
   const fault = page.getByRole('region', { name: 'Likely fault' });
   await fault.getByRole('radio', { name: /Replace drain pump/ }).check();
