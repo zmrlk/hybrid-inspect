@@ -1,14 +1,16 @@
 import type { AppContext } from '../../../app/context.svelte';
-import { docsForModel, docTarget, type DocTarget } from '../../../domain/docs/library';
+import { docsForModel, type DocTarget } from '../../../domain/docs/library';
 import type { DevicePack, DocLibraryEntry, FieldAction } from '../../../domain';
 import { evaluateStopRules, type StopHit } from '../../../rules/stop';
 import { cardStopInput, codesIn } from '../../../rules/cardStop';
 import { loadPageTexts } from '../../../ai/ask-manual/answer';
 import { packEvidence } from './evidence';
-import { readVisitCase, type VisitCase } from '../case/visit';
+import type { VisitCase } from '../case/visit';
+import { readDocsContext } from './context';
 
 export interface CaseDocs {
-  visit: VisitCase;
+  visit: VisitCase | null;
+  model: string;
   pack: DevicePack | null;
   target: DocTarget | null;
   symptom: string;
@@ -42,25 +44,23 @@ export function faultChecks(actions: readonly FieldAction[], codes: readonly str
 
 /** Documents, fault checks and catalog actions for the open case; null when there is no case. */
 export async function readCaseDocs(app: AppContext, loadPages = loadPageTexts): Promise<CaseDocs | null> {
-  const visit = await readVisitCase(app);
-  if (!visit) return null;
+  const context = await readDocsContext(app);
+  if (!context) return null;
+  const { visit, pack, networkId, model, symptom, severity } = context;
   const { repo } = app;
-  const { device, shared, order } = visit;
-  const card = shared?.payload.card ?? visit.draft?.card;
-  const symptom = card?.symptom ?? order.reportedSymptom;
-  const pack = await repo.get('devicePacks', device.packId);
-  if (!pack) return { visit, pack: null, target: null, symptom, errorCodes: [], library: [], outside: [], stops: [], repairBlocked: true, checks: [], actions: [] };
+  const shared = visit?.shared;
+  if (!pack) return { visit, model, pack: null, target: null, symptom, errorCodes: [], library: [], outside: [], stops: [], repairBlocked: true, checks: [], actions: [] };
 
-  const target = docTarget(device, pack);
+  const target = { manufacturer: pack.manufacturer, networkId, model };
   const [entries, approved] = await Promise.all([
-    repo.list('docLibrary', { networkId: device.networkId }),
+    repo.list('docLibrary', { networkId }),
     // Firestore rules let a technician read approved actions only; an unfiltered query is refused as a whole.
     repo.list('fieldActions', { packId: pack.id, status: 'approved' }),
   ]);
   const library = docsForModel(entries.filter(entry => pack.docIds.includes(entry.id)), target);
   const outside = entries.filter((e) => e.source === 'web_search' && e.status === 'proposed'
     && e.models.some((m) => norm(m) === norm(target.model)));
-  const input = cardStopInput(pack, { symptom, severity: card?.severity ?? null });
+  const input = cardStopInput(pack, { symptom, severity });
   const verdict = evaluateStopRules(input, null, undefined, shared?.decision?.stopRuleIds);
   const repairBlocked = verdict.kind !== null || shared?.decision?.kind === 'stop';
   const evidence = await packEvidence(library, loadPages);
@@ -70,7 +70,7 @@ export async function readCaseDocs(app: AppContext, loadPages = loadPageTexts): 
     .sort((a, b) => Number(b.id === chosen) - Number(a.id === chosen));
   const errorCodes = [...new Set([...input.errorCodes, ...symptomCodes(symptom)])];
   const checks = faultChecks(actions, errorCodes, chosen);
-  return { visit, pack, target, symptom, errorCodes, library, outside, stops, repairBlocked, checks, actions };
+  return { visit, model, pack, target, symptom, errorCodes, library, outside, stops, repairBlocked, checks, actions };
 }
 
 /** Link to a document page; only web addresses and same-origin paths are linked. */

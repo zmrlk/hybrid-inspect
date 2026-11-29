@@ -78,6 +78,12 @@ describe('askExcerpt', () => {
     expect(m.generateContent).not.toHaveBeenCalled();
   });
 
+  it('blocks a private question before the SDK can choose its cloud fallback', async () => {
+    const m = model(ok, 'in_cloud');
+    await expect(askExcerpt({ ...input, question: 'Check E-HP for tech@example.invalid' }, m as never)).rejects.toMatchObject({ reason: 'contact_data' });
+    expect(m.generateContent).not.toHaveBeenCalled();
+  });
+
   it('refuses a document of another model before any call', async () => {
     const m = model(ok);
     const { rejected } = await askExcerpt({ ...input, target: { ...input.target, model: 'AW-12' } }, m as never);

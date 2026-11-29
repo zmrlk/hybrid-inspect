@@ -121,7 +121,6 @@
       href={shown.source.url + (shown.source.pdfPage ? '#page=' + shown.source.pdfPage : '')} />
     <div class="links">
       {#if !chosen}<Button variant="secondary" size="touch" disabled={busy} onclick={() => useFault(shown)}>{s.confirmFault}</Button>{/if}
-      <Button variant="link" size="touch" href="#/tech/docs">{s.whatToCheck}</Button>
       <Button variant="link" size="touch" disabled={busy} onclick={() => { choosing = true; choice = shown.id; }}>{s.otherFault}</Button>
     </div>
   {:else if asking}
@@ -131,6 +130,9 @@
     <OptionList label={s.pickFault} bind:value={choice}
       options={list.map(a => ({ value: a.id, title: a.title, detail: s.page(a.source.pdfPage) + ' · ' + a.source.quote }))}
       onchange={value => { const action = list.find(a => a.id === value); if (action) void useFault(action); }} />
+  {/if}
+  {#if pack}
+    <div class="links"><Button variant="link" size="touch" href="#/tech/docs">{s.whatToCheck}</Button></div>
   {/if}
 </Card>
 

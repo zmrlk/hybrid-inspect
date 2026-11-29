@@ -128,6 +128,9 @@ test('missing local model permits manual entry without sending the photo or serv
   await expect(page.getByText('Manual', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Review what leaves →' })).toBeVisible();
   await expect(page.getByText(requestBytes + ' bytes uploaded', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: /What to check/ }).click();
+  await expect(page.getByRole('heading', { name: 'Documentation' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Documents' })).toContainText('AW-9 service manual');
   expect(unexpected).toEqual([]);
 });
 

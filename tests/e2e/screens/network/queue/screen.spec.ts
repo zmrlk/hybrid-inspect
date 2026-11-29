@@ -202,3 +202,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(table).toContainText('C-2290');
   });
 }
+
+for (const lang of ['en', 'pl']) {
+  test(`claim route is stable in ${lang}`, async ({ page }) => {
+    await page.addInitScript(lang => localStorage.setItem('redactbay.locale', lang), lang);
+    await page.goto('/?demo=fixture&model=unavailable');
+    await page.getByRole('link', { name: lang === 'en' ? /^Service network/i : /^Sieć serwisowa/i }).click();
+    const action = page.getByRole('link', { name: lang === 'en' ? /^Adjudicate/ : /^Rozpatrz/ });
+    await expect(action).toHaveAttribute('href', /#\/network\/claim$/);
+    await action.click();
+    await expect(page).toHaveURL(url => url.hash === '#/network/claim' && !!url.searchParams.get('case'));
+  });
+}

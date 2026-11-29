@@ -4,6 +4,7 @@
   import type { FirestoreRepository } from '../../../data/firestore/repository';
   import type { Repository, Unsubscribe } from '../../../data/repository';
   import { Badge, Banner, Button, Card, Field, Icon, NumberSafeText, SavedViews, Table, Text, Timeline, VerdictCard } from '../../../ui';
+  import { caseLink, openCase } from '../caseLink';
   import { queueTriage } from './queue';
   import { useApp } from '../../../app/context.svelte';
   import CaseThumbnail from './CaseThumbnail.svelte';
@@ -81,20 +82,6 @@
   const citation = $derived(selected?.c.decision?.docAnswer.citations[0]);
   const modelFailed = $derived(rows.some(row => row.triage?.state === 'failed'));
 
-  function caseLink(id: string, path = 'case') {
-    const url = new URL(location.href);
-    url.searchParams.set('case', id);
-    url.hash = '/network/' + path;
-    return url.href;
-  }
-
-  function openCase(event: MouseEvent, id: string, path = 'case') {
-    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    app.openCase(id);
-    location.hash = '/network/' + path;
-  }
-
   function select(next: string) { filter = next; limit = 20; }
   function clearFilters() { query = ''; select('All'); }
   function toggleExtra() {
@@ -157,7 +144,7 @@
 
 {#snippet caseIdentity(row: PresentedCase)}
   <Button variant="content" href={caseLink(row.id)} aria-label={`${s.open} ${row.number ?? s.caseObject} · ${row.model}`}
-    onclick={(event) => openCase(event, row.id)}>
+    onclick={(event) => openCase(app.openCase, event, row.id)}>
     {#if row.c.payload.imageStored}
       <CaseThumbnail repository={app.repo} caseId={row.id} approvedHash={row.c.payload.imageSha256} />
     {/if}
@@ -191,7 +178,7 @@
     <div class="title">
       {#if app.session.can('workorder.create')}<Button variant="secondary" icon="plus" href="#/network/dispatch?new">{s.newOrder}</Button>{/if}
     {#if selected?.adjudicate && app.session.can('claim.decide')}
-      <Button variant="primary" href={caseLink(selected.id, s.claim)} onclick={event => openCase(event, selected.id, s.claim)}>
+      <Button variant="primary" href={caseLink(selected.id, 'claim')} onclick={event => openCase(app.openCase, event, selected.id, 'claim')}>
         {s.adjudicate} {selected.number ?? s.claim} →
       </Button>
     {/if}
@@ -235,7 +222,7 @@
           <div class="panel">
             <div class="panel-head">
               <Text variant="eyebrow">{selected.number ?? s.case} · {viewLabel(selected.state)}</Text>
-              <Button variant="link" href={caseLink(selected.id)} onclick={event => openCase(event, selected.id)}>{s.openCase}</Button>
+              <Button variant="link" href={caseLink(selected.id)} onclick={event => openCase(app.openCase, event, selected.id)}>{s.openCase}</Button>
             </div>
             <VerdictCard tone={selected.stop ? 'stop' : selected.fixed ? 'success' : 'attention'}
               label={viewLabel(selected.badge)} title={selected.model} code={selected.serial}

@@ -11,7 +11,7 @@ type DirectoryContext = Pick<AppContext, 'technicianId'> & {
 type DeviceSummary = Pick<Device, 'id' | 'model' | 'serialNumber' | 'warrantyUntil'>;
 
 export type JobKind = 'offer' | 'work_order';
-export type PaymentMethod = 'cash' | 'card' | 'transfer';
+export type PaymentMethod = 'cash' | 'card' | 'transfer' | 'free';
 
 /** One priced line; `unitEur` is copied from the price list when the line is added, never from a model. */
 export interface QuoteLine { itemId: string; label: string; qty: number; unitEur: number }
