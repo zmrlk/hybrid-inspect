@@ -385,11 +385,12 @@ ${cardText(payload, input.errorCodes ?? [])}${correction ? `\n${correction}` : '
   }
 }
 
-async function proposeOnDevice(model: GenerativeModel, payload: ApprovedPayloadRecord, input: DecisionInput, catalogue: FieldAction[]): Promise<Proposal> {
+async function proposeOnDevice(model: GenerativeModel, payload: ApprovedPayloadRecord, input: DecisionInput, catalogue: FieldAction[], correction = ''): Promise<Proposal> {
   const prompt = `You choose a field technician's next step at the device from the approved catalogue only. There is no network connection.
 ${RULES}
 Catalogue: ${JSON.stringify(catalogue.map(catalogueLine))}
-${cardText(payload, input.errorCodes ?? [])}`;
+${cardText(payload, input.errorCodes ?? [])}
+${correction}`;
   const { text, ms } = await generateOnDevice(model, [{ type: 'text', text: prompt }], candidateText);
   return {
     ...readProposal(text, false), checkedParts: [],
@@ -648,13 +649,20 @@ export async function decideOnSite(input: DecisionInput, deps: DecisionDeps = de
     try {
       const model = await deps.cloudModel();
       const first = await proposeInCloud(model, payload, input, catalogue, docs);
-      if (first !== 'not_in_cloud') answer = await settle(screen(first, docs, verified, catalogue), model, payload, input, catalogue, docs, verified);
+      if (first !== 'not_in_cloud') answer = await settle(screen(first, docs, verified, catalogue), () => askAgain(model, first, payload, input, catalogue, docs), catalogue, docs, verified);
     } catch (e) {
       if (!isOffline(e)) throw e;
     }
   }
   const offline = answer === null;
-  if (!answer) answer = { screened: screen(await proposeOnDevice(deps.localModel(), payload, input, catalogue), docs, verified, catalogue), cause: null };
+  if (!answer) {
+    const model = deps.localModel();
+    const first = await proposeOnDevice(model, payload, input, catalogue);
+    answer = await settle(screen(first, docs, verified, catalogue), async () => {
+      const second = await proposeOnDevice(model, payload, input, catalogue, 'Return valid JSON with a decision kind and a catalogue action ID for repairs.');
+      return { ...second, ms: first.ms + second.ms };
+    }, catalogue, docs, verified);
+  }
 
   const decision = build(answer.screened, answer.cause, payload, input, catalogue, docs, offline);
   const stopRules = (input.stopRulePacks ?? STOP_RULE_PACKS).filter((p) => p.packId === input.pack.id).flatMap((p) => p.rules);
@@ -672,11 +680,11 @@ export async function decideOnSite(input: DecisionInput, deps: DecisionDeps = de
  * retry drops the position.
  */
 async function settle(
-  first: Screened, model: ModelHandle, payload: ApprovedPayloadRecord, input: DecisionInput,
+  first: Screened, retry: () => Promise<Proposal | 'not_in_cloud'>,
   catalogue: FieldAction[], docs: PackDocument[], verified: readonly DocCitation[],
 ): Promise<{ screened: Screened; cause: string | null }> {
   if (shortfall(first) === null) return { screened: first, cause: null };
-  const again = await askAgain(model, first.proposal, payload, input, catalogue, docs);
+  const again = await retry();
   if (again === 'not_in_cloud') return { screened: first, cause: shortfall(first) };
   const second = screen(again, docs, verified, catalogue);
   const firstPosition = positionShortfall(first);

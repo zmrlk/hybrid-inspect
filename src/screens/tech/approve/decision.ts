@@ -67,10 +67,10 @@ export async function readStoredView(repo: Repository, record: SharedCase, decis
   const input = { packId: pack.id, packVersion: pack.version, severity: record.payload.card.severity, symptom, errorCodes: [] };
   const stopped = stopView(decision, input, []);
   if (!stopped) {
-    if (decision.stopRuleIds.length || decision.kind === 'stop') {
+    if (decision.kind === 'stop') {
       return { decision: reviewView(decision, symptom, 'No current stop rule confirms the stored decision. Ask the network to review this case.') };
     }
-    return { decision };
+    return { decision: decision.stopRuleIds.length ? { ...decision, stopRuleIds: [] } : decision };
   }
   const citations = repo.list('docLibrary', { networkId: device.networkId }).then(async library => {
     const entries = docsForModel(library, docTarget(device, pack)).filter(entry => pack.docIds.includes(entry.id));

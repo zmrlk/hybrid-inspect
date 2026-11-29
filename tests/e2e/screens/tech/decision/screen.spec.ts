@@ -82,10 +82,9 @@ test('reveals only the approved procedure and closes it when its source or autho
   await expect(approve(page)).toHaveCount(0);
   await put(page, 'technicians', tech);
   await expect(approve(page)).toBeEnabled();
-  await put(page, 'cases', { ...heat, decision: { ...decision, stopRuleIds: ['active_stop_rule'] } });
-  await expect(page.getByText('No current stop rule confirms the stored decision. Ask the network to review this case.', { exact: true }).first()).toBeVisible();
-  await expect(approve(page)).toHaveCount(0);
-  await expect(steps(page)).toHaveCount(0);
+  await put(page, 'cases', { ...heat, decision: { ...decision, summary: 'Manual not attached: auxiliary guide. Retained repair decision.', stopRuleIds: ['active_stop_rule'] } });
+  await expect(page.getByText('Manual not attached: auxiliary guide.', { exact: true }).first()).toBeVisible();
+  await expect(approve(page)).toBeEnabled();
 });
 
 test('rebuilds legacy STOP citations from the matched rule on screen', async ({ page }) => {

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryRepository } from '../../../../../src/data/memory/memoryRepository';
 import { buildExampleSeed } from '../../../../../src/data/memory/seed/records';
-import { requestDecision } from '../../../../../src/screens/tech/approve/decision';
+import { readStoredView, requestDecision } from '../../../../../src/screens/tech/approve/decision';
 
 const CASE_ID = 'case_hp_0001';
 
@@ -35,6 +35,27 @@ describe('decision after approval', () => {
     const record = (await repo.get('cases', CASE_ID))!;
     const first = await requestDecision(repo, record, null, true);
     expect(await requestDecision(repo, record, null, true)).toEqual(first);
+  });
+
+  const rule = 'stop_aw9_high_pressure_returns';
+  const kinds = ['fix_on_site', 'collect_evidence', 'file_warranty_claim', 'escalate', 'stop'] as const;
+  const storedCases = kinds.flatMap(kind => [[], [rule], ['foreign'], ['foreign', rule]].map(ids => ({ kind, ids })));
+  it.each(storedCases)('reopens $kind with rule IDs $ids', async ({ kind, ids }) => {
+    const record = (await repo.get('cases', CASE_ID))!;
+    const first = await requestDecision(repo, record, null, true);
+    const decision = { ...first, kind, stopRuleIds: ids };
+    await repo.put('cases', { ...record, decision });
+    const saved = (await repo.get('cases', CASE_ID))!;
+    const view = await readStoredView(repo, saved, saved.decision!);
+    if (ids.includes(rule)) {
+      expect(view.decision).toMatchObject({ kind: 'escalate', stopRuleIds: [rule], steps: [], fieldActionId: null });
+      expect(view.decision.summary).toContain('Do not reset again.');
+      await view.citations;
+    } else if (kind === 'stop') {
+      expect(view.decision).toMatchObject({ kind: 'escalate', stopRuleIds: [], steps: [] });
+    } else {
+      expect(view.decision).toEqual({ ...decision, stopRuleIds: [] });
+    }
   });
 
   it('removes legacy STOP citations when reopening a stored case', async () => {

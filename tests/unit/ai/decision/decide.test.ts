@@ -108,7 +108,7 @@ const deps = (cloud: Turn[] | 'offline' | 'unreachable', local: Turn[] = [], log
   cloudModel: async () => (cloud === 'unreachable'
     ? { generateContent: async () => { throw offlineError(); } }
     : fakeModel(cloud === 'offline' ? [] : cloud, log)),
-  localModel: () => fakeModel(local.map((t) => ({ source: 'on_device', ...t }))),
+  localModel: () => fakeModel(local.map((t) => ({ source: 'on_device', ...t })), log),
 });
 
 const cloudAnswer = (over: Record<string, unknown> = {}) => ({
@@ -317,7 +317,7 @@ describe('decideOnSite gate', () => {
     const input = { ...hxBase(), actions: [hpAction, { ...hxSealAction, id: 'withdrawn', status: 'withdrawn' as const }] };
     const turn = { text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: id }) };
     const log: unknown[] = [];
-    for (const model of [deps([turn, turn], [], log), deps('offline', [turn])]) {
+    for (const model of [deps([turn, turn], [], log), deps('offline', [turn, turn])]) {
       const { decision } = await decideOnSite(input, model);
       expect(decision).toMatchObject({ kind: 'escalate', steps: [], fieldActionId: null, warranty: { status: 'NEEDS_REVIEW' } });
     }
@@ -355,7 +355,7 @@ describe('decideOnSite gate', () => {
   it('reviews an unreadable SDK candidate after one cloud retry or a local response', async () => {
     const turn = { unreadable: true };
     const calls: unknown[] = [];
-    for (const model of [deps([turn, turn], [], calls), deps('offline', [turn])]) {
+    for (const model of [deps([turn, turn], [], calls), deps('offline', [turn, turn])]) {
       const { decision } = await decideOnSite(hxBase(), model);
       expect(decision).toMatchObject({ kind: 'escalate', fieldActionId: null, warranty: { status: 'NEEDS_REVIEW' } });
     }
@@ -533,8 +533,9 @@ describe('decideOnSite warranty clause', () => {
       try {
         const scenario = unsafe ? { ...input, payload: hxPayload({ symptom: 'exposed wiring' }), stopRulePacks: stopPacks } : input;
         const forbidden = () => { throw new Error('STOP consulted the model'); };
-        const { decision: d } = await decideOnSite(scenario, unsafe ? { online: () => !offline, cloudModel: forbidden, localModel: forbidden } : offline ? deps('offline', [{ text: answer(first) }]) : deps(turns));
-        const answered = offline ? 1 : answers - turns.filter((t) => t.text !== undefined).length;
+        const localCalls: unknown[] = [];
+        const { decision: d } = await decideOnSite(scenario, unsafe ? { online: () => !offline, cloudModel: forbidden, localModel: forbidden } : offline ? deps('offline', [{ text: answer(first) }, { text: answer(second) }], localCalls) : deps(turns));
+        const answered = offline ? localCalls.length : answers - turns.filter((t) => t.text !== undefined).length;
         const stored = JSON.parse(JSON.stringify(d));
         Object.assign(stored, { kind: 'fix_on_site', stopRuleIds: ['foreign_rule'], summary: 'stale summary', safetyFirst: ['stale safety'],
           steps: ['stale step'], partsAvailability: [{ partNumber: 'stale part' }] });
@@ -546,6 +547,7 @@ describe('decideOnSite warranty clause', () => {
         }, scenario.documents, scenario.stopRulePacks);
         if (unsafe ? !isDeepStrictEqual(projected, d) : projected !== null) problems.push(`${label}: stored STOP differs from case evidence`);
         if (!unsafe && (answered < 1 || answered > 2)) problems.push(`${label}: ${answered} final answers, at most one retry allowed`);
+        if (!unsafe && first.kind.startsWith('bad') && answered !== 2) problems.push(`${label}: malformed answer skipped retry`);
         const chosen = answered === 1 ? first : second;
         if (!unsafe && !offline && first.cites === 'badSingle' && answered !== 2) problems.push(`${label}: singleton skipped retry`);
         if (!offline && !unsafe && !chosen.kind.startsWith('bad') && (actionSelected || chosen.kind !== 'fix_on_site') && chosen.cites === 'single' && !d.docAnswer.citations.some((c) => c.quote === serialClause.quote)) problems.push(`${label}: singleton lost`);
