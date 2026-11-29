@@ -1,6 +1,7 @@
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, Schema, type GenerativeModel, type GenerateContentResponse } from 'firebase/ai';
 import { sourceRejection, type DocTarget } from '../../domain/docs/library';
 import type { DocAnswer, DocLibraryEntry } from '../../domain/records';
+import { contactKinds, PayloadRejectedError } from '../../lib/privacy/payload';
 import { pageSpans } from '../../domain/text';
 import { splitPages } from '../../lib/cloud/warranty';
 
@@ -96,6 +97,14 @@ export async function createAskModel(modelName = DEFAULT_ASK_MODEL): Promise<Gen
   });
 }
 
+/** Check locally before either SDK route can send the free-form question. */
+export function checkedQuestion(question: string): string {
+  const q = question.trim();
+  if (!q) throw new Error('question is empty');
+  if (contactKinds(q).length) throw new PayloadRejectedError('contact_data', 'The question contains contact details.');
+  return q;
+}
+
 export interface AskManualInput {
   /** Question text the technician approved for the cloud; no photo, note or customer data. */
   question: string;
@@ -114,11 +123,10 @@ export async function askManual(
   model: Pick<GenerativeModel, 'generateContent'>,
   loadPages: PageLoader = loadPageTexts,
 ): Promise<AskManualResult> {
-  const q = question.trim();
-  if (!q) throw new Error('question is empty');
+  const q = checkedQuestion(question);
   const base: DocAnswer = {
     question: q, answer: NOT_FOUND, citations: [], outsideLibrary: false, searchEntryPoint: null,
-    webSearchQueries: [], urlsRead: [], origin: 'in_cloud', ms: 0, bytesSent: 0,
+    webSearchQueries: [], urlsRead: [], origin: 'manual', ms: 0, bytesSent: 0,
   };
   const refused = sourceRejection(entry, target);
   if (refused) return { docAnswer: base, rejected: refused };
@@ -135,7 +143,7 @@ export async function askManual(
   // The badge shows where the model actually ran; this call never uses the on-device model.
   if (response.inferenceSource !== 'in_cloud') throw new Error(`expected in_cloud inference, got ${response.inferenceSource}`);
   const read = urlsRead(response);
-  const withRun: DocAnswer = { ...base, urlsRead: read, ms, bytesSent: new TextEncoder().encode(prompt).length };
+  const withRun: DocAnswer = { ...base, origin: response.inferenceSource, urlsRead: read, ms, bytesSent: new TextEncoder().encode(prompt).length };
   const reject = (why: string): AskManualResult => ({ docAnswer: withRun, rejected: why });
 
   if (!read.some((u) => u.url === entry.url && u.status === RETRIEVED)) return reject(`document ${entry.url} was not read`);
