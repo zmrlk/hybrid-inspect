@@ -1,6 +1,6 @@
 # ACCEPTANCE-569: user paths across the whole app (draft)
 
-Issue: [MOJE-569](https://zmrlk.atlassian.net/browse/MOJE-569). Source of goals: `docs/ux/MAPA-SCIEZEK.md` (goal ids T1–T10, L1–L2, N1–N14, J1–J4, X1–X2).
+Issue: [MOJE-569](https://zmrlk.atlassian.net/browse/MOJE-569). Source of goals: `docs/ux/MAPA-SCIEZEK.md` v2 (main path M1–M10, network and juror tables). Labels in section B (T, L, N, J, X) are the goal ids of map v1, commit 0643c71.
 
 ## How to check
 
@@ -10,6 +10,22 @@ Issue: [MOJE-569](https://zmrlk.atlassian.net/browse/MOJE-569). Source of goals:
 - Every criterion is checked in **EN (default)** and again in **PL** (X1).
 - Evidence per criterion: one screenshot at each width, attached to MOJE-569 with the result (pass or fail and why).
 - One fail blocks the issue. A screen showing "Not in this demo" anywhere is a fail.
+
+## M. Main technician path (Karol's scenario, mandatory, map v2 §1)
+
+Run as one continuous story at 390 (phone) and again at 1440 on Chrome with Gemini Nano (laptop). On the laptop every AI step shows its real source badge; on a device without Nano the same steps are manual and the badge says "manual".
+
+1. **M1 Job.** Today → New job → paste a fictional customer message → device, symptom, date, name and phone are filled (on device) → Save → the job is on Today.
+2. **M2 Customer.** From the job or Customers → Add customer → Use my location shows an address suggestion and a plain statement that the location is sent to the map service; denying location still allows typing the address → add flat number → Save. The customer appears in Customers in the shared sandbox and is linked to the job.
+3. **M3 Photo.** Capture from the centre of the bar → photo and voice note saved on the device.
+4. **M4 Recognition.** Check shows device, serial number, symptom and personal-data findings produced on device, with the on-device badge (laptop).
+5. **M5 Instructions.** One tap from the open case to Manual shows the manual pages for this device; Decision shows one next step, safety checks, steps, and a page with a quote.
+6. **M6 Serial later.** With an unreadable serial on the first photo, Add nameplate photo fills only the serial and keeps the first photo; the network sees "Match" or the warranty card mismatch.
+7. **M7 Web search.** In Documentation, Search the web returns results marked "Outside network library" with Google search suggestions shown as Google requires. If the project is still on the free tier, the screen says search is unavailable and nothing else breaks. Forum results, if Karol approves them, are a separate list with no effect on repair steps.
+8. **M8 Repair.** Decision → steps → Save outcome; on the laptop the station walks read → sanitize → diagnosis → write → before/after.
+9. **M9 Customer history.** After Close visit the visit is listed under the customer in Customers (persisting after reload); from the case one tap on Customer opens it; the history summary is produced on device.
+10. **M10 Payment.** Close visit → Payment: amount, method, Paid/Unpaid; a note such as "paid 250 cash" pre-fills amount and method on device for confirmation; unpaid visits are visible on Today and in the customer file. No customer data or payment data appears in any network screen or network request.
+11. **Privacy across M1–M10.** Intercepted requests contain no customer name, phone, address, flat number, payment data or raw photo, except the site fields the technician explicitly approves on What leaves.
 
 ## A. Karol's three questions (mandatory)
 
@@ -66,13 +82,13 @@ Issue: [MOJE-569](https://zmrlk.atlassian.net/browse/MOJE-569). Source of goals:
 ## D. Polish (X1)
 
 1. The language control is in technician Profile, in the network top bar, on Start and in the laptop station header. Default is EN on a fresh browser.
-2. After choosing Polski, every criterion in A, B and C passes again in Polish.
-3. On every screen visited in A–C in Polish, no interface text is in English: titles, buttons, labels, menu items, empty states, errors, banners, badges and aria labels. Allowed in English or original: demo data (names, models, serials, part numbers, codes), manual quotes, brand names.
+2. After choosing Polski, every criterion in M, A, B and C passes again in Polish.
+3. On every screen visited in M and A–C in Polish, no interface text is in English: titles, buttons, labels, menu items, empty states, errors, banners, badges and aria labels. Allowed in English or original: demo data (names, models, serials, part numbers, codes), manual quotes, brand names.
 4. The choice survives a reload and switching roles.
 
 ## E. Component level (reference pattern from 29.11, MOJE-569 comment 13227)
 
-Checked on screenshots at 390 and 1440 for each screen in `docs/ux/MAPA-SCIEZEK.md` §7. The pattern sets quality and layout, not content or brand; `isiko-design` tokens and rules apply.
+Checked on screenshots at 390 and 1440 for each screen in `docs/ux/MAPA-SCIEZEK.md` §5. The pattern sets quality and layout, not content or brand; `isiko-design` tokens and rules apply.
 1. Each screen uses the components listed for it in §7, and each component K1–K10 exists in `src/ui` and is used from there (no screen-local copy).
 2. Grey page background with white rounded cards; large numbers with quiet labels; color only on status.
 3. Exactly one primary (black) button per screen; on phone step screens it stays at the bottom while scrolling (K9).
