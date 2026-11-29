@@ -1,6 +1,7 @@
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, Schema, type GenerativeModel, type GenerateContentResponse } from 'firebase/ai';
 import { sourceRejection, type DocTarget } from '../../domain/docs/library';
 import type { DocAnswer, DocLibraryEntry } from '../../domain/records';
+import { pageSpans } from '../../domain/text';
 import { splitPages } from '../../lib/cloud/warranty';
 
 export const DEFAULT_ASK_MODEL = 'gemini-3.5-flash-lite';
@@ -13,22 +14,21 @@ const RETRIEVED = 'URL_RETRIEVAL_STATUS_SUCCESS';
 export const ASK_SCHEMA = Schema.object({
   properties: {
     found: Schema.boolean(),
-    answer: Schema.string(),
     pdfPage: Schema.integer({ nullable: true }),
     quote: Schema.string({ nullable: true }),
   },
 });
 
-interface RawAnswer { found: boolean; answer: string; pdfPage: number | null; quote: string | null }
+interface RawAnswer { found: boolean; answer?: string; pdfPage: number | null; quote: string | null }
 
 const instructions = (url: string, question: string) => `You answer a field technician's question using only the
 manufacturer document at this URL: ${url}
 Rules:
 - Read the document at the URL. Do not use any other knowledge or source.
-- If the document answers the question, set found to true, answer in one or two short sentences,
+- If the document answers the question, set found to true,
   give the 1-based pdfPage of the page that answers it and copy one sentence from that page verbatim
   into quote, in the document's original language.
-- If the document does not answer the question, set found to false, answer to "", pdfPage and quote to null.
+- If the document does not answer the question, set found to false, pdfPage and quote to null.
 Question: ${question}`;
 
 export interface AskManualResult {
@@ -52,26 +52,28 @@ export function citationHref(citation: { url: string; pdfPage: number | null }):
   return citation.pdfPage === null ? citation.url : `${citation.url}#page=${citation.pdfPage}`;
 }
 
-const normalize = (s: string) =>
-  s.toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/\s+/g, ' ').trim();
-
 function parseRaw(text: string): RawAnswer | string {
   let v: unknown;
   try { v = JSON.parse(text); } catch { return 'answer is not JSON'; }
   const o = v as Partial<RawAnswer> | null;
-  if (!o || typeof o.found !== 'boolean' || typeof o.answer !== 'string') return 'answer misses found or answer';
+  if (!o || typeof o.found !== 'boolean') return 'answer misses found';
   if (o.pdfPage !== null && o.pdfPage !== undefined && typeof o.pdfPage !== 'number') return 'pdfPage is not a number';
   if (o.quote !== null && o.quote !== undefined && typeof o.quote !== 'string') return 'quote is not a string';
-  return { found: o.found, answer: o.answer, pdfPage: o.pdfPage ?? null, quote: o.quote ?? null };
+  return { found: o.found, pdfPage: o.pdfPage ?? null, quote: o.quote ?? null };
 }
 
-/** Why a found answer cannot be shown, or null when its page and quote match the document text. */
-export function citationRejection(raw: RawAnswer, pages: readonly string[]): string | null {
+/** Resolves the model's selection to original text on one numbered page. */
+export function citedPassage(raw: Pick<RawAnswer, 'pdfPage' | 'quote'>, pages: readonly string[]) {
   const { pdfPage, quote } = raw;
-  if (pdfPage === null || quote === null || !quote.trim()) return 'answer cites no page or quote';
-  if (!Number.isInteger(pdfPage) || pdfPage < 1 || pdfPage > pages.length) return `pdfPage ${pdfPage} is outside 1-${pages.length}`;
-  if (!normalize(pages[pdfPage - 1]).includes(normalize(quote))) return `quote is not on page ${pdfPage}`;
-  return null;
+  if (pdfPage === null || quote === null || !quote.trim()) return { error: 'answer cites no page or quote' } as const;
+  if (!Number.isInteger(pdfPage) || pdfPage < 1 || pdfPage > pages.length) return { error: `pdfPage ${pdfPage} is outside 1-${pages.length}` } as const;
+  const spans = pageSpans(pages[pdfPage - 1], quote);
+  if (spans.length !== 1) return { error: `quote is not on page ${pdfPage}` } as const;
+  return { pdfPage, quote: spans[0] } as const;
+}
+
+export function citationRejection(raw: RawAnswer, pages: readonly string[]): string | null {
+  return citedPassage(raw, pages).error ?? null;
 }
 
 function urlsRead(response: GenerateContentResponse): DocAnswer['urlsRead'] {
@@ -140,13 +142,13 @@ export async function askManual(
   const raw = parseRaw(response.text());
   if (typeof raw === 'string') return reject(raw);
   if (!raw.found) return reject('the document does not answer the question');
-  const why = citationRejection(raw, pages);
-  if (why) return reject(why);
+  const passage = citedPassage(raw, pages);
+  if (passage.error !== undefined) return reject(passage.error);
   return {
     docAnswer: {
       ...withRun,
-      answer: raw.answer.trim(),
-      citations: [{ docId: entry.id, url: entry.url, source: entry.source, pdfPage: raw.pdfPage, quote: raw.quote! }],
+      answer: passage.quote,
+      citations: [{ docId: entry.id, url: entry.url, source: entry.source, pdfPage: passage.pdfPage, quote: passage.quote }],
     },
     rejected: null,
   };

@@ -16,7 +16,7 @@ const QUOTE = 'E-HP: check the outdoor heat exchanger for dirt and the fan for f
 const model = (answer: unknown, inferenceSource = 'on_device') => ({
   generateContent: vi.fn(async (_: string) => ({ response: { inferenceSource, text: () => (typeof answer === 'string' ? answer : JSON.stringify(answer)) } })),
 });
-const ok = { found: true, answer: 'Check the exchanger for dirt and the fan.', pdfPage: 14, quote: QUOTE };
+const ok = { found: true, answer: 'Replace the entire controller.', pdfPage: 14, quote: QUOTE };
 
 describe('pickPages', () => {
   it('ranks pages by shared question words and caps the excerpt', () => {
@@ -35,7 +35,7 @@ describe('askExcerpt', () => {
     const { docAnswer, rejected } = await askExcerpt(input, m as never);
     expect(sourceLabel(docAnswer.origin)).toBe('On device');
     expect(rejected).toBeNull();
-    expect(docAnswer).toMatchObject({ answer: ok.answer, origin: 'on_device', bytesSent: 0,
+    expect(docAnswer).toMatchObject({ answer: QUOTE, origin: 'on_device', bytesSent: 0,
       citations: [{ docId: entry.id, url: entry.url, source: 'library', pdfPage: 14, quote: QUOTE }] });
     const prompt = m.generateContent.mock.calls[0][0];
     expect(prompt).toContain('=== Page 14 ===');

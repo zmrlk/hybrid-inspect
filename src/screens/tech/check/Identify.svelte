@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { DevicePack, FieldAction } from '../../../domain';
+  import { cardStopInput } from '../../../rules/cardStop';
+  import { evaluateStopRules, UnknownPackVersionError } from '../../../rules/stop';
   import { matchPack } from '../../../domain/packs/match';
   import type { AiOrigin, LocalModelStatus, ServiceCard } from '../../../lib/contracts';
   import { faultFromCode, actionCode, packActions, packForCard, packModels, pickFault, type FaultConfidence, type FaultSource } from '../../../ai/identify/fault';
@@ -14,7 +16,16 @@
   } = $props();
 
   const pack = $derived(packForCard(matchPack(packs, { model: card.equipment, serialNumber: card.serialNumber })));
-  const list = $derived(packActions(actions, pack));
+  const stopMessage = $derived.by(() => {
+    if (!pack) return null;
+    try {
+      return evaluateStopRules(cardStopInput(pack, card, errorCode)).nextStep;
+    } catch (error) {
+      if (error instanceof UnknownPackVersionError) return s.unknownRules;
+      throw error;
+    }
+  });
+  const list = $derived(packActions(actions, stopMessage ? null : pack));
   const chosen = $derived(list.find(a => a.title === card.nextStep) ?? null);
   const byCode = $derived(faultFromCode(list, errorCode, card.symptom));
   let picked = $state<{ packId: string; actionId: string | null; confidence: FaultConfidence; origin: AiOrigin | null } | null>(null);
@@ -36,7 +47,7 @@
   // One on-device question per pack; a code match or a chosen fault needs none.
   $effect(() => {
     const target = pack;
-    if (!target || !photo || model !== 'available' || chosen || byCode || asking || picked?.packId === target.id) return;
+    if (stopMessage || !target || !photo || model !== 'available' || chosen || byCode || asking || picked?.packId === target.id) return;
     asking = true;
     const symptom = card.symptom ?? '';
     pickFault(photo, symptom, list)
@@ -46,6 +57,7 @@
   });
 
   async function useFault(action: FieldAction) {
+    if (stopMessage) return;
     choosing = false;
     await onsave({ ...card, nextStep: action.title });
   }
@@ -95,6 +107,8 @@
 <Card padding="md" label={s.faultLabel}>
   {#if !pack}
     <ListRow compact title={s.noPack} />
+  {:else if stopMessage}
+    <Banner kind="stop" title={stopMessage} />
   {:else if shown && !choosing}
     <ListRow compact title={shown.title} meta={suggestion?.source === 'fault_code' && !chosen ? s.fromCode(actionCode(shown) ?? '') : undefined}>
       {#snippet trailing()}

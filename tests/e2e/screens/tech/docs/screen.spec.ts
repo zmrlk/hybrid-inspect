@@ -51,15 +51,18 @@ test('lists the pack documents and the cited catalog action of the open case', a
 test('a stop rule matching the fault comes first with its page', async ({ page }) => {
   await page.goto(docsUrl('C-2291'));
   await expect(page.getByRole('heading', { name: 'Documentation', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Scorch marks and dry running' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What to do' })).toHaveCount(0);
   await evidence(page, 'docs-stop');
 });
 
 test('answers a short question with a verified quote and the real source badge', async ({ page }) => {
-  const sent = await fakeCloud(page, { found: true, answer: 'Check the exchanger and the fan.', pdfPage: 14, quote: QUOTE });
+  const sent = await fakeCloud(page, { found: true, answer: 'Replace the entire controller.', pdfPage: 14, quote: QUOTE });
   await page.goto(docsUrl('C-2284'));
   await page.getByLabel('Your question').fill('What should I check for E-HP high pressure?');
   await page.getByRole('button', { name: 'Ask', exact: true }).click();
-  await expect(page.getByText('Check the exchanger and the fan.')).toBeVisible();
+  await expect(page.locator('[aria-live=polite]').getByText(QUOTE, { exact: false })).toBeVisible();
+  await expect(page.getByText('Replace the entire controller.')).toHaveCount(0);
   await expect(page.getByText('In the cloud', { exact: false }).first()).toBeVisible();
   await expect(page.getByRole('link', { name: /AW-9 service manual.*p\. 14/ }).first()).toHaveAttribute('href', /#page=14$/);
   expect(sent).toHaveLength(1);

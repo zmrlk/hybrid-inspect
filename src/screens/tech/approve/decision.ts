@@ -1,3 +1,4 @@
+import { cardStopInput } from '../../../rules/cardStop';
 import { strings as s } from './strings';
 import { hasForbiddenText } from '../../../domain/text';
 import { reviewView, stopDocumentEntries, stopView } from '../../../ai/decision/stopView';
@@ -53,7 +54,8 @@ export async function decisionInput(repo: Repository, record: SharedCase, image:
   ]);
   const entries = library.filter(entry => pack.docIds.includes(entry.id));
   const documents = loadDocuments ? await Promise.all(entries.map(packDocument)) : entries.map(entry => ({ entry, pdf: null, pages: null }));
-  return { payload: record.payload, image, pack, actions, library, documents, technician, stock, now: new Date().toISOString() };
+  const { errorCodes } = cardStopInput(pack, record.payload.card);
+  return { payload: record.payload, errorCodes, image, pack, actions, library, documents, technician, stock, now: new Date().toISOString() };
 }
 
 export interface StoredView {
@@ -77,7 +79,7 @@ export async function readStoredView(repo: Repository, record: SharedCase, decis
   const device = await repo.get('devices', record.deviceId);
   const pack = device && await repo.get('devicePacks', device.packId);
   if (!pack || !device) return { decision: reviewView(context, symptom, s.missingDocs) };
-  const input = { packId: pack.id, packVersion: pack.version, severity: record.payload.card.severity, symptom, errorCodes: [] };
+  const input = cardStopInput(pack, record.payload.card);
   const contaminated = hasForbiddenText(decision);
   if (contaminated) context.stopRuleIds = [];
   const stopped = stopView(context, input, []);
