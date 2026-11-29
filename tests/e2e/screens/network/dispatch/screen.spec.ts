@@ -27,6 +27,8 @@ for (const width of [1440, 390]) {
 
     await sheet.getByRole('button', { name: 'Create work order' }).click();
     await expect(sheet.getByText('Required')).toHaveCount(4);
+    await expect(sheet.getByRole('heading', { name: 'New work order' })).toBeInViewport();
+    await expect(sheet.getByRole('button', { name: 'Create work order' })).toBeInViewport();
     await page.screenshot({ path: testInfo.outputPath(`dispatch-errors-${width}.png`), fullPage: true });
 
     await sheet.getByRole('textbox', { name: /Find device/ }).fill('AW9-24');
@@ -80,10 +82,12 @@ test('an unassigned order waits without a visit, then gets one; the second visit
 });
 
 test('a visit planned for today shows on the assigned technician\'s Today', async ({ page }) => {
+  const morning = new Date();
+  morning.setHours(8, 0, 0, 0);
+  await page.clock.setFixedTime(morning);
   await open(page, '/network/dispatch?new');
   const sheet = page.getByRole('dialog', { name: 'New work order' });
   const slots = sheet.getByRole('group', { name: 'Start' }).getByRole('radio');
-  test.skip(new Date().getHours() >= 17, 'No slot left today');
   await slots.first().check();
   await sheet.getByRole('textbox', { name: /Find device/ }).fill('AW9');
   await sheet.getByRole('radio', { name: /AW9/ }).first().check();
@@ -124,5 +128,6 @@ test('case tiles lead to the manual, device history, customer and the opener', a
   await expect(page).toHaveURL(/#\/network\/devices\?from=case$/);
   await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Devices');
   await page.getByRole('link', { name: /^Devices/ }).first().click();
+  await expect.poll(() => new URL(page.url()).searchParams.get('case')).toBeNull();
   await expect(page.getByRole('textbox', { name: 'Search serial number' })).toBeVisible();
 });

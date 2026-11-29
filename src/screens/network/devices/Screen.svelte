@@ -29,6 +29,13 @@
 
   $effect(() => {
     let current = true;
+    if (!fromCase) {
+      const url = new URL(location.href);
+      if (url.searchParams.has('case')) {
+        url.searchParams.delete('case');
+        history.replaceState(history.state, '', url);
+      }
+    }
     void (fromCase ? deviceOfCase(app.repo, app.activeCaseId) : Promise.resolve(null)).then(id => {
       if (!current) return;
       deviceId = id;

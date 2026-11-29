@@ -1,12 +1,13 @@
+import { strings as s } from './strings';
 import type { SharedCase } from '../../../domain';
 import { sourceLabel } from '../../../lib/components/aiSource';
 
-const DECISION_LABELS: Record<NonNullable<SharedCase['decision']>['kind'], string> = {
-  fix_on_site: 'Fix on site', file_warranty_claim: 'Warranty claim', escalate: 'Escalate',
-  collect_evidence: 'Collect evidence', stop: 'STOP',
-};
-const WARRANTY_LABELS = { COVERED: 'Covered', NOT_COVERED: 'Not covered', NEEDS_REVIEW: 'Needs review', INSUFFICIENT_EVIDENCE: 'Missing evidence' } as const;
-const FINDING_LABELS = { face: 'face', name_badge: 'name badge', id_document: 'ID document', phone_number: 'phone number', email: 'e-mail', address: 'address', other: 'other data' } as const;
+const DECISION_LABELS = () => ({
+  fix_on_site: s.fixOnSite, file_warranty_claim: s.claim, escalate: s.escalate,
+  collect_evidence: s.collect, stop: 'STOP',
+});
+const WARRANTY_LABELS = () => ({ COVERED: s.covered, NOT_COVERED: s.notCovered, NEEDS_REVIEW: s.needsReview, INSUFFICIENT_EVIDENCE: s.missing });
+const FINDING_LABELS = () => ({ face: s.face, name_badge: s.badge, id_document: s.document, phone_number: s.phoneNumber, email: s.email, address: s.address, other: s.other });
 
 export function formatBytes(bytes: number): string {
   return bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(2)} MB`;
@@ -29,19 +30,19 @@ export function outcome(c: SharedCase): { label: string; tone: 'success' | 'atte
   if (!c.decision) return null;
   const { kind, warranty } = c.decision;
   const tone = kind === 'stop' ? 'danger' : kind === 'fix_on_site' ? 'success' : 'attention';
-  return { label: `${DECISION_LABELS[kind]} · ${WARRANTY_LABELS[warranty.status]}`, tone };
+  return { label: `${DECISION_LABELS()[kind]} · ${WARRANTY_LABELS()[warranty.status]}`, tone };
 }
 
 /** What crossed to the network, read from the shared case itself: photo, filled card fields, site fields. */
 export function received(c: SharedCase): string {
   const fields = Object.values(c.payload.card).filter(v => v !== null && v !== '').length;
   const site = c.payload.site;
-  const siteFields = site && ['address', site.contactName && 'contact name', site.contactPhone && 'phone', site.accessNotes && 'access notes']
+  const siteFields = site && [s.address, site.contactName && s.contactName, site.contactPhone && s.phone, site.accessNotes && s.accessNotes]
     .filter(Boolean).join(', ');
   return [
-    c.payload.imageStored ? `Masked JPEG (${c.payload.maskCount} ${c.payload.maskCount === 1 ? 'mask' : 'masks'})` : null,
-    `${fields}-field card`,
-    siteFields ? `site ${siteFields}` : null,
+    c.payload.imageStored ? s.jpeg(c.payload.maskCount) : null,
+    s.fields(fields),
+    siteFields ? s.siteFields(siteFields) : null,
   ].filter(Boolean).join(' + ');
 }
 
@@ -49,24 +50,24 @@ export function received(c: SharedCase): string {
 export function keptOnPhone(c: SharedCase): string {
   const kinds = Object.entries(c.privacyStats.findingsByKind)
     .filter(([, n]) => (n ?? 0) > 0)
-    .map(([kind]) => FINDING_LABELS[kind as keyof typeof FINDING_LABELS]);
-  if (c.privacyStats.bytesKeptOnDevice === 0) return 'Nothing';
-  return kinds.length ? `Raw photo with ${kinds.join(', ')}` : 'Raw photo';
+    .map(([kind]) => FINDING_LABELS()[kind as keyof ReturnType<typeof FINDING_LABELS>]);
+  if (c.privacyStats.bytesKeptOnDevice === 0) return s.nothing;
+  return kinds.length ? s.rawWith(kinds.join(', ')) : s.raw;
 }
 
 export function timeline(c: SharedCase, technician: string | null, procedure: string | null = null) {
   const events = [{
     id: 'approved', initials: technician ? initials(technician) : 'T', time: clock(c.payload.approvedAt),
     at: c.payload.approvedAt,
-    title: `Masked export approved (${formatBytes(c.privacyStats.bytesSent)})`,
-    detail: `${c.privacyStats.masksApplied} masks applied · ${formatBytes(c.privacyStats.bytesKeptOnDevice)} kept on device`,
+    title: s.approvedSize(formatBytes(c.privacyStats.bytesSent)),
+    detail: s.masksApplied(c.privacyStats.masksApplied, formatBytes(c.privacyStats.bytesKeptOnDevice)),
   }];
   const d = c.decision;
   if (d) {
     const pages = d.docAnswer.citations.filter(x => x.pdfPage).map(x => `p. ${x.pdfPage}`);
     events.push({
-      id: 'decision', initials: 'AI', time: clock(d.decidedAt), at: d.decidedAt, title: procedure ? `Diagnosis · ${procedure}` : d.summary,
-      detail: [sourceLabel(d.origin), pages.length ? `Cited ${pages.join(', ')}` : '', WARRANTY_LABELS[d.warranty.status]].filter(Boolean).join(' · '),
+      id: 'decision', initials: 'AI', time: clock(d.decidedAt), at: d.decidedAt, title: procedure ? s.diagnosis(procedure) : d.summary,
+      detail: [sourceLabel(d.origin), pages.length ? s.cited(pages.join(', ')) : '', WARRANTY_LABELS()[d.warranty.status]].filter(Boolean).join(' · '),
     });
   }
   return events.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))

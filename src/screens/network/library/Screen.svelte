@@ -38,7 +38,7 @@
 
   const docTone = (d: DocLibraryEntry) => (d.status === 'verified' ? 'success' : 'attention');
   const actionTone = (a: FieldAction) => (a.status === 'approved' ? 'success' : a.status === 'withdrawn' ? 'neutral' : 'attention');
-  const actionLabel = (a: FieldAction) => (a.status === 'approved' ? 'Approved' : a.status === 'withdrawn' ? 'Withdrawn' : 'Draft');
+  const actionLabel = (a: FieldAction) => (a.status === 'approved' ? s.approved : a.status === 'withdrawn' ? s.withdrawn : s.draft);
 
   async function run(task: () => Promise<void>) {
     busy = true;
@@ -54,21 +54,21 @@
 </script>
 
 {#if !view?.ready}
-  <Text as="p" variant="body"><span role="status">Opening library…</span></Text>
+  <Text as="p" variant="body"><span role="status">{s.openingLibrary}</span></Text>
 {:else}
   <header class="top">
     <div class="title">
-      <Text as="h1" variant="title">Library</Text>
+      <Text as="h1" variant="title">{s.library}</Text>
       {#if action}<Badge origin={action.draftedBy.origin} />{/if}
     </div>
     <div class="actions">
       {#if action && canApprove && action.status !== 'withdrawn'}
-        <Button variant="link" disabled={busy} onclick={() => run(() => library!.withdraw(action))}>Withdraw {actionCode(action)}</Button>
+        <Button variant="link" disabled={busy} onclick={() => run(() => library!.withdraw(action))}>{s.withdraw} {actionCode(action)}</Button>
       {/if}
       {#if action?.status === 'ai_draft' && canApprove && !blocked}
-        <Button variant="primary" disabled={busy} onclick={() => run(() => library!.approve(action, view))}>Approve {actionCode(action)}</Button>
+        <Button variant="primary" disabled={busy} onclick={() => run(() => library!.approve(action, view))}>{s.approve} {actionCode(action)}</Button>
       {:else if doc?.status === 'proposed' && canVerify}
-        <Button variant="primary" disabled={busy} onclick={() => run(() => library!.verify(doc))}>Verify {doc.title}</Button>
+        <Button variant="primary" disabled={busy} onclick={() => run(() => library!.verify(doc))}>{s.verify} {doc.title}</Button>
       {/if}
     </div>
   </header>
@@ -81,13 +81,13 @@
       </Banner>
     </div>
   {/if}
-  {#if blocked}<div class="notice"><Banner kind="stop" title="Cannot approve {action ? actionCode(action) : ''}">{blocked}</Banner></div>{/if}
-  {#if failure}<div class="notice"><Banner kind="stop" title="Not saved">{failure}</Banner></div>{/if}
+  {#if blocked}<div class="notice"><Banner kind="stop" title="{s.cannotApprove} {action ? actionCode(action) : ''}">{blocked}</Banner></div>{/if}
+  {#if failure}<div class="notice"><Banner kind="stop" title={s.notSaved}>{failure}</Banner></div>{/if}
 
   <div class="split">
-    <Card label="Manuals & warranty PDFs">
+    <Card label={s.manualsWarrantyPdfs}>
       <div class="stack">
-        <Text as="h2" variant="eyebrow">Manuals &amp; warranty PDFs</Text>
+        <Text as="h2" variant="eyebrow">{s.manualsWarrantyPdfs}</Text>
         <ul class="stack">
           {#each shown.docs as d (d.id)}
             <li><Card tone="inset" padding="none" selected={d.id === pickedId}>
@@ -96,10 +96,10 @@
                   {#if d.status === 'verified'}
                     <Text variant="caption" tone="muted" mono><NumberSafeText text="{fileName(d.url)}{d.pages ? ` · ${d.pages}\u00a0p.` : ''}" /></Text>
                   {:else}
-                    <Text variant="caption" tone="muted">Proposed by {view.proposers.get(d.proposedBy.id) ?? 'technician'}</Text>
+                    <Text variant="caption" tone="muted">{s.proposedBy} {view.proposers.get(d.proposedBy.id) ?? s.technician}</Text>
                   {/if}
                 {/snippet}
-                {#snippet trailing()}<Badge tone={docTone(d)}>{d.status === 'verified' ? 'Verified' : 'Review'}</Badge>{/snippet}
+                {#snippet trailing()}<Badge tone={docTone(d)}>{d.status === 'verified' ? s.verified : s.review}</Badge>{/snippet}
               </ListRow>
             </Card></li>
           {/each}
@@ -107,9 +107,9 @@
       </div>
     </Card>
 
-    <Card label="Field actions">
+    <Card label={s.fieldActions}>
       <div class="stack">
-        <Text as="h2" variant="eyebrow">Field actions</Text>
+        <Text as="h2" variant="eyebrow">{s.fieldActions}</Text>
         {#if packId && !shown.actions.length}<Text as="p" variant="body" tone="muted">{s.noActions}</Text>{/if}
         <ul class="stack">
           {#each shown.actions as a (a.id)}
@@ -119,9 +119,9 @@
               <ListRow title="{actionCode(a)} · {a.title}" onclick={() => (selectedId = a.id)}>
                 {#snippet below()}
                   {#if a.status === 'ai_draft'}
-                    <Text variant="caption"><NumberSafeText text="{models} p.&nbsp;{a.source.pdfPage}: “{a.source.quote}”{quals ? ` Requires ${quals}.` : ''}" /></Text>
+                    <Text variant="caption"><NumberSafeText text="{models} p.&nbsp;{a.source.pdfPage}: “{a.source.quote}”{quals ? ` ${s.requires} ${quals}.` : ''}" /></Text>
                   {:else}
-                    <Text variant="caption" tone="muted"><NumberSafeText text="{models} p.&nbsp;{a.source.pdfPage}{quals ? ` · ${quals}` : ''} · {a.voidsWarranty ? 'Voids warranty' : 'Keeps warranty'}" /></Text>
+                    <Text variant="caption" tone="muted"><NumberSafeText text="{models} p.&nbsp;{a.source.pdfPage}{quals ? ` · ${quals}` : ''} · {a.voidsWarranty ? s.voidsWarranty : s.keepsWarranty}" /></Text>
                   {/if}
                 {/snippet}
                 {#snippet trailing()}<Badge tone={actionTone(a)}>{actionLabel(a)}</Badge>{/snippet}

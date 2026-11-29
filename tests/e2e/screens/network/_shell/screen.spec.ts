@@ -131,7 +131,7 @@ test.describe('sandbox membership', () => {
     await page.getByRole('link', { name: /^Service network\b/i }).click();
     await expect(page.getByRole('navigation', { name: 'Service network', exact: true }).getByRole('link')).toHaveText(sections.map(sectionText));
     await page.getByText(/^Role: /).click();
-    await expect(page.getByRole('radio')).toHaveCount(2);
+    await expect(page.getByRole('group', { name: 'Demo role', exact: true }).getByRole('radio')).toHaveCount(2);
     await expect(page.getByRole('radio', { name: /^Administrator/ })).toBeChecked();
     // The role change navigates immediately and unmounts the radio group.
     await page.getByRole('radio', { name: /^Owner technician/ }).click();
@@ -180,7 +180,7 @@ test.describe('sandbox membership', () => {
       await page.screenshot({ path: testInfo.outputPath('restricted.png') });
 
       expect(await sandboxIdentity(page)).toEqual({ uid: 'uid_iphone', demo: 'demo_jury_01', repo: 'demo_jury_01', caseId: 'case_heat_pump' });
-      await expect(page.getByRole('radio')).toHaveCount(0);
+      await expect(page.getByRole('group', { name: 'Demo role', exact: true }).getByRole('radio')).toHaveCount(0);
       await page.reload();
       await expect(restricted).toBeVisible();
       await recover.click();

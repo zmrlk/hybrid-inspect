@@ -33,7 +33,7 @@
   const code = (id: string) => id.toUpperCase().replaceAll('_', '-');
   const now = new Date();
   const choices = slots(now);
-  const slotOptions = choices.map(value => ({ value, label: when(value) }));
+  const slotOptions = $derived(choices.map(value => ({ value, label: when(value) })));
 
   const rows = $derived((view?.rows ?? []).filter(r => !technicianFilter || r.order.assignedTechnicianId === technicianFilter));
   const filteredName = $derived(view?.technicians.find(t => t.id === technicianFilter)?.displayName ?? technicianFilter);
@@ -254,7 +254,7 @@
     <form class="form" novalidate onsubmit={(e) => { e.preventDefault(); void submit(); }}>
       <fieldset class="group">
         <legend><Text variant="eyebrow">{s.device}</Text></legend>
-        <Field search label={s.findDevice} bind:value={deviceQuery} />
+        <Field search label={s.findDevice} placeholder={s.findDevice} bind:value={deviceQuery} />
         {#if deviceMatches.length}
           <OptionList label={s.chooseDevice} bind:value={form.deviceId}
             options={deviceMatches.map(d => ({ value: d.id, title: `${d.model} · ${d.serialNumber}` }))} />
