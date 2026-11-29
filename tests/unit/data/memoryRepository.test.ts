@@ -1,3 +1,4 @@
+import { BroadcastChannel, locks } from 'node:worker_threads';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DomainValidationError, type Message, type WarrantyClaim } from '../../../src/domain';
 import { createMemoryRepository, type MemoryRepository } from '../../../src/data/memory/memoryRepository';
@@ -39,6 +40,42 @@ describe('demo seed', () => {
 });
 
 describe('memory repository', () => {
+  it('commits only one concurrent assignment across independent tabs', async () => {
+    vi.stubGlobal('navigator', { locks });
+    vi.stubGlobal('BroadcastChannel', BroadcastChannel);
+    try {
+      const seed = buildExampleSeed();
+      const order = { ...seed.workOrders![0], id: 'wo_parallel', status: 'open' as const, visitIds: [], assignedTechnicianId: null };
+      seed.workOrders!.push(order);
+      const demo = crypto.randomUUID();
+      const a = tab(demo, seed);
+      const b = tab(demo, seed);
+      await a.put('messages', message('msg_ready', 'case_hp_0001'));
+      await vi.waitFor(async () => expect(await b.get('messages', 'msg_ready')).not.toBeNull());
+      const visit = { ...seed.visits![0], workOrderId: order.id, sequence: 1, status: 'planned' as const, caseIds: [] };
+      const results = await Promise.allSettled([
+        a.scheduleVisit(order, { ...visit, id: 'visit_a', technicianId: 'tech_01' }, false),
+        b.scheduleVisit(order, { ...visit, id: 'visit_b', technicianId: 'tech_02' }, false),
+      ]);
+      expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+      expect(results.find(r => r.status === 'rejected')).toMatchObject({ reason: new Error('The work order has changed.') });
+      const winner = results[0].status === 'fulfilled' ? 'visit_a' : 'visit_b';
+      for (const repo of [a, b]) {
+        await vi.waitFor(async () => {
+          expect((await repo.list('visits', { workOrderId: order.id })).map(v => v.id)).toEqual([winner]);
+          expect((await repo.get('workOrders', order.id))?.visitIds).toEqual([winner]);
+        });
+      }
+      a.close();
+      b.close();
+      const reopened = tab(demo, seed);
+      await reopened.scheduleVisit(order, { ...visit, id: 'visit_fresh' }, false);
+      expect((await reopened.get('workOrders', order.id))?.visitIds).toEqual(['visit_fresh']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('network answer reaches the technician tab for the same case', async () => {
     const technician = tab('demo-a');
     const network = tab('demo-a');
