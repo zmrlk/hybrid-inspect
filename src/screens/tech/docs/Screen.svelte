@@ -142,9 +142,17 @@
               href={manual ? pageHref(manual.url, hit.source.pdfPage) : undefined} />
           </div>
         </Card>
-      {:else}
-        <Text as="p" variant="body" tone="muted">{s.noStops}</Text>
       {/each}
+      {#each current.checks as check (check.key)}
+        <Card label={check.title}>
+          <div class="stack">
+            <Text as="h3" variant="bodyStrong">{check.title}</Text>
+            <CitationCard title={titleOf(null)} page={check.source.pdfPage} quote={check.source.quote}
+              href={manual ? pageHref(manual.url, check.source.pdfPage) : undefined} />
+          </div>
+        </Card>
+      {/each}
+      {#if !current.stops.length}<Text as="p" variant="body" tone="muted">{s.noStops}</Text>{/if}
     </section>
 
     <section class="block" aria-labelledby="do-title">

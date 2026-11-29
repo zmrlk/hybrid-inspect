@@ -38,11 +38,19 @@ test('lists the pack documents and the cited catalog action of the open case', a
   const docs = page.getByRole('list', { name: 'Documents' });
   await expect(docs.getByRole('link', { name: /AW-9 service manual/ })).toHaveAttribute('href', '/demo/heat-pump/aw9-service-manual.pdf');
   await expect(docs.getByText(/Service manual · EN · 32 pages/)).toBeVisible();
-  const action = page.getByRole('region', { name: 'Clean outdoor heat exchanger and check fan' });
+  const action = page.getByRole('region', { name: 'Clean outdoor heat exchanger and check fan', exact: true });
   await expect(action.getByText('Chosen for this case')).toBeVisible();
   await expect(action.getByRole('link', { name: /p\. 14/ })).toHaveAttribute('href', /aw9-service-manual\.pdf#page=14$/);
+  const check = page.getByRole('region', { name: /FA-104/ });
+  await expect(check.getByText(/verify ΔT drops below 8\.0 K/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Community notes' })).toBeVisible();
   await evidence(page, 'docs-case');
+});
+
+test('a stop rule matching the fault comes first with its page', async ({ page }) => {
+  await page.goto(docsUrl('C-2291'));
+  await expect(page.getByRole('heading', { name: 'Documentation', level: 1 })).toBeVisible();
+  await evidence(page, 'docs-stop');
 });
 
 test('answers a short question with a verified quote and the real source badge', async ({ page }) => {
@@ -86,9 +94,10 @@ test('without an open visit the screen offers the way back', async ({ page }) =>
   await expect(page.getByRole('list', { name: 'Documents' })).toHaveCount(0);
 });
 
-test('Case, Decision and the menu open Documentation for the same case', async ({ page }) => {
-  for (const screen of ['case', 'decision']) {
+test('Case, Decision and the station open Documentation for the same case', async ({ page }) => {
+  for (const screen of ['case', 'decision', 'device']) {
     await page.goto('/?case=C-2284#/tech/' + screen);
+    if (screen === 'device') await evidence(page, 'entry-station');
     await page.getByRole('link', { name: 'Documentation' }).first().click();
     await expect(page).toHaveURL(/\?case=C-2284#\/tech\/docs$/);
     await expect(page.getByRole('heading', { name: 'Documentation', level: 1 })).toBeVisible();

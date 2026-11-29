@@ -61,7 +61,7 @@ screen, so links from Case, Decision, the station and MOJE-574 need no extra par
 | E1 | Case screen | "Documentation" link to `#/tech/docs` keeps `?case=` |
 | E2 | Decision screen | Same link |
 | E3 | Device station | Same link |
-| E4 | Menu | Documentation appears in the technician menu because the route is no longer a placeholder (works on demo data) |
+| E4 | Menu | The route is no longer a placeholder, so it joins `menuRoutes` (`tests/unit/app/router.test.ts`). The technician bar keeps its five tabs; Documentation belongs to the case like Case and Decision |
 
 ## Invariants
 

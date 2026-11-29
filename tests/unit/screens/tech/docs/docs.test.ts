@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import type { FieldAction } from '../../../../../src/domain';
 import { communityNotes, type CommunityNote } from '../../../../../src/screens/tech/docs/community';
-import { codesIn, hostedUrl, pageHref } from '../../../../../src/screens/tech/docs/docs';
+import { codesIn, faultChecks, hostedUrl, pageHref, symptomCodes } from '../../../../../src/screens/tech/docs/docs';
 
 describe('codesIn', () => {
   it('finds rule codes as whole words in any case', () => {
@@ -42,5 +44,21 @@ describe('communityNotes', () => {
     const { notes, error } = await communityNotes(q, { x: async () => { throw new Error('offline'); } });
     expect(notes).toEqual([]);
     expect(error).toBe('offline');
+  });
+});
+
+describe('fault checks', () => {
+  const pack = JSON.parse(readFileSync('public/demo/heat-pump/pack.json', 'utf8'));
+  const actions = pack.FieldAction as FieldAction[];
+  it('reads display codes from the symptom', () => {
+    expect(symptomCodes('E-HP stop after 20 min; fins blocked')).toEqual(['E-HP']);
+    expect(symptomCodes('Display shows e21 and water left')).toEqual(['E21']);
+    expect(symptomCodes('Noisy fan')).toEqual([]);
+  });
+  it('lists the thresholds of actions citing the code, with the manual page', () => {
+    const checks = faultChecks(actions, ['E-HP'], null);
+    expect(checks.map((c) => c.source.pdfPage)).toContain(14);
+    expect(checks.every((c) => c.source.quote.length > 0)).toBe(true);
+    expect(faultChecks(actions, [], null)).toEqual([]);
   });
 });
