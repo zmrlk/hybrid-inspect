@@ -3,11 +3,11 @@
   import { useApp } from '../../../app/context.svelte';
   import { Badge, Banner, Button, Card, EmptyState, ListRow, Text } from '../../../ui';
   import JobDetail from './JobDetail.svelte';
-  import { jobsOf, paymentLabel } from './jobs';
+  import { jobsOf } from './jobs';
   import { createJobStore } from './jobScreen.svelte';
   import NewJob from './NewJob.svelte';
   import { selection } from './selection';
-  import { s } from './strings';
+  import { paymentText, s } from './strings';
 
   const app = useApp();
   const store = createJobStore(app);
@@ -47,7 +47,7 @@
           {#each rows as row (row.id)}
             <ListRow title={row.device} meta={[store.customer(row.customerId)?.name, row.scheduledAt?.replace('T', ' ')].filter(Boolean).join(' · ')}
               onclick={() => store.pick(row.id)}>
-              {#snippet trailing()}<Badge tone={row.payment.status === 'paid' ? 'success' : row.closedAt ? 'danger' : 'neutral'} text={row.closedAt || row.payment.status === 'paid' ? paymentLabel(row) : s.open} />{/snippet}
+              {#snippet trailing()}<Badge tone={row.payment.status === 'paid' ? 'success' : row.closedAt ? 'danger' : 'neutral'} text={row.closedAt || row.payment.status === 'paid' ? paymentText(row) : s.open} />{/snippet}
             </ListRow>
           {/each}
         </Card>

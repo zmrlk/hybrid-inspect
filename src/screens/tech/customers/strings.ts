@@ -1,7 +1,5 @@
-/**
- * UI text of the customer screens in the shape `defineStrings({ en, pl })` expects (MOJE-570);
- * `s` is the English set until the shared dictionary is merged and picks the locale.
- */
+import { defineStrings } from '../../../lib/i18n/index.svelte';
+
 const en = {
   addCustomer: 'Add customer',
   name: 'Customer name',
@@ -30,7 +28,7 @@ const en = {
   osmCredit: 'Address data © OpenStreetMap contributors',
 };
 
-const pl: typeof en = {
+const pl: Parameters<typeof defineStrings<typeof en>>[0]['pl'] = {
   addCustomer: 'Dodaj klienta',
   name: 'Nazwa klienta',
   street: 'Adres',
@@ -58,5 +56,5 @@ const pl: typeof en = {
   osmCredit: 'Dane adresowe © autorzy OpenStreetMap',
 };
 
-export const strings = { en, pl };
-export const s = strings.en;
+export const strings = defineStrings({ en, pl });
+export const s = strings;

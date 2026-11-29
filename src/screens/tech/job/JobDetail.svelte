@@ -3,12 +3,12 @@
   import { useApp } from '../../../app/context.svelte';
   import { CATALOG, draftNote, priceLines, quoteFromCatalog, suggestFollowUp, validFollowUpDate } from '../../../ai/backoffice/backoffice';
   import type { AiOrigin } from '../../../lib/contracts';
-  import { Badge, Banner, Button, Card, Field, ListRow, Sheet, Text } from '../../../ui';
+  import { Badge, Banner, Button, Card, Field, ListRow, Sheet, StickyAction, Text } from '../../../ui';
   import type { Job } from '../customers/directory';
-  import { localDate, money, paymentLabel, quoteTotal, updateJob } from './jobs';
+  import { localDate, money, quoteTotal, updateJob } from './jobs';
   import type { JobStore } from './jobScreen.svelte';
   import { selection } from './selection';
-  import { s } from './strings';
+  import { paymentText, s } from './strings';
 
   let { store, job }: { store: JobStore; job: Job } = $props();
   const app = useApp();
@@ -152,8 +152,8 @@
 
 <section>
   <Text as="h2" variant="caption" tone="muted">{s.payment}</Text>
-  <Text as="p" variant="bodyStrong">{paymentLabel(job)}</Text>
-  <Button variant="primary" size="touch" block onclick={() => { selection.job = job.id; location.hash = '#/tech/payment'; }}>{s.takePayment}</Button>
+  <Text as="p" variant="bodyStrong">{paymentText(job)}</Text>
+  <StickyAction label={s.takePayment} onclick={() => { selection.job = job.id; location.hash = '#/tech/payment'; }} />
 </section>
 
 <Sheet bind:open={picking} title={s.priceList}>

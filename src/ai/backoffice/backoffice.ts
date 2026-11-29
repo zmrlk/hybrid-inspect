@@ -149,7 +149,7 @@ export function quoteFromCatalog(input: QuoteInput, deps: BackofficeDeps = {}, c
   };
   const prompt = [
     'Pick the price list items this visit used. Choose ids only from the list; do not invent items or prices.',
-    'Include the call-out fee for every visit and labour hours when work was done.',
+    'Include the call-out fee for every visit, every listed part the visit says was replaced or fitted, and one labour hour when work was done.',
     `PRICE LIST:\n${catalog.map((c) => `${c.id}: ${c.label} (${c.family})`).join('\n')}`,
     DATA_ONLY,
     `VISIT: """${[input.device, input.fault, input.note].filter(Boolean).join('\n')}"""`,
@@ -179,43 +179,50 @@ export function validFollowUpDate(date: string, today: string): boolean {
   return days >= 1 && days <= FOLLOW_UP_HORIZON_DAYS;
 }
 
-export const FOLLOW_UP_WINDOW_DAYS = 28;
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+export const DEFAULT_FOLLOW_UP_DAYS = 7;
 
-/** The next days with their weekday names, computed in code: the model picks a day, it never does date arithmetic. */
-export function upcomingDays(today: string, count = FOLLOW_UP_WINDOW_DAYS): { date: string; label: string }[] {
+/**
+ * The model only reads what the note says (a weekday or a number of days); code turns it into a date:
+ * the next such weekday after `today`, `today + days`, or a week ahead when the note names no day.
+ */
+export function resolveFollowUpDate(today: string, when: { weekday: string | null; days: number | null }): string {
   const start = Date.parse(`${today}T12:00:00Z`);
-  return Array.from({ length: count }, (_, i) => {
-    const day = new Date(start + (i + 1) * DAY_MS);
-    return { date: day.toISOString().slice(0, 10), label: day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) };
-  });
+  const target = WEEKDAYS.indexOf(when.weekday as (typeof WEEKDAYS)[number]);
+  let ahead = DEFAULT_FOLLOW_UP_DAYS;
+  if (target >= 0) ahead = ((target - new Date(start).getUTCDay() + 6) % 7) + 1;
+  else if (when.days !== null && Number.isInteger(when.days) && when.days >= 1 && when.days <= FOLLOW_UP_HORIZON_DAYS) ahead = when.days;
+  return new Date(start + ahead * DAY_MS).toISOString().slice(0, 10);
 }
+
+const FOLLOW_UP_SCHEMA = {
+  type: 'object',
+  properties: {
+    needed: { type: 'boolean' },
+    weekday: { anyOf: [{ enum: [...WEEKDAYS] }, { type: 'null' }] },
+    days: { anyOf: [{ type: 'integer', minimum: 1, maximum: FOLLOW_UP_HORIZON_DAYS }, { type: 'null' }] },
+    reason: { type: 'string', maxLength: 120 },
+  },
+  required: ['needed', 'weekday', 'days', 'reason'],
+} as const;
 
 /** `today` is the local day `YYYY-MM-DD`. */
 export function suggestFollowUp(note: string, today: string, deps: BackofficeDeps = {}): Promise<BackofficeRun<FollowUp | null>> {
-  const days = upcomingDays(today);
-  const weekday = new Date(`${today}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' });
-  const schema = {
-    type: 'object',
-    properties: {
-      needed: { type: 'boolean' },
-      date: { anyOf: [{ enum: days.map((d) => d.date) }, { type: 'null' }] },
-      reason: { type: 'string', maxLength: 120 },
-    },
-    required: ['needed', 'date', 'reason'],
-  };
   const prompt = [
     'Does this visit note ask for another visit or a reminder (bring a part, come back, check again)?',
-    `Today is ${weekday} ${today}. Pick the date from this calendar only; if the note names no day, pick the date 7 days ahead.`,
-    `CALENDAR:\n${days.map((d) => `${d.date} = ${d.label}`).join('\n')}`,
-    'If no follow-up is needed, answer needed false, date null.',
+    'If it names a day of the week, give weekday. If it says "in N days" or "next week", give days (next week = 7). Otherwise both null.',
+    'reason: what to do on that visit, in a few words.',
+    'If no follow-up is needed, answer needed false.',
     DATA_ONLY,
     `NOTE: """${note}"""`,
   ].join('\n');
-  return run(schema, prompt, (value) => {
+  return run(FOLLOW_UP_SCHEMA, prompt, (value) => {
     const answer = field(value, '$');
     if (answer.needed !== true) return null;
-    const date = typeof answer.date === 'string' ? answer.date : '';
-    if (!validFollowUpDate(date, today)) throw new Error(`$.date: ${date || 'missing'} is not a day within the next year.`);
+    const weekday = typeof answer.weekday === 'string' ? answer.weekday : null;
+    const days = typeof answer.days === 'number' ? answer.days : null;
+    const date = resolveFollowUpDate(today, { weekday, days });
+    if (!validFollowUpDate(date, today)) throw new Error(`$.date: ${date} is not a day within the next year.`);
     return { date, reason: text(answer.reason, '$.reason', 120) || 'Follow-up visit' };
   }, () => null, deps);
 }

@@ -1,7 +1,5 @@
-/**
- * Back office text on Today in the shape `defineStrings({ en, pl })` expects (MOJE-570);
- * `s` is the English set until the shared dictionary is merged and picks the locale.
- */
+import { defineStrings } from '../../../lib/i18n/index.svelte';
+
 const en = {
   backOffice: 'My jobs',
   newJob: 'New job',
@@ -17,7 +15,7 @@ const en = {
   manual: (reason: string) => `Manual summary: ${reason}`,
 };
 
-const pl: typeof en = {
+const pl: Parameters<typeof defineStrings<typeof en>>[0]['pl'] = {
   backOffice: 'Moje zlecenia',
   newJob: 'Nowe zlecenie',
   addCustomer: 'Dodaj klienta',
@@ -32,5 +30,5 @@ const pl: typeof en = {
   manual: (reason: string) => `Podsumowanie ręczne: ${reason}`,
 };
 
-export const strings = { en, pl };
-export const s = strings.en;
+export const strings = defineStrings({ en, pl });
+export const s = strings;

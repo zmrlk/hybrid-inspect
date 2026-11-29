@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { methodText, paymentText } from '../job/strings';
   import { onMount } from 'svelte';
   import { useApp } from '../../../app/context.svelte';
-  import { Badge, Banner, Button, Card, EmptyState, Field, ListRow, SegmentedControl, Text } from '../../../ui';
+  import { Badge, Banner, Button, Card, EmptyState, Field, ListRow, SegmentedControl, StickyAction, Text } from '../../../ui';
   import type { PaymentMethod } from '../customers/directory';
-  import { closeUnpaid, markPaid, methodLabels, money, parseAmount, paymentLabel, quoteTotal, unpaidJobs } from '../job/jobs';
+  import { closeUnpaid, markPaid, money, parseAmount, quoteTotal, unpaidJobs } from '../job/jobs';
   import { createJobStore } from '../job/jobScreen.svelte';
   import { selection } from '../job/selection';
   import { s } from './strings';
@@ -61,7 +62,7 @@
       <ListRow title={job.device} meta={[customer?.name, s.quoted(money(quoteTotal(job.quote)))].filter(Boolean).join(' · ')} />
     </Card>
     {#if job.payment.status === 'paid'}
-      <Banner kind="info" title={paymentLabel(job)}>{customer ? s.savedHistory(customer.name) : ''}</Banner>
+      <Banner kind="info" title={paymentText(job)}>{customer ? s.savedHistory(customer.name) : ''}</Banner>
       <div class="row">
         <Button size="touch" onclick={() => open('#/tech/customers', () => { selection.customer = job.customerId; })}>{s.history}</Button>
         <Button size="touch" variant="link" onclick={() => open('#/tech/job', () => { selection.job = job.id; })}>{s.backToJob}</Button>
@@ -69,18 +70,18 @@
     {:else}
       <Field label={s.amount} bind:value={amount} type="text" mono error={error || undefined} />
       <SegmentedControl label={s.method} bind:value={method}
-        options={(['cash', 'card', 'transfer'] as const).map((value) => ({ value, label: methodLabels[value] }))} />
+        options={(['cash', 'card', 'transfer'] as const).map((value) => ({ value, label: methodText(value) }))} />
       <Text as="p" variant="caption" tone="muted">{s.recordOnly}</Text>
       {#if store.error}<Banner kind="stop" title={store.error} />{/if}
-      <Button variant="primary" size="touch" block disabled={saving} onclick={() => record(true)}>{s.markPaid}</Button>
-      {#if !job.closedAt}<Button variant="link" size="touch" disabled={saving} onclick={() => record(false)}>{s.leaveUnpaid}</Button>{/if}
+      <StickyAction label={s.markPaid} disabled={saving} onclick={() => record(true)}
+        secondary={job.closedAt ? undefined : { label: s.leaveUnpaid, onclick: () => record(false) }} />
     {/if}
     {#if others.length}
       <Text as="h2" variant="caption" tone="muted">{s.unpaid}</Text>
       <Card padding="none">
         {#each others as other (other.id)}
           <ListRow title={other.device} meta={store.customer(other.customerId)?.name} onclick={() => store.pick(other.id)}>
-            {#snippet trailing()}<Badge tone="danger" text={paymentLabel(other)} />{/snippet}
+            {#snippet trailing()}<Badge tone="danger" text={paymentText(other)} />{/snippet}
           </ListRow>
         {/each}
       </Card>

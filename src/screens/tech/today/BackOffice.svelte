@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { paymentText } from '../job/strings';
   import { onMount } from 'svelte';
   import { useApp } from '../../../app/context.svelte';
   import { summarizeDay, type BackofficeRun } from '../../../ai/backoffice/backoffice';
-  import { Badge, Banner, Button, Card, ListRow, Text } from '../../../ui';
+  import { Badge, Banner, Button, Card, ListRow, ShortcutTiles, Text } from '../../../ui';
   import { loadDirectory, updateDirectory, type CustomerDirectory } from '../customers/directory';
-  import { dueFollowUps, loadDemoVisit, localDate, openJobs, paymentLabel, unpaidJobs } from '../job/jobs';
+  import { dueFollowUps, loadDemoVisit, localDate, openJobs, unpaidJobs } from '../job/jobs';
   import { selection } from '../job/selection';
   import { dayFacts } from './backoffice';
   import { s } from './strings';
@@ -52,11 +53,11 @@
     <Text as="h2" variant="title">{s.backOffice}</Text>
     {#if unpaid.length}<Badge tone="danger" text={s.unpaid(unpaid.length)} />{/if}
   </div>
-  <div class="row">
-    <Button size="touch" icon="plus" onclick={() => go('#/tech/job', () => { selection.newJob = { customerId: null }; })}>{s.newJob}</Button>
-    <Button size="touch" icon="customers" onclick={() => go('#/tech/customers', () => { selection.addCustomer = true; })}>{s.addCustomer}</Button>
-    <Button size="touch" variant="link" onclick={demo}>{s.loadDemo}</Button>
-  </div>
+  <ShortcutTiles label={s.backOffice} items={[
+    { label: s.newJob, icon: 'plus', count: open.length, onclick: () => go('#/tech/job', () => { selection.newJob = { customerId: null }; }) },
+    { label: s.addCustomer, icon: 'customers', onclick: () => go('#/tech/customers', () => { selection.addCustomer = true; }) },
+    { label: s.loadDemo, icon: 'bolt', onclick: demo },
+  ]} />
   {#if failed}<Banner kind="attention" title={s.loadFailed} />{/if}
   {#if open.length || unpaid.length || due.length}
     <Card padding="none">
@@ -68,7 +69,7 @@
       {/each}
       {#each unpaid as job (job.id)}
         <ListRow title={job.device} meta={name(job.customerId)} onclick={() => go('#/tech/payment', () => { selection.job = job.id; })}>
-          {#snippet trailing()}<Badge tone="danger" text={paymentLabel(job)} />{/snippet}
+          {#snippet trailing()}<Badge tone="danger" text={paymentText(job)} />{/snippet}
         </ListRow>
       {/each}
       {#each due as job (job.id)}

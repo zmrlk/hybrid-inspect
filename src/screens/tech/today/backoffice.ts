@@ -13,7 +13,7 @@ export function dayFacts(directory: CustomerDirectory, today: string, networkVis
   const received = paidToday.reduce((sum, j) => sum + (j.payment.status === 'paid' ? Math.round(j.payment.amountEur * 100) : 0), 0) / 100;
   const owed = unpaid.reduce((sum, j) => sum + Math.round(quoteTotal(j.quote) * 100), 0) / 100;
   return [
-    `Network visits today: ${networkVisits}.`,
+    `Network visits scheduled today: ${networkVisits}.`,
     `Own jobs open: ${open.length}${open.length ? ` (${open.map((j) => j.device).join('; ')})` : ''}.`,
     `Unpaid jobs: ${unpaid.length}${unpaid.length ? `, ${money(owed)} owed` : ''}.`,
     `Paid today: ${paidToday.length}${paidToday.length ? `, ${money(received)} received` : ''}.`,

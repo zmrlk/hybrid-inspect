@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { paymentText } from '../job/strings';
   import { useApp } from '../../../app/context.svelte';
   import { caseCode } from '../../../lib/format/caseCode';
   import { ActiveCaseBar, Badge, Banner, Button, Card, EmptyState, Field, Icon, ListRow, Text } from '../../../ui';
-  import { addCustomer, paymentLabel } from '../job/jobs';
+  import { addCustomer } from '../job/jobs';
   import { selection } from '../job/selection';
   import AddCustomer from './AddCustomer.svelte';
   import { createCustomerScreen } from './customerScreen.svelte';
@@ -87,7 +88,7 @@
         {#each list.jobs as job (job.id)}
           <ListRow title={job.device} meta={[job.scheduledAt?.replace('T', ' '), job.fault].filter(Boolean).join(' · ')}
             onclick={() => { selection.job = job.id; location.hash = '#/tech/job'; }}>
-            {#snippet trailing()}<Badge tone={job.payment.status === 'paid' ? 'success' : job.closedAt ? 'danger' : 'neutral'} text={job.closedAt || job.payment.status === 'paid' ? paymentLabel(job) : s.open} />{/snippet}
+            {#snippet trailing()}<Badge tone={job.payment.status === 'paid' ? 'success' : job.closedAt ? 'danger' : 'neutral'} text={job.closedAt || job.payment.status === 'paid' ? paymentText(job) : s.open} />{/snippet}
           </ListRow>
         {:else}
           <p class="empty">{s.noJobs}</p>

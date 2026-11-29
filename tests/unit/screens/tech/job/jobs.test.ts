@@ -69,7 +69,7 @@ describe('technician jobs on this device', () => {
     expect(dueFollowUps(d, '2026-11-29')).toHaveLength(1);
     d = markPaid(d, 'j1', 'cash', 140, now);
     const facts = dayFacts(d, '2026-11-29', 3).join('\n');
-    expect(facts).toContain('Network visits today: 3.');
+    expect(facts).toContain('Network visits scheduled today: 3.');
     expect(facts).toContain('Paid today: 1, €140.00 received.');
     expect(facts).not.toMatch(/Ana|Sample Street|Flat/);
   });

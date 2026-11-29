@@ -1,7 +1,7 @@
-/**
- * UI text of the job screens in the shape `defineStrings({ en, pl })` expects (MOJE-570);
- * `s` is the English set until the shared dictionary is merged and picks the locale.
- */
+import { defineStrings } from '../../../lib/i18n/index.svelte';
+import type { Job, PaymentMethod } from '../customers/directory';
+import { money, quoteTotal } from './jobs';
+
 const en = {
   jobs: 'Jobs',
   newJob: 'New job',
@@ -56,9 +56,14 @@ const en = {
   saved: 'Saved on this phone only.',
   saveFailed: 'Not saved on this device. Try again.',
   line: (qty: number, unit: string) => `${qty} × ${unit}`,
+  cash: 'Cash',
+  card: 'Card',
+  transfer: 'Transfer',
+  paidAs: (method: string, amount: string) => `Paid · ${method} · ${amount}`,
+  unpaidFor: (amount: string) => `Unpaid · ${amount}`,
 };
 
-const pl: typeof en = {
+const pl: Parameters<typeof defineStrings<typeof en>>[0]['pl'] = {
   jobs: 'Zlecenia',
   newJob: 'Nowe zlecenie',
   allJobs: 'Wszystkie zlecenia',
@@ -111,8 +116,22 @@ const pl: typeof en = {
   manual: (reason: string) => `Wynik ręczny: ${reason}`,
   saved: 'Zapisane tylko w tym telefonie.',
   saveFailed: 'Nie zapisano na tym urządzeniu. Spróbuj ponownie.',
-  line: (qty: number, unit: string) => `${qty} × ${unit}`,
+  line: (qty: number, unit: string) => `${qty} szt. × ${unit}`,
+  cash: 'Gotówka',
+  card: 'Karta',
+  transfer: 'Przelew',
+  paidAs: (method: string, amount: string) => `Opłacone · ${method} · ${amount}`,
+  unpaidFor: (amount: string) => `Nieopłacone · ${amount}`,
 };
 
-export const strings = { en, pl };
-export const s = strings.en;
+export const strings = defineStrings({ en, pl });
+export const s = strings;
+
+export const methodText = (method: PaymentMethod) => strings[method];
+
+/** Payment state for display in the current language. */
+export function paymentText(job: Job): string {
+  return job.payment.status === 'paid'
+    ? strings.paidAs(strings[job.payment.method], money(job.payment.amountEur))
+    : strings.unpaidFor(money(quoteTotal(job.quote)));
+}

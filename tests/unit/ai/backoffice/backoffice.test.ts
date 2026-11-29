@@ -45,11 +45,12 @@ describe('on-device back office', () => {
   });
 
   it('accepts a follow-up only as a future day within a year', async () => {
-    expect((await suggestFollowUp('Bring the sensor on Thursday', '2026-11-29', local({ needed: true, date: '2026-12-03', reason: 'Bring sensor' }))).data)
+    expect((await suggestFollowUp('Bring the sensor on Thursday', '2026-11-29', local({ needed: true, weekday: 'Thursday', days: null, reason: 'Bring sensor' }))).data)
       .toEqual({ date: '2026-12-03', reason: 'Bring sensor' });
-    expect((await suggestFollowUp('All fixed', '2026-11-29', local({ needed: false, date: null, reason: '' }))).data).toBeNull();
-    const past = await suggestFollowUp('come back', '2026-11-29', local({ needed: true, date: '2026-11-01', reason: 'x' }));
-    expect(past).toMatchObject({ origin: 'manual', data: null });
+    expect((await suggestFollowUp('All fixed', '2026-11-29', local({ needed: false, weekday: null, days: null, reason: '' }))).data).toBeNull();
+    expect((await suggestFollowUp('come back', '2026-11-29', local({ needed: true, weekday: null, days: null, reason: 'x' }))).data?.date).toBe('2026-12-06');
+    expect((await suggestFollowUp('in 3 days', '2026-11-29', local({ needed: true, weekday: null, days: 3, reason: 'x' }))).data?.date).toBe('2026-12-02');
+    expect((await suggestFollowUp('x', '2026-11-29', local({ needed: 'yes' }))).data).toBeNull();
     for (const bad of ['2026-11-29', '2026-02-30', '29.12.2026', '2028-01-01']) expect(validFollowUpDate(bad, '2026-11-29')).toBe(false);
     expect(validFollowUpDate('2026-11-30', '2026-11-29')).toBe(true);
   });
@@ -64,11 +65,11 @@ describe('on-device back office', () => {
 });
 
 describe('follow-up calendar', () => {
-  it('lists the next days with weekdays computed in code', async () => {
-    const { upcomingDays } = await import('../../../../src/ai/backoffice/backoffice');
-    const days = upcomingDays('2026-11-29');
-    expect(days[0]).toEqual({ date: '2026-11-30', label: 'Monday 30 November' });
-    expect(days.find((d) => d.label.startsWith('Thursday'))?.date).toBe('2026-12-03');
-    expect(days).toHaveLength(28);
+  it('resolves weekdays and day counts in code, never on the same day', async () => {
+    const { resolveFollowUpDate } = await import('../../../../src/ai/backoffice/backoffice');
+    expect(resolveFollowUpDate('2026-11-29', { weekday: 'Thursday', days: null })).toBe('2026-12-03');
+    expect(resolveFollowUpDate('2026-12-03', { weekday: 'Thursday', days: null })).toBe('2026-12-10');
+    expect(resolveFollowUpDate('2026-11-29', { weekday: 'Funday', days: 400 })).toBe('2026-12-06');
+    expect(resolveFollowUpDate('2026-12-31', { weekday: null, days: 1 })).toBe('2027-01-01');
   });
 });
