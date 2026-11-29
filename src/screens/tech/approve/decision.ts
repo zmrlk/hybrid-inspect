@@ -1,8 +1,12 @@
+import { hasForbiddenText } from '../../../domain/text';
+import { reviewView, stopDocumentEntries, stopView } from '../../../ai/decision/stopView';
 import { InferenceSource, type GenerateContentResult } from 'firebase/ai';
-import { decideOnSite, defaultDeps, type DecisionDeps, type DecisionInput, type PackDocument } from '../../../ai/decision/decide';
+import { decideOnSite, restoreDecision, defaultDeps, type DecisionDeps, type DecisionInput, type PackDocument } from '../../../ai/decision/decide';
 import { loadDraftDocument } from '../../../ai/action-draft/draft';
+import { docTarget } from '../../../domain/docs/library';
 import type { Repository } from '../../../data/repository';
-import type { DocLibraryEntry, ServiceDecision, SharedCase } from '../../../domain';
+import { ServiceDecisionSpec, parse } from '../../../domain';
+import type { DocCitation, DocLibraryEntry, ServiceDecision, SharedCase } from '../../../domain';
 import { runCloud } from '../../../lib/cloud/resilience';
 import { ensureSignedIn } from '../../../lib/firebase/auth';
 
@@ -25,6 +29,7 @@ async function packDocument(entry: DocLibraryEntry): Promise<PackDocument> {
 export function withUnattachedManuals(
   decision: ServiceDecision, { pack, documents }: Pick<DecisionInput, 'pack' | 'documents'>,
 ): ServiceDecision {
+  if (decision.kind === 'stop' || decision.stopRuleIds.length) return decision;
   const listed = new Set(documents.map(d => d.entry.id));
   const missing = [
     ...pack.docIds.filter(id => !listed.has(id)),
@@ -48,6 +53,59 @@ export async function decisionInput(repo: Repository, record: SharedCase, image:
   const entries = library.filter(entry => pack.docIds.includes(entry.id));
   const documents = loadDocuments ? await Promise.all(entries.map(packDocument)) : entries.map(entry => ({ entry, pdf: null, pages: null }));
   return { payload: record.payload, image, pack, actions, library, documents, technician, stock, now: new Date().toISOString() };
+}
+
+export interface StoredView {
+  decision: ServiceDecision;
+  citations?: Promise<DocCitation[]>;
+}
+
+/** Determine the current instruction before loading the optional evidence for its citation cards. */
+export async function readStoredView(repo: Repository, record: SharedCase, decision: ServiceDecision): Promise<StoredView> {
+  const symptom = record.payload.card.symptom;
+  const origin = decision?.origin;
+  const context = {
+    origin: origin === 'in_cloud' || origin === 'demo_fixture' || origin === 'on_device' ? origin : 'manual' as const,
+    ms: Number.isFinite(decision?.ms) && decision.ms >= 0 ? decision.ms : 0,
+    bytesSent: Number.isFinite(decision?.bytesSent) && decision.bytesSent >= 0 ? decision.bytesSent : 0,
+    decidedAt: typeof decision?.decidedAt === 'string' && !hasForbiddenText(decision.decidedAt) && Number.isFinite(Date.parse(decision.decidedAt))
+      ? decision.decidedAt : record.payload.approvedAt,
+    offline: origin === 'on_device' || (origin === 'manual' && decision.offline === true),
+    stopRuleIds: decision?.stopRuleIds === undefined ? [] : Array.isArray(decision.stopRuleIds) ? decision.stopRuleIds : [''],
+  };
+  const device = await repo.get('devices', record.deviceId);
+  const pack = device && await repo.get('devicePacks', device.packId);
+  if (!pack || !device) return { decision: reviewView(context, symptom, 'Device documentation unavailable. Ask the network to review this case.') };
+  const input = { packId: pack.id, packVersion: pack.version, severity: record.payload.card.severity, symptom, errorCodes: [] };
+  const contaminated = hasForbiddenText(decision);
+  if (contaminated) context.stopRuleIds = [];
+  const stopped = stopView(context, input, []);
+  if (!stopped) {
+    if (contaminated) return { decision: reviewView(context, symptom, 'The saved decision contains disallowed characters. Ask the network to review the case.') };
+    if (decision?.kind === 'stop') {
+      return { decision: reviewView(context, symptom, 'No current stop rule confirms the stored decision. Ask the network to review this case.') };
+    }
+    try {
+      const stored = parse(ServiceDecisionSpec, { ...decision, stopRuleIds: [] }, '$decision');
+      const fixture = stored.origin === 'demo_fixture';
+      const data = await decisionInput(repo, record, null, !fixture);
+      let rebuilt = restoreDecision(stored, data);
+      if (!rebuilt && fixture && (stored.warranty.quote !== null || stored.docAnswer.citations.length)) {
+        const documents = await Promise.all(data.documents.map(doc => packDocument(doc.entry)));
+        rebuilt = restoreDecision(stored, { ...data, documents });
+      }
+      if (rebuilt) return { decision: stored.origin === 'demo_fixture' ? rebuilt : withUnattachedManuals(rebuilt, data) };
+    } catch {
+      // Missing source records and malformed legacy decisions both require review.
+    }
+    return { decision: reviewView(context, symptom, 'Ask the network to review this case.') };
+  }
+  const citations = repo.list('docLibrary', { networkId: device.networkId }).then(async library => {
+    const entries = stopDocumentEntries(pack.docIds, library, docTarget(device, pack));
+    const documents = await Promise.all(entries.map(packDocument));
+    return stopView(context, input, documents)?.docAnswer.citations ?? [];
+  }).catch(() => []);
+  return { decision: stopped, citations };
 }
 
 /**
@@ -91,16 +149,21 @@ async function sharedVersion(repo: Repository, record: SharedCase): Promise<Shar
 export async function requestDecision(repo: Repository, record: SharedCase, image: Blob | null, fixture: boolean): Promise<ServiceDecision> {
   const shared = await sharedVersion(repo, record);
   // Re-approving the same version must not ask the gateway again.
-  if (shared.decision) return shared.decision;
+  if (shared.decision) {
+    const view = await readStoredView(repo, shared, shared.decision);
+    if (!view.citations) return view.decision;
+    return { ...view.decision, docAnswer: { ...view.decision.docAnswer, citations: await view.citations } };
+  }
   // The fixture never reads documents: it cites only sources the network already verified, and stays offline.
   const input = await decisionInput(repo, record, image, !fixture);
   const decision = fixture
     ? asFixture((await decideOnSite(input, fixtureDeps(input))).decision)
-    : withUnattachedManuals((await runCloud(async () => {
-      // Offline, sign-in would fail before the on-device catalogue choice gets its turn.
-      if (navigator.onLine) await ensureSignedIn();
-      return decideOnSite(input, defaultDeps);
-    })).decision, input);
+    : withUnattachedManuals((await runCloud(() => decideOnSite(input, {
+      ...defaultDeps, cloudModel: async () => {
+        await ensureSignedIn();
+        return defaultDeps.cloudModel();
+      },
+    }))).decision, input);
   await repo.put('cases', { ...await sharedVersion(repo, record), decision });
   return decision;
 }

@@ -22,7 +22,8 @@ const library = [...DOC_KINDS.map(kindDoc), proposal];
 describe('doc library', () => {
   it('returns every verified document kind for the matching model, ignoring case and spacing', () => {
     expect(docsForModel(library, target).map((d) => d.kind)).toEqual([...DOC_KINDS]);
-    expect(docsForModel(library, { ...target, model: ' aw-9 ', manufacturer: 'TAVMELBY' })).toHaveLength(DOC_KINDS.length);
+    expect(docsForModel(library, { ...target, manufacturer: 'TAVMELBY' })).toEqual([]);
+    expect(docsForModel(library, { ...target, model: ' aw-9 ' })).toHaveLength(DOC_KINDS.length);
     expect(docsForModel(library, target, ['warranty_terms', 'error_codes']).map((d) => d.id)).toEqual(['doc_aw9_warranty_terms', 'doc_aw9_error_codes']);
   });
 

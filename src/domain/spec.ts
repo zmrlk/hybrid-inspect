@@ -43,7 +43,7 @@ export type Infer<S> = S extends { kind: 'string' }
 
 const ISO_DATE = '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?Z$';
 const ISO_DAY = '^\\d{4}-\\d{2}-\\d{2}$';
-const ID = '^[A-Za-z0-9_-]{1,64}$';
+export const ID_PATTERN = '^[A-Za-z0-9_-]{1,64}$';
 
 export const str = (minLength = 0, maxLength?: number) => ({ kind: 'string', minLength, maxLength }) as const;
 /** ISO 8601 timestamp in UTC, e.g. `2026-11-28T09:15:00Z`. */
@@ -51,7 +51,7 @@ export const isoDate = () => ({ kind: 'string', pattern: ISO_DATE, format: 'date
 /** Calendar day, e.g. `2026-03-14`. */
 export const isoDay = () => ({ kind: 'string', pattern: ISO_DAY, format: 'date' }) as const;
 /** Opaque identifier; Firestore document ids fit the pattern. */
-export const id = () => ({ kind: 'string', pattern: ID }) as const;
+export const id = () => ({ kind: 'string', pattern: ID_PATTERN }) as const;
 export const num = (min?: number) => ({ kind: 'number', min }) as const;
 export const int = (min?: number) => ({ kind: 'number', min, integer: true }) as const;
 export const bool = () => ({ kind: 'boolean' }) as const;

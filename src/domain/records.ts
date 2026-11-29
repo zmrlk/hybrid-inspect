@@ -79,8 +79,8 @@ export const ServiceDecisionSpec = obj({
   partsAvailability: arr(obj({ partNumber: str(1), name: str(1), inVan: int(0), inWarehouse: int(0) })),
   missingEvidence: arr(oneOf(EVIDENCE_KINDS)),
   origin: oneOf(['on_device', 'in_cloud', 'manual', 'demo_fixture'] as const), ms: num(0), bytesSent: num(0),
-  decidedAt: isoDate(),
-});
+  decidedAt: isoDate(), offline: bool(),
+}, ['offline']);
 
 /** Completeness and terms check of a claim: advice for the warranty officer, not the decision. */
 export const ClaimCheckSpec = obj({

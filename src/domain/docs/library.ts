@@ -1,3 +1,4 @@
+import { sameManufacturer } from '../text';
 import type { Device, DevicePack, DocLibraryEntry, FieldAction } from '../records';
 import { DomainReferenceError } from '../references';
 import type { DocKind, Permission } from '../vocab';
@@ -9,13 +10,10 @@ export function docTarget(device: Device, pack: DevicePack): DocTarget {
   return { networkId: device.networkId, manufacturer: pack.manufacturer, model: device.model };
 }
 
-// Model plates and manuals differ in case and spacing ("aw-9 " vs "AW-9"); nothing else is fuzzy.
-const norm = (s: string) => s.trim().toLowerCase();
-
 function covers(entry: DocLibraryEntry, target: DocTarget): boolean {
   return entry.networkId === target.networkId
-    && norm(entry.manufacturer) === norm(target.manufacturer)
-    && entry.models.some((m) => norm(m) === norm(target.model));
+    && sameManufacturer(entry.manufacturer, target.manufacturer)
+    && entry.models.some((m) => m.trim().toLowerCase() === target.model.trim().toLowerCase());
 }
 
 /**
@@ -32,7 +30,7 @@ export function sourceRejection(entry: DocLibraryEntry, target: DocTarget): stri
 
 /** Verified library documents for the target, optionally of the given kinds, in library order. */
 export function docsForModel(entries: readonly DocLibraryEntry[], target: DocTarget, kinds?: readonly DocKind[]): DocLibraryEntry[] {
-  return entries.filter((e) => sourceRejection(e, target) === null && (!kinds || kinds.includes(e.kind)));
+  return entries.filter(entry => sourceRejection(entry, target) === null && (!kinds || kinds.includes(entry.kind)));
 }
 
 /** Throws unless the action cites, by id and URL, a document that may back it for the target. */
