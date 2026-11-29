@@ -51,6 +51,7 @@ export async function checkOriginal(draft: ActiveCaseDraft, image: Blob, onStep?
   });
   let nameplateNote: string;
   let plateCell: GridCell | null = null;
+  let errorCode: string | null = null;
   let review = data;
   try {
     onStep?.('nameplate', false);
@@ -65,9 +66,10 @@ export async function checkOriginal(draft: ActiveCaseDraft, image: Blob, onStep?
       card: { ...data.card, equipment: read.model, serialNumber: read.serialNumber },
     };
     plateCell = read.cell ?? null;
+    errorCode = read.errorCode;
     nameplateNote = [read.errorCode && `Fault ${read.errorCode}`, ...reasons.filter(reason => reason !== 'no_model' && reason !== 'no_serial').map(reason => reasonLabel[reason])].filter(Boolean).join(' · ');
   } catch {
     nameplateNote = 'Nameplate read failed. Verify the model and serial number by hand.';
   }
-  return { review: { ...review, source: 'on_device' as const }, origin, ms: Math.round(performance.now() - started), bytesSent: bytesSent ?? 0, nameplateNote, plateCell, card: mergeCard(draft.card, draft.review, review.card) };
+  return { review: { ...review, source: 'on_device' as const }, origin, ms: Math.round(performance.now() - started), bytesSent: bytesSent ?? 0, nameplateNote, plateCell, errorCode, card: mergeCard(draft.card, draft.review, review.card) };
 }
