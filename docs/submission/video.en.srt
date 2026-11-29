@@ -1,186 +1,151 @@
 1
 00:00:00,000 --> 00:00:04,000
-Service photos and controller
-logs can expose customer details.
+This washer has stopped with water in the drum.
 
 2
-00:00:04,000 --> 00:00:06,500
-RedactBay checks them on the device.
+00:00:04,000 --> 00:00:07,000
+The service desk needs to see the fault.
 
 3
-00:00:06,500 --> 00:00:10,000
-The visit list works
-offline and sends nothing.
+00:00:07,000 --> 00:00:10,000
+The photo also contains a customer phone number.
 
 4
-00:00:10,000 --> 00:00:15,000
-At a Tavmelby heat pump, the technician
-photographs the nameplate and adds a note.
+00:00:10,000 --> 00:00:14,000
+The technician can request an address using
+location.
 
 5
-00:00:15,000 --> 00:00:19,000
-Gemini Nano runs in Chrome
-through Firebase AI Logic.
+00:00:14,000 --> 00:00:17,000
+For this visit I’ll use the demo address.
 
 6
-00:00:19,000 --> 00:00:24,000
-It reviews the photo, checks privacy
-and reads the plate, step by step.
+00:00:17,000 --> 00:00:23,000
+Gemini Nano reads the photo on this laptop through
+Firebase AI Logic.
 
 7
-00:00:24,000 --> 00:00:29,000
-On a warm model that takes
-fifteen to nineteen seconds.
+00:00:23,000 --> 00:00:29,000
+I check the model on the card and the phone number
+it flagged.
 
 8
-00:00:29,000 --> 00:00:34,000
-The badge comes from the SDK:
-on device, zero bytes sent.
+00:00:29,000 --> 00:00:33,000
+E21 matches a fault in the washer catalogue.
 
 9
-00:00:34,000 --> 00:00:38,000
-The technician masks what Nano flagged.
+00:00:33,000 --> 00:00:36,000
+That match runs in code, right here.
 
 10
-00:00:38,000 --> 00:00:45,000
-What leaves shows the exact image and
-card the warranty desk would receive.
+00:00:36,000 --> 00:00:44,000
+Page fourteen of the manufacturer’s manual lists
+three things to inspect for E21.
 
 11
-00:00:45,000 --> 00:00:50,000
-The technician approves this
-version for a cloud decision.
+00:00:44,000 --> 00:00:50,000
+Here are the filter and drain hose, in the original
+document.
 
 12
 00:00:50,000 --> 00:00:54,000
-The cloud answer cites the
-warranty text behind it.
+Sometimes the first photo misses the serial.
 
 13
-00:00:54,000 --> 00:00:59,000
-Its badge shows the source,
-the time and the request size.
+00:00:54,000 --> 00:01:04,000
+I can select the model, then enter the serial when I
+find the plate or let Nano read a second photo.
 
 14
-00:00:59,000 --> 00:01:03,000
-The technician follows
-catalogue action FA-104
+00:01:04,000 --> 00:01:08,000
+Another technician reported a similar fault.
 
 15
-00:01:03,000 --> 00:01:08,000
-and closes the visit as
-fixed on the first visit.
+00:01:08,000 --> 00:01:11,000
+This community note is unverified.
 
 16
-00:01:08,000 --> 00:01:14,000
-On the laptop, a controller export is read,
-cleaned and approved before diagnosis.
+00:01:11,000 --> 00:01:18,000
+The manufacturer’s page is the source for the repair
+action.
 
 17
-00:01:14,000 --> 00:01:18,000
-The catalogue action unlocks
-a reset in the simulator
+00:01:18,000 --> 00:01:27,000
+To ask the service network for a decision, I mask
+the contact and inspect the exact export.
 
 18
-00:01:18,000 --> 00:01:21,000
-only after its interlocks are confirmed.
+00:01:27,000 --> 00:01:33,000
+The card and this new image are the evidence I
+approve.
 
 19
-00:01:21,000 --> 00:01:26,000
-Then the readings are
-compared before and after.
+00:01:33,000 --> 00:01:37,000
+The original photo stays on my device.
 
 20
-00:01:26,000 --> 00:01:29,000
-Without Gemini Nano,
-the visit still works.
+00:01:37,000 --> 00:01:40,000
+The site address is optional.
 
 21
-00:01:29,000 --> 00:01:33,000
-The technician fills in the card
-and draws the masks by hand,
+00:01:40,000 --> 00:01:42,000
+The model proposed.
 
 22
-00:01:33,000 --> 00:01:36,000
-then confirms they cover
-all personal data.
+00:01:42,000 --> 00:01:43,000
+Code decided.
 
 23
-00:01:36,000 --> 00:01:42,000
-What leaves says: checked without
-on-device model, confirmed by you.
+00:01:43,000 --> 00:01:49,000
+The cloud model can propose a catalogue action and a
+citation.
 
 24
-00:01:42,000 --> 00:01:46,000
-Only the masked export goes to the cloud.
+00:01:49,000 --> 00:01:53,000
+Code checks the quote and the technician’s
+qualifications.
 
 25
-00:01:46,000 --> 00:01:49,000
-On the network side, the
-menu follows the role.
+00:01:53,000 --> 00:02:00,000
+A matching manufacturer stop rule takes priority
+before the model is called.
 
 26
-00:01:49,000 --> 00:01:54,000
-A coordinator sees cases and devices.
-An administrator sees everything.
+00:02:00,000 --> 00:02:06,000
+Back in the private washer job, I record the
+payment.
 
 27
-00:01:54,000 --> 00:01:58,000
-At an espresso machine, the
-partner has no authorization,
+00:02:06,000 --> 00:02:11,000
+The visit now appears in the customer’s history.
 
 28
-00:01:58,000 --> 00:02:00,000
-so the technician asks the network.
+00:02:11,000 --> 00:02:14,000
+This records what was paid.
 
 29
-00:02:00,000 --> 00:02:04,000
-A reviewer approves a replacement gasket,
+00:02:14,000 --> 00:02:18,000
+It does not charge a card.
 
 30
-00:02:04,000 --> 00:02:10,000
-and the reply appears in the
-case conversation on the phone.
+00:02:18,000 --> 00:02:24,000
+The network sees the version I approved.
 
 31
-00:02:10,000 --> 00:02:15,000
-On arrival, the technician matches the
-serial number and confirms the symptom.
+00:02:24,000 --> 00:02:33,000
+The technician’s customer file, including the
+payment entry, stays on the device.
 
 32
-00:02:15,000 --> 00:02:20,000
-At close, the gasket is
-booked from the van.
+00:02:33,000 --> 00:02:43,000
+The coordinator creates a work order, assigns a
+technician and schedules the visit.
 
 33
-00:02:20,000 --> 00:02:24,000
-An industrial pump
-carries stop rule SR-04.
+00:02:43,000 --> 00:02:48,000
+Here it is in the visit list.
 
 34
-00:02:24,000 --> 00:02:30,000
-The technician keeps it locked out, sends
-the claim and records a second visit.
-
-35
-00:02:30,000 --> 00:02:36,000
-On the desk, the queue row turns
-to submitted without a refresh.
-
-36
-00:02:36,000 --> 00:02:41,000
-At the warranty desk, a person
-rejects the claim and sends a quote.
-
-37
-00:02:41,000 --> 00:02:48,000
-On the phone, the closed visit shows
-the claim as unjustified, live.
-
-38
-00:02:48,000 --> 00:02:52,000
-The model drafts. People decide.
-
-39
-00:02:52,000 --> 00:02:55,000
-RedactBay.
+00:02:48,000 --> 00:02:55,000
+Try both sides of the service desk at
+redactbay.web.app.

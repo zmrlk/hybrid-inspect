@@ -1,6 +1,6 @@
 # RedactBay
 
-RedactBay connects a field technician at a device with the manufacturer's service network. Gemini Nano runs on the technician's device through Firebase AI Logic to check the photo, note and device log and find personal data, so the raw material stays on the device; only an approved, masked export is shared, and the cloud model answers with an approved catalogue action or a STOP, quoting the manufacturer's manual page. <!-- src/lib/ai/onDevice.ts:47 · src/screens/tech/approve/decision.ts:66-72 · src/ai/decision/decide.ts:5-6 -->
+RedactBay helps a field technician turn a private service photo into a documented next step. Gemini Nano checks the photo on the device through Firebase AI Logic. The technician masks personal details and approves a version for the service network. The decision model can propose a catalogue action. Code checks its eligibility and citations, and matching manufacturer STOP rules take priority.
 
 All brands, devices, people, phone numbers and documents in this repository are fictional demo data. <!-- public/demo/README.md:5 · public/demo/heat-pump/pack.json -->
 
@@ -21,6 +21,12 @@ Demo: **https://redactbay.web.app** The on-device path needs desktop Chrome with
 **On-device model.** Desktop Chrome needs `chrome://flags/#prompt-api-multimodal-input` and `chrome://flags/#prompt-api` set to Enabled, then a restart (older Chrome: `#prompt-api-for-gemini-nano-multimodal-input`). Without Gemini Nano, the Check screen switches to manual mode: the technician fills in the card by hand, masks the photo, confirms that the masks cover all personal data, and **What leaves** shows "Checked without on-device model · confirmed by you" before the case goes to the cloud decision. <!-- src/screens/tech/check/PhotoCheck.svelte:197-198,235 · src/screens/tech/approve/preview.ts:44-73 · src/screens/tech/approve/Screen.svelte:359 · tests/e2e/integration/hosted.spec.ts:294 -->
 
 **Without a cloud model call.** Add `?demo=fixture` to the URL: the decision comes from a stand-in that calls no model and reads no documents, passes the same catalogue, citation and STOP checks and is labelled **Demo fixture**. Approving the case still saves it to the demo session. <!-- src/screens/tech/approve/session.ts:23,29-45 · src/screens/tech/approve/decision.ts:34-58,76-79 -->
+
+### Try the washer case
+
+1. In the technician app, add a customer with **Use demo address** and create a job for the Velqorvex WV-7. **Load demo visit** creates a heat-pump job. For the washer, choose **Take photo** and use the [E21 sample](public/demo/washer/images/wv-01.png) with the symptom “Does not drain. E21 on the display.”
+2. In Check, review the model and fault. E21 matches an approved action by code. Without a code match, Nano can suggest a catalogue action if available. Open [page 14 of the washer manual](public/demo/washer/wv7-service-manual.pdf#page=14) to check the filter, hose and impeller. The [blurred plate sample](public/demo/washer/images/wv-02.png) demonstrates a missing serial. Add a clearer plate or enter the serial later. Documentation on a linked visit distinguishes manufacturer sources from unverified community notes.
+3. Record the payment on the local job to add the visit to the customer’s history. **Mark paid** records the amount and method. For network approval, use an assigned visit with a device and work order. In the same sandbox, a coordinator can open the shared case, create a work order and plan a visit.
 
 ## Hybrid architecture
 
@@ -63,6 +69,8 @@ flowchart LR
 | Raw photo, its EXIF/GPS metadata, the raw note, voice audio, the raw device log, the private case draft | Six card fields (equipment, serial number, symptom, work done, next step, severity), the masked JPEG, its SHA-256, the version hash, mask count and approval time; the site address and site contact only when the technician ticks **Share site address** |
 
 <!-- src/lib/privacy/payload.ts:5 · src/screens/tech/approve/preview.ts:84-120 · src/screens/tech/approve/Screen.svelte:303-307,372-373 · src/screens/tech/approve/session.ts:29-45 -->
+
+**Optional address lookup.** After **Use my location** and browser permission, the browser sends coordinates rounded to four decimal places to OpenStreetMap’s Nominatim reverse-geocoding service. It returns a suggested street address. This request can happen before any case export. Coordinates are discarded. Manual entry and **Use demo address** skip the request. The private customer directory and payment history stay on the technician’s device. Sharing site fields with the service network is a separate choice at approval. <!-- src/screens/tech/customers/location.ts:46 · src/screens/tech/customers/AddCustomer.svelte:15 · src/screens/tech/job/jobs.ts:69 -->
 
 The network needs an identified device and a description of the fault to decide; it does not need a customer's face, badge or Wi-Fi password. The **What leaves** screen shows both columns before approval. <!-- src/screens/tech/approve/Screen.svelte:303-307 -->
 
