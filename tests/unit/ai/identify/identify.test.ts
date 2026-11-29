@@ -5,7 +5,7 @@ import { matchPack } from '../../../../src/domain/packs/match';
 import {
   actionCode, faultFromCode, faultSchema, packActions, packForCard, packModels, parseFault, pickFault,
 } from '../../../../src/ai/identify/fault';
-import { applyNameplate, serialFromNameplate } from '../../../../src/ai/identify/serial';
+import { applyNameplate, cleanSerial, serialFromNameplate } from '../../../../src/ai/identify/serial';
 import { OnDeviceUnavailableError } from '../../../../src/lib/ai/onDevice';
 import { InvalidModelOutputError } from '../../../../src/lib/contracts.validate';
 import type { ServiceCard } from '../../../../src/lib/contracts';
@@ -121,6 +121,12 @@ describe('fault from the on-device model', () => {
 });
 
 describe('serial number later', () => {
+  it('drops the printed label Gemini Nano copies with the serial', () => {
+    for (const raw of ['S/N AW9-25-1182', 'SN: AW9-25-1182', 'Serial No. AW9-25-1182', 'AW9-25-1182']) expect(cleanSerial(raw)).toBe('AW9-25-1182');
+    expect(cleanSerial('SNX-2041')).toBe('SNX-2041');
+    expect(cleanSerial(null)).toBeNull();
+  });
+
   it('fills the serial and keeps a model the technician set', () => {
     expect(applyNameplate(card, { model: 'AW 9 outdoor', serialNumber: 'AW9-25-1182' })).toEqual({ ...card, serialNumber: 'AW9-25-1182' });
     expect(applyNameplate({ ...card, equipment: null }, { model: 'AW-9', serialNumber: 'AW9-25-1182' })).toMatchObject({ equipment: 'AW-9' });
