@@ -2,6 +2,7 @@
  * Baseline demo sandbox: the three contract examples plus planned visits, giving
  * 5 technicians, 12 visits and 3 device families. Fictional brands and people only.
  */
+import washer from '../../../../public/demo/washer/pack.json';
 import case1 from '../../../../contracts/examples/case-1-heat-pump-fix-on-site.json';
 import case2 from '../../../../contracts/examples/case-2-espresso-fix-on-site.json';
 import case3 from '../../../../contracts/examples/case-3-industrial-pump-stop.json';
@@ -32,7 +33,7 @@ export function buildExampleSeed(): DemoSeed {
   const planned = plannedRecords(seed.devices as Device[]);
   seed.companies = [...seed.companies, ...EXTRA_COMPANIES];
   seed.technicians = [...seed.technicians, ...EXTRA_TECHNICIANS];
-  seed.partStock = [...(seed.partStock ?? []), ...EXTRA_PART_STOCK];
+  seed.partStock = [...(seed.partStock ?? []), ...EXTRA_PART_STOCK, ...washer.PartStock];
   seed.devices = [...seed.devices, ...planned.devices];
   seed.workOrders = [...seed.workOrders, ...planned.workOrders];
   seed.visits = [...seed.visits, ...planned.visits];
