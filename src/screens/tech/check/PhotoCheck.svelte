@@ -1,6 +1,8 @@
 <script lang="ts">
   import { formatDuration } from '../../../lib/components/aiSource';
   import { onMount } from 'svelte';
+  import { useApp } from '../../../app/context.svelte';
+  import { readCaseDocs, type CaseDocs } from '../docs/docs';
   import type { ActiveCaseDraft, DevicePack, FieldAction } from '../../../domain';
   import { matchPack } from '../../../domain/packs/match';
   import type { Repository } from '../../../data/repository';
@@ -17,6 +19,8 @@
   import { strings as s } from './strings';
 
   let { repository, store, caseId }: { repository: Repository; store: DraftStore; caseId: string | null } = $props();
+  const app = useApp();
+  let catalogue = $state.raw<CaseDocs | null | undefined>(undefined);
   let mounted = false;
   let draft = $state.raw<ActiveCaseDraft | null>(null);
   let packs = $state.raw<DevicePack[]>([]);
@@ -65,6 +69,17 @@
   $effect(() => {
     const current = draft;
     if (current) void caseHeader(repository, current, 'Check').then(value => { if (mounted) header = value; });
+  });
+
+  $effect(() => {
+    const approved = actions;
+    catalogue = undefined;
+    if (!draft?.card.equipment || !packs.length) return;
+    let stale = false;
+    readCaseDocs(app, undefined, approved).then(value => {
+      if (!stale) catalogue = value;
+    }, () => { if (!stale) catalogue = null; });
+    return () => { stale = true; };
   });
 
   onMount(() => {
@@ -261,7 +276,7 @@
           {/if}
         </Card>
         {#if !retake && photoUrl && (draft.review || model === 'unavailable')}
-          <Identify card={draft.card} {packs} {actions} photo={draft.rawPhoto} {errorCode} {model} busy={!!busy}
+          <Identify card={draft.card} {packs} {catalogue} photo={draft.rawPhoto} {errorCode} {model} busy={!!busy}
             onsave={(card, read) => saveCard(card, false, read)} onedit={edit} />
         {/if}
         {#if saved}<Banner kind="info" title={saved} />{/if}
