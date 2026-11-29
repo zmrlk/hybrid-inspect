@@ -70,7 +70,7 @@
             <ol aria-label={s.threadLabel}>
               {#each inbox.messages as message (message.id)}
                 <li>
-                  <Card tone="inset" accent={message.kind === 'info_request' ? 'info' : 'none'}>{sender(message)} ({clock.format(new Date(message.at))}): <NumberSafeText text={message.text} /></Card>
+                  <Card tone="inset" accent={message.kind === 'info_request' ? 'info' : 'none'}>{sender(message)} ({clock.format(new Date(message.at))}): <NumberSafeText text={message.text} /> {#if message.draftOrigin}<Badge origin={message.draftOrigin} />{/if}</Card>
                 </li>
               {/each}
             </ol>

@@ -41,7 +41,7 @@ async function run<T>(schema: object, prompt: string, parse: (value: unknown) =>
     await (deps.prepare ?? prepareIfNeeded)();
     const model = (deps.model ?? onDeviceModel)(schema) as GenerativeModel;
     const answer = await generateOnDevice(model, [{ type: 'text', text: prompt }]);
-    return { data: parse(JSON.parse(answer.text)), origin: 'on_device', ms: answer.ms, error: null };
+    return { data: parse(JSON.parse(answer.text)), origin: answer.origin, ms: answer.ms, error: null };
   } catch (e) {
     return { data: fallback(), origin: 'manual', ms: Math.round(performance.now() - started), error: e instanceof Error ? e.message : String(e) };
   }

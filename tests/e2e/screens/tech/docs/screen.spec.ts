@@ -60,7 +60,7 @@ test('answers a short question with a verified quote and the real source badge',
   await page.getByLabel('Your question').fill('What should I check for E-HP high pressure?');
   await page.getByRole('button', { name: 'Ask', exact: true }).click();
   await expect(page.getByText('Check the exchanger and the fan.')).toBeVisible();
-  await expect(page.getByText('Cloud', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('In the cloud', { exact: false }).first()).toBeVisible();
   await expect(page.getByRole('link', { name: /AW-9 service manual.*p\. 14/ }).first()).toHaveAttribute('href', /#page=14$/);
   expect(sent).toHaveLength(1);
   expect(sent[0]).toContain('=== Page 14 ===');

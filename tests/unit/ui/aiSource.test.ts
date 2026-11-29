@@ -4,7 +4,7 @@ import { bytesLabel, formatBytes, sourceLabel, formatDuration } from '../../../s
 describe('AI source label', () => {
   it('maps every origin to its own label', () => {
     expect(sourceLabel('on_device')).toBe('On device');
-    expect(sourceLabel('in_cloud')).toBe('Cloud');
+    expect(sourceLabel('in_cloud')).toBe('In the cloud');
     expect(sourceLabel('manual')).toBe('Manual');
     expect(sourceLabel('demo_fixture')).toBe('Demo fixture');
   });

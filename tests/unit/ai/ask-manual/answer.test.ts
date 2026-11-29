@@ -80,6 +80,7 @@ describe('askManual', () => {
     const model = fakeModel(ok);
     const { docAnswer, rejected } = await askManual({ ...input, entry: e }, model as never, pages);
     expect(rejected).toMatch(/doc_halvorn_warranty/);
+    expect(docAnswer.origin).toBe('manual');
     expect(docAnswer.answer).toBe(NOT_FOUND);
     expect(model.generateContent).not.toHaveBeenCalled();
   });

@@ -49,7 +49,7 @@ async function approval(page: Page, grant = false) {
   }, { storePath, grant });
 }
 
-test('correcting an uncertain SDK nameplate read selects another pack and withdraws consent', async ({ page }) => {
+test('correcting an uncertain SDK nameplate read selects another pack and withdraws consent', async ({ page }, info) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'LanguageModel', { configurable: true, value: {
       availability: async () => 'available',
@@ -75,6 +75,12 @@ test('correcting an uncertain SDK nameplate read selects another pack and withdr
   await expect(page.getByRole('main')).toContainText('On device · ');
   await expect(page.getByText('Serial number missing', { exact: false }).first()).toBeVisible();
   await expect(page.getByText('Name · photo left')).toBeVisible();
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await expect(page.getByText('0 bytes uploaded', { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath('source-' + width + '.png'), fullPage: true });
+  }
   expect(await approval(page, true)).toBe(true);
   await page.getByRole('region', { name: 'Check results' }).getByRole('button').click();
   await page.getByLabel('Model', { exact: true }).fill('Duo 2');
@@ -99,9 +105,11 @@ test('correcting an uncertain SDK nameplate read selects another pack and withdr
 test('missing local model permits manual entry without sending the photo or service note', async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(window, 'LanguageModel', { value: undefined }); });
   await seed(page, '/demo/images/case-01.png');
+  let requestBytes = 0;
   const unexpected: string[] = [];
   await page.route('**/*', async route => {
     const request = route.request();
+    requestBytes += request.postDataBuffer()?.byteLength ?? 0;
     if (new URL(request.url()).origin !== new URL(base).origin || request.method() !== 'GET' || decodeURIComponent(request.url()).includes(note)) {
       unexpected.push(request.method() + ' ' + new URL(request.url()).pathname);
       return route.abort();
@@ -119,6 +127,7 @@ test('missing local model permits manual entry without sending the photo or serv
   await expect(page.getByText('Checked without on-device model · Mask any personal data')).toBeVisible();
   await expect(page.getByText('Manual', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Review what leaves →' })).toBeVisible();
+  await expect(page.getByText(requestBytes + ' bytes uploaded', { exact: true })).toBeVisible();
   expect(unexpected).toEqual([]);
 });
 
@@ -153,4 +162,33 @@ test('a failed card save retains the previous record and keeps the correction av
   await expect(page.getByLabel('Model', { exact: true })).toHaveValue('AW-9');
   await page.reload();
   await expect(page.getByText('Model missing · Serial number missing')).toBeVisible();
+});
+
+test('photo bytes match the consented SDK request body seen by the browser', async ({ page }) => {
+  await seed(page, '/demo/images/case-01.png');
+  await openCheck(page);
+  await expect(page.getByText('0 bytes uploaded', { exact: true })).toBeVisible();
+  let bytes = 0;
+  await page.route(/googleapis\.com/, async route => {
+    if (route.request().url().includes('exchangeDebugToken')) return route.fulfill({ json: { token: 'test-token', ttl: '3600s' } });
+    if (!route.request().url().includes(':generateContent')) return route.abort();
+    bytes += route.request().postDataBuffer()!.byteLength;
+    const review = { photoCheck: 'OK', privacy: 'CLEAN', findings: [], card };
+    return route.fulfill({ json: { candidates: [{ content: { role: 'model', parts: [{ text: JSON.stringify(review) }] }, finishReason: 'STOP' }] } });
+  });
+  const review = (image: string) => page.evaluate(async ({ path, image }) => {
+    const { grantCloudReviewConsent, reviewInCloudWithConsent } = await import(path);
+    const photo = await (await fetch(image)).blob();
+    grantCloudReviewConsent(photo);
+    return reviewInCloudWithConsent(photo, 'Synthetic fan noise');
+  }, { path: '/src/lib/cloud/review.ts', image });
+  await review('/demo/images/case-04.png');
+  const otherPhotoBytes = bytes;
+  expect(otherPhotoBytes).toBeGreaterThan(0);
+  await expect(page.getByText('0 bytes uploaded', { exact: true })).toBeVisible();
+  const run = await review('/demo/images/case-01.png');
+  const currentPhotoBytes = bytes - otherPhotoBytes;
+  expect(currentPhotoBytes).toBeGreaterThan(0);
+  expect(run.bytesSent).toBe(currentPhotoBytes);
+  await expect(page.getByText(currentPhotoBytes + ' bytes uploaded', { exact: true })).toBeVisible();
 });

@@ -54,7 +54,7 @@ export const pl: Translation<typeof en> = {
   'role.switcher': 'Rola w demo',
 
   'ai.source.on_device': 'Na urządzeniu',
-  'ai.source.in_cloud': 'Chmura',
+  'ai.source.in_cloud': 'W chmurze',
   'ai.source.manual': 'Ręcznie',
   'ai.source.demo_fixture': 'Dane demo',
   'ai.bytesSent': (amount) => `wysłano ${amount}`,

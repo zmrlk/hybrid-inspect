@@ -116,7 +116,7 @@ export async function askManual(
   if (!q) throw new Error('question is empty');
   const base: DocAnswer = {
     question: q, answer: NOT_FOUND, citations: [], outsideLibrary: false, searchEntryPoint: null,
-    webSearchQueries: [], urlsRead: [], origin: 'in_cloud', ms: 0, bytesSent: 0,
+    webSearchQueries: [], urlsRead: [], origin: 'manual', ms: 0, bytesSent: 0,
   };
   const refused = sourceRejection(entry, target);
   if (refused) return { docAnswer: base, rejected: refused };
@@ -133,7 +133,7 @@ export async function askManual(
   // The badge shows where the model actually ran; this call never uses the on-device model.
   if (response.inferenceSource !== 'in_cloud') throw new Error(`expected in_cloud inference, got ${response.inferenceSource}`);
   const read = urlsRead(response);
-  const withRun: DocAnswer = { ...base, urlsRead: read, ms, bytesSent: new TextEncoder().encode(prompt).length };
+  const withRun: DocAnswer = { ...base, origin: response.inferenceSource, urlsRead: read, ms, bytesSent: new TextEncoder().encode(prompt).length };
   const reject = (why: string): AskManualResult => ({ docAnswer: withRun, rejected: why });
 
   if (!read.some((u) => u.url === entry.url && u.status === RETRIEVED)) return reject(`document ${entry.url} was not read`);

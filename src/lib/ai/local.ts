@@ -229,7 +229,7 @@ export async function reviewLocallyDetailed(
     return {
       run: {
         data: { photoCheck, privacy: findings.length ? 'PERSONAL_DATA' : 'CLEAN', findings, card },
-        origin: 'on_device',
+        origin: review.origin,
         ms: Math.round(performance.now() - started),
       },
       sources,

@@ -333,7 +333,7 @@ ${cardText(payload, input.errorCodes ?? [])}${correction ? `\n${correction}` : '
       const text = Array.isArray(calls) && calls.length === 0 ? candidateText(response) : '';
       return {
         text,
-        checkedParts, origin: 'in_cloud', ms: Math.round(performance.now() - started), bytesSent,
+        checkedParts, origin: response.inferenceSource, ms: Math.round(performance.now() - started), bytesSent,
       };
     }
     const replies: Part[] = calls.map((call) => {
@@ -353,10 +353,10 @@ ${RULES}
 Catalogue: ${JSON.stringify(catalogue.map(catalogueLine))}
 ${cardText(payload, input.errorCodes ?? [])}
 ${correction}`;
-  const { text, ms } = await generateOnDevice(model, [{ type: 'text', text: prompt }], candidateText);
+  const { text, ms, origin } = await generateOnDevice(model, [{ type: 'text', text: prompt }], candidateText);
   return {
     text, checkedParts: [],
-    origin: 'on_device', ms, bytesSent: 0,
+    origin, ms, bytesSent: 0,
   };
 }
 

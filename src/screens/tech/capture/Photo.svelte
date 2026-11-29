@@ -5,6 +5,7 @@
 <script lang="ts">
   import { strings as s } from './strings';
   import { onDestroy, tick } from 'svelte';
+  import PhotoUploadCount from '../../../ui/PhotoUploadCount.svelte';
   import { Badge, Banner, Button, Card, FilePicker, Icon, Photo, Text } from '../../../ui';
 
   let { photo, disabled, mode, plate, onphoto }: {
@@ -101,6 +102,7 @@
       <Photo stage ratio="16/10" src={preview} alt={s.photoAlt} />
       {#if plate}<span class="plate"><Badge tone="solid"><Icon name="check" size={16} /> {plate}</Badge></span>{/if}
     </div>
+    {#if photo}<PhotoUploadCount {photo} />{/if}
   {:else}
     <Card tone="dark" padding="none">
       <div class="frame">

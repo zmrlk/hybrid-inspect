@@ -88,7 +88,7 @@
     const [label, tone] = removalLabel((station.clean?.removals ?? []).filter(r => r.line === e.line).map(r => r.reason));
     return { line: e.line, key: `${e.section}.${e.key}`, width: Math.min(160, 8 * e.value.length), label, tone };
   }));
-  const onDevice = $derived(!!station.clean?.notes.some(n => n.origin === 'on_device'));
+  const noteOrigin = $derived(station.clean?.notes.find(note => note.origin)?.origin);
   const outgoing = $derived(station.card ? JSON.stringify({
     model: station.card.model, serial: station.card.serial,
     ...Object.fromEntries(station.card.readings.map(r => [r.key, r.value])),
@@ -158,7 +158,7 @@
         {#if identify}<Badge tone="neutral">{identify.model} · {identify.serial}</Badge>{/if}
         {#if step === '/tech/device'}<Badge tone="neutral">{s.readOnly}</Badge>
         {:else if step === '/tech/device/sanitize'}
-          {#if onDevice}<Badge origin="on_device" detail={s.bytesSent} />{:else}<Badge tone="neutral">{s.rulesOnly}</Badge>{/if}
+          {#if noteOrigin}<Badge origin={noteOrigin} detail={s.bytesSent} />{:else}<Badge tone="neutral">{s.rulesOnly}</Badge>{/if}
         {:else if step === '/tech/device/diagnose' && decision}
           <Badge origin={decision.origin} detail={decision.origin === 'in_cloud' ? formatDuration(decision.ms) : undefined} />
         {:else if step === '/tech/device/write'}<Badge tone="neutral">{s.simulatorBadge}</Badge>
