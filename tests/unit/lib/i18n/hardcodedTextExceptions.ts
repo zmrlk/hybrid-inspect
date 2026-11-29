@@ -22,7 +22,7 @@ export const hardcodedTextExceptions: Record<string, number> = {
   '/src/screens/tech/close/VisitForm.svelte': 25,
   '/src/screens/tech/customers/Screen.svelte': 16,
   '/src/screens/tech/decision/Decision.svelte': 20,
-  '/src/screens/tech/decision/Screen.svelte': 7,
+  '/src/screens/tech/decision/Screen.svelte': 0,
   '/src/screens/tech/decision/StopEvidence.svelte': 3,
   '/src/screens/tech/decision/StopHandoff.svelte': 4,
   '/src/screens/tech/device/Station.svelte': 32,
