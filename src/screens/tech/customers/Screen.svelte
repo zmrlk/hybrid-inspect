@@ -45,8 +45,8 @@
   {/await}
 
   <div class="heading">
-    <Text as="h1" variant="display">Customers</Text>
-    <Badge tone="solid"><Icon name="shield" size={16} />On phone only</Badge>
+    <Text as="h1" variant="display">{s.title}</Text>
+    <Badge tone="solid"><Icon name="shield" size={16} />{s.onPhoneOnly}</Badge>
   </div>
 
   {#snippet addition()}
@@ -58,18 +58,18 @@
   {/snippet}
 
   {#await screen.listing}
-    <p role="status">Opening local records…</p>
+    <p role="status">{s.opening}</p>
   {:then list}
     {@const customer = list.customer}
     {#if customer}
-      <div class="back"><Button variant="link" icon="back" onclick={() => list.showList()}>All customers</Button></div>
+      <div class="back"><Button variant="link" icon="back" onclick={() => list.showList()}>{s.allCustomers}</Button></div>
       <Text as="h2" variant="title">{customer.name}</Text>
-      <Card padding="none" label="Contact">
+      <Card padding="none" label={s.contact}>
         <ListRow title={customer.address ?? 'No address recorded'} meta="Address" />
         <ListRow title={customer.phone ?? 'No phone recorded'} meta="Phone" />
         <ListRow title={customer.email ?? 'No email recorded'} meta="Email" />
       </Card>
-      <Text as="h2" variant="caption" tone="muted">Devices</Text>
+      <Text as="h2" variant="caption" tone="muted">{s.devices}</Text>
       <Card padding="none">
         {#each list.devices as { id, details: device } (id)}
           {#if device}
@@ -80,7 +80,7 @@
             <ListRow title={id} meta="Device details unavailable on this device" />
           {/if}
         {:else}
-          <p class="empty">No devices recorded.</p>
+          <p class="empty">{s.noDevices}</p>
         {/each}
       </Card>
       <Text as="h2" variant="caption" tone="muted">{s.jobs}</Text>
@@ -95,34 +95,34 @@
         {/each}
       </Card>
       <Button size="touch" onclick={() => newJob(customer.id)}>{s.newJob}</Button>
-      <Text as="h2" variant="caption" tone="muted">Visit history</Text>
+      <Text as="h2" variant="caption" tone="muted">{s.visitHistory}</Text>
       <Card padding="none">
         {#each customer.history as visit (visit.visitId)}
           <ListRow title={visit.summary} meta={visit.date} />
         {:else}
-          <p class="empty">No visits recorded.</p>
+          <p class="empty">{s.noVisits}</p>
         {/each}
       </Card>
     {:else if !list.empty}
       {@render addition()}
-      <Field label="Search customers" placeholder="Search customers" type="search" search bind:value={list.query} />
+      <Field label={s.search} placeholder={s.search} type="search" search bind:value={list.query} />
       <Card padding="none">
         {#each list.matches as row (row.id)}
           <ListRow title={row.name} meta={row.meta} onclick={() => list.select(row.id)}>
             {#snippet trailing()}{#if row.tag}<Badge tone={row.tag.tone}>{row.tag.text}</Badge>{/if}{/snippet}
           </ListRow>
         {:else}
-          <p class="empty">No matching customers.</p>
+          <p class="empty">{s.noMatches}</p>
         {/each}
       </Card>
     {:else}
       {@render addition()}
-      <EmptyState title="No customer files on this device." />
+      <EmptyState title={s.noFiles} />
     {/if}
-    <Button variant="primary" size="touch" block onclick={newCase}>New case</Button>
+    <Button variant="primary" size="touch" block onclick={newCase}>{s.newCase}</Button>
   {:catch}
-    <Banner kind="stop" title="Local customer files could not be opened." />
-    <Button size="touch" block onclick={() => screen.retry()}>Try again</Button>
+    <Banner kind="stop" title={s.openFailed} />
+    <Button size="touch" block onclick={() => screen.retry()}>{s.tryAgain}</Button>
   {/await}
 </div>
 

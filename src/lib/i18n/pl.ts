@@ -26,6 +26,8 @@ export const pl: Translation<typeof en> = {
   'route./tech/messages': 'Wiadomości',
   'route./tech/profile': 'Profil',
   'route./tech/case': 'Sprawa',
+  'route./tech/job': 'Zlecenie',
+  'route./tech/payment': 'Płatność',
   'route./tech/docs': 'Dokumentacja',
   'route./tech/check': 'Kontrola',
   'route./tech/mask': 'Maskowanie',
@@ -58,6 +60,13 @@ export const pl: Translation<typeof en> = {
   'ai.bytesSent': (amount) => `wysłano ${amount}`,
   'ai.bytes': (n) => `${n} ${plural(n, { one: 'bajt', few: 'bajty', many: 'bajtów', other: 'bajta' }, 'pl')}`,
 
+  'case.step.arrive': 'Przyjazd',
+  'case.step.capture': 'Zdjęcie',
+  'case.step.check': 'Kontrola',
+  'case.step.leaves': 'Eksport',
+  'case.step.decision': 'Decyzja',
+  'case.step.close': 'Koniec',
+
   'ui.activeCase.active': (caseId, model) => `W toku · ${caseId} · ${model}`,
   'ui.activeCase.resume': 'Wróć do sprawy →',
   'ui.bottomBar.unread': (label, n) => `${label}, nieprzeczytane: ${n}`,
@@ -88,6 +97,13 @@ export const pl: Translation<typeof en> = {
   'ui.stepTimeline.running': 'W toku',
   'ui.stepTimeline.waiting': 'Czeka',
   'ui.stepTimeline.stop': 'Zatrzymane',
+
+  'app.notFound': 'Nie ma takiego ekranu',
+  'app.notFoundPage': 'Nie znaleziono',
+  'app.notAScreen': 'nie jest ekranem aplikacji.',
+  'app.start': 'Start',
+  'app.roleDenied': (role) => `Rola „${role}” nie ma dostępu do tego ekranu. Zmień rolę, aby kontynuować.`,
+  'app.notInDemo': 'Tego nie ma w wersji demo',
 
   'shell.tech.label': 'Serwisant',
   'shell.network.brand': 'RedactBay Sieć',

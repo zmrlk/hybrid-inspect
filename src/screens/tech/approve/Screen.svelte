@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { strings as s, severityLabel } from './strings';
   import { onMount } from 'svelte';
   import { Badge, Banner, Button, Card, CaseCard, CheckItem, Divider, Field, Photo, Text, Thumbnail } from '../../../ui';
   import { PAYLOAD_CARD_FIELDS } from '../../../lib/privacy/payload';
@@ -8,7 +9,7 @@
   import { caseCode } from '../../../lib/format/caseCode';
   import { checkMaskedExport } from '../mask/exportCheck';
   import { localStatus } from '../../../lib/ai/local';
-  import { caseForApproval, draftRevision, preparePreview, previewVersion, PrivateNoteError, type Preview } from './preview';
+  import { caseForApproval, draftRevision, preparePreview, previewVersion, MaskReviewError, PrivateNoteError, type Preview } from './preview';
   import { openApprovalSession, type ApprovalSession } from './session';
   import Site from './Site.svelte';
   import './approve.css';
@@ -17,11 +18,11 @@
   const emptySite = (): SiteContact => ({
     addressLine: '', postalCode: '', city: '', contactName: null, contactPhone: null, accessNotes: null,
   });
-  const labels: Record<TextField, string> = {
-    equipment: 'Model', serialNumber: 'Serial', symptom: 'Symptom', workDone: 'Work done', nextStep: 'Next step',
-  };
+  const labels: Record<TextField, string> = $derived({
+    equipment: s.equipment, serialNumber: s.serial, symptom: s.symptom, workDone: s.workDone, nextStep: s.nextStep,
+  });
   const shown: TextField[] = ['equipment', 'serialNumber', 'symptom', 'workDone', 'nextStep'];
-  const stepNames = ['Arrive', 'Capture', 'Check', 'Leaves', 'Decision', 'Close'];
+  const stepNames = $derived([s.arrive, s.capture, s.check, s.leaves, s.decision, s.close]);
   const app = useApp();
   const store = app.drafts;
   let session = $state.raw<ApprovalSession>();
@@ -82,12 +83,12 @@
   const value = (key: TextField) => edits[key] ?? card?.[key] ?? '';
   const serial = $derived(value('serialNumber'));
   const mismatch = $derived(Boolean(device && serial && serial !== device.serialNumber));
-  const steps = stepNames.map((label, i) => ({ label, state: i < 3 ? 'done' as const : i === 3 ? 'current' as const : 'todo' as const }));
+  const steps = $derived(stepNames.map((label, i) => ({ label, state: i < 3 ? 'done' as const : i === 3 ? 'current' as const : 'todo' as const })));
   const started = $derived(visit?.arrivedAt ?? visit?.plannedStart ?? draft?.startedAt);
   const time = $derived(started ? new Date(started).toTimeString().slice(0, 5) : '');
   const short = (hash: string) => hash.slice(0, 8) + '…' + hash.slice(-8);
   const size = (bytes: number) => bytes >= 1e6 ? (bytes / 1e6).toFixed(2) + ' MB' : Math.max(1, Math.round(bytes / 1e3)) + ' KB';
-  const masks = (n: number) => n + ' mask(s)';
+  const masks = (n: number) => s.maskCount(n);
 
   $effect(() => {
     const current = preview;
@@ -97,7 +98,7 @@
     version = '';
     if (current && siteValid) {
       previewVersion(current, selected, session!.technicianId).then(v => { if (active) version = v; })
-        .catch(() => { if (active) error = 'Could not verify this preview.'; });
+        .catch(() => { if (active) error = s.verifyFailed; });
     }
     return () => { active = false; };
   });
@@ -114,11 +115,11 @@
     const { image, result, blocked } = await checkMaskedExport(loaded, session!.review, withoutModel);
     if (!result.ok || blocked) {
       fixMasks = true;
-      throw new Error(result.ok ? 'Personal details may remain. Edit the masks.' : 'On-device check failed. Retry when the local model is available.');
+      throw new Error(result.ok ? s.privacyRisk : s.localCheckFailed);
     }
     return navigator.locks.request('capture:' + loaded.id, async () => {
       const fresh = await store.load(loaded.id);
-      if (fresh?.updatedAt !== loaded.updatedAt) throw new Error('The draft changed. Review the new preview and approve it again.');
+      if (fresh?.updatedAt !== loaded.updatedAt) throw new Error(s.draftChanged);
       const next = { ...fresh, maskedExport: image, updatedAt: new Date().toISOString() };
       await store.save(next);
       return next;
@@ -133,14 +134,14 @@
     fixNote = false;
     fixMasks = false;
     try {
-      if (!id || !(draft = await store.load(id))) throw new Error('Open a captured case to review its export.');
+      if (!id || !(draft = await store.load(id))) throw new Error(s.openCase);
       include = false;
       edits = {};
       site = draft.site ? { ...draft.site } : emptySite();
       session = openApprovalSession(app);
       if (!draft.visitId || !draft.workOrderId || !draft.deviceId) {
         visits = await session.repo.list('visits', { technicianId: session.technicianId });
-        if (!visits.length) throw new Error('No visit is assigned to this technician.');
+        if (!visits.length) throw new Error(s.noVisit);
         return;
       }
       visits = [];
@@ -149,7 +150,7 @@
         session.repo.get('devices', draft.deviceId),
       ]);
       if (!record || !order || !found || found.technicianId !== session.technicianId || found.workOrderId !== order.id || order.deviceId !== record.id || record.networkId !== order.networkId) {
-        throw new Error('The visit or device does not match this technician’s assignment.');
+        throw new Error(s.assignmentMismatch);
       }
       visit = found;
       device = record;
@@ -160,8 +161,8 @@
       preview = await preparePreview(draft, record.model, session.review, withoutModel && confirmed);
     } catch (e) {
       fixNote = e instanceof PrivateNoteError;
-      error = e instanceof Error ? e.message : 'The export could not be checked.';
-      if (/masked photo|masks/i.test(error)) fixMasks = true;
+      error = e instanceof Error ? e.message : s.checkFailed;
+      if (e instanceof MaskReviewError) fixMasks = true;
     } finally { busy = false; }
   }
 
@@ -170,14 +171,14 @@
     busy = true;
     try {
       const order = await session!.repo.get('workOrders', choice.workOrderId);
-      if (!order) throw new Error('The work order is unavailable.');
+      if (!order) throw new Error(s.orderUnavailable);
       await navigator.locks.request('capture:' + id, async () => {
         const fresh = await store.load(id);
-        if (!fresh) throw new Error('The draft is unavailable.');
+        if (!fresh) throw new Error(s.draftUnavailable);
         await store.save({ ...fresh, visitId: choice.id, workOrderId: order.id, deviceId: order.deviceId, updatedAt: new Date().toISOString() });
       });
       await refresh();
-    } catch { error = 'Could not attach the selected visit.'; }
+    } catch { error = s.attachFailed; }
     finally { busy = false; }
   }
 
@@ -201,7 +202,7 @@
     site = keptSite;
     reset = true;
     if (outcome === 'changed') {
-      notice = 'The draft changed. Review the new preview and approve it again.';
+      notice = s.draftChanged;
       return false;
     }
     const approved = preview?.approved.card;
@@ -236,8 +237,8 @@
         await session!.save(data);
         try {
           const removed = await store.removeIfUnchanged(fresh);
-          notice = removed ? '' : 'A newer draft is still on this device.';
-        } catch { notice = 'The local draft could not be removed.'; }
+          notice = removed ? '' : s.newerDraft;
+        } catch { notice = s.removeFailed; }
         return 'sent';
       });
       if (outcome === 'sent') {
@@ -245,13 +246,13 @@
         approvedCase = { record: data.sharedCase, image: current.approved.image };
       }
       if (outcome === 'changed') {
-        notice = 'The draft changed. Review the new preview and approve it again.';
+        notice = s.draftChanged;
         await refresh();
         reset = true;
       }
     } catch (e) {
       consent = null;
-      error = e instanceof Error ? e.message : 'The case could not be sent. Try again.';
+      error = e instanceof Error ? e.message : s.sendFailed;
     } finally { busy = false; }
     if (approvedCase) await decide();
   }
@@ -266,7 +267,7 @@
       await session!.decide(approved.record, approved.image);
       if (alive) location.hash = '#/tech/decision';
     } catch (e) {
-      decisionError = e instanceof Error ? e.message : 'The decision could not be made. Try again.';
+      decisionError = e instanceof Error ? e.message : s.decisionFailed;
     } finally { deciding = false; }
   }
 
@@ -283,100 +284,100 @@
 </script>
 
 {#snippet serialTag()}
-  {#if mismatch && device}<Button onclick={() => edit('serialNumber', device!.serialNumber)} disabled={busy}>Use {device.serialNumber}</Button>
-  {:else}<Badge tone="success">Match</Badge>{/if}
+  {#if mismatch && device}<Button onclick={() => edit('serialNumber', device!.serialNumber)} disabled={busy}>{s.useSerial(device.serialNumber)}</Button>
+  {:else}<Badge tone="success">{s.serialMatch}</Badge>{/if}
 {/snippet}
 
 <article class="approval" data-version={version}>
   <div class="top">
-    <Button href="#/tech/check" variant="link" icon="back">Check</Button>
-    {#if sent}<Badge tone="success">Approved</Badge>
-    {:else if reset}<Badge tone="attention">Approval reset</Badge>
-    {:else}<Badge tone="neutral">Ready to send</Badge>{/if}
+    <Button href="#/tech/check" variant="link" icon="back">{s.check}</Button>
+    {#if sent}<Badge tone="success">{s.approved}</Badge>
+    {:else if reset}<Badge tone="attention">{s.resetApproval}</Badge>
+    {:else}<Badge tone="neutral">{s.ready}</Badge>{/if}
   </div>
-  <h1 class="visually-hidden">What leaves</h1>
+  <h1 class="visually-hidden">{s.exportTitle}</h1>
 
   {#if draft}
-    <CaseCard caseId={caseCode(draft)} {time} model={value('equipment') || device?.model || 'Unassigned device'}
-      serial={mismatch ? 'S/N MISMATCH' : device?.serialNumber ?? draft.card.serialNumber ?? ''} {steps} />
+    <CaseCard caseId={caseCode(draft)} {time} model={value('equipment') || device?.model || s.unassigned}
+      serial={mismatch ? s.serialMismatch : device?.serialNumber ?? draft.card.serialNumber ?? ''} {steps} />
   {/if}
 
   {#if sent}
-    <Banner kind="info" title="Export approved">{notice}</Banner>
+    <Banner kind="info" title={s.approvedTitle}>{notice}</Banner>
     {#if decisionError}
       <Banner kind="stop" title={decisionError} />
-      <Button variant="primary" size="touch" block disabled={deciding} onclick={decide}>Retry decision</Button>
+      <Button variant="primary" size="touch" block disabled={deciding} onclick={decide}>{s.retryDecision}</Button>
     {:else if deciding}
-      <span role="status"><Text variant="caption" tone="muted">Getting decision…</Text></span>
+      <span role="status"><Text variant="caption" tone="muted">{s.deciding}</Text></span>
     {:else}
-      <Button href="#/tech/decision" variant="primary" size="touch" block>Get decision</Button>
+      <Button href="#/tech/decision" variant="primary" size="touch" block>{s.getDecision}</Button>
     {/if}
   {:else}
     {#if notice}<Banner kind="attention" title={notice} />{/if}
     {#if error}
       <Banner kind="stop" title={error} />
       <div class="return-actions">
-        {#if fixNote}<Button href="#/tech/capture" size="touch">Edit capture</Button>{/if}
-        {#if fixMasks}<Button href="#/tech/mask" size="touch">Edit masks</Button>{/if}
-        {#if !fixNote && draft}<Button size="touch" variant="link" onclick={refresh}>Retry</Button>{/if}
+        {#if fixNote}<Button href="#/tech/capture" size="touch">{s.editCapture}</Button>{/if}
+        {#if fixMasks}<Button href="#/tech/mask" size="touch">{s.editMasks}</Button>{/if}
+        {#if !fixNote && draft}<Button size="touch" variant="link" onclick={refresh}>{s.retry}</Button>{/if}
       </div>
     {/if}
-    {#if busy && !preview}<span role="status"><Text variant="caption" tone="muted">Checking on this device…</Text></span>{/if}
+    {#if busy && !preview}<span role="status"><Text variant="caption" tone="muted">{s.checking}</Text></span>{/if}
     {#if visits.length && !busy}
-      <section class="visits" aria-label="Choose the visit">
+      <section class="visits" aria-label={s.chooseVisit}>
         {#each visits as choice (choice.id)}
           <Button size="touch" block onclick={() => selectVisit(choice)}>{choice.workOrderId} · {choice.plannedStart.slice(11, 16)}</Button>
         {/each}
       </section>
     {/if}
     {#if withoutModel && !confirmed && draft?.maskedExport && !busy && !error}
-      <Card label="Masks checked without on-device model">
+      <Card label={s.maskCheck}>
         <div class="zone">
-          <Banner kind="no-model" title="No on-device model on this device">Only code has checked this export: masks applied and the JPEG re-encoded without photo metadata. Look at every part of the photo before you confirm.</Banner>
-          {#if maskedUrl}<Photo fit="contain" src={maskedUrl} alt="Masked JPEG to confirm" />{/if}
-          <CheckItem label="I checked the masked photo: the masks cover all personal data" checked={confirmed} onchange={confirmMasks} />
-          <Button href="#/tech/mask" variant="link" size="touch">Edit masks</Button>
+          <Banner kind="no-model" title={s.noModel}>{s.manualCheckHint}</Banner>
+          {#if maskedUrl}<Photo fit="contain" src={maskedUrl} alt={s.confirmAlt} />{/if}
+          <CheckItem label={s.confirmMasks} checked={confirmed} onchange={confirmMasks} />
+          <Button href="#/tech/mask" variant="link" size="touch">{s.editMasks}</Button>
         </div>
       </Card>
     {/if}
     {#if preview && card}
-      <Card padding="none" label="What leaves">
+      <Card padding="none" label={s.exportTitle}>
         <div class="zone">
-          <Text variant="eyebrow">Stays on phone</Text>
+          <Text variant="eyebrow">{s.localTitle}</Text>
           <div class="chips">
-            <Badge tone="solid">Raw {size(preview.keptBytes)}</Badge>
+            <Badge tone="solid">{s.rawSize(size(preview.keptBytes))}</Badge>
             {#if !include && (site.contactName || site.contactPhone)}
               <Badge tone="solid">{[site.contactName, site.contactPhone].filter(Boolean).join(' · ')}</Badge>
             {/if}
             <Badge tone="solid">{masks(preview.masks)}</Badge>
           </div>
         </div>
-        <Divider>Leaves to network · {size(preview.approved.image.size)}</Divider>
+        <Divider>{s.sharedSize(size(preview.approved.image.size))}</Divider>
         <div class="zone">
-          <Button variant="content" size="touch" href="#/tech/mask" aria-label="Edit masks">
-            <Thumbnail src={imageUrl} alt="Masked JPEG for the service network" />
-            <span class="what"><Text as="strong" variant="bodyStrong">Masked JPEG · {masks(preview.masks)}</Text>
-              {#if preview.approved.privacyCheck === 'technician_confirmed'}<Text variant="caption" tone="muted">Checked without on-device model · confirmed by you</Text>{/if}
+          <Button variant="content" size="touch" href="#/tech/mask" aria-label={s.editMasks}>
+            <Thumbnail src={imageUrl} alt={s.exportAlt} />
+            <span class="what"><Text as="strong" variant="bodyStrong">{s.maskedCount(masks(preview.masks))}</Text>
+              {#if preview.approved.privacyCheck === 'technician_confirmed'}<Text variant="caption" tone="muted">{s.confirmedHint}</Text>{/if}
               <span title={preview.approved.imageSha256}><Text variant="caption" tone="muted" mono>{short(preview.approved.imageSha256)}</Text></span>
               <span class="visually-hidden">{preview.approved.imageSha256}</span></span>
           </Button>
           {#each shown as key (key)}
             {#if key === 'equipment' || key === 'serialNumber' || key === 'symptom' || value(key)}
-              <Field inline label={key === 'serialNumber' && mismatch ? labels[key] + ' · Mismatch (' + device!.serialNumber + ')' : labels[key]}
+              <Field inline label={key === 'serialNumber' && mismatch ? s.mismatchLabel(labels[key], device!.serialNumber) : labels[key]}
                 value={value(key)} multiline={key !== 'serialNumber'} mono={key === 'serialNumber'}
                 trailing={key === 'serialNumber' && device ? serialTag : undefined}
                 disabled={busy} oninput={e => edit(key, (e.target as HTMLInputElement).value)} />
             {/if}
           {/each}
-          {#if card.severity}<div class="severity"><Text variant="caption" tone="muted">Severity</Text><Text variant="caption"><strong>{card.severity}</strong></Text></div>{/if}
-          <CheckItem label="Share site address" detail={[site.addressLine, site.city].filter(Boolean).join(', ') || 'Hidden'} checked={include} disabled={busy} onchange={checked => { include = checked; reset = true; }} />
+          {#if card.severity}<div class="severity"><Text variant="caption" tone="muted">{s.severity}</Text><Text variant="caption"><strong>{severityLabel(card.severity)}</strong></Text></div>{/if}
+          <CheckItem label={s.shareAddress} detail={[site.addressLine, site.city].filter(Boolean).join(', ') || s.hidden} checked={include} disabled={busy} onchange={checked => { include = checked; reset = true; }} />
           {#if include}<Site bind:site disabled={busy} />{/if}
         </div>
       </Card>
-      {#if include && !siteValid}<span role="status"><Text variant="caption" tone="muted">Enter the street address, postal code and city.</Text></span>{/if}
+      {#if include && !siteValid}<span role="status"><Text variant="caption" tone="muted">{s.addressRequired}</Text></span>{/if}
       <div class="action">
         <Button variant="primary" size="touch" block disabled={busy || (!dirty && !version) || !siteValid} onclick={approve}>
-          {busy && preview ? 'Sending…' : reset ? 'Re-approve & get decision' : 'Approve & get decision'}
+          {busy && preview ? s.sending : reset ? s.reapprove : s.approve}
         </Button>
       </div>
     {/if}

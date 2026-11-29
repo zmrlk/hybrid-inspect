@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { strings as s } from './strings';
+  import { locale, t } from '../../../lib/i18n/index.svelte';
   import { onDestroy } from 'svelte';
   import { DraftStoreError } from '../../../lib/drafts/activeCaseDraft';
   import { caseCode } from '../../../lib/format/caseCode';
@@ -8,13 +10,13 @@
   import { continueVisit, nextAction, readVisitCase, stages, type VisitCase } from './visit';
 
   const app = useApp();
-  const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
-  const kinds = { commissioning: 'Commissioned', service: 'Service', repair: 'Repair' };
+  const date = $derived(new Intl.DateTimeFormat(locale() === 'pl' ? 'pl-PL' : 'en-GB', { dateStyle: 'medium', timeZone: 'UTC' }));
+  const kinds = $derived({ commissioning: s.commissioned, service: s.service, repair: s.repair });
   let current = $state.raw<VisitCase | null>(null);
   let loading = $state(true);
-  let error = $state('');
+  let error = $state<'' | 'draftStorageError' | 'caseLoadError' | 'visitUpdateError'>('');
   let reloadOnRetry = $state(false);
-  let checked = $state<string[]>([]);
+  let checked = $state<number[]>([]);
   let busy = $state(false);
   let revision = $state(0);
   let mounted = true;
@@ -23,7 +25,7 @@
   const completed = $derived(current?.visit.status === 'completed');
   const steps = $derived(stages.map((label, index) => {
     const state: StepState = completed || (action && index < action.index) ? 'done' : action?.index === index ? 'current' : 'todo';
-    return { label, state };
+    return { label: t(label), state };
   }));
   const history = $derived.by(() => {
     if (!current) return [];
@@ -32,7 +34,7 @@
       .map((event) => ({ key: event.date + event.kind + (event.visitId ?? ''), title: date.format(new Date(event.date)) + ' · ' + kinds[event.kind] }));
     if (!device.serviceHistory.some((event) => event.kind === 'commissioning')) events.push({
       key: 'commissioning',
-      title: device.commissionedAt ? date.format(new Date(device.commissionedAt)) + ' · Commissioned' : 'Commissioning date not recorded',
+      title: device.commissionedAt ? date.format(new Date(device.commissionedAt)) + ' · ' + s.commissioned : s.commissionDateMissing,
     });
     return events;
   });
@@ -61,8 +63,8 @@
           current = null;
           reloadOnRetry = cause instanceof DraftStoreError;
           error = reloadOnRetry
-            ? 'Local draft storage is unavailable. Allow site storage, then reload the visit.'
-            : 'Case details could not be loaded. Try again to reopen the visit.';
+            ? 'draftStorageError'
+            : 'caseLoadError';
         }
       } finally {
         if (!stopped && requested === version) loading = false;
@@ -75,7 +77,7 @@
     return () => { stopped = true; if (offCases) offCases(); if (offVisits) offVisits(); offDrafts(); };
   });
 
-  function toggle(item: string, on: boolean) {
+  function toggle(item: number, on: boolean) {
     checked = on ? [...checked, item] : checked.filter((value) => value !== item);
   }
 
@@ -90,54 +92,54 @@
       if (route) location.hash = route;
       else revision++;
     } catch {
-      if (mounted) error = 'The visit could not be updated. Try again.';
+      if (mounted) error = 'visitUpdateError';
     } finally { busy = false; }
   }
 </script>
 
 <div class="case">
   {#if loading}
-    <p role="status">Opening the visit…</p>
+    <p role="status">{s.openingVisit}</p>
   {:else if !current}
-    <Text as="h1" variant="title">Case</Text>
-    {#if error}<Banner kind="stop" title={error} />
-    {:else}<Banner kind="attention" title="Visit unavailable" />{/if}
+    <Text as="h1" variant="title">{s.caseTitle}</Text>
+    {#if error}<Banner kind="stop" title={s[error]} />
+    {:else}<Banner kind="attention" title={s.visitUnavailable} />{/if}
     <div class="controls">
       {#if error}
         <Button variant="primary" size="touch" onclick={() => reloadOnRetry ? location.reload() : revision++}>
-          {reloadOnRetry ? 'Reload visit' : 'Try again'}
+          {reloadOnRetry ? s.reloadVisit : s.retry}
         </Button>
       {/if}
-      <Button variant={error ? 'secondary' : 'primary'} size="touch" href="#/tech/today">Back to Today</Button>
+      <Button variant={error ? 'secondary' : 'primary'} size="touch" href="#/tech/today">{s.backToday}</Button>
     </div>
   {:else}
     <CaseCard caseId={caseCode({ id: current.id })} time={visitTime(current.visit.plannedStart)}
       model={current.shared?.payload.card.equipment || current.device.model} serial={current.device.serialNumber}
       symptom={current.shared?.payload.card.symptom ?? current.order.reportedSymptom}
       tone={current.shared?.decision?.kind === 'stop' ? 'stop' : 'success'} {steps} />
-    {#if error}<Banner kind="stop" title={error} />{/if}
+    {#if error}<Banner kind="stop" title={s[error]} />{/if}
     {#if action}
       <section class="step">
         <Text as="h1" variant="title">{action.title}</Text>
-        <ul aria-label="Checklist">
+        <ul aria-label={s.checklist}>
           {#each action.items as item, i (item)}
-            <li><CheckItem label={item} number={i + 1} checked={checked.includes(item)} onchange={(on) => toggle(item, on)} /></li>
+            <li><CheckItem label={item} number={i + 1} checked={checked.includes(i)} onchange={(on) => toggle(i, on)} /></li>
           {/each}
         </ul>
         <Button variant="primary" size="touch" block disabled={busy || !app.session.can('case.capture')} onclick={advance}>
-          {busy ? 'Opening…' : action.label}
+          {busy ? s.opening : action.label}
         </Button>
       </section>
     {:else}
       <section class="step">
-        <Text as="h1" variant="title">{completed ? 'Visit completed' : 'Visit cancelled'}</Text>
-        <Button size="touch" block href="#/tech/today">Back to Today</Button>
+        <Text as="h1" variant="title">{completed ? s.completed : s.cancelled}</Text>
+        <Button size="touch" block href="#/tech/today">{s.backToday}</Button>
       </section>
     {/if}
     <section class="step">
-      <Text as="h2" variant="eyebrow">Service history</Text>
+      <Text as="h2" variant="eyebrow">{s.history}</Text>
       <Card>
-        <ol aria-label="Service history">
+        <ol aria-label={s.history}>
           {#each history as event (event.key)}<li><ListRow compact title={event.title} /></li>{/each}
         </ol>
       </Card>

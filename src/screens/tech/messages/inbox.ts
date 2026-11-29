@@ -1,5 +1,6 @@
+import { strings as s } from './strings';
 import { readable, writable, type Writable } from 'svelte/store';
-import { manualDraft, openReply, ReplyRejectedError, sendReply } from '../../../ai/reply-draft/reply';
+import { manualDraft, openReply, REPLY_MAX_CHARS, ReplyRejectedError, sendReply } from '../../../ai/reply-draft/reply';
 import type { Repository, Unsubscribe } from '../../../data/repository';
 import type { Message, SharedCase } from '../../../domain';
 
@@ -139,7 +140,7 @@ function createComposer(repo: Repository, key: string, caseId: string, from: Mes
     if (sending || !draft) return;
     const { text, id } = draft;
     if (!navigator.onLine) {
-      state.set({ text, phase: 'error', error: 'You are offline. Send your draft when the connection returns.' });
+      state.set({ text, phase: 'error', get error() { return s.offlineError; } });
       return;
     }
     const at = draft.at ?? new Date().toISOString();
@@ -153,7 +154,14 @@ function createComposer(repo: Repository, key: string, caseId: string, from: Mes
       persist(null);
       state.set({ text: '', phase: 'sent', error: '' });
     } catch (error) {
-      state.set({ text, phase: 'error', error: error instanceof ReplyRejectedError ? error.message : 'Send failed. Try sending your draft again.' });
+      state.set({ text, phase: 'error', get error() {
+        if (!(error instanceof ReplyRejectedError) || !error.issues.length) return s.sendError;
+        return error.issues.map((issue) => {
+          if (issue.code === 'empty') return s.emptyReply;
+          if (issue.code === 'too_long') return s.replyLimit(REPLY_MAX_CHARS);
+          return s.replyPrivacy((issue.kinds ?? []).map((kind) => s[kind]).join(s.conjunction));
+        }).join(' ');
+      } });
     } finally {
       sending = false;
     }

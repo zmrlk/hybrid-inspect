@@ -5,29 +5,40 @@ import { reviewLocally } from '../../../lib/ai/local';
 import { readNameplate, retakeReasons, type RetakeReason } from '../../../lib/ai/prompts/nameplate';
 import { worstPhotoCheck } from '../../../lib/ai/photoQuality';
 import { cleanSerial } from '../../../ai/identify/serial';
+import { strings as s } from './strings';
 
 export const qualityLabel: Record<PhotoCheck, string> = {
-  OK: 'Photo is in focus',
-  BLURRY: 'Photo is blurry',
-  SUBJECT_NOT_VISIBLE: 'Equipment is outside the frame',
-  NAMEPLATE_UNREADABLE: 'Nameplate is unreadable',
+  get OK() { return s.qualityOk; },
+  get BLURRY() { return s.qualityBlurry; },
+  get SUBJECT_NOT_VISIBLE() { return s.qualityNoSubject; },
+  get NAMEPLATE_UNREADABLE() { return s.qualityNameplate; },
 };
 
 /** Short overlay label for each finding kind, as the photo shows it. */
 export const findingLabel: Record<FindingKind, string> = {
-  face: 'Face', name_badge: 'Name', id_document: 'ID', phone_number: 'Phone', email: 'Email', address: 'Address', other: 'Personal data',
+  get face() { return s.findingFace; },
+  get name_badge() { return s.findingName; },
+  get id_document() { return s.findingId; },
+  get phone_number() { return s.findingPhone; },
+  get email() { return s.findingEmail; },
+  get address() { return s.findingAddress; },
+  get other() { return s.findingOther; },
 };
 
 export const packHint: Record<PackMatchReason, string> = {
-  unknown_model: 'Check the model against the nameplate.',
-  missing_serial: 'Add the serial number to identify the pack.',
-  serial_mismatch: 'This serial number does not fit the model.',
-  ambiguous: 'More than one service pack fits this device.',
+  get unknown_model() { return s.hintUnknownModel; },
+  get missing_serial() { return s.hintMissingSerial; },
+  get serial_mismatch() { return s.hintSerialMismatch; },
+  get ambiguous() { return s.hintAmbiguous; },
 };
 
 const reasonLabel: Record<RetakeReason, string> = {
-  no_nameplate: 'Nameplate not visible', unreadable: 'Nameplate unreadable', blurry: 'Photo blurry',
-  no_model: 'Model missing', no_serial: 'Serial number missing', phone_in_frame: 'Phone in the frame',
+  get no_nameplate() { return s.reasonNoNameplate; },
+  get unreadable() { return s.reasonUnreadable; },
+  get blurry() { return s.reasonBlurry; },
+  get no_model() { return s.reasonNoModel; },
+  get no_serial() { return s.reasonNoSerial; },
+  get phone_in_frame() { return s.reasonPhone; },
 };
 
 /** Keeps technician corrections when reviewing the same material again. */
@@ -68,9 +79,9 @@ export async function checkOriginal(draft: ActiveCaseDraft, image: Blob, onStep?
     };
     plateCell = read.cell ?? null;
     errorCode = read.errorCode;
-    nameplateNote = [read.errorCode && `Fault ${read.errorCode}`, ...reasons.filter(reason => reason !== 'no_model' && reason !== 'no_serial').map(reason => reasonLabel[reason])].filter(Boolean).join(' · ');
+    nameplateNote = [read.errorCode && s.faultCode(read.errorCode), ...reasons.filter(reason => reason !== 'no_model' && reason !== 'no_serial').map(reason => reasonLabel[reason])].filter(Boolean).join(' · ');
   } catch {
-    nameplateNote = 'Nameplate read failed. Verify the model and serial number by hand.';
+    nameplateNote = s.nameplateFailed;
   }
   return { review: { ...review, source: 'on_device' as const }, origin, ms: Math.round(performance.now() - started), bytesSent: bytesSent ?? 0, nameplateNote, plateCell, errorCode, card: mergeCard(draft.card, draft.review, review.card) };
 }

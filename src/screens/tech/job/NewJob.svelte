@@ -39,7 +39,7 @@
 
 <Text as="h1" variant="display">{s.newJob}</Text>
 <SegmentedControl label={s.kind} bind:value={form.kind} options={[{ value: 'offer', label: s.offer }, { value: 'work_order', label: s.workOrder }]} />
-<Field label={s.device} bind:value={form.device} placeholder="Tavmelby AW-9 heat pump" />
+<Field label={s.device} bind:value={form.device} placeholder={s.devicePlaceholder} />
 <Field label={s.fault} bind:value={form.fault} multiline />
 <Field label={s.when} bind:value={form.when} mono />
 
