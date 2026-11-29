@@ -103,8 +103,9 @@ function lazyDrafts(open: Promise<DraftStore>): DraftStore {
   return {
     load: (id) => use((s) => s.load(id)),
     save: (draft) => use((s) => s.save(draft)),
-    approve: (id) => use((s) => s.approve(id)),
-    isApproved: (id) => use((s) => s.isApproved(id)),
+    approve: (id, receipt) => use((s) => s.approve(id, receipt)),
+    withdraw: (id, approvalId) => use((s) => s.withdraw(id, approvalId)),
+    isApproved: (id, approvalId) => use((s) => s.isApproved(id, approvalId)),
     remove: (id) => use((s) => s.remove(id)),
     removeIfUnchanged: (draft) => use((s) => s.removeIfUnchanged(draft)),
     countApproved: () => use((s) => s.countApproved()),

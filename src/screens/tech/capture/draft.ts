@@ -14,7 +14,7 @@ function blankDraft(id: string): ActiveCaseDraft {
 }
 
 // A return to Capture must see the edit queued just before leaving the route.
-let lastWrite = Promise.resolve();
+let lastWrite: Promise<unknown> = Promise.resolve();
 export async function openCaptureDraft(id: string, store: DraftStore) {
   await lastWrite;
   const draft = await store.load(id) ?? blankDraft(id);
@@ -26,9 +26,9 @@ export async function openCaptureDraft(id: string, store: DraftStore) {
     pending = {};
     try {
       // Merge only the changed fields if another tab is editing this case.
-      await navigator.locks.request('capture:' + id, async () => {
+      return await navigator.locks.request('capture:' + id, async () => {
         const current = await store.load(id) ?? draft;
-        await store.save({
+        return store.save({
           ...current, ...change, updatedAt: new Date().toISOString(), review: null,
           maskedExport: null, masks: 'rawPhoto' in change ? [] : current.masks, card: emptyCard,
         });

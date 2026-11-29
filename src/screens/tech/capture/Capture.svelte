@@ -17,6 +17,7 @@
   let draft = $state.raw<ActiveCaseDraft | null>(null);
   let header = $state.raw<CaseHeader | null>(null);
   let status = $state<'opening' | 'empty' | 'saving' | 'saved' | 'error'>('opening');
+  let revoked = $state(false);
   let mode = $state<CaptureMode>('nameplate');
   let noteOpen = $state(false);
   let model = $state<LocalModelStatus | null>(null);
@@ -52,7 +53,8 @@
     draft = next;
     status = 'saving';
     try {
-      await editor.save(change);
+      const result = await editor.save(change);
+      if (active && result?.approvalRevoked) revoked = true;
       if (active && draft === next) status = 'saved';
     } catch { if (active && draft === next) status = 'error'; }
   }
@@ -74,6 +76,7 @@
     {/if}
   </div>
   {#if header}<CaseCard {...header} />{/if}
+  {#if revoked}<Banner kind="attention" title={s.approvalWithdrawn} />{/if}
   {#if offline}<Banner kind="offline" title={s.offlineHint} />{/if}
   <Photo photo={draft?.rawPhoto ?? null} disabled={!draft} {mode} {plate}
     onphoto={(rawPhoto) => { if (draft) void save({ rawPhoto }); }} />

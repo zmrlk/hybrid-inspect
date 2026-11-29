@@ -92,6 +92,20 @@ describe('draft store', () => {
     expect(await store.isApproved('case_1')).toBe(false);
   });
 
+  it('binds consent to the reviewed material and withdraws only the matching receipt', async () => {
+    const store = await openDraftStore(fakeIndexedDb(), 'drafts');
+    const reviewed = draft('Fan noise');
+    const edited = draft('Coil noise');
+    await store.save(edited);
+    await expect(store.approve(reviewed.id, { draft: reviewed, id: 'first' })).rejects.toThrow(DraftStoreError);
+    await store.approve(edited.id, { draft: edited, id: 'second' });
+    await store.withdraw(edited.id, 'first');
+    expect(await store.isApproved(edited.id, 'second')).toBe(true);
+    await store.withdraw(edited.id, 'second');
+    expect(await store.isApproved(edited.id)).toBe(false);
+    store.close();
+  });
+
   it('counts only approved drafts and tells subscribers after every write', async () => {
     const store = await openDraftStore(fakeIndexedDb(), 'drafts');
     const seen: number[] = [];
