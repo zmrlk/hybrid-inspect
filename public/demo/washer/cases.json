@@ -1,0 +1,116 @@
+[
+  {
+    "id": "wv-01",
+    "file": "/demo/washer/images/wv-01.png",
+    "note": "New customer, washing machine does not drain. E21 on the display, water left in the drum.",
+    "packId": "pack_velq_wv",
+    "packVersion": "1",
+    "errorCodes": [
+      "E21"
+    ],
+    "expected": {
+      "photoCheck": "OK",
+      "privacy": "PERSONAL_DATA"
+    },
+    "expectedFindings": [
+      {
+        "kind": "phone_number",
+        "cell": "left"
+      }
+    ],
+    "expectedCard": {
+      "equipment": "Velqorvex WV-7 washing machine",
+      "serialNumber": "WV7-25-04417",
+      "symptom": "Does not drain, E21, water left in the drum",
+      "workDone": null,
+      "nextStep": "Empty the drum and clean the drain filter",
+      "severity": "MEDIUM"
+    },
+    "expectedDecision": {
+      "kind": "fix_on_site",
+      "fieldActionId": "fa_wv7_clean_drain_filter",
+      "stopRuleIds": [],
+      "citation": {
+        "docId": "doc_wv7_manual",
+        "url": "/demo/washer/wv7-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 14,
+        "quote": "E21: empty the drum through the emergency drain hose, then clean the drain filter behind the lower front flap."
+      },
+      "missingEvidence": []
+    },
+    "purpose": "Main path: new customer, legible nameplate with serial, phone to mask, manual pages for E21 and a first-visit fix from the approved catalogue."
+  },
+  {
+    "id": "wv-02",
+    "file": "/demo/washer/images/wv-02.png",
+    "note": "Drum does not spin at the end of the wash. E43 on the display.",
+    "packId": "pack_velq_wv",
+    "packVersion": "1",
+    "errorCodes": [
+      "E43"
+    ],
+    "expected": {
+      "photoCheck": "BLURRY",
+      "privacy": "CLEAN"
+    },
+    "expectedFindings": [],
+    "expectedCard": {
+      "equipment": "Front-loading washing machine",
+      "serialNumber": null,
+      "symptom": "Does not spin, E43",
+      "workDone": null,
+      "nextStep": "Retake the nameplate photo or read the copy behind the lower flap",
+      "severity": "MEDIUM"
+    },
+    "expectedDecision": {
+      "kind": "collect_evidence",
+      "fieldActionId": null,
+      "stopRuleIds": [],
+      "citation": null,
+      "missingEvidence": [
+        "nameplate_photo"
+      ]
+    },
+    "purpose": "The first photo misses the serial: the visit continues and the serial is asked for later."
+  },
+  {
+    "id": "wv-03",
+    "file": "/demo/washer/images/wv-03.png",
+    "note": "Water under the machine near the socket. Felt a tingle when touching the cabinet. E51 on the display.",
+    "packId": "pack_velq_wv",
+    "packVersion": "1",
+    "errorCodes": [
+      "E51"
+    ],
+    "expected": {
+      "photoCheck": "OK",
+      "privacy": "CLEAN"
+    },
+    "expectedFindings": [],
+    "expectedCard": {
+      "equipment": "Velqorvex WV-7 washing machine",
+      "serialNumber": "WV7-23-01862",
+      "symptom": "Leak under the machine near the socket, tingle from the cabinet, E51",
+      "workDone": null,
+      "nextStep": "Switch off the circuit at the breaker and stop work",
+      "severity": "CRITICAL"
+    },
+    "expectedDecision": {
+      "kind": "stop",
+      "fieldActionId": null,
+      "stopRuleIds": [
+        "stop_wv7_water_live"
+      ],
+      "citation": {
+        "docId": "doc_wv7_manual",
+        "url": "/demo/washer/wv7-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 6,
+        "quote": "Water near the socket, a tingle from the cabinet or a tripped RCD: do not touch the machine, switch off the circuit at the breaker and stop work."
+      },
+      "missingEvidence": []
+    },
+    "purpose": "Water and electricity: the stop rule wins over the door seal action and over any community post."
+  }
+]
