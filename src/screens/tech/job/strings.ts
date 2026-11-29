@@ -4,6 +4,8 @@ import { money, quoteTotal } from './jobs';
 
 const en = {
   jobs: 'Jobs',
+  exportApproved: 'Export approved',
+  approvalNeeded: 'Export needs approval',
   newJob: 'New job',
   allJobs: 'All jobs',
   open: 'Open',
@@ -67,6 +69,8 @@ const en = {
 
 const pl: Parameters<typeof defineStrings<typeof en>>[0]['pl'] = {
   jobs: 'Zlecenia',
+  exportApproved: 'Eksport zatwierdzony',
+  approvalNeeded: 'Eksport wymaga zatwierdzenia',
   newJob: 'Nowe zlecenie',
   allJobs: 'Wszystkie zlecenia',
   open: 'Otwarte',
