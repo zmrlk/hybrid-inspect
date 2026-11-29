@@ -18,7 +18,8 @@ const rule = bundle.StopRule[0];
 const pages = Array.from({ length: 32 }, () => '');
 pages[13] = action.source.quote;
 pages[14] = rule.source.quote;
-pages[2] = 'Cleaning is routine maintenance.';
+const maintenanceClause = 'Cleaning is routine maintenance.';
+pages[2] = `Warranty terms\n${maintenanceClause}`;
 const context = {
   pack, actions: [action], technician: example.Technician[0] as Technician, stock: [], now: '2026-11-27T20:00:00Z',
   documents: [{ entry: bundle.DocLibraryEntry[0] as DocLibraryEntry, pages, pdf: new Blob(['fixture'], { type: 'application/pdf' }) }],
@@ -41,7 +42,7 @@ function cloud(options: { tool?: string; source?: string; line?: number; quote?:
       text: () => JSON.stringify({
         kind: 'fix_on_site', fieldActionId: action.id, summary: 'Use the catalogue action.', evidenceLine: options.line ?? 10,
         citations: [{ ...action.source, quote: options.quote ?? action.source.quote }],
-        warranty: { status: 'NOT_COVERED', reason: 'Maintenance.', docId: action.source.docId, pdfPage: 3, quote: pages[2] },
+        warranty: { status: 'NOT_COVERED', reason: 'Maintenance.', docId: action.source.docId, pdfPage: 3, quote: maintenanceClause },
         missingEvidence: [],
       }),
     } };
@@ -94,11 +95,12 @@ describe('approved controller diagnosis', () => {
     }
   });
 
-  it('rejects missing evidence, fabricated citations, and an unverified document', async () => {
+  it('rejects missing evidence and an unverified document; a fabricated citation leaves the warranty for review', async () => {
     const card = buildDiagnosticCard(await clean(), profile, pack);
     approveDiagnosticCard(card);
     await expect(diagnose(card, context, cloud({ line: 29 }).factory)).rejects.toThrow('approved reading');
-    await expect(diagnose(card, context, cloud({ quote: 'Fabricated' }).factory)).rejects.toThrow('quote');
+    const fabricated = await diagnose(card, context, cloud({ quote: 'Fabricated' }).factory);
+    expect(fabricated.warranty).toMatchObject({ status: 'NEEDS_REVIEW', pdfPage: null });
     const model = cloud();
     await expect(diagnose(card, { ...context, documents: [] }, model.factory)).rejects.toThrow('verified pack PDF');
     expect(model.factory).not.toHaveBeenCalled();

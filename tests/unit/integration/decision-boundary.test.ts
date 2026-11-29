@@ -64,13 +64,20 @@ describe('on-site decision delivered to the technician', () => {
   it.each([
     ['an action from another pack', proposal({ fieldActionId: pump.actions[0].id }), 'belongs to pack'],
     ['malformed JSON', '{"kind":"fix_on_site",', 'not a JSON object'],
-    ['an invented quote on a valid page', proposal({ citations: [{ ...citation, quote: 'This part lasts forever.' }] }), 'quote is not in'],
   ])('withholds the recommendation for %s', async (_label, response, reason) => {
     await expect(decideOnSite({ ...input, actions: [...input.actions, ...pump.actions] }, sdkReply(response)))
       .rejects.toMatchObject({ name: 'DecisionRejectedError', reason: expect.stringContaining(reason) });
   });
 
-  it('refuses a verbatim quote from a listed manual for another model of the same manufacturer', async () => {
+  it('drops an invented quote on a valid page and leaves the warranty with no citation after one retry', async () => {
+    const deps = sdkReply(proposal({ citations: [citation, { ...citation, quote: 'This part lasts forever.' }] }));
+    const { decision } = await decideOnSite(input, deps);
+    expect(decision.docAnswer.citations).toEqual([action.source]);
+    expect(decision.warranty).toMatchObject({ status: 'NEEDS_REVIEW', quote: null });
+    expect(decision.warranty.reason.startsWith('No citation:')).toBe(true);
+  });
+
+  it('never shows a verbatim quote from a listed manual for another model of the same manufacturer', async () => {
     const other = {
       ...manual.entry, id: 'doc_duo1_manual', models: ['Duo 1'], title: 'Duo 1 service manual',
       url: 'https://manuals.example/duo1.pdf', pages: 1,
@@ -82,9 +89,9 @@ describe('on-site decision delivered to the technician', () => {
       documents: [...input.documents, { entry: other, pages: [otherQuote], pdf: null }],
     };
     const response = proposal({ citations: [{ docId: other.id, pdfPage: 1, quote: otherQuote }] });
-    await expect(decideOnSite(mixed, sdkReply(response))).rejects.toMatchObject({
-      name: 'DecisionRejectedError', reason: expect.stringContaining(other.id),
-    });
+    const { decision } = await decideOnSite(mixed, sdkReply(response));
+    expect(decision.docAnswer.citations.map((c) => c.docId)).not.toContain(other.id);
+    expect(decision.warranty.reason.startsWith('No citation:')).toBe(true);
   });
 
   it('delivers the approved action, its steps, library citation and SDK source', async () => {

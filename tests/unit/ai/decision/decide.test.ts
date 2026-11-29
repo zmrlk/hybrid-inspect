@@ -4,7 +4,7 @@ import type { FunctionCall, GenerativeModel } from 'firebase/ai';
 import case1 from '../../../../contracts/examples/case-1-heat-pump-fix-on-site.json';
 import case3 from '../../../../contracts/examples/case-3-industrial-pump-stop.json';
 import {
-  DecisionRejectedError, OFFLINE_NOTICE, checkThresholds, decideOnSite, dispatchStockCall,
+  DecisionRejectedError, NO_CITATION, OFFLINE_NOTICE, checkThresholds, decideOnSite, dispatchStockCall,
   type DecisionDeps, type DecisionInput,
 } from '../../../../src/ai/decision/decide';
 import type {
@@ -93,6 +93,7 @@ function fakeModel(turns: Turn[], requests: unknown[] = []): GenerativeModel {
   };
   return model as unknown as GenerativeModel;
 }
+const bytesOf = (request: unknown) => new TextEncoder().encode(JSON.stringify(request)).length;
 const offlineError = () => Object.assign(new TypeError('Failed to fetch'));
 const deps = (cloud: Turn[] | 'offline' | 'unreachable', local: Turn[] = [], log: unknown[] = []): DecisionDeps => ({
   online: () => cloud !== 'offline',
@@ -212,7 +213,8 @@ describe('decideOnSite offline', () => {
     const { decision, offline, notice } = await decideOnSite(hxBase(), deps('unreachable', local(over)));
     expect(offline).toBe(true);
     expect(notice).toBe(OFFLINE_NOTICE);
-    expect(decision.kind).toBe(kind);
+    // Offline no clause is confirmed, so a proposed claim is never filed.
+    expect(decision.kind).toBe(kind === 'file_warranty_claim' ? 'escalate' : kind);
     expect(decision.summary.startsWith(OFFLINE_NOTICE)).toBe(true);
     expect(decision).toMatchObject({ origin: 'on_device', bytesSent: 0 });
     expect(decision.warranty).toMatchObject({ status: 'NEEDS_REVIEW', quote: null });
@@ -245,10 +247,15 @@ describe('decideOnSite offline', () => {
 });
 
 describe('decideOnSite gate', () => {
-  it('a quote that is in no page of the PDF blocks the decision', async () => {
-    await expect(decideOnSite(hxBase(), deps([{ text: cloudAnswer({
-      citations: [{ docId: hxDoc.id, pdfPage: 1, quote: 'Seals are covered for life.' }],
-    }) }]))).rejects.toThrow(DecisionRejectedError);
+  it('a quote that is in no page of the PDF never reaches the technician: one retry, then no citation', async () => {
+    const answer = cloudAnswer({ citations: [{ docId: hxDoc.id, pdfPage: 1, quote: 'Seals are covered for life.' }] });
+    const log: unknown[] = [];
+    const { decision } = await decideOnSite(hxBase(), deps([{ text: answer }, { text: answer }], [], log));
+    expect(log).toHaveLength(2);
+    expect(decision.docAnswer.citations).toEqual([]);
+    expect(decision.warranty).toMatchObject({ status: 'NEEDS_REVIEW', quote: null });
+    expect(decision.warranty.reason.startsWith(`${NO_CITATION}: the model quoted text that is not in the pack documentation`)).toBe(true);
+    expect(decision.kind).toBe('escalate');
   });
 
   it('a quote on another page gets the page where it really is', async () => {
@@ -259,19 +266,23 @@ describe('decideOnSite gate', () => {
   });
 
   it('without page text only an already verified quote is shown', async () => {
-    const { decision } = await decideOnSite(hpBase(), deps([{ text: {
+    const answer = {
       kind: 'fix_on_site', fieldActionId: hpAction.id, summary: 'Clean it.',
       citations: [{ docId: 'doc_aw9_manual', pdfPage: 3, quote: 'Unchecked sentence.' }, { docId: 'doc_aw9_manual', pdfPage: 99, quote: hpAction.source.quote }],
       warranty: { status: 'COVERED', reason: 'Maintenance.', docId: 'doc_aw9_manual', pdfPage: 3, quote: 'Unchecked sentence.' }, missingEvidence: [],
-    } }]));
+    };
+    const { decision } = await decideOnSite(hpBase(), deps([{ text: answer }, { text: answer }]));
     expect(decision.docAnswer.citations).toEqual([hpAction.source]);
     expect(decision.warranty).toMatchObject({ status: 'NEEDS_REVIEW', quote: null });
   });
 
-  it('a citation of a document outside the pack blocks the decision', async () => {
-    await expect(decideOnSite(hxBase(), deps([{ text: cloudAnswer({
-      citations: [{ docId: 'doc_aw9_manual', pdfPage: 14, quote: hpAction.source.quote }],
-    }) }]))).rejects.toThrow(/not a verified document of this pack/);
+  it('a citation of a document outside the pack is dropped, and the retry answers', async () => {
+    const { decision } = await decideOnSite(hxBase(), deps([
+      { text: cloudAnswer({ citations: [{ docId: 'doc_aw9_manual', pdfPage: 14, quote: hpAction.source.quote }] }) },
+      { text: cloudAnswer() },
+    ]));
+    expect(decision.docAnswer.citations.map((c) => c.docId)).toEqual([hxDoc.id]);
+    expect(decision.warranty).toMatchObject({ status: 'COVERED', pdfPage: 1 });
   });
 
   it('a device that is not in the pack blocks the decision before any model call', async () => {
@@ -311,6 +322,171 @@ describe('decideOnSite gate', () => {
   });
 });
 
+describe('decideOnSite action source', () => {
+  const repair = () => cloudAnswer({
+    kind: 'fix_on_site', fieldActionId: hxSealAction.id, citations: [],
+    warranty: { status: 'NEEDS_REVIEW', reason: 'Not assessed.', docId: null, pdfPage: null, quote: null },
+  });
+
+  it('the page of the approved action source comes from the page text', async () => {
+    const input = { ...hxBase(), documents: [{ ...hxBase().documents[0], pages: ['Cover page of the terms.', ...pages] }] };
+    const { decision } = await decideOnSite(input, deps([{ text: repair() }]));
+    expect(decision.docAnswer.citations[0]).toMatchObject({ quote: hxSealAction.source.quote, pdfPage: 2 });
+  });
+
+  it('an action source whose quote is no longer in the document is not shown', async () => {
+    const input = { ...hxBase(), documents: [{ ...hxBase().documents[0], pages: pages.map((p) => p.replace(hxSealAction.source.quote, '')) }] };
+    const { decision } = await decideOnSite(input, deps([{ text: repair() }]));
+    expect(decision.docAnswer.citations.map((c) => c.quote)).not.toContain(hxSealAction.source.quote);
+    expect(decision.steps).toEqual(hxSealAction.steps);
+  });
+});
+
+describe('decideOnSite warranty clause', () => {
+  const serialClause = { docId: hxDoc.id, pdfPage: 2, quote: 'A legible serial number is required for any claim.' };
+  const position = (status: string, clause: Record<string, unknown> = { docId: null, pdfPage: null, quote: null }) => cloudAnswer({
+    kind: 'collect_evidence', summary: 'Retake the nameplate photo.', citations: [], missingEvidence: ['nameplate_photo'],
+    warranty: { status, reason: 'Coverage cannot be determined because the serial number is not visible.', ...clause },
+  });
+  const expectNoCitation = (decision: { warranty: { status: string; reason: string; quote: string | null } }, status: string) => {
+    expect(decision.warranty).toMatchObject({ status: 'NEEDS_REVIEW', quote: null });
+    expect(decision.warranty.reason.startsWith(`${NO_CITATION}: the model gave ${status}`)).toBe(true);
+  };
+
+  it('a warranty position with a clause found on the page passes on the first call', async () => {
+    const log: unknown[] = [];
+    const { decision } = await decideOnSite(hxBase(), deps([{ text: position('INSUFFICIENT_EVIDENCE', serialClause) }], [], log));
+    expect(log).toHaveLength(1);
+    expect(decision.warranty).toMatchObject({ status: 'INSUFFICIENT_EVIDENCE', pdfPage: 2, quote: serialClause.quote });
+    expect(decision.summary).toBe('Retake the nameplate photo.');
+  });
+
+  it('a position without a clause is asked once more, and the retried clause gets the page where it is', async () => {
+    const log: unknown[] = [];
+    const { decision } = await decideOnSite(hxBase(), deps([
+      { text: position('INSUFFICIENT_EVIDENCE') },
+      { text: position('INSUFFICIENT_EVIDENCE', { ...serialClause, pdfPage: 3 }) },
+    ], [], log));
+    expect(log).toHaveLength(2);
+    expect(JSON.stringify(log[1])).toContain('Answer again: copy every quote verbatim');
+    expect(decision.warranty).toMatchObject({ status: 'INSUFFICIENT_EVIDENCE', pdfPage: 2, quote: serialClause.quote });
+    expect(decision.bytesSent).toBeGreaterThan(bytesOf(log[0]));
+  });
+
+  it('a retry that drops the position keeps the first status with its own reason', async () => {
+    const second = { ...position('NEEDS_REVIEW'), warranty: { status: 'NEEDS_REVIEW', reason: 'Second answer: needs a person.', docId: null, pdfPage: null, quote: null } };
+    const { decision } = await decideOnSite(hxBase(), deps([{ text: position('INSUFFICIENT_EVIDENCE') }, { text: second }]));
+    expectNoCitation(decision, 'INSUFFICIENT_EVIDENCE');
+    expect(decision.warranty.reason).toContain('serial number is not visible');
+    expect(decision.warranty.reason).not.toContain('Second answer');
+  });
+
+  it('warranty terms kept as a section of a manual count when the quote is in its page text', async () => {
+    const manual = { ...hxDoc, kind: 'manual' } as DocLibraryEntry;
+    const input = { ...hxBase(), library: [manual], documents: [{ ...hxBase().documents[0], entry: manual }] };
+    const { decision } = await decideOnSite(input, deps([{ text: position('INSUFFICIENT_EVIDENCE', serialClause) }]));
+    expect(decision.warranty).toMatchObject({ status: 'INSUFFICIENT_EVIDENCE', pdfPage: 2 });
+  });
+
+  it('without page text even a quote the network verified is not a warranty clause', async () => {
+    const verifiedQuote = { docId: 'doc_aw9_manual', pdfPage: hpAction.source.pdfPage, quote: hpAction.source.quote };
+    const { decision } = await decideOnSite(hpBase(), deps([{ text: position('COVERED', verifiedQuote) }, { text: position('COVERED', verifiedQuote) }]));
+    expectNoCitation(decision, 'COVERED');
+  });
+
+  it.each([
+    ['"warranted"', 'Further inspection is warranted when the seal weeps after the first hour.'],
+    ['"remove the cover"', 'Remove the cover and inspect the seal faces for scoring marks.'],
+    ['"précoverage"', 'The précoverage test runs before the seal faces are inspected.'],
+  ])('a page whose only warranty-like word is %s does not hold a clause', async (_, line) => {
+    const input = { ...hxBase(), documents: [{ ...hxBase().documents[0], pages: [...pages, line] }] };
+    const clause = { docId: hxDoc.id, pdfPage: pages.length + 1, quote: line };
+    const { decision } = await decideOnSite(input, deps([{ text: position('INSUFFICIENT_EVIDENCE', clause) }, { text: position('INSUFFICIENT_EVIDENCE', clause) }]));
+    expectNoCitation(decision, 'INSUFFICIENT_EVIDENCE');
+  });
+
+  it('the minimum length counts characters, not UTF-16 units: ten astral letters are not a clause', async () => {
+    const astral = '\u{10400}'.repeat(10);
+    const input = { ...hxBase(), documents: [{ ...hxBase().documents[0], pages: [...pages, `Warranty ${astral}`] }] };
+    const clause = { docId: hxDoc.id, pdfPage: pages.length + 1, quote: astral };
+    expect(astral.length).toBe(20);
+    const { decision } = await decideOnSite(input, deps([{ text: position('COVERED', clause) }, { text: position('COVERED', clause) }]));
+    expectNoCitation(decision, 'COVERED');
+  });
+
+  it('NEEDS_REVIEW with nothing invented needs no retry, and the summary is written by code', async () => {
+    const log: unknown[] = [];
+    const { decision } = await decideOnSite(hxBase(), deps([{ text: { ...position('NEEDS_REVIEW'), summary: 'Covered: file a claim now.' } }], [], log));
+    expect(log).toHaveLength(1);
+    expect(decision.warranty).toMatchObject({ status: 'NEEDS_REVIEW', quote: null });
+    expect(decision.warranty.reason.startsWith(NO_CITATION)).toBe(false);
+    expect(decision.summary).toBe('Collect: nameplate photo.');
+  });
+
+  it('lost connectivity during the retry keeps the first answer with no citation', async () => {
+    let calls = 0;
+    const flaky: DecisionDeps = { ...deps([]), cloudModel: async () => ({ generateContent: async () => {
+      if (calls++ > 0) throw offlineError();
+      return fakeModel([{ text: position('INSUFFICIENT_EVIDENCE') }]).generateContent({ contents: [] });
+    } }) };
+    const { decision, offline } = await decideOnSite(hxBase(), flaky);
+    expect(offline).toBe(false);
+    expectNoCitation(decision, 'INSUFFICIENT_EVIDENCE');
+  });
+
+  // Every first answer and every retry take each value of each dimension; the invariants hold for every pair.
+  it('invariants hold for every pair of first answer and retry', async () => {
+    const offTopic = 'Pump curve table for HX-850 at 50 Hz nominal speed and flow.';
+    const docPages = [...pages, offTopic];
+    const invented = { docId: hxDoc.id, pdfPage: 1, quote: 'Every seal is covered for the life of the pump.' };
+    const clauses: Record<string, Record<string, unknown>> = {
+      good: serialClause, invented, empty: { ...serialClause, quote: '' }, missing: { docId: null, pdfPage: null, quote: null },
+      short: { ...serialClause, quote: 'serial number' }, offTopic: { docId: hxDoc.id, pdfPage: docPages.length, quote: offTopic },
+    };
+    const citationSets = ['none', 'good', 'invented', 'null', 'repeatedClause'] as const;
+    const statuses = ['COVERED', 'NOT_COVERED', 'INSUFFICIENT_EVIDENCE', 'NEEDS_REVIEW'];
+    const kinds = ['fix_on_site', 'file_warranty_claim', 'collect_evidence', 'escalate'];
+    const variants = statuses.flatMap((status) => kinds.flatMap((kind) => Object.keys(clauses).flatMap((clause) =>
+      citationSets.flatMap((cites) => [false, true].map((stockFirst) => ({ status, kind, clause, cites, stockFirst }))))));
+    const stockTurn: Turn = { calls: [{ id: 'stock', name: 'checkPartStock', args: { partNumber: 'HX-SEAL-850' } }] };
+    // A stock round is an ordinary model call; only the turns with the JSON answer count as answers.
+    const turnsOf = (v: (typeof variants)[number]): Turn[] => [...(v.stockFirst ? [stockTurn] : []), { text: answer(v) }];
+    const answer = (v: (typeof variants)[number]) => ({
+      kind: v.kind, fieldActionId: v.kind === 'fix_on_site' ? hxSealAction.id : null,
+      summary: 'Covered by warranty: file a claim now.', missingEvidence: ['nameplate_photo'],
+      warranty: { status: v.status, reason: 'Model reason.', ...clauses[v.clause] },
+      citations: { none: [], good: [serialClause], invented: [invented], null: [null], repeatedClause: [clauses[v.clause]] }[v.cites],
+    });
+    const simple = (t: string) => t.toLowerCase().replace(/\s+/g, ' ').trim();
+    const onPage = (page: number, quote: string) => simple(docPages[page - 1] ?? '').includes(simple(quote));
+    const input = { ...hxBase(), documents: [{ ...hxBase().documents[0], pages: docPages }] };
+
+    const problems: string[] = [];
+    for (const [i, first] of variants.entries()) {
+      const second = variants[(i * 97 + 13) % variants.length];
+      const label = `${JSON.stringify(first)} then ${JSON.stringify(second)}`;
+      const turns = [...turnsOf(first), ...turnsOf(second)];
+      const answers = turns.filter((t) => t.text !== undefined).length;
+      try {
+        const { decision: d } = await decideOnSite(input, deps(turns));
+        const answered = answers - turns.filter((t) => t.text !== undefined).length;
+        if (answered < 1 || answered > 2) problems.push(`${label}: ${answered} final answers, at most one retry allowed`);
+        if (d.warranty.quote === null) {
+          if (d.kind === 'file_warranty_claim') problems.push(`${label}: claim without a confirmed clause`);
+          if (/covered|file a claim/i.test(d.summary) || /covered|file a claim/i.test(d.docAnswer.answer)) problems.push(`${label}: model text without a clause`);
+        }
+        if (d.warranty.status !== 'NEEDS_REVIEW' && !(d.warranty.quote && d.warranty.pdfPage && onPage(d.warranty.pdfPage, d.warranty.quote))) {
+          problems.push(`${label}: position ${d.warranty.status} without a confirmed clause`);
+        }
+        for (const c of d.docAnswer.citations) if (c.pdfPage === null || !onPage(c.pdfPage, c.quote)) problems.push(`${label}: citation not on its page: ${c.quote}`);
+      } catch (e) {
+        problems.push(`${label}: threw ${(e as Error).message}`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+});
+
 describe('thresholds from the pack data', () => {
   const threshold = hpAction.thresholds![0];
   const fixHx = () => deps([{ text: {
@@ -342,20 +518,20 @@ describe('thresholds from the pack data', () => {
     expect(decision.kind).toBe('fix_on_site');
     expect(decision.steps).toEqual(hpAction.steps);
     expect(decision.docAnswer.citations).toEqual([hpAction.source, thresholdCitation]);
-    expect(decision.summary).toBe(`Clean the heat exchanger. ${threshold.reading} reads 11.2 K; the manual requires below 8 K (p. 14).`);
+    expect(decision.summary).toBe(`${hpAction.title}. ${threshold.reading} reads 11.2 K; the manual requires below 8 K (p. 14).`);
   });
 
   it('a threshold whose quote is not on the manual page is not compared and does not block the decision', async () => {
     const input = { ...hpBase(), readings: [{ key: threshold.reading, value: 11.2, unit: 'K' }] };
     input.documents = [{ ...input.documents[0], pages: ['Unrelated page text.'] }];
     const { decision } = await decideOnSite(input, fixHx());
-    expect(decision.summary).toBe('Clean the heat exchanger.');
+    expect(decision.summary).toBe(`${hpAction.title}.`);
     expect(decision.steps).toEqual(hpAction.steps);
   });
 
   it('without readings the decision is the same as before', async () => {
     const { decision } = await decideOnSite(hpBase(), fixHx());
-    expect(decision.summary).toBe('Clean the heat exchanger.');
+    expect(decision.summary).toBe(`${hpAction.title}.`);
     expect(decision.docAnswer.citations).toEqual([hpAction.source]);
   });
 });
