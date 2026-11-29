@@ -91,14 +91,15 @@
   </header>
 
   <div class="shortcuts">
+    <!-- A tile leads only where the role may go: Library needs library.read, visits need workorder.assign. -->
     <ShortcutTiles label={s.shortcuts} items={[
-      { label: s.manual, icon: 'book', href: manualLink(context?.device ?? null) },
+      ...(app.session.can('library.read') ? [{ label: s.manual, icon: 'book' as const, href: manualLink(context?.device ?? null) }] : []),
       { label: s.deviceHistory, icon: 'clock', href: '#/network/devices?from=case' },
       { label: s.customer, icon: 'customers', onclick: () => { siteOpen = true; }, count: context?.earlier.length },
-      { label: s.openedByTile, icon: 'profile', href: `#/network/dispatch?technician=${encodeURIComponent(shared.technicianId)}` },
+      ...(app.session.can('workorder.assign') ? [{ label: s.openedByTile, icon: 'profile' as const, href: `#/network/dispatch?technician=${encodeURIComponent(shared.technicianId)}` }] : []),
     ]} />
     <Text as="p" variant="caption" tone="muted">
-      {s.openedBy(tech ?? s.technician, dateTime(shared.payload.approvedAt))}{#if creatorRole} · {s.workOrderBy(creatorRole)}{/if}
+      {s.openedBy(tech ?? s.technician, dateTime(shared.payload.approvedAt))}{#if creatorRole}{' · '}{s.workOrderBy(creatorRole)}{/if}
     </Text>
   </div>
 

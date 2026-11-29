@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { useApp } from '../../../app/context.svelte';
   import { locale } from '../../../lib/i18n/index.svelte';
   import { Badge, Banner, Button, Card, EmptyState, Field, ListRow, NumberSafeText, OptionList, SegmentedControl, Sheet, Text } from '../../../ui';
@@ -29,7 +30,7 @@
 
   const when = (iso: string) => new Date(iso).toLocaleString(locale() === 'pl' ? 'pl-PL' : 'en-GB',
     { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  const code = (id: string) => id.toUpperCase().replace('_', '-');
+  const code = (id: string) => id.toUpperCase().replaceAll('_', '-');
   const now = new Date();
   const choices = slots(now);
   const slotOptions = choices.map(value => ({ value, label: when(value) }));
@@ -105,7 +106,11 @@
 
   async function submit() {
     tried = true;
-    if (Object.keys(missing).length || !dispatch) return;
+    if (Object.keys(missing).length || !dispatch) {
+      await tick();
+      document.querySelector<HTMLElement>('dialog[open] [aria-invalid="true"], dialog[open] .invalid')?.focus();
+      return;
+    }
     busy = true;
     failure = '';
     try {
@@ -199,7 +204,7 @@
                     <div class="detail">
                       <Text as="p" variant="body">{row.order.reportedSymptom}</Text>
                       <Text as="p" variant="caption" tone="muted">
-                        <NumberSafeText text={code(row.order.id)} />{#if row.order.site} · {row.order.site.addressLine}, {row.order.site.city}{/if}
+                        <NumberSafeText text={code(row.order.id)} />{#if row.order.site}{' · '}{row.order.site.addressLine}, {row.order.site.city}{/if}
                       </Text>
                       <div class="badges">
                         <Badge tone={row.order.status === 'second_visit_needed' ? 'attention' : 'neutral'} text={label('order', row.order.status)} />
@@ -283,8 +288,10 @@
           options={technicianOptions(view, form.deviceId, form.plannedStart, true)} />
       </fieldset>
       {#if failure}<Text as="p" variant="body" tone="stop"><span role="alert">{failure}</span></Text>{/if}
-      <Button variant="primary" type="submit" block disabled={busy}>{busy ? s.saving : s.create}</Button>
     </form>
+    {#snippet footer()}
+      <Button variant="primary" block disabled={busy} onclick={() => void submit()}>{busy ? s.saving : s.create}</Button>
+    {/snippet}
   </Sheet>
 
   <Sheet bind:open={planOpen} title={planning ? s.planTitle(code(planning.order.id)) : s.plan}>
@@ -301,9 +308,11 @@
             options={technicianOptions(view, planning.order.deviceId, planStart, false)} />
         </fieldset>
         {#if failure}<Text as="p" variant="body" tone="stop"><span role="alert">{failure}</span></Text>{/if}
-        <Button variant="primary" block disabled={busy || !planTech} onclick={confirmPlan}>{busy ? s.saving : s.plan}</Button>
       </div>
     {/if}
+    {#snippet footer()}
+      <Button variant="primary" block disabled={busy || !planTech} onclick={confirmPlan}>{busy ? s.saving : s.plan}</Button>
+    {/snippet}
   </Sheet>
 {/if}
 

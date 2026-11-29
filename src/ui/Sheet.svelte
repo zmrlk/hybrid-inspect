@@ -45,7 +45,7 @@
   .close { display: grid; place-items: center; width: var(--rb-hit-pointer); height: var(--rb-hit-pointer); border: 0; border-radius: 50%; background: var(--rb-surface-strong); color: var(--rb-ink); cursor: pointer; }
   .close:active { background: var(--rb-line); }
   .close:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
-  .body { overflow: auto; padding: var(--rb-s-2) var(--rb-s-5) var(--rb-s-5); display: grid; gap: var(--rb-s-4); align-content: start; }
+  .body { min-height: 0; overflow: auto; padding: var(--rb-s-2) var(--rb-s-5) var(--rb-s-5); display: grid; gap: var(--rb-s-4); align-content: start; }
   footer { display: grid; gap: var(--rb-s-2); padding: var(--rb-s-3) var(--rb-s-5) var(--rb-s-5); box-shadow: 0 -1px 0 var(--rb-line-subtle); }
   @keyframes rise { from { transform: translateY(100%); } to { transform: translateY(0); } }
   @keyframes slide { from { transform: translateX(100%); } to { transform: translateX(0); } }

@@ -4,10 +4,10 @@ import { createServer, type ViteDevServer } from 'vite';
 import { walkthroughRecords } from './walkthrough';
 import { implementedTitles } from '../../../routeCatalog';
 
-const sections = implementedTitles('network', ['queue', 'devices', 'partners', 'library', 'parts', 'metrics', 'admin']);
+const sections = implementedTitles('network', ['queue', 'dispatch', 'devices', 'partners', 'library', 'parts', 'metrics', 'admin']);
 
 // The number follows the section title when its repository subscription has delivered data.
-const sectionText = (title: string) => new RegExp('^\\s*' + title + '(?:\\s*\\d+)?$');
+const sectionText = (title: string) => new RegExp('^\\s*' + title + '(?:\\s*\\d+)?\\s*$');
 
 async function sandboxIdentity(page: Page) {
   return page.evaluate(async (modulePath) => {
@@ -66,7 +66,8 @@ test('N04 rail follows the active network role and counts visible records', asyn
   await expect(link('parts')).toHaveCount(0);
   await link('devices').click();
   await expect(link('devices')).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('HX-850');
+  // The menu entry opens the device search even with a case in the address; only the case's link opens its device.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Devices');
   await page.screenshot({ path: info.outputPath('N04-administrator-1440.png') });
 
   await actAs(/^Knowledge engineer/);
@@ -88,7 +89,7 @@ test('the role switcher changes the rail after entering the network from the sta
   const role = page.locator('summary').filter({ hasText: 'Role:' });
   await expect(role).toHaveText('Role: Administrator');
   await expect(menu.getByRole('link')).toHaveText(sections.map(sectionText));
-  for (const [name, titles] of [['Knowledge engineer', ['Library']], ['Coordinator', ['Cases & claims', 'Devices']], ['Administrator', sections]] as const) {
+  for (const [name, titles] of [['Knowledge engineer', ['Library']], ['Coordinator', ['Cases & claims', 'Visits and technicians', 'Devices']], ['Administrator', sections]] as const) {
     await role.click();
     await page.getByRole('radio', { name: new RegExp('^' + name) }).check();
     await role.click();

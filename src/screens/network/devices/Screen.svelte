@@ -17,10 +17,17 @@
   let query = $state('');
   let results = $state<Device[]>([]);
 
+  // Only the case's Device history link opens the case device; the menu entry opens the search.
+  const caseLinked = () => new URLSearchParams(location.hash.split('?')[1] ?? '').get('from') === 'case';
+  let fromCase = $state(caseLinked());
+  $effect(() => {
+    const sync = () => { fromCase = caseLinked(); };
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  });
+
   $effect(() => {
     let current = true;
-    // Only the case's Device history link opens the case device; the menu entry opens the search.
-    const fromCase = new URLSearchParams(location.hash.split('?')[1] ?? '').get('from') === 'case';
     void (fromCase ? deviceOfCase(app.repo, app.activeCaseId) : Promise.resolve(null)).then(id => {
       if (!current) return;
       deviceId = id;
