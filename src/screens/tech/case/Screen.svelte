@@ -136,6 +136,7 @@
         <Button size="touch" block href="#/tech/today">{s.backToday}</Button>
       </section>
     {/if}
+    <Button variant="link" size="touch" href="#/tech/docs" icon="doc">{t('route./tech/docs')}</Button>
     <section class="step">
       <Text as="h2" variant="eyebrow">{s.history}</Text>
       <Card>
