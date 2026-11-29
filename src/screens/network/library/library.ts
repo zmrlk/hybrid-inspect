@@ -107,3 +107,19 @@ export function openLibrary(app: Scope) {
     dispose() { off.forEach((f) => f()); },
   };
 }
+
+/**
+ * Documents and field actions for one device pack and, optionally, one of its models (`?pack=&model=` from a case).
+ * Without a pack the whole library is returned; an unknown pack returns nothing so the screen can say so.
+ */
+export function filterLibrary(view: LibraryView, packId: string | null, model: string | null) {
+  if (!packId) return { pack: null, docs: view.docs, actions: view.actions };
+  const pack = view.packs.find((p) => p.id === packId) ?? null;
+  if (!pack) return { pack: null, docs: [], actions: [] };
+  const models = model ? [model] : pack.models;
+  return {
+    pack,
+    docs: view.docs.filter((d) => pack.docIds.includes(d.id) || d.models.some((m) => models.includes(m))),
+    actions: view.actions.filter((a) => a.packId === pack.id),
+  };
+}

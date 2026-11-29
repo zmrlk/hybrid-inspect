@@ -2,7 +2,8 @@
   import { useApp } from '../../../app/context.svelte';
   import type { DocLibraryEntry, FieldAction } from '../../../domain';
   import { Badge, Banner, Button, Card, ListRow, NumberSafeText, Text } from '../../../ui';
-  import { actionCode, approvalBlock, fileName, openLibrary, packModels, qualifications } from './library';
+  import { actionCode, approvalBlock, fileName, filterLibrary, openLibrary, packModels, qualifications } from './library';
+  import { strings as s } from './strings';
 
   const app = useApp();
   let library = $state<ReturnType<typeof openLibrary>>();
@@ -17,12 +18,22 @@
   });
 
   const view = $derived($library);
+  const query = () => new URLSearchParams(location.hash.split('?')[1] ?? '');
+  let params = $state(query());
+  $effect(() => {
+    const sync = () => { params = query(); selectedId = ''; };
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  });
+  const packId = $derived(params.get('pack'));
+  const model = $derived(params.get('model'));
+  const shown = $derived(view ? filterLibrary(view, packId, model) : { pack: null, docs: [], actions: [] });
   const canVerify = $derived(app.session.can('library.verify'));
   const canApprove = $derived(app.session.can('fieldaction.approve'));
-  const firstPick = $derived(view?.actions.find(a => a.status === 'ai_draft')?.id ?? view?.docs.find(d => d.status === 'proposed')?.id ?? '');
+  const firstPick = $derived(shown.actions.find(a => a.status === 'ai_draft')?.id ?? shown.docs.find(d => d.status === 'proposed')?.id ?? '');
   const pickedId = $derived(selectedId || firstPick);
-  const doc = $derived(view?.docs.find(d => d.id === pickedId));
-  const action = $derived(view?.actions.find(a => a.id === pickedId));
+  const doc = $derived(shown.docs.find(d => d.id === pickedId));
+  const action = $derived(shown.actions.find(a => a.id === pickedId));
   const blocked = $derived(view && action?.status === 'ai_draft' ? approvalBlock(action, view.docs, view.packs, app.session.membership.networkId) : null);
 
   const docTone = (d: DocLibraryEntry) => (d.status === 'verified' ? 'success' : 'attention');
@@ -62,6 +73,14 @@
     </div>
   </header>
 
+  {#if packId}
+    <div class="notice">
+      <Banner kind="info" title={shown.pack && (shown.docs.length || shown.actions.length)
+        ? s.filtered(model ? `${shown.pack.manufacturer} ${model}` : `${shown.pack.manufacturer} ${shown.pack.models.join(', ')}`) : s.noMatch}>
+        {#snippet action()}<Button variant="link" href="#/network/library">{s.showAll}</Button>{/snippet}
+      </Banner>
+    </div>
+  {/if}
   {#if blocked}<div class="notice"><Banner kind="stop" title="Cannot approve {action ? actionCode(action) : ''}">{blocked}</Banner></div>{/if}
   {#if failure}<div class="notice"><Banner kind="stop" title="Not saved">{failure}</Banner></div>{/if}
 
@@ -70,7 +89,7 @@
       <div class="stack">
         <Text as="h2" variant="eyebrow">Manuals &amp; warranty PDFs</Text>
         <ul class="stack">
-          {#each view.docs as d (d.id)}
+          {#each shown.docs as d (d.id)}
             <li><Card tone="inset" padding="none" selected={d.id === pickedId}>
               <ListRow title={d.title} onclick={() => (selectedId = d.id)}>
                 {#snippet below()}
@@ -92,7 +111,7 @@
       <div class="stack">
         <Text as="h2" variant="eyebrow">Field actions</Text>
         <ul class="stack">
-          {#each view.actions as a (a.id)}
+          {#each shown.actions as a (a.id)}
             {@const models = packModels(a, view.packs)}
             {@const quals = qualifications(a)}
             <li><Card tone="inset" padding="none" selected={a.id === pickedId}>

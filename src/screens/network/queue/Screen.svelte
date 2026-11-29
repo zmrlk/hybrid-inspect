@@ -7,6 +7,7 @@
   import { queueTriage } from './queue';
   import { useApp } from '../../../app/context.svelte';
   import CaseThumbnail from './CaseThumbnail.svelte';
+  import { strings as s } from './strings';
 
   import { caseEvents, extraViews, presentCase, savedViews, type PresentedCase } from './presentation';
 
@@ -160,12 +161,16 @@
       {#if selected?.triage?.origin}<Badge origin={selected.triage.origin} />{/if}
       {#if modelFailed}<span class="model-status" role="status"><Icon name="chip" size={16} /><Text variant="caption" tone="muted">AI summary unavailable</Text></span>{/if}
     </div>
+    <div class="title">
+      {#if app.session.can('workorder.create')}<Button variant="secondary" icon="plus" href="#/network/dispatch?new">{s.newOrder}</Button>{/if}
     {#if selected?.adjudicate && app.session.can('claim.decide')}
       <Button variant="primary" href={caseLink(selected.id, 'claim')} onclick={event => openCase(event, selected.id, 'claim')}>
         Adjudicate {selected.number ?? 'claim'} →
       </Button>
     {/if}
+    </div>
   </header>
+  <p class="origin"><Text variant="caption" tone="muted">{s.origin}</Text></p>
 
   {#if error}
     <Banner kind="attention" title="Case queue unavailable">
@@ -234,6 +239,7 @@
   .queue { gap: var(--rb-s-5); }
   header, .toolbar, .panel-head, .views, .title, .device, .model-status { display: flex; align-items: center; gap: var(--rb-s-2); }
   header, .toolbar, .panel-head { justify-content: space-between; flex-wrap: wrap; }
+  .origin { margin: var(--rb-s-2) 0 0; }
   header { padding-bottom: var(--rb-s-3); border-bottom: 1px solid var(--rb-line); }
   .title { flex-wrap: wrap; }
   .toolbar, .title { gap: var(--rb-s-4); }

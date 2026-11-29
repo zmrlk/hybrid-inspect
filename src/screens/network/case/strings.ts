@@ -1,0 +1,36 @@
+import { defineStrings } from '../../../lib/i18n/index.svelte';
+
+export const strings = defineStrings({
+  en: {
+    shortcuts: 'Case shortcuts',
+    manual: 'Manual',
+    deviceHistory: 'Device history',
+    customer: 'Customer & site',
+    openedByTile: 'Opened by',
+    openedBy: (name: string, at: string) => `Opened by ${name} · ${at}`,
+    technician: 'technician',
+    workOrderBy: (role: string) => `Work order by ${role}`,
+    siteFromCase: 'Shared by the technician with this case.',
+    siteFromOrder: 'From the network\'s work order.',
+    noSite: 'No customer or site data was shared with this case.',
+    fileStays: 'The full customer file stays with the technician; the network sees only these fields.',
+    earlier: (n: number) => `Earlier work orders at this address (${n})`,
+    noEarlier: 'No other work orders at this address.',
+  },
+  pl: {
+    shortcuts: 'Skróty sprawy',
+    manual: 'Instrukcja',
+    deviceHistory: 'Historia urządzenia',
+    customer: 'Klient i miejsce',
+    openedByTile: 'Kto założył',
+    openedBy: (name, at) => `Założył ${name} · ${at}`,
+    technician: 'serwisant',
+    workOrderBy: (role) => `Zlecenie: ${role}`,
+    siteFromCase: 'Udostępnione przez serwisanta razem ze sprawą.',
+    siteFromOrder: 'Ze zlecenia sieci.',
+    noSite: 'Sprawa nie zawiera danych klienta ani miejsca.',
+    fileStays: 'Pełna kartoteka klienta zostaje u serwisanta; sieć widzi tylko te pola.',
+    earlier: (n) => `Wcześniejsze zlecenia pod tym adresem (${n})`,
+    noEarlier: 'Brak innych zleceń pod tym adresem.',
+  },
+});

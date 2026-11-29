@@ -19,7 +19,9 @@
 
   $effect(() => {
     let current = true;
-    void deviceOfCase(app.repo, app.activeCaseId).then(id => {
+    // Only the case's Device history link opens the case device; the menu entry opens the search.
+    const fromCase = new URLSearchParams(location.hash.split('?')[1] ?? '').get('from') === 'case';
+    void (fromCase ? deviceOfCase(app.repo, app.activeCaseId) : Promise.resolve(null)).then(id => {
       if (!current) return;
       deviceId = id;
       if (!id) status = 'search';
@@ -83,7 +85,7 @@
       <Text as="h1" variant="title">{name}</Text>
       <Badge tone="neutral" mono>{device.serialNumber}</Badge>
     </div>
-    {#if canCreate}<Button variant="primary" href="#/network/dispatch">New work order</Button>{/if}
+    {#if canCreate}<Button variant="primary" href={`#/network/dispatch?device=${encodeURIComponent(device.id)}`}>New work order</Button>{/if}
   </header>
 
   <div class="columns">

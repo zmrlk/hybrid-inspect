@@ -1,7 +1,12 @@
 <script lang="ts">
   import { useApp } from '../../../app/context.svelte';
   import { caseCode } from '../../../lib/format/caseCode';
-  import { Badge, Button, Card, Field, NumberSafeText, Photo, Text, Timeline } from '../../../ui';
+  import { DEFAULT_ROLES } from '../../../domain';
+  import { locale, roleLabel } from '../../../lib/i18n/index.svelte';
+  import { Badge, Button, Card, Field, ListRow, NumberSafeText, Photo, Sheet, ShortcutTiles, Text, Timeline } from '../../../ui';
+  import { label as orderLabel } from '../dispatch/strings';
+  import { loadCaseContext, manualLink, type CaseContext } from './context';
+  import { strings as s } from './strings';
   import { openNetworkCase } from './networkCase';
   import { formatBytes, keptOnPhone, outcome, received, shortHash, timeline, clock } from './caseView';
 
@@ -20,6 +25,24 @@
     const url = image ? URL.createObjectURL(new Blob([new Uint8Array(image.jpeg)], { type: 'image/jpeg' })) : '';
     photo = url;
     return () => { if (url) URL.revokeObjectURL(url); };
+  });
+
+  let context = $state<CaseContext | null>(null);
+  let siteOpen = $state(false);
+  const sharedId = $derived($review?.shared?.id);
+  $effect(() => {
+    const shared = $review?.shared;
+    if (!sharedId || !shared) { context = null; return; }
+    let current = true;
+    void loadCaseContext(app.repo, app.session.membership.networkId, shared).then(c => { if (current) context = c; });
+    return () => { current = false; };
+  });
+  const dateTime = (iso: string) => new Date(iso).toLocaleString(locale() === 'pl' ? 'pl-PL' : 'en-GB',
+    { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const creatorRole = $derived.by(() => {
+    const role = context?.order?.createdBy.role;
+    const known = role && role.startsWith('net_') ? DEFAULT_ROLES.find(r => r.id === role) : undefined;
+    return known ? roleLabel(known) : null;
   });
 
   const canSend = $derived(app.session.can('message.send') && Boolean($review?.threadReady));
@@ -67,6 +90,43 @@
     {/if}
   </header>
 
+  <div class="shortcuts">
+    <ShortcutTiles label={s.shortcuts} items={[
+      { label: s.manual, icon: 'book', href: manualLink(context?.device ?? null) },
+      { label: s.deviceHistory, icon: 'clock', href: '#/network/devices?from=case' },
+      { label: s.customer, icon: 'customers', onclick: () => { siteOpen = true; }, count: context?.earlier.length },
+      { label: s.openedByTile, icon: 'profile', href: `#/network/dispatch?technician=${encodeURIComponent(shared.technicianId)}` },
+    ]} />
+    <Text as="p" variant="caption" tone="muted">
+      {s.openedBy(tech ?? s.technician, dateTime(shared.payload.approvedAt))}{#if creatorRole} · {s.workOrderBy(creatorRole)}{/if}
+    </Text>
+  </div>
+
+  <Sheet bind:open={siteOpen} title={s.customer}>
+    <div class="stack">
+      {#if context?.site}
+        {@const place = context.site}
+        <Text as="p" variant="body"><strong>{place.addressLine}</strong>, {place.postalCode} {place.city}</Text>
+        {#if place.contactName || place.contactPhone}<Text as="p" variant="body">{[place.contactName, place.contactPhone].filter(Boolean).join(' · ')}</Text>{/if}
+        {#if place.accessNotes}<Text as="p" variant="body">{place.accessNotes}</Text>{/if}
+        <Text as="p" variant="caption" tone="muted">{context.siteSource === 'case' ? s.siteFromCase : s.siteFromOrder}</Text>
+        <Text as="h3" variant="eyebrow">{s.earlier(context.earlier.length)}</Text>
+        {#if context.earlier.length}
+          <ul class="stack">
+            {#each context.earlier as order (order.id)}
+              <li><ListRow title={order.reportedSymptom} meta={`${dateTime(order.reportedAt)} · ${orderLabel('order', order.status)}`} /></li>
+            {/each}
+          </ul>
+        {:else}
+          <Text as="p" variant="body" tone="muted">{s.noEarlier}</Text>
+        {/if}
+      {:else}
+        <Text as="p" variant="body">{s.noSite}</Text>
+      {/if}
+      <Card tone="inset"><Text as="p" variant="caption">{s.fileStays}</Text></Card>
+    </div>
+  </Sheet>
+
   <div class="split">
     <Card label="Approved export">
       <div class="stack">
@@ -79,7 +139,7 @@
           <div class="facts">
             {#if !photo}<Text as="p" variant="body" tone="muted">No photo shared</Text>{/if}
             <Text as="p" variant="body"><strong>{model}</strong>{#if serial} · <Text mono variant="body"><NumberSafeText text={serial} /></Text>{/if}
-              <Button variant="link" href="#/network/devices">History →</Button></Text>
+              <Button variant="link" href="#/network/devices?from=case">{s.deviceHistory} →</Button></Text>
             {#each facts as [label, value] (label)}
               <Text as="p" variant="body"><Text variant="body" tone="muted">{label}</Text> {value}</Text>
             {/each}
@@ -143,6 +203,7 @@
 <style>
   .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rb-s-3); margin-bottom: var(--rb-s-5); }
   .title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rb-s-3); min-width: 0; }
+  .shortcuts { display: grid; gap: var(--rb-s-2); margin-bottom: var(--rb-s-5); }
   .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.75fr); gap: var(--rb-s-5); align-items: start; }
   .stack { display: grid; gap: var(--rb-s-3); margin: 0; padding: 0; list-style: none; }
   .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rb-s-2); }
