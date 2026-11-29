@@ -1,7 +1,10 @@
 import { isDeepStrictEqual } from 'node:util';
 import { stopView } from '../../../../src/ai/decision/stopView';
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { readStoredView } from '../../../../src/screens/tech/approve/decision';
+import { createMemoryRepository } from '../../../../src/data/memory/memoryRepository';
+import * as draft from '../../../../src/ai/action-draft/draft';
 import type { FunctionCall, GenerativeModel } from 'firebase/ai';
 import case1 from '../../../../contracts/examples/case-1-heat-pump-fix-on-site.json';
 import case3 from '../../../../contracts/examples/case-3-industrial-pump-stop.json';
@@ -10,10 +13,10 @@ import {
   type DecisionDeps, type DecisionInput,
 } from '../../../../src/ai/decision/decide';
 import type {
-  ApprovedPayloadRecord, DevicePack, DocLibraryEntry, FieldAction, PartStock, SharedCase, StopRule, Technician,
+  ApprovedPayloadRecord, Device, DevicePack, DocLibraryEntry, FieldAction, PartStock, SharedCase, StopRule, Technician,
 } from '../../../../src/domain';
 import { splitPages } from '../../../../src/lib/cloud/warranty';
-import { NO_STOP_RULES, type StopRulePack } from '../../../../src/rules/stop';
+import { NO_STOP_RULES, STOP_RULE_PACKS, type StopRulePack } from '../../../../src/rules/stop';
 
 const NOW = '2026-11-28T10:00:00Z';
 const pages = splitPages(readFileSync('public/demo/warranty-hx.txt', 'utf8'));
@@ -496,6 +499,63 @@ describe('decideOnSite warranty clause', () => {
     expect(decision.warranty.status).toBe('NEEDS_REVIEW');
   });
 
+  function storedContext(input: DecisionInput) {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(input.now));
+    const repo = createMemoryRepository('decision-acceptance', {
+      devices: case3.Device as Device[], devicePacks: [input.pack], technicians: [input.technician as Technician],
+      fieldActions: [...input.actions], docLibrary: [...input.library], partStock: [...input.stock],
+    });
+    const loader = vi.spyOn(draft, 'loadDraftDocument').mockImplementation(async entry => {
+      const doc = input.documents.find(d => d.entry.id === entry.id);
+      if (!doc?.pages || !doc.pdf) throw new Error('Missing fixture document');
+      return { entry, pages: doc.pages, pdf: doc.pdf };
+    });
+    onTestFinished(() => { loader.mockRestore(); repo.close(); vi.useRealTimers(); });
+    return { repo, record: { ...case3.SharedCase[0] as SharedCase, payload: input.payload } };
+  }
+
+  const foreignAction = { ...hxSealAction, id: 'foreign_brand_repair', filterBy: { ...hxSealAction.filterBy, manufacturer: 'Other' } };
+  function dualBrandInput() {
+    const input = hxBase();
+    const auth = input.technician.authorizations[0];
+    return { ...input, actions: [hxSealAction, foreignAction], technician: { ...input.technician,
+      authorizations: [auth, { ...auth, manufacturer: foreignAction.filterBy.manufacturer }] } };
+  }
+
+  it.each(['cloud', 'device', 'stored'])('rejects another authorized brand on the %s path', async path => {
+    const input = dualBrandInput();
+    const turn = { text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: foreignAction.id }) };
+    const log: unknown[] = [];
+    if (path === 'stored') {
+      const { repo, record } = storedContext(input);
+      const { decision } = await decideOnSite(input, deps([{ text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: hxSealAction.id }) }]));
+      const view = await readStoredView(repo, record, { ...decision, fieldActionId: foreignAction.id });
+      expect(view.decision).toMatchObject({ kind: 'escalate', fieldActionId: null, steps: [] });
+    } else {
+      const model = path === 'cloud' ? deps([turn, turn], [], log) : deps('offline', [turn, turn], log);
+      const { decision } = await decideOnSite(input, model);
+      expect(log).toHaveLength(2);
+      expect(decision).toMatchObject({ kind: 'escalate', fieldActionId: null, steps: [] });
+    }
+  });
+
+  it('derives claim eligibility from the stored inference origin', async () => {
+    const input = hxBase();
+    const { repo, record } = storedContext(input);
+    const { decision } = await decideOnSite(input, deps([{ text: cloudAnswer() }]));
+    for (const origin of ['on_device', 'in_cloud'] as const) {
+      for (const offline of [false, true, undefined]) {
+        const stored = { ...decision, origin, offline };
+        if (offline === undefined) delete stored.offline;
+        const view = await readStoredView(repo, record, stored);
+        expect(view.decision.offline).toBe(origin === 'on_device');
+        expect(view.decision.kind).toBe(origin === 'in_cloud' ? 'file_warranty_claim' : 'escalate');
+        expect(view.decision.warranty.status).toBe(origin === 'in_cloud' ? 'COVERED' : 'NEEDS_REVIEW');
+      }
+    }
+  });
+
   // Every first answer and every retry take each value of each dimension; the invariants hold for every pair.
   const scenarios = [false, true].flatMap((offline) => [false, true].flatMap((unsafe) =>
     [false, true].map((actionSelected) => ({ offline, unsafe, actionSelected }))));
@@ -526,8 +586,11 @@ describe('decideOnSite warranty clause', () => {
       citations: { single: { ...serialClause, quote: serialClause.quote.toUpperCase() }, badSingle: invented, none: [], good: [{ ...hxSealAction.source, quote: 'Impellers are covered' }, { ...hxSealAction.source, pdfPage: pages.length + 1, quote: repeatedFragment }, { ...hxSealAction.source, pdfPage: docPages.length - 1, quote: prefixed }], invented: [invented], null: [null], repeatedClause: [clauses[v.clause]] }[v.cites],
     });
     const onPage = (page: number, quote: string) => docPages[page - 1]?.includes(quote);
-    const input = { ...hxBase(), documents: [{ ...hxBase().documents[0], pages: docPages }] };
+    const input = { ...dualBrandInput(), documents: [{ ...hxBase().documents[0], pages: docPages }] };
 
+    const scenario = unsafe ? { ...input, payload: hxPayload({ symptom: 'scorched impeller', severity: 'HIGH' }), stopRulePacks: STOP_RULE_PACKS } : input;
+    const { repo, record } = storedContext(scenario);
+    const rule = STOP_RULE_PACKS.find(pack => pack.packId === input.pack.id)!.rules.find(rule => rule.id === 'stop_dry_run')!;
     const problems: string[] = [];
     for (const [i, first] of variants.entries()) {
       const second = variants[(i * 97 + 13) % variants.length];
@@ -535,7 +598,6 @@ describe('decideOnSite warranty clause', () => {
       const turns = [...turnsOf(first), ...turnsOf(second)];
       const answers = turns.filter((t) => t.text !== undefined).length;
       try {
-        const scenario = unsafe ? { ...input, payload: hxPayload({ symptom: 'exposed wiring' }), stopRulePacks: stopPacks } : input;
         const forbidden = () => { throw new Error('STOP consulted the model'); };
         const localCalls: unknown[] = [];
         const { decision: d } = await decideOnSite(scenario, unsafe ? { online: () => !offline, cloudModel: forbidden, localModel: forbidden } : offline ? deps('offline', [{ text: answer(first) }, { text: answer(second) }], localCalls) : deps(turns));
@@ -545,11 +607,21 @@ describe('decideOnSite warranty clause', () => {
           steps: ['stale step'], partsAvailability: [{ partNumber: 'stale part' }] });
         stored.docAnswer.citations = [invented];
         stored.warranty.quote = 'stale clause';
-        const projected = stopView(stored, {
-          packId: scenario.pack.id, packVersion: scenario.pack.version, symptom: scenario.payload.card.symptom,
-          severity: scenario.payload.card.severity, errorCodes: scenario.errorCodes ?? [],
-        }, scenario.documents, scenario.stopRulePacks);
-        if (unsafe ? !isDeepStrictEqual(projected, d) : projected !== null) problems.push(`${label}: stored STOP differs from case evidence`);
+        if (i % 3 !== 0) {
+          Object.assign(stored, { partsAvailability: [], kind: i % 3 === 1 ? 'fix_on_site' : 'file_warranty_claim',
+            fieldActionId: i % 3 === 1 ? foreignAction.id : null, origin: 'on_device', offline: false });
+          stored.docAnswer.citations = [hxSealAction.source];
+          stored.warranty = { ...d.warranty, status: 'COVERED', pdfPage: 1, quote: hxSealAction.source.quote };
+        }
+        const view = await readStoredView(repo, record, stored);
+        const projected = view.decision;
+        if (unsafe) {
+          const citations = await view.citations;
+          if (projected.kind !== rule.decision || !projected.summary.endsWith(rule.message)
+            || projected.fieldActionId !== null || projected.steps.length || projected.docAnswer.citations.length
+            || projected.warranty.quote !== null || !isDeepStrictEqual(citations, d.docAnswer.citations)) problems.push(`${label}: stored STOP evidence`);
+        } else if (projected.kind !== 'escalate' || projected.warranty.status !== 'NEEDS_REVIEW'
+          || projected.steps.length || projected.fieldActionId !== null) problems.push(`${label}: unsafe stored decision`);
         if (!unsafe && (answered < 1 || answered > 2)) problems.push(`${label}: ${answered} final answers, at most one retry allowed`);
         if (!unsafe && first.kind.startsWith('bad') && answered !== 2) problems.push(`${label}: malformed answer skipped retry`);
         const chosen = answered === 1 ? first : second;
@@ -557,18 +629,18 @@ describe('decideOnSite warranty clause', () => {
         if (!offline && !unsafe && first.cites === 'single' && answered !== 2) problems.push(`${label}: singleton accepted`);
         if (d.summary.includes('MODEL_ONLY_INSTRUCTION') || d.docAnswer.answer !== d.summary) problems.push(`${label}: model summary`);
         if (!unsafe && chosen.kind === 'file_warranty_claim' && d.warranty.status === 'COVERED' && d.warranty.quote && d.kind !== 'file_warranty_claim') problems.push(`${label}: supported claim lost`);
-        if (d.kind === 'file_warranty_claim' && !(d.warranty.status === 'COVERED' && d.warranty.quote)) problems.push(`${label}: unsupported claim`);
+        if (!unsafe && d.kind === 'file_warranty_claim' && !(d.warranty.status === 'COVERED' && d.warranty.quote)) problems.push(`${label}: unsupported claim`);
         if (!unsafe && chosen.kind === 'stop' && d.kind !== 'escalate') problems.push(`${label}: unconfirmed stop`);
-        if (unsafe && d.kind !== 'stop') problems.push(`${label}: rule did not stop decision`);
+        if (unsafe && d.kind !== rule.decision) problems.push(`${label}: rule did not stop decision`);
         if (!unsafe && !actionSelected && first.kind === 'fix_on_site' && !offline && answered !== 2) problems.push(`${label}: missing repair retry`);
         if (!unsafe && !actionSelected && chosen.kind === 'fix_on_site' && (d.kind !== 'escalate' || d.warranty.status !== 'NEEDS_REVIEW')) problems.push(`${label}: invalid repair escaped review`);
         if (!unsafe && chosen.kind.startsWith('bad') && (d.kind !== 'escalate' || d.warranty.status !== 'NEEDS_REVIEW')) problems.push(`${label}: malformed answer escaped review`);
         if (unsafe) {
-          if (d.summary !== (offline ? OFFLINE_NOTICE + '. ' : '') + unsafeRule.message) problems.push(`${label}: changed STOP instruction`);
+          if (d.summary !== (offline ? OFFLINE_NOTICE + '. ' : '') + rule.message) problems.push(`${label}: changed STOP instruction`);
           const ruleOnly = d.docAnswer.citations.length === 1 && d.docAnswer.citations.every((c) =>
-            c.quote === unsafeRule.source.quote && c.pdfPage === unsafeRule.source.pdfPage && c.docId === hxDoc.id && c.url === hxDoc.url);
+            c.quote === rule.source.quote && c.pdfPage === rule.source.pdfPage && c.docId === hxDoc.id && c.url === hxDoc.url);
           if (!ruleOnly || d.warranty.quote !== null || d.warranty.pdfPage !== null) problems.push(`${label}: STOP exposed non-rule evidence or lost its source`);
-          if (d.warranty.reason !== unsafeRule.message || d.partsAvailability.length || d.missingEvidence.length) problems.push(`${label}: STOP retained model output`);
+          if (d.warranty.reason !== rule.message || d.partsAvailability.length || d.missingEvidence.length) problems.push(`${label}: STOP retained model output`);
         }
         if (d.warranty.status !== 'NEEDS_REVIEW' && !(d.warranty.quote && d.warranty.pdfPage && onPage(d.warranty.pdfPage, d.warranty.quote))) {
           problems.push(`${label}: position ${d.warranty.status} without a confirmed clause`);

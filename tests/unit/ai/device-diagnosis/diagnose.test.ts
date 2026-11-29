@@ -119,13 +119,17 @@ describe('approved controller diagnosis', () => {
     expect(() => buildDiagnosticCard(cleanExport, { ...profile, status: 'ai_draft' }, pack)).toThrow('profile');
   });
 
-  it('accepts a sandbox seeded under the previous brand: the pack id and model decide, not the brand', async () => {
+  it('accepts a legacy pack with its own approved action, documents and authorization', async () => {
     const legacyPack: DevicePack = { ...pack, manufacturer: 'Aurel' };
     const legacyDocs = context.documents.map(d => ({ ...d, entry: { ...d.entry, manufacturer: 'Aurel' } }));
     const card = buildDiagnosticCard(await clean(), profile, legacyPack);
     expect(card).toMatchObject({ packId: 'pack_aurel_aw', manufacturer: profile.identify.manufacturer, model: 'AW-9' });
     approveDiagnosticCard(card);
-    const result = await diagnose(card, { ...context, pack: legacyPack, documents: legacyDocs }, cloud().factory);
+    const legacyAction = { ...action, filterBy: { ...action.filterBy, manufacturer: legacyPack.manufacturer } };
+    const technician = { ...context.technician, authorizations: context.technician.authorizations.map(
+      auth => ({ ...auth, manufacturer: legacyPack.manufacturer }),
+    ) };
+    const result = await diagnose(card, { ...context, pack: legacyPack, documents: legacyDocs, actions: [legacyAction], technician }, cloud().factory);
     expect(result).toMatchObject({ kind: 'action', fieldActionId: action.id });
   });
 

@@ -172,19 +172,17 @@ function targetOf(payload: ApprovedPayloadRecord, input: DecisionInput): DocTarg
   return { networkId: input.technician.networkId, manufacturer: input.pack.manufacturer, model: fits };
 }
 
-/** Approved actions of this pack whose source is a verified library document for the device. */
-function catalogueOf(input: DecisionInput, target: DocTarget): FieldAction[] {
-  return input.actions.filter((a) => {
-    if (a.packId !== input.pack.id || a.status !== 'approved' || !a.approvedBy
-      || a.filterBy.family !== input.pack.family
-      || !input.pack.docIds.includes(a.source.docId ?? '')) return false;
-    try {
-      checkActionSource(a, input.library, target);
-      return true;
-    } catch {
-      return false;
-    }
-  });
+/** An approved action must belong to this device even when its technician services other brands. */
+function approvedForDevice(action: FieldAction, input: DecisionInput, target: DocTarget): boolean {
+  if (action.packId !== input.pack.id || action.status !== 'approved' || !action.approvedBy
+    || action.filterBy.manufacturer !== target.manufacturer || action.filterBy.family !== input.pack.family
+    || !input.pack.docIds.includes(action.source.docId ?? '')) return false;
+  try {
+    checkActionSource(action, input.library, target);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function packDocs(input: DecisionInput, target: DocTarget): PackDocument[] {
@@ -411,7 +409,7 @@ function build(
     },
     partsAvailability: availability.map(({ partNumber, name, inVan, inWarehouse }) => ({ partNumber, name, inVan, inWarehouse })),
     missingEvidence,
-    ...provenance,
+    ...provenance, offline,
     decidedAt: input.now,
   };
 }
@@ -448,7 +446,7 @@ function warrantyClause(w: { docId: unknown; quote: unknown; pdfPage: unknown },
 
 interface AcceptanceContext {
   input: DecisionInput;
-  catalogue: readonly FieldAction[];
+  target: DocTarget;
   docs: readonly PackDocument[];
   verified: readonly DocCitation[];
   offline: boolean;
@@ -469,9 +467,9 @@ export function acceptProposal(raw: unknown, ctx: AcceptanceContext): { ok: true
   if (!object(raw) || !member(DECISION_KINDS, raw.kind) || !nonblank(raw.summary)) return invalid('Invalid decision or summary.');
   const { kind, fieldActionId } = raw;
   if (kind === 'stop') return invalid('No approved stop rule matched.');
-  const action = ctx.catalogue.find(item => item.id === fieldActionId) ?? null;
+  const action = ctx.input.actions.find(item => item.id === fieldActionId) ?? null;
   if (kind === 'fix_on_site') {
-    if (!action) return invalid('Unknown repair action.');
+    if (!action || !approvedForDevice(action, ctx.input, ctx.target)) return invalid('Unknown repair action.');
     const gaps = eligibilityGaps(ctx.input.technician, action, ctx.input.now.slice(0, 10));
     if (gaps.length) return { ok: false, reasons: gaps };
   } else if (fieldActionId !== null) return invalid('Unexpected repair action.');
@@ -522,10 +520,10 @@ function decisionSummary(
 /** Rebuild display fields from the current approved catalogue and independently checked pages. */
 export function restoreDecision(stored: ServiceDecision, input: DecisionInput): ServiceDecision | null {
   const target = targetOf(input.payload, input);
-  const catalogue = catalogueOf(input, target);
+  const catalogue = input.actions.filter(action => approvedForDevice(action, input, target));
   const docs = packDocs(input, target);
   const verified = verifiedQuotes(catalogue);
-  const offline = stored.offline ?? stored.origin === 'on_device';
+  const offline = stored.origin === 'on_device';
   const w = stored.warranty;
   const matching = w.quote === null ? [] : docs.filter(doc => warrantyClause({ ...w, docId: doc.entry.id }, [doc]));
   const raw = {
@@ -534,7 +532,7 @@ export function restoreDecision(stored: ServiceDecision, input: DecisionInput): 
     warranty: { status: w.status, reason: 'Review', pdfPage: w.pdfPage, quote: w.quote,
       docId: matching.length === 1 ? matching[0].entry.id : null },
   };
-  const result = acceptProposal(raw, { input, catalogue, docs, verified, offline });
+  const result = acceptProposal(raw, { input, target, docs, verified, offline });
   if (!result.ok) return null;
   const parts = stored.partsAvailability.map(part => part.partNumber)
     .filter(number => input.stock.some(row => row.networkId === input.technician.networkId && row.partNumber === number));
@@ -566,7 +564,7 @@ export async function decideOnSite(input: DecisionInput, deps: DecisionDeps = de
     return { decision: parse(ServiceDecisionSpec, stopped, '$decision'), offline: !online, notice: online ? null : OFFLINE_NOTICE };
   }
 
-  const catalogue = catalogueOf(input, target);
+  const catalogue = input.actions.filter(action => approvedForDevice(action, input, target));
   const verified = verifiedQuotes(catalogue);
 
   let offline = !online;
@@ -594,7 +592,7 @@ export async function decideOnSite(input: DecisionInput, deps: DecisionDeps = de
     bytesSent += attempt.bytesSent;
     let raw: unknown;
     try { raw = JSON.parse(attempt.text); } catch { raw = null; }
-    const accepted = acceptProposal(raw, { input, catalogue, docs, verified, offline });
+    const accepted = acceptProposal(raw, { input, target, docs, verified, offline });
     const provenance = { origin: attempt.origin, ms, bytesSent };
     if (!accepted.ok && index === 0) continue;
     const decision = accepted.ok
