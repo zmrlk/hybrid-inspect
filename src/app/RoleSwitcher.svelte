@@ -1,17 +1,18 @@
 <script lang="ts">
   import { useApp } from './context.svelte';
+  import { roleLabel, t } from '../lib/i18n/index.svelte';
 
   const { session } = useApp();
 </script>
 
 <details class="roles">
-  <summary>Role: {session.role.label}</summary>
+  <summary>{t('role.current', roleLabel(session.role))}</summary>
   <fieldset>
-    <legend>Demo role</legend>
+    <legend>{t('role.switcher')}</legend>
     {#each session.roles as role (role.id)}
       <label>
         <input type="radio" name="demo-role" value={role.id} checked={session.role.id === role.id} onchange={() => session.setRole(role.id)} />
-        {role.label} <span class="side">{role.side}</span>
+        {roleLabel(role)} <span class="side">{t(`role.side.${role.side}`)}</span>
       </label>
     {/each}
   </fieldset>
