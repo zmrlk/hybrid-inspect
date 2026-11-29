@@ -15,7 +15,7 @@ For every field below, independently omit the key, supply null, substitute a dif
 | D05 | citations | Empty, singleton, repeated entries, multiple verified entries, mixed valid and invalid in either order, singleton object in place of array, malformed item. |
 | D06 | citations[].docId | Current verified document, unknown, unverified, wrong model or network, foreign document even when its text matches. |
 | D07 | citations[].pdfPage | One-based integer, zero, negative, fractional, numeric string, past last page, quote on stated page, another page or only a foreign page. |
-| D08 | citations[].quote | Exact span, match after NFC, case or permitted whitespace normalization, invented text, empty, foreign-only span. With unavailable page text exercise an independently verified catalogue citation and an unverified quote. |
+| D08 | citations[].quote | Exact span, match after typography or whitespace normalization, invented text, empty, foreign-only span. With unavailable page text exercise an independently verified catalogue citation and an unverified quote. |
 | D09 | warranty | Complete object, absent, null, empty, partial, array, scalar. Remove each nested key separately. |
 | D10 | warranty.status | COVERED, NOT_COVERED, INSUFFICIENT_EVIDENCE, NEEDS_REVIEW, unknown and wrong-case status. Pair each with a confirmed, absent, partial or foreign clause. |
 | D11 | warranty.reason | Required string, blank, plausible assessment, marker containing instructions, verbatim foreign clause. Prose alone cannot confirm coverage. |

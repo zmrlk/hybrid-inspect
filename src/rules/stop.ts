@@ -75,7 +75,9 @@ export function loadStopRulePacks(raw: unknown): StopRulePack[] {
 export const STOP_RULE_PACKS: readonly StopRulePack[] = loadStopRulePacks(data);
 
 // STOP matches word sequences across punctuation (for example, dry-running).
-const words = (s: string) => normalizeText(s).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
+// Combining marks belong to their letter; variation selectors delimit words even after a letter.
+const wordTokens = /(?:\p{L}(?:(?!\p{Variation_Selector})\p{M})*|\p{N})+/gu;
+const words = (s: string) => normalizeText(s).match(wordTokens)?.join(' ') ?? '';
 const rank = (s: Severity) => SEVERITIES.indexOf(s);
 
 function matches(rule: StopRule, input: StopInput): boolean {
