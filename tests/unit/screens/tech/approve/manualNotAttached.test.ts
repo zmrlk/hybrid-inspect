@@ -14,6 +14,11 @@ describe('withUnattachedManuals', () => {
     expect(out).toMatchObject({ kind: decision.kind, steps: decision.steps });
   });
 
+  it('preserves the exact instruction under STOP when a manual is unavailable', () => {
+    const stopped = { ...decision, kind: 'escalate' as const, stopRuleIds: ['rule'], summary: 'Isolate the device.' };
+    expect(withUnattachedManuals(stopped, { pack, documents: [] }).summary).toBe(stopped.summary);
+  });
+
   it('leaves the decision as it is when every manual was attached', () => {
     const pdf = new Blob(['%PDF-1.4'], { type: 'application/pdf' });
     expect(withUnattachedManuals(decision, { pack, documents: [{ entry, pdf, pages: ['page 1'] }] })).toBe(decision);

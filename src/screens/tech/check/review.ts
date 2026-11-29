@@ -4,6 +4,7 @@ import type { FindingKind, GridCell, LocalReview, PhotoCheck, ServiceCard } from
 import { reviewLocally } from '../../../lib/ai/local';
 import { readNameplate, retakeReasons, type RetakeReason } from '../../../lib/ai/prompts/nameplate';
 import { worstPhotoCheck } from '../../../lib/ai/photoQuality';
+import { cleanSerial } from '../../../ai/identify/serial';
 
 export const qualityLabel: Record<PhotoCheck, string> = {
   OK: 'Photo is in focus',
@@ -51,6 +52,7 @@ export async function checkOriginal(draft: ActiveCaseDraft, image: Blob, onStep?
   });
   let nameplateNote: string;
   let plateCell: GridCell | null = null;
+  let errorCode: string | null = null;
   let review = data;
   try {
     onStep?.('nameplate', false);
@@ -62,12 +64,13 @@ export async function checkOriginal(draft: ActiveCaseDraft, image: Blob, onStep?
     review = {
       ...data, photoCheck,
       privacy: read.phoneInFrame ? 'PERSONAL_DATA' : data.privacy,
-      card: { ...data.card, equipment: read.model, serialNumber: read.serialNumber },
+      card: { ...data.card, equipment: read.model, serialNumber: cleanSerial(read.serialNumber) },
     };
     plateCell = read.cell ?? null;
+    errorCode = read.errorCode;
     nameplateNote = [read.errorCode && `Fault ${read.errorCode}`, ...reasons.filter(reason => reason !== 'no_model' && reason !== 'no_serial').map(reason => reasonLabel[reason])].filter(Boolean).join(' · ');
   } catch {
     nameplateNote = 'Nameplate read failed. Verify the model and serial number by hand.';
   }
-  return { review: { ...review, source: 'on_device' as const }, origin, ms: Math.round(performance.now() - started), bytesSent: bytesSent ?? 0, nameplateNote, plateCell, card: mergeCard(draft.card, draft.review, review.card) };
+  return { review: { ...review, source: 'on_device' as const }, origin, ms: Math.round(performance.now() - started), bytesSent: bytesSent ?? 0, nameplateNote, plateCell, errorCode, card: mergeCard(draft.card, draft.review, review.card) };
 }

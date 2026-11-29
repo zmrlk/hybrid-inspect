@@ -67,6 +67,24 @@ describe('evaluateStopRules', () => {
     expect(evaluateStopRules(halvorn({ symptom: 'scorch on vane', severity: null })).stopRuleIds).toEqual(['stop_dry_run']);
   });
 
+  it.each(['scorched', 'scorching', 'dry running', 'burning smells'])('matches SR-04 at the start of %s', symptom => {
+    expect(evaluateStopRules(halvorn({ symptom, severity: 'HIGH' })).stopRuleIds).toEqual(['stop_dry_run']);
+  });
+
+  it.each(['⚠️scorched impeller', 'dry⚠️running', 'dry running⚠️', 'noise️scorched impeller',
+    'dry\u{E0100}running', '💧scorched impeller'])('retains STOP at a symbol boundary in %s', symptom => {
+    const verdict = evaluateStopRules(halvorn({ symptom, severity: 'HIGH' }), repair);
+    expect(verdict).toMatchObject({ stopRuleIds: ['stop_dry_run'], fieldActionId: null, steps: [] });
+  });
+
+  it('keeps a combining mark attached to its letter', () => {
+    expect(evaluateStopRules(halvorn({ symptom: 'q\u0301scorched impeller', severity: 'HIGH' }), repair).hits).toEqual([]);
+  });
+
+  it('ignores a keyword in the middle of unscorched', () => {
+    expect(evaluateStopRules(halvorn({ symptom: 'unscorched', severity: 'HIGH' })).hits).toEqual([]);
+  });
+
   it('matches whole word prefixes only', () => {
     expect(evaluateStopRules(halvorn({ symptom: 'unscorchable coating', severity: 'HIGH' })).hits).toEqual([]);
   });

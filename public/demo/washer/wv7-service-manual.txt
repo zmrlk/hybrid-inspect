@@ -1,0 +1,243 @@
+=== Page 1 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+Velqorvex WV-7 service manual
+Front-loading washing machine, 7 kg, 1400 rpm.
+Document version 2026-02. Pack version 1. Applies to model WV-7.
+Synthetic demo document. Velqorvex is a fictional brand; every name, number and contact in this manual is invented.
+Read the warranty terms on pages 3 and 4 before any repair. Field actions approved by the service network are listed on page 21.
+Page 1 of 24
+
+=== Page 2 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+Contents
+Page   Section
+3   Warranty terms
+4   Warranty claim evidence
+5   General safety
+6   Water and electricity
+7   Technical data
+8   Nameplate and serial number
+9   Installation
+10   Programme overview
+11   Service test mode
+12   Error codes
+13   E12 water inlet too slow
+14   E21 machine does not drain
+15   Emptying the drum
+16   E43 drum does not spin
+17   Leaks
+18   E32 door lock fault
+19   Drain pump replacement
+20   Field action catalogue
+21   Approved field actions
+22   Spare parts
+23   Service log
+24   Document information
+Page 2 of 24
+
+=== Page 3 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+Warranty terms
+3.1 The machine is covered for 24 months from purchase when the serial on the nameplate matches the warranty card.
+3.2 Report a failure within 14 days of noticing it. A late report is a reason to reject the claim.
+3.3 Service the machine every 24 months. A blocked drain filter is user maintenance and not a warranty failure.
+3.4 Damage from foreign objects in the drum or the filter (coins, hair ties, underwire) is excluded.
+3.5 Work by a partner from the approved catalogue on page 21 does not void the warranty.
+Page 3 of 24
+
+=== Page 4 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+Warranty claim evidence
+4.1 A claim needs: a legible nameplate photo, the matching serial on the warranty card, proof of purchase, a report within the deadline, a failure description and the failed part kept for return.
+4.2 Keep the failed part for 30 days. The network may request it for inspection.
+Page 4 of 24
+
+=== Page 5 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+General safety
+5.1 Unplug the machine before opening any panel. Turn off the water tap before removing a hose.
+5.2 Electrical work requires a valid electrical qualification.
+5.3 Empty the drum before opening the door or the drain filter. The water may be hot.
+Page 5 of 24
+
+=== Page 6 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+Water and electricity
+Water near the socket, a tingle from the cabinet or a tripped RCD: do not touch the machine, switch off the circuit at the breaker and stop work.
+6.1 Only an electrician may restore the circuit after the cause of the leak is found and the machine is dry.
+6.2 Code E51 means water in the base tray. Treat it as water near live parts.
+Page 6 of 24
+
+=== Page 7 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+Technical data
+Parameter   Value
+Capacity   7 kg
+Spin speed   400 to 1400 rpm
+Power supply   230 V, 50 Hz, 10 A
+Water pressure   0.1 to 1.0 MPa
+Weight   64 kg
+Page 7 of 24
+
+=== Page 8 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+Nameplate and serial number
+8.1 The nameplate is on the inside of the door frame and a copy is behind the lower front flap.
+8.2 Serial format: WV7-YY-NNNNN, where YY is the production year. Example: WV7-25-04417 was produced in 2025.
+8.3 If the nameplate cannot be read, take a new photo or read the copy behind the lower flap.
+Page 8 of 24
+
+=== Page 9 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+Installation
+9.1 Level the machine with the four feet; an unlevel machine walks during spin.
+9.2 Keep the drain hose end between 60 and 100 cm above the floor.
+9.3 Remove the three transport bolts before the first wash.
+Page 9 of 24
+
+=== Page 10 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+Programme overview
+Programme   Temperature   Max spin
+Cotton   20 to 90 C   1400 rpm
+Synthetics   20 to 60 C   1000 rpm
+Wool   20 to 40 C   800 rpm
+Drain and spin   -   1400 rpm
+Page 10 of 24
+
+=== Page 11 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+Service test mode
+11.1 Hold Start and Temperature for 5 seconds with the machine empty to enter test mode.
+11.2 Test mode runs the inlet valve, the drain pump and the motor in turn and shows the last three error codes.
+Page 11 of 24
+
+=== Page 12 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+Error codes
+Code   Meaning   Procedure
+E12   Water inlet too slow   Page 13
+E21   Drain fault: drum not empty in 10 min   Page 14
+E32   Door lock fault   Page 18
+E43   Motor tacho fault: drum does not spin   Page 16
+E51   Water in the base tray   Page 17
+Page 12 of 24
+
+=== Page 13 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+E12 water inlet too slow
+What to check:
+1. The tap is fully open.
+2. The inlet hose is not kinked.
+3. The inlet filter at the valve is clean.
+What to do:
+13.1 Clean the inlet filter with the tap closed and the hose removed.
+Page 13 of 24
+
+=== Page 14 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+E21 machine does not drain
+What to check:
+1. The drain filter behind the lower front flap for lint, coins or hair ties.
+2. The drain hose for kinks behind the machine.
+3. The pump impeller turns freely by hand.
+What to do:
+E21: empty the drum through the emergency drain hose, then clean the drain filter behind the lower front flap.
+E21 with a clean filter: replace drain pump WV7-DP-01 if the impeller does not turn with power applied.
+Page 14 of 24
+
+=== Page 15 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+Emptying the drum
+15.1 Place a flat tray under the lower front flap. Pull out the emergency drain hose and remove its plug.
+15.2 When the water stops, turn the drain filter slowly anticlockwise and catch the rest.
+Page 15 of 24
+
+=== Page 16 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+E43 drum does not spin
+What to check:
+1. The load is not a single heavy item: the machine skips spin when unbalanced.
+2. The drive belt is on both pulleys.
+3. The carbon brush length is at least 5 mm.
+4. Noise or play in the drum shaft.
+What to do:
+E43: replace both carbon brushes WV7-CB-01 when either brush is shorter than 5 mm.
+E43 with the drive belt off the pulley: fit a new belt WV7-BT-01 on the motor and drum pulleys.
+Grinding from the drum or play in the drum shaft means a worn bearing: do not open the tub, file a warranty claim.
+Page 16 of 24
+
+=== Page 17 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+Leaks
+What to check:
+1. Where the water is: front below the door, back at the hoses or under the machine.
+2. The detergent drawer is not overfilled.
+3. The hose clamps are tight.
+What to do:
+Water at the front below the door: replace door seal WV7-DS-01 if the seal is torn or perished.
+17.1 Water under the machine or code E51: follow page 6 before anything else.
+Page 17 of 24
+
+=== Page 18 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+E32 door lock fault
+What to check:
+1. The door closes fully and the latch is not broken.
+2. The lock clicks within 5 seconds of start.
+3. The lock connector is seated.
+What to do:
+E32: replace door lock WV7-DL-01 if the lock does not click within 5 seconds of start.
+Never bridge the door lock to run a test cycle.
+Page 18 of 24
+
+=== Page 19 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+Drain pump replacement
+19.1 Unplug the machine and empty the drum (page 15).
+19.2 Remove the lower front panel, unclip the pump connector and turn the pump a quarter turn to release it.
+19.3 After replacement run Drain and spin and check for leaks at the pump.
+Page 19 of 24
+
+=== Page 20 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+Field action catalogue
+20.1 Field actions are repairs the network engineer has approved for partners on site, for this manual version.
+20.2 An action not listed on page 21 is not approved. Escalate instead.
+Page 20 of 24
+
+=== Page 21 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+Approved field actions
+Action   Procedure   Requires
+Clean drain filter   Page 14, 15   None
+Replace drain pump   Page 14, 19   Electrical
+Replace carbon brushes   Page 16   Electrical
+Fit new drive belt   Page 16   None
+Replace door seal   Page 17   None
+Replace door lock   Page 18   Electrical
+Page 21 of 24
+
+=== Page 22 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+Spare parts
+Part number   Name   Fits
+WV7-DP-01   Drain pump 30 W   WV-7
+WV7-CB-01   Carbon brush pair   WV-7
+WV7-BT-01   Drive belt 1270 J5   WV-7
+WV7-DS-01   Door seal   WV-7
+WV7-DL-01   Door lock   WV-7
+WV7-FL-01   Drain filter insert   WV-7
+Page 22 of 24
+
+=== Page 23 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+Service log
+23.1 Record date, technician, error codes, work done and parts used for every visit.
+Page 23 of 24
+
+=== Page 24 ===
+Velqorvex WV-7 washing machine - Service manual (fictional)
+Document information
+Velqorvex service network (fictional). Contact: service@velqorvex.example. Document doc_wv7_manual, version 2026-02, pack pack_velq_wv version 1.
+Page 24 of 24

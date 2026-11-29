@@ -11,7 +11,7 @@ const kinds: Record<Certification['kind'], string> = {
   f_gas: 'F-gas', electrical: 'SEP', gas: 'Gas', energy: 'Energy', manufacturer_training: 'Training',
 };
 const families: Record<Authorization['family'], string> = {
-  heat_pump: 'heat pump', espresso_machine: 'espresso', industrial_pump: 'pump',
+  heat_pump: 'heat pump', espresso_machine: 'espresso', industrial_pump: 'pump', washing_machine: 'washer',
 };
 const levels: Record<Authorization['level'], string> = {
   installer: 'Installer', installer_commissioning: 'Commissioning', installer_service: 'Service', service: 'Service',
