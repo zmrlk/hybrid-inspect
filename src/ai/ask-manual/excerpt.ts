@@ -2,7 +2,7 @@ import { GoogleAIBackend, InferenceMode, getAI, getGenerativeModel, type Generat
 import { sourceRejection, type DocTarget } from '../../domain/docs/library';
 import type { DocAnswer, DocLibraryEntry } from '../../domain/records';
 import { CREATE_OPTIONS } from '../../lib/ai/onDevice';
-import { citationRejection, NOT_FOUND, type AskManualResult } from './answer';
+import { citedPassage, NOT_FOUND, type AskManualResult } from './answer';
 
 export const DEFAULT_EXCERPT_CLOUD_MODEL = 'gemini-3.5-flash-lite';
 /** Longer questions go to the cloud with the whole PDF; Gemini Nano gets short questions over a few pages. */
@@ -35,11 +35,10 @@ export const EXCERPT_SCHEMA = {
   type: 'object',
   properties: {
     found: { type: 'boolean' },
-    answer: { type: 'string', maxLength: 300 },
     pdfPage: { type: ['integer', 'null'] },
     quote: { type: ['string', 'null'], maxLength: 400 },
   },
-  required: ['found', 'answer', 'pdfPage', 'quote'],
+  required: ['found', 'pdfPage', 'quote'],
 };
 
 export function excerptPrompt(question: string, pages: readonly string[], picked: readonly number[]): string {
@@ -47,9 +46,9 @@ export function excerptPrompt(question: string, pages: readonly string[], picked
   return `You answer a field technician's question using only these pages of the manufacturer document.
 Rules:
 - Use only the pages below. Do not use any other knowledge.
-- If they answer the question, set found to true, answer in one or two short sentences, set pdfPage to
+- If they answer the question, set found to true, set pdfPage to
   the page number from its "=== Page N ===" header and copy one sentence from that page verbatim into quote.
-- Otherwise set found to false, answer to "", pdfPage and quote to null.
+- Otherwise set found to false, pdfPage and quote to null.
 Question: ${question}
 
 ${text}`;
@@ -108,23 +107,22 @@ export async function askExcerpt(
   };
   const reject = (why: string): AskManualResult => ({ docAnswer: run, rejected: why });
 
-  let raw: { found?: unknown; answer?: unknown; pdfPage?: unknown; quote?: unknown };
+  let raw: { found?: unknown; pdfPage?: unknown; quote?: unknown };
   // Gemini Nano sometimes wraps the JSON in a Markdown code fence despite the response constraint.
   const text = response.text().trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
   try { raw = JSON.parse(text); } catch { return reject('answer is not JSON'); }
-  if (raw?.found !== true || typeof raw.answer !== 'string' || !raw.answer.trim()) return reject('the pages do not answer the question');
+  if (raw?.found !== true) return reject('the pages do not answer the question');
   const quote = typeof raw.quote === 'string' ? raw.quote : null;
   const stated = typeof raw.pdfPage === 'number' ? raw.pdfPage : null;
-  // The page shown is the excerpt page that holds the quote, so a miscounted page number cannot misplace it.
-  const pdfPage = quote === null ? stated
-    : [stated, ...picked].find((n) => n !== null && picked.includes(n) && citationRejection({ found: true, answer: '', pdfPage: n, quote }, pages) === null) ?? stated;
-  if (pdfPage !== null && !picked.includes(pdfPage)) return reject(`pdfPage ${pdfPage} was not in the excerpt`);
-  const why = citationRejection({ found: true, answer: raw.answer, pdfPage, quote }, pages);
-  if (why) return reject(why);
+  if (stated === null || !Number.isSafeInteger(stated) || stated < 1 || stated > pages.length) return reject('page outside the manual');
+  // Nano can miscount pages in an excerpt. Resolve the quote only within the pages actually sent.
+  const passage = [stated, ...picked].filter(n => picked.includes(n))
+    .map(pdfPage => citedPassage({ pdfPage, quote }, pages)).find(candidate => candidate.error === undefined);
+  if (!passage || passage.error !== undefined) return reject('quote not found in the excerpt');
   return {
     docAnswer: {
-      ...run, answer: raw.answer.trim(),
-      citations: [{ docId: entry.id, url: entry.url, source: entry.source, pdfPage, quote: quote! }],
+      ...run, answer: passage.quote,
+      citations: [{ docId: entry.id, url: entry.url, source: entry.source, pdfPage: passage.pdfPage, quote: passage.quote }],
     },
     rejected: null,
   };

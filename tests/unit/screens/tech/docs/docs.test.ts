@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import type { FieldAction } from '../../../../../src/domain';
 import { communityNotes, type CommunityNote } from '../../../../../src/screens/tech/docs/community';
-import { codesIn, faultChecks, hostedUrl, pageHref, symptomCodes } from '../../../../../src/screens/tech/docs/docs';
+import { codesIn } from '../../../../../src/rules/cardStop';
+import { faultChecks, hostedUrl, pageHref, symptomCodes } from '../../../../../src/screens/tech/docs/docs';
 
 describe('codesIn', () => {
   it('finds rule codes as whole words in any case', () => {

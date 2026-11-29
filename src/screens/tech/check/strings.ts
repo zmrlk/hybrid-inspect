@@ -2,6 +2,7 @@ import { defineStrings } from '../../../lib/i18n/index.svelte';
 
 export const strings = defineStrings({
   en: {
+    unknownRules: 'Safety rules unavailable. Ask the network to review the case.',
     deviceLabel: 'Device',
     pickDevice: 'Pick the device model',
     pickDeviceHint: 'Not read from the photo. Choose the model on the nameplate.',
@@ -111,6 +112,7 @@ export const strings = defineStrings({
     nameplateFailed: 'Nameplate read failed. Verify the model and serial number by hand.',
   },
   pl: {
+    unknownRules: 'Reguły bezpieczeństwa są niedostępne. Przekaż sprawę do weryfikacji przez sieć.',
     deviceLabel: 'Urządzenie',
     pickDevice: 'Wybierz model urządzenia',
     pickDeviceHint: 'Nie odczytano ze zdjęcia. Wybierz model z tabliczki.',

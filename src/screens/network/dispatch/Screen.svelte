@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { caseLink, openCase } from '../caseLink';
   import { tick } from 'svelte';
   import { useApp } from '../../../app/context.svelte';
   import { locale } from '../../../lib/i18n/index.svelte';
@@ -40,12 +41,12 @@
 
   function technicianOptions(v: DispatchView, deviceId: string, at: string, unassigned: boolean) {
     const device = v.devices.find(d => d.id === deviceId) ?? null;
-    const best = bestTechnician(v.technicians, v.visits, device, at);
+    const best = bestTechnician(v.technicians, v.visits, device, at, v.packs);
     const day = at.slice(0, 10);
     return [
       ...v.technicians.map(t => ({
         value: t.id, title: t.displayName, best: t.id === best, detail: s.stops(load(v.visits, t.id, at)),
-        tags: device ? [authorized(t, device, day) ? { text: s.authorizedFor, tone: 'success' as const } : { text: s.notAuthorized, tone: 'attention' as const }] : [],
+        tags: device ? [authorized(t, device, day, v.packs) ? { text: s.authorizedFor, tone: 'success' as const } : { text: s.notAuthorized, tone: 'attention' as const }] : [],
       })),
       ...(unassigned ? [{ value: '', title: s.leaveUnassigned, detail: s.leaveUnassignedDetail }] : []),
     ];
@@ -92,7 +93,7 @@
   $effect(() => {
     if (!view || technicianTouched || !form.deviceId) return;
     const device = view.devices.find(d => d.id === form.deviceId) ?? null;
-    form.technicianId = bestTechnician(view.technicians, view.visits, device, form.plannedStart) ?? '';
+    form.technicianId = bestTechnician(view.technicians, view.visits, device, form.plannedStart, view.packs) ?? '';
   });
 
   const missing = $derived(validate(form));
@@ -134,7 +135,7 @@
     planning = row;
     planStart = choices[0]!;
     planTech = row.order.assignedTechnicianId
-      ?? bestTechnician(view?.technicians ?? [], view?.visits ?? [], row.device, planStart) ?? '';
+      ?? bestTechnician(view?.technicians ?? [], view?.visits ?? [], row.device, planStart, view?.packs ?? []) ?? '';
     failure = '';
     planOpen = true;
   }
@@ -224,7 +225,7 @@
                           <Button variant="link" disabled={busy} onclick={() => cancel(row)}>{s.cancelVisit}</Button>
                         {/if}
                         {#if caseId}
-                          <Button variant="link" href={`?case=${encodeURIComponent(caseId)}#/network/case`}>{s.openCase} →</Button>
+                          <Button variant="link" href={caseLink(caseId)} onclick={event => openCase(app.openCase, event, caseId)}>{s.openCase} →</Button>
                         {/if}
                       </div>
                     </div>
