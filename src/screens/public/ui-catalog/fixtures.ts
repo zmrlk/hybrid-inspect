@@ -1,4 +1,4 @@
-import type { NavItem, StepState, TabItem } from '../../../ui';
+import type { IconName, NavItem, StepState, TabItem } from '../../../ui';
 
 export const steps = ['Arrive', 'Capture', 'Check', 'Leaves', 'Decision', 'Close'].map((label, i) => ({
   label, state: (i < 3 ? 'done' : i === 3 ? 'current' : 'todo') as StepState,
@@ -37,4 +37,20 @@ export const events = [
   { id: 'readback', initials: 'RB', time: '08:48', title: 'Controller read-back verified', detail: 'E-HP cleared · ΔT 11.2 K → 5.1 K · Fan 780 rpm' },
   { id: 'diagnosis', initials: 'AI', time: '08:36', title: 'Cloud diagnosis · Procedure FA-104', detail: 'Cited AW-9 Manual p. 14 & Warranty p. 3 (Covered)', emphasis: true },
   { id: 'export', initials: 'SR', time: '08:34', title: 'Masked export approved (96 KB)', detail: '2 masks applied · 2.84 MB raw photo & Wi-Fi keys kept on device' },
+];
+
+export const shortcuts: { label: string; icon: IconName; href?: string; count?: number; disabled?: boolean }[] = [
+  { label: 'New job', icon: 'plus', href: '#/tech/today' },
+  { label: 'Add customer', icon: 'customers', href: '#/tech/customers' },
+  { label: 'Manual', icon: 'book', href: '#/tech/decision', count: 3 },
+  { label: 'Ask service network', icon: 'messages', href: '#/tech/messages', count: 128 },
+  { label: 'Device log', icon: 'terminal', disabled: true },
+  { label: 'Payment', icon: 'clock', href: '#/tech/close', count: 0 },
+];
+
+export const stats: { label: string; value: string | null; icon: IconName; tone?: 'neutral' | 'success' | 'attention' | 'stop' }[] = [
+  { label: 'Visits', value: '3', icon: 'today' },
+  { label: 'Devices', value: '2', icon: 'device' },
+  { label: 'Unpaid', value: '120.00 EUR', icon: 'clock', tone: 'attention' },
+  { label: 'Last payment', value: null, icon: 'check' },
 ];
