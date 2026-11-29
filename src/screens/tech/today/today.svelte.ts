@@ -1,11 +1,17 @@
 import { useApp, type AppContext } from '../../../app/context.svelte';
 import type { Repository } from '../../../data/repository';
 import { readSchedule, type ScheduledVisit } from './schedule';
+import { strings as s } from './strings';
 
 const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 const syncClock = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 export const visitTime = (iso: string) => clock.format(new Date(iso));
-export const statusLabels = { planned: 'Planned', on_site: 'On site', cancelled: 'Cancelled', completed: 'Completed' };
+export const statusLabels = {
+  get planned() { return s.planned; },
+  get on_site() { return s.onSite; },
+  get cancelled() { return s.cancelled; },
+  get completed() { return s.completed; },
+};
 
 interface Schedule {
   repo: Repository;
@@ -40,9 +46,9 @@ export function createToday(app: AppContext = useApp()) {
     get confirmedSync() { return app.lastConfirmedSync; },
     get canCapture() { return app.session.can('case.capture'); },
     get pendingCount() { return app.pendingCaseCount; },
-    get lastRefresh() { return schedule ? clock.format(schedule.readAt) : 'Unavailable'; },
-    get lastSync() { return app.lastConfirmedSync ? syncClock.format(new Date(app.lastConfirmedSync)) : 'Unconfirmed'; },
-    get syncLabel() { return app.repo.demoId === 'local' ? 'Last local sync' : 'Last network sync'; },
+    get lastRefresh() { return schedule ? clock.format(schedule.readAt) : s.unavailable; },
+    get lastSync() { return app.lastConfirmedSync ? syncClock.format(new Date(app.lastConfirmedSync)) : s.unconfirmed; },
+    get syncLabel() { return app.repo.demoId === 'local' ? s.lastLocalSync : s.lastNetworkSync; },
     refresh,
     load() {
       const { repo, technicianId } = app;

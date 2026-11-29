@@ -9,6 +9,8 @@
   import { ActiveCaseBar, Avatar, Badge, Banner, Button, Card, EmptyState, ListRow, SegmentedControl, Sheet, Text } from '../../../ui';
   import { caseHref, visitView } from '../today/presentation';
   import { readSchedule } from '../today/schedule';
+  import { roleLabel } from '../../../lib/i18n/index.svelte';
+  import { strings as s } from './strings';
   import { authorizationLabel, certificateLabel, initials, localDay, modelState, validity } from './presentation';
 
   const app = useApp();
@@ -46,7 +48,7 @@
     });
     readSchedule(repo, technicianId, new Date()).then((rows) => {
       const row = rows.find((r) => r.visit.status === 'on_site');
-      if (live) active = row ? { caseId: caseCode({ id: visitView(row).caseId }), model: row.model ?? 'Device', href: visitView(row).resume } : null;
+      if (live) active = row ? { caseId: caseCode({ id: visitView(row).caseId }), model: row.model ?? s.device, href: visitView(row).resume } : null;
     }, () => { if (live) active = null; });
     const stop = repo.subscribe('partStock', { ownerId: technicianId, location: 'van' }, (rows) => {
       if (live) stock = [...rows].sort((a, b) => a.name.localeCompare(b.name));
@@ -73,32 +75,32 @@
     pairing = { code: null, error: null, busy: true };
     const demoId = app.session.demoId;
     if (demoId === 'local') {
-      pairing = { code: null, error: 'Pairing works in the online demo', busy: false };
+      pairing = { code: null, error: s.pairingOnline, busy: false };
       return;
     }
     try {
       const { issueJoinCode, signInDemoClient } = await import('../../../data/demo-session/join');
       pairing = { code: await issueJoinCode(await signInDemoClient(), demoId), error: null, busy: false };
     } catch {
-      pairing = { code: null, error: 'Couldn’t create a join code', busy: false };
+      pairing = { code: null, error: s.pairingFailed, busy: false };
     }
   }
 </script>
 
 <div class="profile">
-  <h1 class="visually-hidden">Profile</h1>
+  <h1 class="visually-hidden">{s.title}</h1>
   {#if active}
     <ActiveCaseBar caseId={active.caseId} model={active.model} href={active.href} />
   {/if}
 
   {#if !app.technicianId}
-    <EmptyState title="No technician assigned" />
+    <EmptyState title={s.noTechnician} />
   {:else if failed}
-    <Banner kind="attention" title="Couldn’t load your profile">
-      {#snippet action()}<Button variant="link" size="touch" onclick={() => attempt++}>Retry</Button>{/snippet}
+    <Banner kind="attention" title={s.loadFailed}>
+      {#snippet action()}<Button variant="link" size="touch" onclick={() => attempt++}>{s.retry}</Button>{/snippet}
     </Banner>
   {:else if !technician}
-    <p role="status">Loading profile…</p>
+    <p role="status">{s.loading}</p>
   {:else}
     <header class="who">
       <div>
@@ -109,13 +111,13 @@
     </header>
 
     {#if roles.length > 1}
-      <SegmentedControl label="Role" options={roles.map((r) => ({ value: r.id, label: r.label }))}
+      <SegmentedControl label={s.role} options={roles.map((r) => ({ value: r.id, label: roleLabel(r) }))}
         value={app.session.role.id} onchange={chooseRole} />
     {/if}
 
-    <Card label="Certificates">
+    <Card label={s.certificates}>
       <div class="section">
-      <Text as="p" variant="eyebrow">Certificates</Text>
+      <Text as="p" variant="eyebrow">{s.certificates}</Text>
       <ul>
         {#each credentials as c (c.key)}
           <li data-expired={c.expired || undefined}>
@@ -124,19 +126,19 @@
             </ListRow>
           </li>
         {:else}
-          <li><ListRow compact title="No certificates on file" /></li>
+          <li><ListRow compact title={s.noCertificates} /></li>
         {/each}
       </ul>
       </div>
     </Card>
 
-    <Card label="Van stock">
+    <Card label={s.vanStock}>
       <div class="section">
-      <Text as="p" variant="eyebrow">Van stock</Text>
+      <Text as="p" variant="eyebrow">{s.vanStock}</Text>
       {#if stock === null}
-        <p role="status">Loading stock…</p>
+        <p role="status">{s.loadingStock}</p>
       {:else if !stock.length}
-        <ListRow compact title="Van is empty" />
+        <ListRow compact title={s.vanEmpty} />
       {:else}
         <ul>
           {#each stock as s (s.id)}
@@ -151,33 +153,33 @@
       </div>
     </Card>
 
-    <Card label="This device">
+    <Card label={s.thisDevice}>
       <ul>
         <li><ListRow compact title="Gemini Nano">{#snippet trailing()}<Badge tone={device.tone}>{device.text}</Badge>{/snippet}</ListRow></li>
-        <li><ListRow compact title="Offline drafts">{#snippet trailing()}<Badge tone="neutral">{app.pendingCaseCount ?? 'Unavailable'}</Badge>{/snippet}</ListRow></li>
+        <li><ListRow compact title={s.offlineDrafts}>{#snippet trailing()}<Badge tone="neutral">{app.pendingCaseCount ?? s.unavailable}</Badge>{/snippet}</ListRow></li>
       </ul>
     </Card>
 
     {#if canManage}
-      <Button variant="primary" size="touch" block onclick={pair}>{pairing.code ? 'Pair laptop · ' + pairing.code : 'Pair laptop'}</Button>
+      <Button variant="primary" size="touch" block onclick={pair}>{pairing.code ? s.pairLaptopCode(pairing.code) : s.pairLaptop}</Button>
     {/if}
   {/if}
   <LanguageSwitch />
 </div>
 
-<Sheet bind:open={pairOpen} title="Pair laptop">
+<Sheet bind:open={pairOpen} title={s.pairLaptop}>
   {#if pairing.busy}
-    <p role="status">Creating join code…</p>
+    <p role="status">{s.creatingCode}</p>
   {:else if pairing.error}
     {#if app.session.demoId === 'local'}
       <Banner kind="attention" title={pairing.error} />
     {:else}
       <Banner kind="attention" title={pairing.error}>
-        {#snippet action()}<Button variant="link" size="touch" onclick={pair}>Retry</Button>{/snippet}
+        {#snippet action()}<Button variant="link" size="touch" onclick={pair}>{s.retry}</Button>{/snippet}
       </Banner>
     {/if}
   {:else if pairing.code}
-    <p class="code" aria-label="Join code">{pairing.code}</p>
+    <p class="code" aria-label={s.joinCode}>{pairing.code}</p>
   {/if}
 </Sheet>
 

@@ -1,3 +1,4 @@
+import { strings as s } from './strings';
 import { hasForbiddenText } from '../../../domain/text';
 import { reviewView, stopDocumentEntries, stopView } from '../../../ai/decision/stopView';
 import { InferenceSource, type GenerateContentResult } from 'firebase/ai';
@@ -43,7 +44,7 @@ export function withUnattachedManuals(
 export async function decisionInput(repo: Repository, record: SharedCase, image: Blob | null, loadDocuments = true): Promise<DecisionInput> {
   const [device, technician] = await Promise.all([repo.get('devices', record.deviceId), repo.get('technicians', record.technicianId)]);
   const pack = device && await repo.get('devicePacks', device.packId);
-  if (!device || !technician || !pack) throw new Error('The device pack or technician for this case is unavailable.');
+  if (!device || !technician || !pack) throw new Error(s.missingPack);
   const [actions, library, stock] = await Promise.all([
     // Firestore rules let a technician read approved actions only; an unfiltered query is refused as a whole.
     repo.list('fieldActions', { packId: pack.id, status: 'approved' }),
@@ -75,15 +76,15 @@ export async function readStoredView(repo: Repository, record: SharedCase, decis
   };
   const device = await repo.get('devices', record.deviceId);
   const pack = device && await repo.get('devicePacks', device.packId);
-  if (!pack || !device) return { decision: reviewView(context, symptom, 'Device documentation unavailable. Ask the network to review this case.') };
+  if (!pack || !device) return { decision: reviewView(context, symptom, s.missingDocs) };
   const input = { packId: pack.id, packVersion: pack.version, severity: record.payload.card.severity, symptom, errorCodes: [] };
   const contaminated = hasForbiddenText(decision);
   if (contaminated) context.stopRuleIds = [];
   const stopped = stopView(context, input, []);
   if (!stopped) {
-    if (contaminated) return { decision: reviewView(context, symptom, 'The saved decision contains disallowed characters. Ask the network to review the case.') };
+    if (contaminated) return { decision: reviewView(context, symptom, s.invalidDecision) };
     if (decision?.kind === 'stop') {
-      return { decision: reviewView(context, symptom, 'No current stop rule confirms the stored decision. Ask the network to review this case.') };
+      return { decision: reviewView(context, symptom, s.invalidStop) };
     }
     try {
       const stored = parse(ServiceDecisionSpec, { ...decision, stopRuleIds: [] }, '$decision');
@@ -98,7 +99,7 @@ export async function readStoredView(repo: Repository, record: SharedCase, decis
     } catch {
       // Missing source records and malformed legacy decisions both require review.
     }
-    return { decision: reviewView(context, symptom, 'Ask the network to review this case.') };
+    return { decision: reviewView(context, symptom, s.requestReview) };
   }
   const citations = repo.list('docLibrary', { networkId: device.networkId }).then(async library => {
     const entries = stopDocumentEntries(pack.docIds, library, docTarget(device, pack));
@@ -136,7 +137,7 @@ const asFixture = (decision: ServiceDecision): ServiceDecision => {
 
 async function sharedVersion(repo: Repository, record: SharedCase): Promise<SharedCase> {
   const current = await repo.get('cases', record.id);
-  if (!current || current.payload.version !== record.payload.version) throw new Error('A different version of this case was shared.');
+  if (!current || current.payload.version !== record.payload.version) throw new Error(s.sharedChanged);
   return current;
 }
 

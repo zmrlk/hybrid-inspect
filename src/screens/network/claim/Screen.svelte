@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { strings as s } from './strings';
   import { InvalidTransitionError, type Device, type DevicePack, type PartStock, type SharedCase, type WarrantyClaim } from '../../../domain';
   import { useApp } from '../../../app/context.svelte';
   import { caseCode } from '../../../lib/format/caseCode';
@@ -15,7 +16,7 @@
   let stock = $state.raw<PartStock | null>(null);
   let ready = $state(false);
   let saving = $state(false);
-  let failure = $state('');
+  let failure = $state<'staleClaim' | 'saveFailure' | null>(null);
 
   const rows = $derived(claim && device && pack ? evidenceRows(claim, device, pack, stock?.name) : []);
   const present = $derived(rows.filter(r => r.ok).length);
@@ -56,7 +57,7 @@
   async function act(action: Action) {
     if (!claim || saving) return;
     saving = true;
-    failure = '';
+    failure = null;
     try {
       await applyAction(app.repo, claim.id, {
         uid: session.uid, role: session.role.id, roleIds: [session.role.id], networkId: claim.networkId,
@@ -64,7 +65,7 @@
         permissions: session.membership.permissions.filter(p => session.can(p)),
       }, action);
     } catch (e) {
-      failure = e instanceof InvalidTransitionError ? 'This claim was already decided or returned.' : 'Decision not saved. Try again.';
+      failure = e instanceof InvalidTransitionError ? 'staleClaim' : 'saveFailure';
     } finally {
       saving = false;
     }
@@ -73,8 +74,8 @@
   function decide(status: 'accepted' | 'rejected' | 'unjustified') {
     if (!suggestion) return;
     const goodwill = status === 'accepted' && suggestion.suggested !== 'accepted';
-    const reason = goodwill ? 'Goodwill: accepted outside warranty terms.'
-      : `${suggestion.title.replace(/\.$/, '')}${suggestion.pdfPage ? ` (p. ${suggestion.pdfPage})` : ''}.`;
+    const reason = goodwill ? s.goodwillReason
+      : `${suggestion.title.replace(/\.$/, '')}${suggestion.pdfPage ? s.reasonPage(suggestion.pdfPage) : ''}.`;
     void act({ kind: 'decide', status, reason, pdfPage: goodwill ? null : suggestion.pdfPage, quote: goodwill ? null : suggestion.quote });
   }
 
@@ -90,30 +91,30 @@
   }
 </script>
 
-<section class="claim" aria-label="Warranty claim">
+<section class="claim" aria-label={s.title}>
   <header>
     <div class="title">
-      {#if shared}<Button variant="link" icon="back" href="#/network/queue" onclick={back}>Queue</Button>{/if}
-      <Text as="h1" variant="title">{shared ? 'Claim · ' + code : 'Warranty claim'}</Text>
+      {#if shared}<Button variant="link" icon="back" href="#/network/queue" onclick={back}>{s.queue}</Button>{/if}
+      <Text as="h1" variant="title">{shared ? s.caseTitle(code) : s.title}</Text>
       {#if origin}<Badge {origin} />{/if}
       {#if claim && !open}<Badge tone={claim.status === 'accepted' ? 'success' : claim.status === 'needs_info' || claim.status === 'draft' ? 'attention' : 'danger'}>{statusLabels[claim.status]}</Badge>{/if}
     </div>
     {#if claim && suggestion && (canDecide || canRequest)}
       <div class="actions">
         {#if canDecide && suggestion.suggested !== 'accepted'}
-          <Button variant="link" disabled={saving} onclick={() => decide('accepted')}>Accept goodwill</Button>
+          <Button variant="link" disabled={saving} onclick={() => decide('accepted')}>{s.acceptGoodwill}</Button>
         {:else if canDecide}
-          <Button variant="link" disabled={saving} onclick={() => decide('rejected')}>Reject claim</Button>
+          <Button variant="link" disabled={saving} onclick={() => decide('rejected')}>{s.rejectClaim}</Button>
         {/if}
         {#if suggestion.suggested === 'needs_info'}
           {#if canRequest}
             <Button variant="primary" disabled={saving} onclick={() => request(missing)}>
-              {missing.length ? `Request ${missing.length} missing ${missing.length === 1 ? 'item' : 'items'}` : 'Request evidence'}
+              {missing.length ? s.requestCount(missing.length) : s.requestEvidence}
             </Button>
           {/if}
         {:else if canDecide}
           <Button variant="primary" disabled={saving} onclick={() => decide(suggestion.suggested as 'accepted' | 'rejected' | 'unjustified')}>
-            {suggestion.suggested === 'unjustified' ? 'Reject & send quote' : suggestion.suggested === 'rejected' ? 'Reject claim' : 'Accept claim'}
+            {suggestion.suggested === 'unjustified' ? s.rejectQuote : suggestion.suggested === 'rejected' ? s.rejectClaim : s.acceptClaim}
           </Button>
         {/if}
       </div>
@@ -121,25 +122,25 @@
   </header>
 
   {#if failure}
-    <Banner kind="attention" title={failure} />
+    <Banner kind="attention" title={s[failure]} />
   {/if}
 
   {#if !ready}
-    <p role="status">Loading claim…</p>
+    <p role="status">{s.loading}</p>
   {:else if !shared}
-    <div><Button variant="link" href="#/network/queue">Open a claim from Cases &amp; claims</Button></div>
+    <div><Button variant="link" href="#/network/queue">{s.openFromQueue}</Button></div>
   {:else if !claim}
-    <EmptyState title="No warranty claim for this case">
-      {#snippet action()}<Button href="#/network/queue" onclick={back}>Back to queue</Button>{/snippet}
+    <EmptyState title={s.emptyTitle}>
+      {#snippet action()}<Button href="#/network/queue" onclick={back}>{s.backToQueue}</Button>{/snippet}
     </EmptyState>
   {:else}
     {#if claim.status === 'draft'}
-      <Banner kind="info" title="The technician has not sent this claim yet" />
+      <Banner kind="info" title={s.draftHint} />
     {/if}
     <div class="split">
-      <Card label="Evidence">
+      <Card label={s.evidenceTitle}>
         <div class="stack">
-          <Text as="h2" variant="eyebrow">Evidence · {present} of {rows.length}</Text>
+          <Text as="h2" variant="eyebrow">{s.evidenceCount(present, rows.length)}</Text>
           <Card tone="inset" padding="none">
             <div class="rows">
               {#each rows as row (row.key)}
@@ -147,7 +148,7 @@
                   {#snippet leading()}<Icon name={row.ok ? 'check' : 'x'} size={16} />{/snippet}
                   {#snippet trailing()}
                     {#if !row.ok && row.key === 'serial' && canRequest}
-                      <Button variant="link" disabled={saving} onclick={() => request([row])}>Request →</Button>
+                      <Button variant="link" disabled={saving} onclick={() => request([row])}>{s.requestRow}</Button>
                     {:else}
                       <Badge tone={row.tone}>{row.tag}</Badge>
                     {/if}
@@ -159,23 +160,23 @@
         </div>
       </Card>
 
-      <Card label="Warranty terms">
+      <Card label={s.termsTitle}>
         <div class="stack">
           {#if decided}
             <VerdictCard tone={decided.status === 'accepted' ? 'success' : 'stop'} label={statusLabels[decided.status]}
-              title={decided.reason} detail={decided.quote ? `“${decided.quote}”` : undefined} />
+              title={decided.reason} detail={decided.quote ? s.quotedEvidence(decided.quote) : undefined} />
           {:else if claim.status === 'needs_info'}
-            <VerdictCard tone="attention" label="Returned" title={claim.infoRequests.at(-1)?.message ?? 'Evidence requested'} />
+            <VerdictCard tone="attention" label={s.returned} title={claim.infoRequests.at(-1)?.message ?? s.evidenceRequested} />
           {:else if suggestion}
             <VerdictCard tone={suggestion.tone} label={suggestion.label} title={suggestion.title}
-              detail={suggestion.quote ? `“${suggestion.quote}”` : undefined} />
+              detail={suggestion.quote ? s.quotedEvidence(suggestion.quote) : undefined} />
           {/if}
           {#if claim.failedPartKept && canReadParts}
             <Card tone="inset" padding="none">
               <ListRow title={stock?.name ?? claim.failedPartKept.partNumber}
                 meta={stock ? `${stock.partNumber} · ${stock.priceEur} EUR` : claim.failedPartKept.partNumber}>
                 {#snippet trailing()}
-                  <Badge tone={stock?.qty ? 'success' : 'attention'}>{stock ? `${stock.qty} in stock` : 'Not stocked'}</Badge>
+                  <Badge tone={stock?.qty ? 'success' : 'attention'}>{stock ? s.stockCount(stock.qty) : s.noStock}</Badge>
                 {/snippet}
               </ListRow>
             </Card>

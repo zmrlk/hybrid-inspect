@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { strings as s } from './strings';
   import { onDestroy } from 'svelte';
   import { dictateLocally, localSpeechStatus, type Dictation, type SpeechRecognitionCtor } from '../../../ai/note-cleanup/clean';
   import { Button } from '../../../ui';
@@ -9,7 +10,7 @@
   let checking = $state(false);
   let recording = $state.raw<Dictation | null>(null);
   let finishing = $state(false);
-  let message = $state('');
+  let message = $state<'' | 'dictationUnavailable' | 'microphoneUnavailable' | 'speechMissing'>('');
   let active = true;
 
   onDestroy(() => { active = false; recording?.abort(); });
@@ -20,9 +21,9 @@
     try {
       const devices = await navigator.mediaDevices.enumerateDevices();
       available = devices.some(device => device.kind === 'audioinput') && await localSpeechStatus() === 'available';
-      if (!available) message = 'Local dictation is unavailable. Type your field note.';
+      if (!available) message = 'dictationUnavailable';
     } catch {
-      message = 'Microphone unavailable. Type your field note.';
+      message = 'microphoneUnavailable';
     } finally { checking = false; }
   }
 
@@ -38,16 +39,16 @@
       const text = await recording.text;
       if (!active) return;
       if (text) append(text);
-      else message = 'No speech captured. Try again or type your field note.';
+      else message = 'speechMissing';
     } catch {
-      message = 'Microphone unavailable. Type your field note.';
+      message = 'microphoneUnavailable';
     } finally { recording = null; finishing = false; }
   }
 </script>
 
 {#if available}
-  <div><Button size="touch" icon="mic" disabled={finishing} onclick={dictate}>{recording ? 'Finish dictation' : 'Dictate on device'}</Button></div>
+  <div><Button size="touch" icon="mic" disabled={finishing} onclick={dictate}>{recording ? s.finishDictation : s.startDictation}</Button></div>
 {:else if supported}
-  <div><Button size="touch" variant="link" disabled={checking} onclick={checkVoice}>Check local dictation</Button></div>
+  <div><Button size="touch" variant="link" disabled={checking} onclick={checkVoice}>{s.checkDictation}</Button></div>
 {/if}
-{#if message}<p role="status">{message}</p>{/if}
+{#if message}<p role="status">{s[message]}</p>{/if}

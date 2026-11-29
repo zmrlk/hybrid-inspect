@@ -1,3 +1,5 @@
+import { strings as s } from './strings';
+import { locale } from '../../../lib/i18n/index.svelte';
 import { evidenceNotes } from '../../../ai/claim-check/check';
 import { buildAuditEvent, withAudit, type AuditContext } from '../../../data/audit/events';
 import type { Repository, Unsubscribe } from '../../../data/repository';
@@ -19,14 +21,15 @@ export interface EvidenceRow {
   request: EvidenceKind[];
 }
 
-const day = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const day = () => new Intl.DateTimeFormat(locale() === 'pl' ? 'pl-PL' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 function duration(from: string, to: string): string {
   const minutes = Math.round((Date.parse(to) - Date.parse(from)) / 60_000);
-  return `${Math.floor(minutes / 60)} h ${minutes % 60} m`;
+  return s.elapsed(Math.floor(minutes / 60), minutes % 60);
 }
 
-const keptAt = { site: 'on site', van: 'in van', returned: 'returned' } as const;
+const locations = { site: 'siteLocation', van: 'vanLocation', returned: 'returnedLocation' } as const;
+
 
 /**
  * The five evidence lines of the claim view. Completeness comes from the A4 rules in code
@@ -38,23 +41,23 @@ export function evidenceRows(claim: WarrantyClaim, device: Device, pack: Pack, p
   const row = (key: string, kinds: EvidenceKind[], ok: [string, string], missingLabel: string): EvidenceRow => {
     const request = lacks(...kinds);
     return request.length
-      ? { key, ok: false, label: missingLabel, tag: 'Missing', tone: 'attention', request }
+      ? { key, ok: false, label: missingLabel, tag: s.missingTag, tone: 'attention', request }
       : { key, ok: true, label: ok[0], tag: ok[1], tone: 'success', request };
   };
-  const reported = claim.failureAt && claim.reportedAt ? duration(claim.failureAt, claim.reportedAt) : 'OK';
-  const service = pack.serviceIntervalMonths === 12 ? 'Annual service in time' : 'Service in time';
+  const reported = claim.failureAt && claim.reportedAt ? duration(claim.failureAt, claim.reportedAt) : s.completeTag;
+  const service = pack.serviceIntervalMonths === 12 ? s.annualService : s.timelyService;
   const part = claim.failedPartKept;
   const rows = [
-    row('deadline', ['reported_within_deadline'], [`Reported within ${pack.claimDeadlineHours} h`, reported], `Reported within ${pack.claimDeadlineHours} h`),
-    row('service', ['service_in_time'], [service, 'OK'], service),
-    row('serial', ['nameplate_photo', 'serial_matches_card'], [`Serial ${device.serialNumber}`, 'Match'], 'Nameplate serial photo'),
+    row('deadline', ['reported_within_deadline'], [s.reportWindow(pack.claimDeadlineHours), reported], s.reportWindow(pack.claimDeadlineHours)),
+    row('service', ['service_in_time'], [service, s.completeTag], service),
+    row('serial', ['nameplate_photo', 'serial_matches_card'], [s.serialEvidence(device.serialNumber), s.matchTag], s.nameplatePhoto),
     row('commissioning', ['commissioning_record'],
-      [device.commissionedAt ? `Commissioned ${day.format(new Date(device.commissionedAt))}` : 'Commissioning protocol', 'OK'], 'Commissioning protocol'),
+      [device.commissionedAt ? s.commissionedDate(day().format(new Date(device.commissionedAt))) : s.commissioningRecord, s.completeTag], s.commissioningRecord),
     row('part', ['failed_part_kept'],
-      [`${(partName ?? part?.partNumber ?? 'Failed part').split(' ')[0]} kept ${part ? keptAt[part.keptAt] : ''}`.trim(), 'Kept'], 'Failed part kept'),
+      [s.keptEvidence(partName ?? part?.partNumber ?? s.failedPart, part ? s[locations[part.keptAt]] : '').trim(), s.keptTag], s.partEvidence),
   ];
   const extra = lacks('failure_description', 'purchase_proof').map(kind => row(kind, [kind], ['', ''],
-    kind === 'failure_description' ? 'Failure description' : 'Proof of purchase'));
+    kind === 'failure_description' ? s.failureDescription : s.purchaseProof));
   return [...rows, ...extra];
 }
 
@@ -81,20 +84,20 @@ export function verdict(claim: WarrantyClaim, shared: SharedCase | null, rows: E
   const clause = claim.check?.clause ?? (warranty?.pdfPage && warranty.quote ? { pdfPage: warranty.pdfPage, quote: warranty.quote } : null);
   const quote = clause?.quote ?? null;
   const pdfPage = clause?.pdfPage ?? null;
-  const page = pdfPage ? ` · p. ${pdfPage}` : '';
+  const page = pdfPage ? s.verdictPage(pdfPage) : '';
   const missing = rows.filter(r => !r.ok);
   if (missing.length) {
     const nameplate = missing.some(r => r.key === 'serial');
-    return { tone: 'attention', label: 'Needs info', title: nameplate ? 'Request readable nameplate' : 'Request missing evidence', quote, pdfPage, suggested: 'needs_info' };
+    return { tone: 'attention', label: s.needsInfo, title: nameplate ? s.requestNameplate : s.requestMissing, quote, pdfPage, suggested: 'needs_info' };
   }
   const suggested = claim.check?.suggestedStatus ?? (warranty ? coverage[warranty.status] : 'needs_info');
   if (suggested === 'unjustified') {
-    const reason = claim.check?.userActionOrExclusion ?? warranty?.reason ?? 'Warranty exclusion';
-    return { tone: 'stop', label: `Excluded${page}`, title: reason, quote, pdfPage, suggested };
+    const reason = claim.check?.userActionOrExclusion ?? warranty?.reason ?? s.exclusion;
+    return { tone: 'stop', label: s.excludedLabel(page), title: reason, quote, pdfPage, suggested };
   }
-  if (suggested === 'rejected') return { tone: 'stop', label: `Not covered${page}`, title: warranty?.reason ?? 'Outside warranty terms', quote, pdfPage, suggested };
-  if (suggested === 'accepted') return { tone: 'success', label: `Covered${page}`, title: 'Covered by warranty', quote, pdfPage, suggested };
-  return { tone: 'attention', label: 'Needs review', title: 'Request more evidence', quote, pdfPage, suggested };
+  if (suggested === 'rejected') return { tone: 'stop', label: s.notCoveredLabel(page), title: warranty?.reason ?? s.outsideTerms, quote, pdfPage, suggested };
+  if (suggested === 'accepted') return { tone: 'success', label: s.coveredLabel(page), title: s.coveredTitle, quote, pdfPage, suggested };
+  return { tone: 'attention', label: s.reviewLabel, title: s.requestMore, quote, pdfPage, suggested };
 }
 
 /**
@@ -112,7 +115,12 @@ export function watchKeptPartStock(
 }
 
 export const statusLabels: Record<ClaimStatus, string> = {
-  draft: 'Not sent', submitted: 'Submitted', needs_info: 'Returned', accepted: 'Accepted', rejected: 'Rejected', unjustified: 'Unjustified',
+  get draft() { return s.notSent; },
+  get submitted() { return s.submitted; },
+  get needs_info() { return s.returned; },
+  get accepted() { return s.accepted; },
+  get rejected() { return s.rejected; },
+  get unjustified() { return s.unjustified; },
 };
 
 /** `technicianId` is the officer's own membership value: the audit rule compares it with the writer's membership. */
@@ -124,10 +132,19 @@ export type Action =
 
 export class StaleClaimError extends Error {}
 
-const label = (kind: EvidenceKind) => kind.replaceAll('_', ' ');
+const label = (kind: EvidenceKind) => ({
+  nameplate_photo: s.requestNameplatePhoto,
+  serial_matches_card: s.requestSerialMatchesCard,
+  commissioning_record: s.requestCommissioningRecord,
+  service_in_time: s.requestServiceInTime,
+  reported_within_deadline: s.requestReportedWithinDeadline,
+  failed_part_kept: s.requestFailedPartKept,
+  failure_description: s.requestFailureDescription,
+  purchase_proof: s.requestPurchaseProof,
+})[kind];
 
 export function requestMessage(missing: EvidenceKind[]): string {
-  return missing.length ? `Please send: ${missing.map(label).join(', ')}.` : 'Please send more evidence for this claim.';
+  return missing.length ? s.evidenceList(missing.map(label).join(', ')) : s.requestMessage;
 }
 
 /**

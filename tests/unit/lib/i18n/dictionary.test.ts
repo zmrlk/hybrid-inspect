@@ -4,7 +4,7 @@ import { pl } from '../../../../src/lib/i18n/pl';
 import { plural } from '../../../../src/lib/i18n/plural';
 
 /** Values that read the same in both languages: brand, language codes, a word Polish borrows. */
-const SAME_IN_BOTH = new Set(['language.en', 'language.pl', 'route./', 'role.net_admin', 'ui.caseCard.stop', 'shell.network.menu']);
+const SAME_IN_BOTH = new Set(['language.en', 'language.pl', 'route./', 'role.net_admin', 'ui.caseCard.stop', 'shell.network.menu', 'app.start']);
 
 type Dictionary = Record<string, string | ((...args: unknown[]) => string)>;
 const sample = (value: Dictionary[string]) => (typeof value === 'function' ? value(2, 2, 2) : value);
@@ -96,5 +96,14 @@ describe('locale', () => {
     expect(i18n.routeTitle({ path: '/tech/today', title: 'Today' })).toBe('Dziś');
     expect(i18n.routeTitle({ path: '/tech/new-screen', title: 'New screen' })).toBe('New screen');
     expect(i18n.roleLabel({ id: 'net_warranty', label: 'Warranty officer' })).toBe('Specjalista ds. gwarancji');
+  });
+});
+
+describe('route titles', () => {
+  it('has a dictionary key for every screen route', async () => {
+    const { en: shared } = await import('../../../../src/lib/i18n/en');
+    const routes = import.meta.glob<{ route: { path: string } }>('/src/screens/**/route.ts', { eager: true });
+    const missing = Object.values(routes).map(({ route }) => `route.${route.path}`).filter((key) => !(key in shared));
+    expect(missing, 'Add the route title to src/lib/i18n/en.ts and pl.ts.').toEqual([]);
   });
 });

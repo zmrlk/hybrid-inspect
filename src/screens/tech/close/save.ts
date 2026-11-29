@@ -1,3 +1,4 @@
+import { strings as s } from './strings';
 import type { AppSession } from '../../../app/context.svelte';
 import type { Repository } from '../../../data/repository';
 import { assertTransition, type Visit, type VisitOutcome, type WarrantyClaim } from '../../../domain';
@@ -13,11 +14,11 @@ export async function completeVisit(repo: Repository, data: VisitData, outcome: 
 
 /** Consent covers the displayed draft. A changed draft must be reviewed again. */
 function reviewedDraft(claim: WarrantyClaim | null, data: VisitData, session: AppSession) {
-  if (!data.claim || !session.can('claim.submit')) throw new Error('This claim cannot be sent.');
+  if (!data.claim || !session.can('claim.submit')) throw new Error(s.sendUnavailable);
   if (!claim || claim.technicianId !== session.membership.technicianId || claim.workOrderId !== data.order.id)
-    throw new Error('This claim is no longer available.');
+    throw new Error(s.claimUnavailable);
   if (claim.status !== 'draft' || JSON.stringify(claim) !== JSON.stringify(data.claim))
-    throw new Error('The claim changed. Reopen the visit to review it.');
+    throw new Error(s.claimChanged);
   return claim;
 }
 
@@ -30,14 +31,14 @@ export async function saveDraftEvidence(repo: Repository, data: VisitData, sessi
 export async function sendClaim(repo: Repository, data: VisitData, session: AppSession, consent: boolean) {
   const latest = await loadVisit(repo, data.shared.id, session.membership.technicianId, session.membership.networkId);
   if (!session.can('claim.submit') || !latest?.claim || !data.claim || latest.visit.status !== 'completed')
-    throw new Error('This claim cannot be sent.');
+    throw new Error(s.sendUnavailable);
   if (latest.claim.id === data.claim.id && latest.claim.status === 'submitted') return;
   const claim = reviewedDraft(latest.claim, data, session);
   const gaps = missingEvidence(latest, claim);
   if (JSON.stringify(gaps) !== JSON.stringify(missingEvidence(data, data.claim)))
-    throw new Error('The evidence changed. Reopen the visit to review it.');
+    throw new Error(s.evidenceChanged);
   assertTransition('claim', claim.status, 'submitted', session.membership.permissions);
-  if (gaps.length && !consent) throw new Error('Confirm the missing evidence before sending.');
+  if (gaps.length && !consent) throw new Error(s.confirmEvidence);
   const at = new Date().toISOString();
   await repo.put('claims', { ...claim, status: 'submitted', history: [...claim.history,
     { status: 'submitted', at, by: { role: session.role.id, id: claim.technicianId } }] });
