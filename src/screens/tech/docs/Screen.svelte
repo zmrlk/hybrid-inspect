@@ -24,9 +24,7 @@
   const selected = $derived(current?.library.find((d) => d.id === docId) ?? current?.library[0] ?? null);
   const kindLabel = (d: DocLibraryEntry) => s[`kind_${d.kind}`];
   const docMeta = (d: DocLibraryEntry) => [kindLabel(d), d.language.toUpperCase(), d.pages ? s.pages(d.pages) : null].filter(Boolean).join(' · ');
-  // Stop rules cite pages of the pack manual without a document id.
-  const manual = $derived(current?.library.find((d) => d.kind === 'manual') ?? current?.library[0] ?? null);
-  const titleOf = (id: string | null) => current?.library.find((d) => d.id === id)?.title ?? manual?.title ?? '';
+  const titleOf = (id: string | null) => current?.library.find(d => d.id === id)?.title ?? '';
 
   $effect(() => {
     app.activeCaseId;
@@ -41,7 +39,7 @@
     readCaseDocs(app).then((value) => {
       if (stopped) return;
       current = value;
-      if (value?.pack) {
+      if (value?.pack && !value.repairBlocked) {
         communityNotes({
           packId: value.pack.id, model: value.target?.model, errorCodes: value.errorCodes, symptom: value.symptom,
         }).then((notes) => { if (!stopped) community = notes; });
@@ -97,7 +95,7 @@
 
     {#if !current.library.length}
       <Banner kind="attention" title={s.noPack} />
-    {:else}
+    {:else if !current.repairBlocked}
       <section class="block" aria-labelledby="ask-title">
         <Text as="h2" id="ask-title" variant="eyebrow">{s.askTitle}</Text>
         <Card>
@@ -119,7 +117,6 @@
           <div class="answer" aria-live="polite">
             <Badge origin={answer.origin} detail={answer.ms ? `${answer.ms} ms` : undefined} />
             {#if answer.citations.length}
-              <Text as="p" variant="body">{answer.answer}</Text>
               {#each answer.citations as c (c.quote)}
                 <CitationCard title={titleOf(c.docId)} page={c.pdfPage ?? '—'} quote={c.quote} href={pageHref(c.url, c.pdfPage)} />
               {/each}
@@ -138,8 +135,10 @@
           <div class="stack">
             <Text as="h3" variant="bodyStrong">{hit.title}</Text>
             <Text as="p" variant="body">{hit.message}</Text>
-            <CitationCard title={titleOf(null)} page={hit.source.pdfPage} quote={hit.source.quote}
-              href={manual ? pageHref(manual.url, hit.source.pdfPage) : undefined} />
+            {#if hit.citation}
+              <CitationCard title={titleOf(hit.citation.docId)} page={hit.citation.pdfPage} quote={hit.citation.quote}
+                href={pageHref(hit.citation.url, hit.citation.pdfPage)} />
+            {/if}
           </div>
         </Card>
       {/each}
@@ -147,31 +146,34 @@
         <Card label={check.title}>
           <div class="stack">
             <Text as="h3" variant="bodyStrong">{check.title}</Text>
-            <CitationCard title={titleOf(null)} page={check.source.pdfPage} quote={check.source.quote}
-              href={manual ? pageHref(manual.url, check.source.pdfPage) : undefined} />
+            <CitationCard title={titleOf(check.docId)} page={check.source.pdfPage} quote={check.source.quote}
+              href={pageHref(check.url, check.source.pdfPage)} />
           </div>
         </Card>
       {/each}
-      {#if !current.stops.length}<Text as="p" variant="body" tone="muted">{s.noStops}</Text>{/if}
+      {#if current.repairBlocked && !current.stops.length}<Banner kind="stop" title={s.reviewRules} />
+      {:else if !current.stops.length}<Text as="p" variant="body" tone="muted">{s.noStops}</Text>{/if}
     </section>
 
-    <section class="block" aria-labelledby="do-title">
-      <Text as="h2" id="do-title" variant="eyebrow">{s.doTitle}</Text>
-      {#each current.actions as action (action.id)}
-        <Card label={action.title}>
-          <div class="stack">
-            <div class="row">
-              <Text as="h3" variant="bodyStrong">{action.displayCode ? `${action.displayCode} · ` : ''}{action.title}</Text>
-              {#if action.id === current.visit.shared?.decision?.fieldActionId}<Badge tone="success" text={s.chosen} />{/if}
+    {#if !current.repairBlocked}
+      <section class="block" aria-labelledby="do-title">
+        <Text as="h2" id="do-title" variant="eyebrow">{s.doTitle}</Text>
+        {#each current.actions as action (action.id)}
+          <Card label={action.title}>
+            <div class="stack">
+              <div class="row">
+                <Text as="h3" variant="bodyStrong">{action.displayCode ? `${action.displayCode} · ` : ''}{action.title}</Text>
+                {#if action.id === current.visit.shared?.decision?.fieldActionId}<Badge tone="success" text={s.chosen} />{/if}
+              </div>
+              <CitationCard title={titleOf(action.source.docId)} page={action.source.pdfPage ?? '—'} quote={action.source.quote}
+                href={pageHref(action.source.url, action.source.pdfPage)} />
             </div>
-            <CitationCard title={titleOf(action.source.docId)} page={action.source.pdfPage ?? '—'} quote={action.source.quote}
-              href={pageHref(action.source.url, action.source.pdfPage)} />
-          </div>
-        </Card>
-      {:else}
-        <Text as="p" variant="body" tone="muted">{s.noActions}</Text>
-      {/each}
-    </section>
+          </Card>
+        {:else}
+          <Text as="p" variant="body" tone="muted">{s.noActions}</Text>
+        {/each}
+      </section>
+    {/if}
 
     {#if current.library.length}
       <section class="block" aria-labelledby="docs-title">
@@ -202,7 +204,7 @@
       </section>
     {/if}
 
-    {#if current.pack}
+    {#if current.pack && !current.repairBlocked}
       <section class="block" aria-labelledby="community-title">
         <Text as="h2" id="community-title" variant="eyebrow">{s.communityTitle}</Text>
         <Text as="p" variant="caption" tone="muted">{s.communityHint}</Text>
