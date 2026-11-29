@@ -15,7 +15,13 @@
   const app = useApp();
 
   const customer = $derived(store.customer(job.customerId));
-  const draft = $derived(app.drafts.load(job.caseId).catch(() => null));
+  let revision = $state(0);
+  $effect(() => app.drafts.subscribe(() => { revision += 1; }));
+  const draft = $derived.by(() => {
+    void revision;
+    return Promise.all([app.drafts.load(job.caseId), app.drafts.isApproved(job.caseId)])
+      .catch(() => [null, false] as const);
+  });
   // The view is keyed by job id; edits start from the stored values and are saved back explicitly.
   let note = $state(untrack(() => job.note));
   let followDate = $state(untrack(() => job.followUp?.date ?? ''));
@@ -23,12 +29,14 @@
   let picking = $state(false);
   let busy = $state<'' | 'note' | 'quote' | 'next'>('');
   let manual = $state<Record<string, string>>({});
+  let approvalError = $state('');
   let dateError = $state('');
   let noteTimer: ReturnType<typeof setTimeout> | undefined;
 
   const change = (edit: (j: Job) => Job) => store.save((d) => updateJob(d, job.id, edit));
 
   function typeNote() {
+    void app.drafts.withdraw(job.caseId).catch(() => { approvalError = s.saveFailed; });
     clearTimeout(noteTimer);
     noteTimer = setTimeout(() => change((j) => ({ ...j, note, noteOrigin: j.noteOrigin === 'on_device' && j.note !== note ? 'manual' : j.noteOrigin })), 400);
   }
@@ -48,8 +56,12 @@
   }
 
   async function runNote() {
-    const card = (await draft)?.card ?? null;
+    const card = (await draft)[0]?.card ?? null;
     await ai('note', () => draftNote({ device: job.device, fault: job.fault, card, jottings: note }), async (text, origin) => {
+      if (note !== text) {
+        try { await app.drafts.withdraw(job.caseId); }
+        catch { approvalError = s.saveFailed; return; }
+      }
       note = text;
       await change((j) => ({ ...j, note: text, noteOrigin: origin }));
     });
@@ -92,11 +104,12 @@
   </Card>
 {/if}
 {#if job.fault}<Text as="p" variant="body">{job.fault}</Text>{/if}
+{#if approvalError}<Banner kind="stop" title={approvalError} />{/if}
 {#if store.error}<Banner kind="stop" title={store.error} />{/if}
 
 <section>
   <Text as="h2" variant="caption" tone="muted">{s.photo}</Text>
-  {#await draft then current}
+  {#await draft then [current, approved]}
     <Card padding="none">
       {#if current?.card.equipment || current?.card.symptom}
         <ListRow title={current.card.equipment ?? job.device} meta={[current.card.serialNumber, current.card.symptom].filter(Boolean).join(' · ')} />
@@ -104,10 +117,11 @@
         <p class="empty">{s.noPhoto}</p>
       {/if}
     </Card>
-    <LocalParts {job} {store} card={current?.card} />
+    {#if current}<span role="status"><Badge tone={approved ? 'success' : 'neutral'}>{approved ? s.exportApproved : s.approvalNeeded}</Badge></span>{/if}
     <div class="row">
       <Button size="touch" icon="camera" onclick={() => openCase('/tech/capture')}>{current?.rawPhoto ? s.openCheck : s.takePhoto}</Button>
     </div>
+    <LocalParts {job} {store} card={current?.card} />
   {/await}
 </section>
 

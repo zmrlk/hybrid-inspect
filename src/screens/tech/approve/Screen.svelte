@@ -1,7 +1,7 @@
 <script lang="ts">
   import { strings as s, severityLabel } from './strings';
-  import { onMount } from 'svelte';
-  import { Badge, Banner, Button, Card, CaseCard, CheckItem, Divider, Field, Photo, Text, Thumbnail } from '../../../ui';
+  import { onMount, untrack } from 'svelte';
+  import { Badge, Banner, Button, Card, CaseCard, CheckItem, Divider, Field, Photo, Text } from '../../../ui';
   import { PAYLOAD_CARD_FIELDS } from '../../../lib/privacy/payload';
   import { useApp } from '../../../app/context.svelte';
   import type { ActiveCaseDraft, Device, SharedCase, SiteContact, Visit } from '../../../domain';
@@ -35,7 +35,8 @@
   let site = $state<SiteContact>(emptySite());
   let include = $state(false);
   let edits = $state<Partial<Record<TextField, string>>>({});
-  let consent = $state.raw<{ version: string; at: string } | null>(null);
+  let consent = $state.raw<Awaited<ReturnType<typeof caseForApproval>> | null>(null);
+  let receiptId = '';
   let version = $state('');
   let imageUrl = $state('');
   let busy = $state(true);
@@ -94,7 +95,7 @@
     const current = preview;
     const selected = selectedSite;
     let active = true;
-    consent = null;
+    untrack(withdrawConsent);
     version = '';
     if (current && siteValid) {
       previewVersion(current, selected, session!.technicianId).then(v => { if (active) version = v; })
@@ -163,7 +164,10 @@
       fixNote = e instanceof PrivateNoteError;
       error = e instanceof Error ? e.message : s.checkFailed;
       if (e instanceof MaskReviewError) fixMasks = true;
-    } finally { busy = false; }
+    } finally {
+      busy = false;
+      if (preview) void observeDraft();
+    }
   }
 
   async function selectVisit(choice: Visit) {
@@ -211,29 +215,76 @@
 
   async function approve() {
     if (busy) return;
-    if (dirty && !(await applyEdits())) return;
+    if (dirty) {
+      try {
+        if (!(await applyEdits())) return;
+      } catch {
+        busy = false;
+        error = s.verifyFailed;
+        return;
+      }
+    }
     const current = preview;
     if (!current || !siteValid) return;
-    const exact = await previewVersion(current, selectedSite, session!.technicianId);
-    if (preview !== current) return;
-    version = exact;
-    consent = { version: exact, at: new Date().toISOString() };
-    await send();
+    busy = true;
+    const selected = selectedSite;
+    try {
+      const approved = await caseForApproval(current, selected, session!.technicianId, new Date().toISOString());
+      const fresh = await store.load(id);
+      if (!fresh || await draftRevision(fresh) !== current.revision) {
+        await changedDraft();
+      } else if (alive && preview === current && selectedSite === selected && !dirty) {
+        const token = crypto.randomUUID();
+        await store.approve(id, { draft: fresh, id: token });
+        if (!alive || preview !== current || selectedSite !== selected || dirty) {
+          await store.withdraw(id, token);
+          return;
+        }
+        receiptId = token;
+        version = approved.sharedCase.payload.version;
+        consent = approved;
+      }
+    } catch {
+      error = s.verifyFailed;
+    } finally { busy = false; }
+  }
+
+  async function changedDraft() {
+    reset = true;
+    notice = s.draftChanged;
+    await refresh();
+  }
+
+  async function checkRevision() {
+    const current = preview;
+    if (!current || sent) return;
+    const fresh = await store.load(id);
+    const revision = fresh && await draftRevision(fresh);
+    const accepted = consent;
+    const revoked = accepted && !await store.isApproved(id, receiptId);
+    if (alive && !busy && !sent && current === preview && (revision !== current.revision || (revoked && consent === accepted))) await changedDraft();
+  }
+
+  async function observeDraft() {
+    try { await checkRevision(); }
+    catch {
+      withdrawConsent();
+      error = s.verifyFailed;
+    }
   }
 
   async function send() {
     const current = preview;
-    const accepted = consent;
-    if (busy || !id || !current || !accepted || accepted.version !== version) return;
+    const data = consent;
+    if (busy || dirty || !id || !current || !data || data.sharedCase.payload.version !== version) return;
     busy = true;
     error = '';
-    const selected = selectedSite;
     try {
-      const data = await caseForApproval(current, selected, session!.technicianId, accepted.at);
       const outcome = await navigator.locks.request('capture:' + id, async () => {
         const fresh = await store.load(current.caseId);
         if (!fresh || await draftRevision(fresh) !== current.revision) return 'changed';
-        if (!alive || consent !== accepted || version !== data.sharedCase.payload.version) return 'cancelled';
+        if (!await store.isApproved(id, receiptId)) return 'changed';
+        if (!alive || consent !== data || version !== data.sharedCase.payload.version) return 'cancelled';
         await session!.save(data);
         try {
           const removed = await store.removeIfUnchanged(fresh);
@@ -251,7 +302,7 @@
         reset = true;
       }
     } catch (e) {
-      consent = null;
+      withdrawConsent();
       error = e instanceof Error ? e.message : s.sendFailed;
     } finally { busy = false; }
     if (approvedCase) await decide();
@@ -271,7 +322,13 @@
     } finally { deciding = false; }
   }
 
+  function withdrawConsent() {
+    if (consent) void store.withdraw(id, receiptId).catch(() => { error = s.verifyFailed; });
+    consent = null;
+  }
+
   function edit(key: TextField, text: string) {
+    withdrawConsent();
     edits = { ...edits, [key]: text };
     reset = true;
   }
@@ -279,7 +336,8 @@
   onMount(() => {
     id = app.activeCaseId;
     void refresh();
-    return () => { alive = false; };
+    const unsubscribe = store.subscribe(() => { void observeDraft(); });
+    return () => { alive = false; unsubscribe(); };
   });
 </script>
 
@@ -291,9 +349,9 @@
 <article class="approval" data-version={version}>
   <div class="top">
     <Button href="#/tech/check" variant="link" icon="back">{s.check}</Button>
-    {#if sent}<Badge tone="success">{s.approved}</Badge>
+    <span role="status">{#if sent || consent}<Badge tone="success">{s.approved}</Badge>
     {:else if reset}<Badge tone="attention">{s.resetApproval}</Badge>
-    {:else}<Badge tone="neutral">{s.ready}</Badge>{/if}
+    {:else}<Badge tone="neutral">{s.ready}</Badge>{/if}</span>
   </div>
   <h1 class="visually-hidden">{s.exportTitle}</h1>
 
@@ -354,8 +412,8 @@
         </div>
         <Divider>{s.sharedSize(size(preview.approved.image.size))}</Divider>
         <div class="zone">
+          {#if imageUrl}<Photo fit="contain" src={imageUrl} alt={s.exportAlt} />{/if}
           <Button variant="content" size="touch" href="#/tech/mask" aria-label={s.editMasks}>
-            <Thumbnail src={imageUrl} alt={s.exportAlt} />
             <span class="what"><Text as="strong" variant="bodyStrong">{s.maskedCount(masks(preview.masks))}</Text>
               {#if preview.approved.privacyCheck === 'technician_confirmed'}<Text variant="caption" tone="muted">{s.confirmedHint}</Text>{/if}
               <span title={preview.approved.imageSha256}><Text variant="caption" tone="muted" mono>{short(preview.approved.imageSha256)}</Text></span>
@@ -375,10 +433,12 @@
         </div>
       </Card>
       {#if include && !siteValid}<span role="status"><Text variant="caption" tone="muted">{s.addressRequired}</Text></span>{/if}
+      {#if consent}<details><summary>{s.sharedRecord}</summary><pre>{JSON.stringify(consent.sharedCase, null, 2)}</pre></details>{/if}
       <div class="action">
-        <Button variant="primary" size="touch" block disabled={busy || (!dirty && !version) || !siteValid} onclick={approve}>
-          {busy && preview ? s.sending : reset ? s.reapprove : s.approve}
+        <Button variant="primary" size="touch" block disabled={busy || Boolean(consent) || (!dirty && !version) || !siteValid} onclick={approve}>
+          {reset ? s.reapprove : s.approve}
         </Button>
+        <Button variant="primary" size="touch" block disabled={busy || !consent} onclick={send}>{s.send}</Button>
       </div>
     {/if}
   {/if}
