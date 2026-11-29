@@ -52,6 +52,18 @@ Components every screen builds from. Screens import from `src/ui/index.ts` only 
 | `MaskOverlay` | `label, box, imageWidth, imageHeight`. Place inside a positioned wrapper fitted to the whole image. Use source pixels for all dimensions. This is a preview. Use the redaction pipeline for exported pixels. |
 | `Table` compact mode | Add `compact, hideCaption, onselect(row)` to the existing table props. The first cell contains the keyboard selection button. Compact records stack on phones. |
 
+## Path components (MOJE-571)
+
+Level of Karol's component reference (MOJE-569). All new props are optional; existing screens render as before.
+
+| Nr | Component | Props |
+|---|---|---|
+| K1 | `CaseCard` actions | `actions?: [Action] \| [Action, Action]`, Action = `{label, icon?, href?, onclick?}`. White pill buttons on the dark card, above the whole-card link. |
+| K2 | `ShortcutTiles` | `label, items: {label, icon, href?, onclick?, count?, disabled?}[]`. Up to four per row; five and six split into two even rows. |
+| K4 | `StatTiles` | `label, items: {label, value: string \| null, icon, tone?, detail?}[]`. `value` is caller-formatted text; `null` shows "No data", never zero. |
+| K9 | `StickyAction` | `label, icon?, href?, onclick?, disabled?, type?, note?, secondary?, nav? = true`. The single primary action, stuck above the phone navigation. |
+| K10 | `BottomBar` floating | `variant?: 'bar' \| 'floating'`. Floating is a dark pill; inside `TechnicianFrame` the dock band becomes transparent. |
+
 ## Rules the components enforce
 
 - Touch targets are `--rb-hit` (56 px) on phones; pointer targets `--rb-hit-pointer`.

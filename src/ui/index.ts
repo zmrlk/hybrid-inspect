@@ -41,3 +41,6 @@ export { default as Thumbnail } from './Thumbnail.svelte';
 export { default as WorkspaceFrame } from './WorkspaceFrame.svelte';
 export { default as TechnicianFrame } from './TechnicianFrame.svelte';
 export { default as Disclosure } from './Disclosure.svelte';
+export { default as ShortcutTiles } from './ShortcutTiles.svelte';
+export { default as StatTiles } from './StatTiles.svelte';
+export { default as StickyAction } from './StickyAction.svelte';

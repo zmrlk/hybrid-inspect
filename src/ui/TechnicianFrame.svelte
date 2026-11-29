@@ -16,6 +16,9 @@
   .content { max-width: 1280px; margin-inline: auto; padding: var(--rb-s-2) var(--rb-s-4) calc(var(--rb-nav-h) + var(--rb-s-5) + env(safe-area-inset-bottom)); }
   .dock { position: fixed; z-index: 100; inset: auto 0 0; padding-bottom: env(safe-area-inset-bottom); background: var(--rb-surface); }
   .dock :global(nav) { max-width: 640px; margin-inline: auto; }
+  /* A floating bar shows the page around it, so the dock band disappears and only the pill takes taps. */
+  .dock:has(:global(nav.floating)) { background: transparent; pointer-events: none; }
+  .dock :global(nav.floating) { pointer-events: auto; }
   .embedded { min-height: 0; border: 1px solid var(--rb-line); border-radius: var(--rb-r-xl); overflow: clip; }
   .embedded .content { padding: var(--rb-s-4); }
   .embedded .dock { position: static; padding: 0; }
