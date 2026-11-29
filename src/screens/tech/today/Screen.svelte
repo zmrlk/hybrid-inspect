@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { useApp } from '../../../app/context.svelte';
   import { Badge, Banner, Button, Card, CaseCard, EmptyState, SearchHeader, Sheet, Text, VisitRow } from '../../../ui';
+  import BackOffice from './BackOffice.svelte';
   import { caseHref, dayBrief, photoRequest, visitView } from './presentation';
   import { createToday } from './today.svelte';
 
@@ -100,6 +101,7 @@
       </Card>
     </div>
   {/if}
+  <BackOffice networkVisits={visits.length} />
 </div>
 
 <Sheet bind:open={details} title="Visit schedule">
