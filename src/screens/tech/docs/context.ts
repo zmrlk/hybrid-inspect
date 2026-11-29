@@ -11,6 +11,7 @@ export type IdentifiedDevice = { model: string; pack: DevicePack | null };
 
 interface DocsContext {
   visit: VisitCase | null;
+  contactNames: string[];
   devices: IdentifiedDevice[];
   networkId: string;
   symptom: string;
@@ -85,6 +86,7 @@ export async function readDocsContext(app: AppContext): Promise<DocsContext | nu
     if (note) observations.push({ symptom: note, severity: null });
   }
   return {
+    contactNames: [draft?.site, visit?.order.site, shared?.site].flatMap(site => site?.contactName ? [site.contactName] : []),
     visit, devices: [...devices.values()], networkId: app.session.membership.networkId,
     symptom: shared?.card.symptom || card?.symptom || report, observations, incomplete,
   };

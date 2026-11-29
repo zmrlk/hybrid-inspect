@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { localCustomerNames } from '../customers/directory';
+  import { privacyStrings } from '../../../lib/privacy/strings';
   import { contactKinds } from '../../../lib/privacy/payload';
   import { useApp } from '../../../app/context.svelte';
   import { askManual, createAskModel, loadPageTexts, type AskManualResult } from '../../../ai/ask-manual/answer';
@@ -19,10 +21,12 @@
   let question = $state('');
   let docId = $state('');
   let asking = $state(false);
-  let askError = $state(false);
+  let askError = $state<'directory' | 'model' | null>(null);
   let result = $state.raw<AskManualResult | null>(null);
 
-  const questionBlocked = $derived(contactKinds(question).length > 0);
+  let directoryNames = $state.raw<string[]>([]);
+  const customerNames = $derived([...directoryNames, ...(current?.contactNames ?? [])]);
+  const questionBlocked = $derived(contactKinds(question, customerNames).length > 0);
   const selected = $derived(current?.library.find((d) => d.id === docId) ?? current?.library[0] ?? null);
   const kindLabel = (d: DocLibraryEntry) => s[`kind_${d.kind}`];
   const docMeta = (d: DocLibraryEntry) => [kindLabel(d), d.language.toUpperCase(), d.pages ? s.pages(d.pages) : null].filter(Boolean).join(' · ');
@@ -38,9 +42,13 @@
     current = null;
     question = '';
     docId = '';
-    askError = false;
+    askError = null;
     community = null;
     result = null;
+    directoryNames = [];
+    localCustomerNames(app).then(names => {
+      if (!stopped) directoryNames = names;
+    }, () => { if (!stopped) askError = 'directory'; });
     readCaseDocs(app).then((value) => {
       if (stopped) return;
       current = value;
@@ -62,20 +70,27 @@
     if (!entry || !target || !q || asking || questionBlocked || context.repairBlocked) return;
     const stillCurrent = () => current === context && selected?.id === entry.id && question.trim() === q;
     asking = true;
-    askError = false;
+    askError = null;
     result = null;
     try {
+      const local = await Promise.all([localCustomerNames(app), app.drafts.load(app.activeCaseId)]).catch(() => null);
+      if (!stillCurrent()) return;
+      if (!local) { askError = 'directory'; return; }
+      const [freshNames, draft] = local;
+      directoryNames = [...freshNames, draft?.site?.contactName ?? ''];
+      const names = [...directoryNames, ...context.contactNames];
+      if (contactKinds(q, names).length) return;
       if (wholePdf || q.length > SHORT_QUESTION) {
         // The cloud model reads the hosted copy; the citation keeps the local document link.
         const hosted = { ...entry, url: hostedUrl(entry.url) };
-        const answer = await askManual({ question: q, entry: hosted, target }, await createAskModel(), () => loadPageTexts(entry));
+        const answer = await askManual({ question: q, customerNames: names, entry: hosted, target }, await createAskModel(), () => loadPageTexts(entry));
         if (stillCurrent()) result = { ...answer, docAnswer: { ...answer.docAnswer, citations: answer.docAnswer.citations.map((c) => ({ ...c, url: entry.url })) } };
       } else {
-        const answer = await askExcerpt({ question: q, entry, target, pages: await loadPageTexts(entry) }, await createExcerptModel());
+        const answer = await askExcerpt({ question: q, customerNames: names, entry, target, pages: await loadPageTexts(entry) }, await createExcerptModel());
         if (stillCurrent()) result = answer;
       }
     } catch {
-      if (stillCurrent()) askError = true;
+      if (stillCurrent()) askError = 'model';
     } finally {
       asking = false;
     }
@@ -114,14 +129,14 @@
               <SegmentedControl label={s.document} options={current.library.map((d) => ({ value: d.id, label: kindLabel(d) }))}
                 value={selected?.id ?? ''} onchange={(v) => { docId = v; result = null; }} />
             {/if}
-            <Field label={s.question} bind:value={question} multiline hint={s.questionHint} error={questionBlocked ? s.questionPrivate : undefined} />
+            <Field label={s.question} bind:value={question} multiline hint={s.questionHint} error={questionBlocked ? privacyStrings.privateQuestion : undefined} />
             <div class="controls">
               <Button variant="primary" size="touch" disabled={asking || !question.trim() || questionBlocked} onclick={() => ask(false)}>{asking ? s.asking : s.ask}</Button>
               <Button variant="link" size="touch" disabled={asking || !question.trim() || questionBlocked} onclick={() => ask(true)}>{s.askWholePdf}</Button>
             </div>
           </div>
         </Card>
-        {#if askError}<Banner kind="stop" title={s.askFailed} />{/if}
+        {#if askError}<Banner kind="stop" title={askError === 'directory' ? privacyStrings.directoryUnavailable : s.askFailed} />{/if}
         {#if result}
           {@const answer = result.docAnswer}
           <div class="answer" aria-live="polite">

@@ -10,6 +10,7 @@ import { readDocsContext, type IdentifiedDevice, type Observation } from './cont
 
 export interface CaseDocs {
   visit: VisitCase | null;
+  contactNames: string[];
   model: string;
   pack: DevicePack | null;
   target: DocTarget | null;
@@ -76,7 +77,7 @@ async function checkDevice(
 export async function readCaseDocs(app: AppContext, loadPages = loadPageTexts, liveActions?: FieldAction[]): Promise<CaseDocs | null> {
   const context = await readDocsContext(app);
   if (!context) return null;
-  const { visit, devices, networkId, symptom, observations } = context;
+  const { visit, contactNames, devices, networkId, symptom, observations } = context;
   const { model, pack } = devices[0];
   const { repo } = app;
   const decision = visit?.shared?.decision;
@@ -108,7 +109,7 @@ export async function readCaseDocs(app: AppContext, loadPages = loadPageTexts, l
       .flatMap(checked[0].evidence.verifyAction).sort((a, b) => Number(b.id === chosen) - Number(a.id === chosen));
   }
   const checks = faultChecks(actions, errorCodes, chosen);
-  return { visit, model, pack, target, symptom, errorCodes, library, outside, stops, conflictingModels, repairBlocked, checks, actions };
+  return { visit, contactNames, model, pack, target, symptom, errorCodes, library, outside, stops, conflictingModels, repairBlocked, checks, actions };
 }
 
 /** Link to a document page; only web addresses and same-origin paths are linked. */
