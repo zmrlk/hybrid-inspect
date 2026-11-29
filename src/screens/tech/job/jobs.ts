@@ -1,3 +1,4 @@
+import { s as partsStrings } from '../local-parts/strings';
 import type { Customer } from '../../../domain';
 import type { CustomerDirectory, Job, JobKind, PaymentMethod, QuoteLine } from '../customers/directory';
 
@@ -88,9 +89,10 @@ export function paymentLabel(job: Job): string {
     : `Unpaid · ${money(quoteTotal(job.quote))}`;
 }
 
-function recordVisit(directory: CustomerDirectory, id: string, now: Date): CustomerDirectory {
+export function recordVisit(directory: CustomerDirectory, id: string, now: Date): CustomerDirectory {
   const job = jobsOf(directory).find((j) => j.id === id)!;
-  const summary = [job.device, job.note.trim().split('\n')[0] || job.fault, paymentLabel(job)].filter(Boolean).join(' · ');
+  const orders = (job.localOrders ?? []).map(order => [partsStrings.ordered, order.code, order.shop].join(' · '));
+  const summary = [job.device, job.note.trim().split('\n')[0] || job.fault, paymentLabel(job), ...orders].filter(Boolean).join(' · ');
   const entry = { visitId: job.id, date: localDate(now), summary };
   return {
     ...directory,

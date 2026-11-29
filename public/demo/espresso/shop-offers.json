@@ -1,0 +1,23 @@
+[
+  {
+    "shop": "Neruvik",
+    "km": 1.4,
+    "stock": [
+      {"code": "BRV-GSK-58", "pln": 26.6, "available": false}
+    ]
+  },
+  {
+    "shop": "Velmoraq",
+    "km": 3.2,
+    "stock": [
+      {"code": "BRV-GSK-58", "pln": 29.6, "available": true}
+    ]
+  },
+  {
+    "shop": "Orvanelk",
+    "km": 6.8,
+    "stock": [
+      {"code": "BRV-GSK-58", "pln": 25.6, "available": true}
+    ]
+  }
+]

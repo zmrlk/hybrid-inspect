@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LocalParts from '../local-parts/LocalParts.svelte';
   import { untrack } from 'svelte';
   import { useApp } from '../../../app/context.svelte';
   import { CATALOG, draftNote, priceLines, quoteFromCatalog, suggestFollowUp, validFollowUpDate } from '../../../ai/backoffice/backoffice';
@@ -103,6 +104,7 @@
         <p class="empty">{s.noPhoto}</p>
       {/if}
     </Card>
+    <LocalParts {job} {store} card={current?.card} />
     <div class="row">
       <Button size="touch" icon="camera" onclick={() => openCase('/tech/capture')}>{current?.rawPhoto ? s.openCheck : s.takePhoto}</Button>
     </div>

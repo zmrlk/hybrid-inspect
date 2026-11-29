@@ -34,6 +34,7 @@ export interface Job {
   createdAt: string;
   note: string;
   noteOrigin: AiOrigin | null;
+  localOrders?: import('../local-parts/catalog').LocalOrder[];
   quote: QuoteLine[];
   quoteOrigin: AiOrigin | null;
   followUp: { date: string; reason: string; origin: AiOrigin } | null;
