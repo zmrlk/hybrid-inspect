@@ -7,6 +7,10 @@ let server: ViteDevServer;
 let base: string;
 const storePath = '/src/lib/drafts/activeCaseDraft.ts';
 const photo = '/demo/heat-pump/images/hp-01.png';
+const devices = [
+  { name: 'heat pump AW-9', photo, manufacturer: 'Tavmelby', model: 'AW-9', serial: 'AW9-25-1182', code: 'E-HP', fault: 'Clean outdoor heat exchanger and check fan', page: 'p. 14' },
+  { name: 'washer WV-7', photo: '/demo/washer/images/wv-01.png', manufacturer: 'Velqorvex', model: 'WV-7', serial: 'WV7-25-04417', code: 'E21', fault: 'Empty the drum and clean the drain filter', page: 'p. 14' },
+];
 
 test.setTimeout(90_000);
 
@@ -17,7 +21,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => { await server?.close(); });
 
-async function seed(page: Page, card: Record<string, string | null>) {
+async function seed(page: Page, card: Record<string, string | null>, image = photo) {
   await page.goto(base);
   await page.evaluate(async ({ storePath, photo, card }) => {
     const { openDraftStore } = await import(storePath);
@@ -31,7 +35,7 @@ async function seed(page: Page, card: Record<string, string | null>) {
     };
     await store.save(draft);
     store.close();
-  }, { storePath, photo, card });
+  }, { storePath, photo: image, card });
 }
 
 /** Any request leaving the dev server, or carrying image data, is recorded and blocked. */
@@ -48,10 +52,10 @@ async function guardRequests(page: Page) {
   return leaks;
 }
 
-for (const width of [390, 1440]) {
-  test('fault from the display code, manual page and serial added later at ' + width + ' px', async ({ page }, info) => {
+for (const device of devices) for (const width of [390, 1440]) {
+  test(device.name + ': fault from the display code, manual page and serial added later at ' + width + ' px', async ({ page }, info) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-    await page.addInitScript(() => {
+    await page.addInitScript((device) => {
       let plates = 0;
       Object.defineProperty(window, 'LanguageModel', { configurable: true, value: {
         availability: async () => 'available',
@@ -64,41 +68,41 @@ for (const width of [390, 1440]) {
             if ('nameplate' in schema) {
               plates += 1;
               return JSON.stringify({
-                nameplate: 'READABLE', manufacturer: 'Tavmelby', model: 'AW-9', serialNumber: plates > 1 ? 'AW9-25-1182' : null,
-                errorCode: plates > 1 ? null : 'E-HP', phoneInFrame: false, cell: 'center',
+                nameplate: 'READABLE', manufacturer: device.manufacturer, model: device.model, serialNumber: plates > 1 ? 'S/N ' + device.serial : null,
+                errorCode: plates > 1 ? null : device.code, phoneInFrame: false, cell: 'center',
               });
             }
             if ('ok' in schema) return JSON.stringify({ ok: true });
             return JSON.stringify({
               photoCheck: 'OK', privacy: 'CLEAN', findings: [],
-              card: { equipment: 'AW-9', serialNumber: null, symptom: 'Unit stops after 20 minutes', workDone: null, nextStep: null, severity: 'MEDIUM' },
+              card: { equipment: device.model, serialNumber: null, symptom: 'Stops during the cycle', workDone: null, nextStep: null, severity: 'MEDIUM' },
             });
           },
         }),
       } });
-    });
-    await seed(page, {});
+    }, device);
+    await seed(page, {}, device.photo);
     const leaks = await guardRequests(page);
     await page.goto(base + '?case=identify-demo#/tech/check');
 
     const fault = page.getByRole('region', { name: 'Likely fault' });
-    await expect(fault).toContainText('Clean outdoor heat exchanger and check fan');
-    await expect(fault).toContainText('From fault code E-HP');
-    await expect(fault).toContainText('p. 14');
+    await expect(fault).toContainText(device.fault);
+    await expect(fault).toContainText('From fault code ' + device.code);
+    await expect(fault).toContainText(device.page);
     await expect(fault.getByRole('link', { name: 'What to check →' })).toHaveAttribute('href', '#/tech/docs');
     await expect(page.getByRole('region', { name: 'Serial number · to add' })).toBeVisible();
-    await page.screenshot({ fullPage: true, path: info.outputPath('check-' + width + '.png') });
+    await page.screenshot({ fullPage: true, path: info.outputPath('check-' + device.model + '-' + width + '.png') });
 
     await fault.getByRole('button', { name: 'Use this fault' }).click();
     await expect(fault).toContainText('Manual');
 
-    const plate = await (await page.request.get(base.replace(/\/$/, '') + photo)).body();
+    const plate = await (await page.request.get(base.replace(/\/$/, '') + device.photo)).body();
     await page.getByLabel('Nameplate photo').setInputFiles({ name: 'nameplate.png', mimeType: 'image/png', buffer: plate });
-    await expect(page.getByText('Serial AW9-25-1182 added. Warranty is checked again in Decision.')).toBeVisible();
+    await expect(page.getByText('Serial ' + device.serial + ' added. Warranty is checked again in Decision.')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Serial number · to add' })).toHaveCount(0);
-    await expect(page.getByText('AW-9 · AW9-25-1182')).toBeVisible();
-    await expect(fault).toContainText('Clean outdoor heat exchanger and check fan');
-    await page.screenshot({ fullPage: true, path: info.outputPath('serial-' + width + '.png') });
+    await expect(page.getByText(device.model + ' · ' + device.serial)).toBeVisible();
+    await expect(fault).toContainText(device.fault);
+    await page.screenshot({ fullPage: true, path: info.outputPath('serial-' + device.model + '-' + width + '.png') });
     expect(leaks).toEqual([]);
   });
 }

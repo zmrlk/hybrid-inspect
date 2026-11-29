@@ -11,7 +11,7 @@ import { InvalidModelOutputError } from '../../../../src/lib/contracts.validate'
 import type { ServiceCard } from '../../../../src/lib/contracts';
 
 const pack = (dir: string) => JSON.parse(readFileSync(`public/demo/${dir}/pack.json`, 'utf8')) as { DevicePack: unknown[]; FieldAction: unknown[] };
-const dirs = ['heat-pump', 'espresso', 'halvorn'];
+const dirs = ['heat-pump', 'espresso', 'halvorn', 'washer'];
 const packs: DevicePack[] = dirs.flatMap(d => pack(d).DevicePack.map(p => parse(DevicePackSpec, p)));
 const actions: FieldAction[] = dirs.flatMap(d => pack(d).FieldAction.map(a => parse(FieldActionSpec, a)));
 const aw9 = packs.find(p => p.id === 'pack_aurel_aw')!;
@@ -96,6 +96,28 @@ describe('fault from the code', () => {
   it('leaves the choice open when no code or two codes match', () => {
     expect(faultFromCode(aw9Actions, null, 'Ice at the base')).toBeNull();
     expect(faultFromCode(aw9Actions, 'E-HP', 'also E-FN')).toBeNull();
+  });
+});
+
+describe('washer Velqorvex WV-7', () => {
+  const wv7 = packs.find(p => p.id === 'pack_velq_wv')!;
+  const wv7Actions = packActions(actions, wv7);
+  const cases = JSON.parse(readFileSync('public/demo/washer/cases.json', 'utf8')) as { id: string; note: string; expectedCard: ServiceCard }[];
+
+  it('identifies the pack from the model, with or without the serial', () => {
+    expect(packForCard(matchPack(packs, { model: 'WV-7', serialNumber: 'WV7-25-04417' }))).toBe(wv7);
+    expect(packForCard(matchPack(packs, { model: 'WV-7', serialNumber: null }))).toBe(wv7);
+  });
+
+  it('points each display code at the first manual action for it', () => {
+    const byCase = Object.fromEntries(cases.map(c => [c.id, faultFromCode(wv7Actions, null, c.note)?.id ?? null]));
+    // E51 has no approved action: the electrical stop rule decides in Decision, not a suggestion here.
+    expect(byCase).toEqual({ 'wv-01': 'fa_wv7_clean_drain_filter', 'wv-02': 'fa_wv7_replace_brushes', 'wv-03': null });
+  });
+
+  it('fills the serial later from a second nameplate photo', () => {
+    const later = applyNameplate({ ...card, equipment: 'WV-7' }, { model: 'WV-7', serialNumber: 'S/N WV7-25-04417' });
+    expect(matchPack(packs, { model: later!.equipment, serialNumber: later!.serialNumber })).toMatchObject({ status: 'matched', pack: wv7 });
   });
 });
 

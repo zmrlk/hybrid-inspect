@@ -18,4 +18,4 @@ Scenario: the technician adds a photo; the app recognises the device and the lik
 | P1 | Privacy | Any path above | No request carries the raw or nameplate photo; model calls only through the on-device guard | unit guard mock, E2E request capture |
 | V1 | Layout | 390 and 1440 px | Read on both widths, numbers not cut | screenshots |
 
-Packs: heat pump AW-9 (`E-HP`, `E-FN`), espresso Duo 2, Halvorn HX. Washer Velqorvex WV-7 (MOJE-573) added when its pack is in `MOJE-114-next`.
+Packs: heat pump AW-9 (`E-HP`, `E-FN`), espresso Duo 2, Halvorn HX, washer Velqorvex WV-7 (`E21`, `E43`; `E51` has no action and is left to the stop rule in Decision). The washer pack is in the sandbox seed without its part stock, whose `ownerId` is not a network id.
