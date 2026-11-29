@@ -5,14 +5,15 @@
   (for example "Warranty: Covered"). Values are caller-formatted and never cut.
 -->
 <script lang="ts">
+  import { t } from '../lib/i18n/index.svelte';
   import Icon from './Icon.svelte';
 
   type Side = { label: string; value: string; detail?: string };
   type Row = { label: string; value: string; tone?: 'neutral' | 'success' | 'attention' | 'stop' };
-  let { title = 'What changes', before, after, rows = [] }: { title?: string; before?: Side; after?: Side; rows?: Row[] } = $props();
+  let { title, before, after, rows = [] }: { title?: string; before?: Side; after?: Side; rows?: Row[] } = $props();
 </script>
 
-<section class="summary" aria-label={title}>
+<section class="summary" aria-label={title ?? t('ui.changeSummary.title')}>
   {#if before && after}
     <div class="pair">
       <div class="side">
@@ -30,7 +31,7 @@
   {/if}
   {#if rows.length}
     <div class="rows">
-      <h3 class="title">{title}</h3>
+      <h3 class="title">{title ?? t('ui.changeSummary.title')}</h3>
       <dl>
         {#each rows as row (row.label)}
           <div class="row"><dt>{row.label}</dt><dd class={row.tone ?? 'neutral'}>{row.value}</dd></div>

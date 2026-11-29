@@ -5,16 +5,17 @@
   that screen readers get. With no points the chart is replaced by one sentence.
 -->
 <script lang="ts">
+  import { t } from '../lib/i18n/index.svelte';
   type Point = { label: string; predicted: number | null; actual: number | null };
   type Props = { label: string; points: Point[]; unit?: string; series?: { predicted?: string; actual?: string } };
   let { label, points, unit, series }: Props = $props();
-  const names = $derived({ predicted: series?.predicted ?? 'Predicted', actual: series?.actual ?? 'Actual' });
+  const names = $derived({ predicted: series?.predicted ?? t('ui.compareChart.predicted'), actual: series?.actual ?? t('ui.compareChart.actual') });
   const valid = (v: number | null): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
   const max = $derived(Math.max(0, ...points.flatMap((p) => [p.predicted, p.actual]).filter(valid)));
   const height = (v: number | null) => (valid(v) && max > 0 ? (v / max) * 100 : 0);
   const step = $derived(Math.max(1, Math.ceil(points.length / 4)));
   const shown = (i: number) => i === 0 || i === points.length - 1 || (i % step === 0 && points.length - 1 - i >= step / 2);
-  const text = (v: number | null) => (valid(v) ? `${v}${unit ? ` ${unit}` : ''}` : 'No data');
+  const text = (v: number | null) => (valid(v) ? `${v}${unit ? ` ${unit}` : ''}` : t('ui.noData'));
 </script>
 
 <figure class="chart">
@@ -35,7 +36,7 @@
     </div>
     <table class="visually-hidden">
       <caption>{label}</caption>
-      <thead><tr><th scope="col">Period</th><th scope="col">{names.predicted}</th><th scope="col">{names.actual}</th></tr></thead>
+      <thead><tr><th scope="col">{t('ui.compareChart.period')}</th><th scope="col">{names.predicted}</th><th scope="col">{names.actual}</th></tr></thead>
       <tbody>
         {#each points as point (point.label)}
           <tr><th scope="row">{point.label}</th><td>{text(point.predicted)}</td><td>{text(point.actual)}</td></tr>
@@ -43,7 +44,7 @@
       </tbody>
     </table>
   {:else}
-    <p class="empty">No data yet</p>
+    <p class="empty">{t('ui.compareChart.empty')}</p>
   {/if}
 </figure>
 

@@ -5,12 +5,13 @@
   optional `date`; without it the state word. The running step carries `aria-current="step"`.
 -->
 <script lang="ts">
+  import { t } from '../lib/i18n/index.svelte';
   import Icon from './Icon.svelte';
 
   type State = 'done' | 'running' | 'waiting' | 'stop';
   type Step = { id: string; title: string; eyebrow?: string; state: State; time?: string; date?: string };
   let { label, items }: { label: string; items: Step[] } = $props();
-  const words: Record<State, string> = { done: 'Done', running: 'Running', waiting: 'Waiting', stop: 'Stopped' };
+  const words = { done: 'ui.stepTimeline.done', running: 'ui.stepTimeline.running', waiting: 'ui.stepTimeline.waiting', stop: 'ui.stepTimeline.stop' } as const;
 </script>
 
 {#if items.length}
@@ -28,9 +29,9 @@
           {#if item.time}
             <span class="time">{item.time}</span>
             {#if item.date}<span class="date">{item.date}</span>{/if}
-            <span class="visually-hidden">{words[item.state]}</span>
+            <span class="visually-hidden">{t(words[item.state])}</span>
           {:else}
-            <span class="word">{words[item.state]}</span>
+            <span class="word">{t(words[item.state])}</span>
           {/if}
         </div>
       </li>

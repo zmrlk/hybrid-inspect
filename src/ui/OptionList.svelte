@@ -6,13 +6,14 @@
   right, never cut; `metricTone` colours it and `tags` add short facts under the title.
 -->
 <script lang="ts">
+  import { t } from '../lib/i18n/index.svelte';
   type Tone = 'neutral' | 'success' | 'attention' | 'stop';
   type Option = {
     value: string; title: string; detail?: string; metric?: string; metricDetail?: string; metricTone?: Tone;
     tags?: { text: string; tone?: Tone }[]; best?: boolean;
   };
   type Props = { label: string; options: Option[]; value?: string; onchange?: (value: string) => void; bestLabel?: string };
-  let { label, options, value = $bindable(), onchange, bestLabel = 'Best' }: Props = $props();
+  let { label, options, value = $bindable(), onchange, bestLabel }: Props = $props();
   const name = $props.id();
 </script>
 
@@ -23,7 +24,7 @@
       <input class="radio" type="radio" {name} value={option.value} checked={value === option.value}
         onchange={() => { value = option.value; onchange?.(option.value); }} />
       <span class="body">
-        <span class="title">{option.title}{#if option.best}<span class="best">{bestLabel}</span>{/if}</span>
+        <span class="title">{option.title}{#if option.best}<span class="best">{bestLabel ?? t('ui.optionList.best')}</span>{/if}</span>
         {#if option.detail}<span class="detail">{option.detail}</span>{/if}
         {#if option.tags?.length}
           <span class="tags">{#each option.tags as tag (tag.text)}<span class="tag {tag.tone ?? 'neutral'}">{tag.text}</span>{/each}</span>

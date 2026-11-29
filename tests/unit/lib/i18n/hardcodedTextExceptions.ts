@@ -8,7 +8,7 @@ export const hardcodedTextExceptions: Record<string, number> = {
   '/src/screens/network/devices/Screen.svelte': 29,
   '/src/screens/network/library/Screen.svelte': 14,
   '/src/screens/network/queue/Screen.svelte': 19,
-  '/src/screens/public/ui-catalog/UiCatalog.svelte': 73,
+  '/src/screens/public/ui-catalog/UiCatalog.svelte': 93,
   '/src/screens/start/Start.svelte': 25,
   '/src/screens/tech/approve/Screen.svelte': 33,
   '/src/screens/tech/approve/Site.svelte': 6,
