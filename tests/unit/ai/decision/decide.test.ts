@@ -515,6 +515,115 @@ describe('decideOnSite warranty clause', () => {
     return { repo, record: { ...case3.SharedCase[0] as SharedCase, payload: input.payload } };
   }
 
+  const forms = ['NFC', 'NFD'] as const;
+  const spaces = [' ', '   ', '\u00a0', '\t', '\u200b'];
+  const dashes = ['-', '–', '—', '‑'];
+  const quotes = [['"', '"', "'", "'"], ['„', '”', '‘', '’'], ['“', '”', '‘', '’']];
+  const formsMatrix = forms.flatMap(pageForm => forms.map(modelForm => ({ pageForm, modelForm })));
+
+  it('D14 rejects a decomposed warranty keyword embedded in another word', async () => {
+    const input = hxBase();
+    const quote = 'The approved service procedure applies here.';
+    input.documents = [{ ...input.documents[0], pages: ['précoverage'.normalize('NFD') + ': ' + quote] }];
+    const warranty = { status: 'COVERED', reason: 'Review', docId: hxDoc.id, pdfPage: 1, quote };
+    const answer = { text: cloudAnswer({ warranty, citations: [] }) };
+    const { decision } = await decideOnSite(input, deps([answer, answer]));
+    expect(decision.kind).toBe('escalate');
+    expect(decision.warranty.status).toBe('NEEDS_REVIEW');
+  });
+
+  it.each(formsMatrix)('D14 text and stored evidence page=$pageForm model=$modelForm', async ({ pageForm, modelForm }) => {
+    const input = hxBase();
+    const doc = { ...input.documents[0], pages: [''] };
+    input.documents = [doc];
+    const { repo, record } = storedContext(input);
+    for (const [i, space] of spaces.entries()) {
+      for (const [j, dash] of dashes.entries()) {
+        for (const [open, close, left, right] of quotes) {
+          const text = `Café${dash}joint${space}${open}inspection${close}${space}${left}terminée${right}.`.normalize(pageForm);
+          const proposed = 'café-joint "inspection" \'terminée\'.'.normalize(modelForm);
+          const ref = { docId: hxDoc.id, pdfPage: 1, quote: (i + j) % 2 ? proposed.toUpperCase() : proposed };
+          const answer = { text: cloudAnswer({ citations: [ref], warranty: { status: 'COVERED', reason: 'Review', ...ref } }) };
+          for (const word of ['Coverage', 'précoverage', 'q\u0301coverage', 'coverage\u0338']) {
+            doc.pages[0] = word.normalize(pageForm) + ': ' + text;
+            const log: unknown[] = [];
+            const { decision } = await decideOnSite(input, deps([answer, answer], [], log));
+            const covered = word === 'Coverage';
+            expect(log).toHaveLength(covered ? 1 : 2);
+            expect(decision.kind).toBe(covered ? 'file_warranty_claim' : 'escalate');
+            expect(decision.warranty.quote).toBe(covered ? text : null);
+            const stored = { ...decision, kind: 'file_warranty_claim' as const,
+              docAnswer: { ...decision.docAnswer, citations: [{ ...hxSealAction.source, ...ref }] },
+              warranty: { ...decision.warranty, status: 'COVERED' as const, pdfPage: 1, quote: ref.quote } };
+            const reopened = await readStoredView(repo, record, stored);
+            expect(reopened.decision.kind).toBe(decision.kind);
+            expect(reopened.decision.warranty.quote).toBe(covered ? text : null);
+            expect(reopened.decision.docAnswer.citations.map(c => c.quote)).toEqual(covered ? [text] : []);
+          }
+        }
+      }
+    }
+  });
+
+  it.each(formsMatrix)('D14 STOP phrases, rule IDs and original citation page=$pageForm model=$modelForm', ({ pageForm, modelForm }) => {
+    const input = hxBase();
+    const source = 'Café — isolate the pump.'.normalize(pageForm);
+    const doc = { ...input.documents[0], pages: [source] };
+    const context = { origin: 'in_cloud' as const, offline: false, ms: 0, bytesSent: 0, decidedAt: input.now };
+    for (const space of spaces) {
+      for (const dash of dashes) {
+        const rule = { ...unsafeRule, id: 'R-Café 01'.normalize(pageForm),
+          when: { symptomKeywords: ['fuite café-joint'.normalize(pageForm)], errorCodes: [], severityAtLeast: null },
+          source: { pdfPage: 1, quote: 'CAFÉ - isolate the pump.'.normalize(modelForm) } };
+        const packs = [{ packId: input.pack.id, packVersion: input.pack.version, rules: [rule] }];
+        const test = { packId: input.pack.id, packVersion: input.pack.version, symptom: 'ordinary noise', severity: null, errorCodes: [] };
+        const id = `R${dash}Café${space}01`.normalize(modelForm);
+        const symptom = `FUITE${space}CAFÉ${dash}JOINT`.normalize(modelForm);
+        for (const matched of [stopView(context, { ...test, symptom }, [doc], packs),
+          stopView({ ...context, stopRuleIds: [id] }, test, [doc], packs)]) {
+          expect(matched?.stopRuleIds).toEqual([rule.id]);
+          expect(matched?.docAnswer.citations[0]?.quote).toBe(source);
+        }
+        expect(stopView(context, { ...test, symptom: 'q\u0301' + symptom }, [doc], packs)).toBeNull();
+        for (const mismatch of [id.toLowerCase(), id + 'x']) {
+          expect(stopView({ ...context, stopRuleIds: [mismatch] }, test, [doc], packs)).toBeNull();
+        }
+        const collision = { ...rule, id: 'R‑Café 01'.normalize(pageForm) };
+        expect(stopView({ ...context, stopRuleIds: [id] }, test, [doc], [{ ...packs[0], rules: [rule, collision] }])).toMatchObject({ kind: 'escalate', stopRuleIds: [], steps: [] });
+      }
+    }
+  });
+
+  it.each(formsMatrix)('D14 catalogue identifiers page=$pageForm model=$modelForm', async ({ pageForm, modelForm }) => {
+    const input = hxBase();
+    for (const space of spaces) {
+      for (const dash of dashes) {
+        const number = 'É-P 01'.normalize(pageForm);
+        const value = `É${dash}P${space}01`.normalize(modelForm);
+        const row = { ...stock[0], partNumber: number };
+        const lookup = (partNumber: string, rows = [row]) =>
+          dispatchStockCall({ name: 'checkPartStock', args: { partNumber } }, { ...input, stock: rows });
+        expect(lookup(value)).toMatchObject({ partNumber: number });
+        for (const mismatch of [value.toLowerCase(), value + 'x']) expect(lookup(mismatch)).toHaveProperty('error');
+        expect(lookup(value, [row, { ...row, partNumber: 'É‑P 01'.normalize(pageForm) }])).toHaveProperty('error');
+
+        const brand = 'Café-Pump Works'.normalize(pageForm);
+        const alias = `Café${dash}Pump${space}Works`.normalize(modelForm);
+        const action = { ...hxSealAction, filterBy: { ...hxSealAction.filterBy, manufacturer: alias, family: (space + input.pack.family) as DevicePack['family'] } };
+        const entry = { ...hxDoc, manufacturer: brand };
+        const auth = { ...input.technician.authorizations[0], manufacturer: brand };
+        const ctx = { ...input, pack: { ...input.pack, manufacturer: brand }, library: [entry],
+          documents: [{ ...input.documents[0], entry }], technician: { ...input.technician, authorizations: [auth] }, actions: [action] };
+        const turn = { text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: action.id }) };
+        expect((await decideOnSite(ctx, deps([turn]))).decision.kind).toBe('fix_on_site');
+        for (const invalid of [alias + 'x', alias.toLowerCase()]) {
+          const foreign = { ...action, filterBy: { ...action.filterBy, manufacturer: invalid } };
+          expect((await decideOnSite({ ...ctx, actions: [foreign] }, deps([turn, turn]))).decision.steps).toEqual([]);
+        }
+      }
+    }
+  });
+
   const availabilityCases = ['live', 'stored'].flatMap(path =>
     [0, 1, 2, 3].map(mask => ({ path, firstLoaded: Boolean(mask & 1), secondLoaded: Boolean(mask & 2) })));
 

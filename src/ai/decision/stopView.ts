@@ -1,4 +1,5 @@
 import type { DocCitation, DocLibraryEntry, ServiceDecision } from '../../domain';
+import { pageSpans } from '../../domain/text';
 import { docsForModel, type DocTarget } from '../../domain/docs/library';
 import { evaluateStopRules, STOP_RULE_PACKS, type StopInput, type StopRulePack } from '../../rules/stop';
 import type { PackDocument } from './decide';
@@ -30,11 +31,12 @@ function stopRuleCitations(rules: readonly { source: { pdfPage: number; quote: s
     const unresolved = docs.some(({ entry, pdf, pages }) =>
       (!pdf || typeof pages?.[pageIndex] !== 'string') && (entry.pages === null || entry.pages >= source.pdfPage));
     if (unresolved) continue;
-    const matches = docs.filter(doc => doc.pdf && doc.pages?.[pageIndex]?.includes(source.quote));
+    const matches = docs.flatMap(doc => doc.pdf && doc.pages?.[pageIndex]
+      ? pageSpans(doc.pages[pageIndex], source.quote).map(quote => ({ entry: doc.entry, quote })) : []);
     if (matches.length !== 1) continue;
-    const { id, url } = matches[0].entry;
-    if (!ruleCitations.some((c) => c.docId === id && c.pdfPage === source.pdfPage && c.quote === source.quote)) {
-      ruleCitations.push({ ...source, docId: id, url, source: 'library' });
+    const { entry: { id, url }, quote } = matches[0];
+    if (!ruleCitations.some((c) => c.docId === id && c.pdfPage === source.pdfPage && c.quote === quote)) {
+      ruleCitations.push({ ...source, quote, docId: id, url, source: 'library' });
     }
   }
   return ruleCitations;

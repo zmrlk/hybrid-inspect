@@ -19,7 +19,8 @@ import {
   type ApprovedPayloadRecord, type DecisionKind, type DevicePack, type DocCitation, type DocLibraryEntry, type EvidenceKind,
   type FieldAction, type FieldActionThreshold, type PartStock, type ServiceDecision, type Technician,
 } from '../../domain';
-import { checkActionSource, sourceRejection, type DocTarget } from '../../domain/docs/library';
+import { checkActionSource, docsForModel, type DocTarget } from '../../domain/docs/library';
+import { normalizeText, pageSpans, sameIdentifier, uniqueIdentifier } from '../../domain/text';
 import { type StopRulePack } from '../../rules/stop';
 
 import { OFFLINE_NOTICE, reviewView, stopDocuments, stopView } from './stopView';
@@ -143,9 +144,7 @@ const RULES = `Rules:
 
 const encoder = new TextEncoder();
 const bytesOf = (request: unknown) => encoder.encode(JSON.stringify(request)).length;
-const norm = (s: string) =>
-  s.toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/\s+/g, ' ').trim();
-const modelKey = (s: string) => s.toUpperCase().replace(/[\s\-_./]/g, '');
+const modelKey = (s: string) => normalizeText(s).toUpperCase().replace(/[\s\-_./]/g, '');
 
 async function base64(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -163,7 +162,8 @@ function reject(reason: string, raw: unknown): never {
 /** Device of the payload must belong to the pack; a decision from another manufacturer's pack is refused. */
 function targetOf(payload: ApprovedPayloadRecord, input: DecisionInput): DocTarget {
   const model = payload.device.model;
-  const fits = model !== null && input.pack.models.find((m) => modelKey(m) === modelKey(model));
+  const models = input.pack.models.filter(m => model !== null && modelKey(m) === modelKey(model));
+  const fits = models.length === 1 && models[0];
   if (!fits) reject(`device ${model ?? 'without model'} is not in pack ${input.pack.id}`, payload.device);
   const serial = payload.device.serialNumber;
   if (serial && input.pack.serialPattern && !new RegExp(input.pack.serialPattern).test(serial)) {
@@ -175,10 +175,13 @@ function targetOf(payload: ApprovedPayloadRecord, input: DecisionInput): DocTarg
 /** An approved action must belong to this device even when its technician services other brands. */
 function approvedForDevice(action: FieldAction, input: DecisionInput, target: DocTarget): boolean {
   if (action.packId !== input.pack.id || action.status !== 'approved' || !action.approvedBy
-    || action.filterBy.manufacturer !== target.manufacturer || action.filterBy.family !== input.pack.family
+    || !sameIdentifier(action.filterBy.manufacturer, target.manufacturer) || !sameIdentifier(action.filterBy.family, input.pack.family)
     || !input.pack.docIds.includes(action.source.docId ?? '')) return false;
+  const peers = input.actions.filter(a => a.packId === input.pack.id && a.status === 'approved' && a.approvedBy);
+  const brand = uniqueIdentifier(target.manufacturer, peers.map(a => a.filterBy.manufacturer));
+  if (!brand || !uniqueIdentifier(input.pack.family, peers.filter(a => a.filterBy.manufacturer === brand).map(a => a.filterBy.family))) return false;
   try {
-    checkActionSource(action, input.library, target);
+    checkActionSource(action, docsForModel(input.library, target), target);
     return true;
   } catch {
     return false;
@@ -186,7 +189,8 @@ function approvedForDevice(action: FieldAction, input: DecisionInput, target: Do
 }
 
 function packDocs(input: DecisionInput, target: DocTarget): PackDocument[] {
-  return input.documents.filter((d) => input.pack.docIds.includes(d.entry.id) && sourceRejection(d.entry, target) === null);
+  const verified = docsForModel(input.documents.map(doc => doc.entry), target);
+  return input.documents.filter(d => input.pack.docIds.includes(d.entry.id) && verified.includes(d.entry));
 }
 
 // ---- Parts.
@@ -204,40 +208,35 @@ function stockOf(input: DecisionInput, partNumber: string): Availability {
   };
 }
 
+function stockNumber(input: DecisionInput, number: string): string | null {
+  return uniqueIdentifier(number, input.stock.filter(row => row.networkId === input.technician.networkId).map(row => row.partNumber));
+}
+
 /** Answers one model function call from the stock data; bad calls come back as `{ error }`. */
 export function dispatchStockCall(call: FunctionCall, input: DecisionInput): Record<string, unknown> {
   if (call.name !== STOCK_TOOL.name) return { error: `unknown function ${call.name}` };
   const partNumber = (call.args as Record<string, unknown> | undefined)?.partNumber;
-  if (typeof partNumber !== 'string' || !input.stock.some((s) => s.partNumber === partNumber && s.networkId === input.technician.networkId)) {
+  const known = typeof partNumber === 'string' && stockNumber(input, partNumber);
+  if (!known) {
     return { error: typeof partNumber === 'string' ? `unknown part ${partNumber}` : 'invalid part number' };
   }
-  return { ...stockOf(input, partNumber) };
+  return { ...stockOf(input, known) };
 }
 
 // ---- Citations.
 
 /** Match flexible model typography while retaining the exact span from the source. */
 function pageQuote(pages: readonly string[], text: string, stated: unknown, accepts = (_page: string) => true) {
-  const equivalents: Record<string, string> = { "'": "['‘’]", '"': '["“”]', '-': '[-–—]', ' ': '\\s+' };
-  const normalized = norm(text);
-  if (!normalized || !pages.some(page => norm(page).includes(normalized))) return null;
-  const pattern = [...normalized].map((ch) => equivalents[ch] ?? ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('');
-  const match = (index: number) => {
+  const onPage = (index: number) => {
     const page = pages[index];
-    if (!page || !accepts(page)) return null;
-    const quote = expression.exec(page)?.[0];
-    return quote ? { pdfPage: index + 1, quote } : null;
+    return page && accepts(page) ? pageSpans(page, text).map(quote => ({ pdfPage: index + 1, quote })) : [];
   };
-  const expression = new RegExp(pattern, 'iu');
   if (typeof stated === 'number' && Number.isInteger(stated)) {
-    const found = match(stated - 1);
-    if (found) return found;
+    const matches = onPage(stated - 1);
+    if (matches.length) return matches.length === 1 ? matches[0] : null;
   }
-  for (let index = 0; index < pages.length; index++) {
-    const found = match(index);
-    if (found) return found;
-  }
-  return null;
+  const matches = pages.flatMap((_, index) => onPage(index));
+  return matches.length === 1 ? matches[0] : null;
 }
 
 /** Use the page's own span, or the approved catalogue span when page text is unavailable. */
@@ -250,8 +249,12 @@ function checkedCitation(
   if (!doc || !nonblank(c.quote)) return null;
   const base = { docId: doc.entry.id, url: doc.entry.url, source: 'library' as const };
   if (!doc.pages) {
-    const normalized = norm(c.quote);
-    const known = verified.find(v => v.docId === doc.entry.id && norm(v.quote) === normalized);
+    const normalized = normalizeText(c.quote);
+    const matches = verified.filter(v => v.docId === doc.entry.id && normalizeText(v.quote) === normalized);
+    const stated = matches.filter(v => v.pdfPage === c.pdfPage);
+    const candidates = stated.length ? stated : matches;
+    const known = candidates[0];
+    if (candidates.some(v => v.pdfPage !== known.pdfPage || v.quote !== known.quote)) return null;
     return known ? { ...base, pdfPage: known.pdfPage, quote: known.quote } : null;
   }
   const found = pageQuote(doc.pages, c.quote, c.pdfPage);
@@ -374,7 +377,7 @@ function build(
   };
   const citations: DocCitation[] = [];
   const add = (c: DocCitation | null) => {
-    if (c && !citations.some((x) => x.docId === c.docId && x.pdfPage === c.pdfPage && norm(x.quote) === norm(c.quote))) citations.push(c);
+    if (c && !citations.some((x) => x.docId === c.docId && x.pdfPage === c.pdfPage && normalizeText(x.quote) === normalizeText(c.quote))) citations.push(c);
   };
   // The action source goes through the same check, so its page comes from the page text and a quote
   // that is no longer in the document is not shown.
@@ -390,7 +393,13 @@ function build(
   proposal.citations.forEach(add);
   const summary = decisionSummary(kind, action, missingEvidence, findings, warranty);
   const partNumbers = new Set([...checkedParts, ...(action?.parts.map((p) => p.partNumber) ?? [])]);
-  const availability = [...partNumbers].map((pn) => stockOf(input, pn));
+  const canonicalParts = [...partNumbers].flatMap(number => {
+    const known = stockNumber(input, number);
+    if (known) return [known];
+    const collision = input.stock.some(row => row.networkId === input.technician.networkId && sameIdentifier(row.partNumber, number));
+    return collision ? [] : [number];
+  });
+  const availability = [...new Set(canonicalParts)].map(number => stockOf(input, number));
   return {
     kind,
     fieldActionId: action?.id ?? null,
@@ -420,7 +429,7 @@ const MIN_CLAUSE_CHARS = 20;
  * A page that never names warranty or coverage cannot hold the clause; this does not judge what the clause
  * means. Whole words only, in any script: "warranted", "remove the cover" and "précoverage" do not count.
  */
-const WARRANTY_WORD = /(?<![\p{L}\p{N}])(?:warranty|warranties|guarantee|guaranteed|coverage)(?![\p{L}\p{N}])/iu;
+const WARRANTY_WORD = /(?<![\p{L}\p{M}\p{N}])(?:warranty|warranties|guarantee|guaranteed|coverage)(?![\p{L}\p{M}\p{N}])/iu;
 const NO_CLAUSE_NOTE = 'No warranty clause confirms this case, so no warranty claim is filed. Ask the network to review it.';
 const CITATION_CORRECTION = `Check the catalogue action and supporting citations. For fix_on_site choose an approved catalogue action, otherwise escalate. Answer again: copy every quote verbatim from the page you cite, give docId, pdfPage and the quote of the clause for any warranty status other than NEEDS_REVIEW, or use NEEDS_REVIEW.`;
 
@@ -439,9 +448,9 @@ function verifiedQuotes(catalogue: readonly FieldAction[]): DocCitation[] {
 function warrantyClause(w: { docId: unknown; quote: unknown; pdfPage: unknown }, docs: readonly PackDocument[]): { pdfPage: number; quote: string } | null {
   const doc = docs.find((d) => d.entry.id === w.docId);
   if (!doc?.pages || typeof w.quote !== 'string') return null;
-  const quote = norm(w.quote);
+  const quote = normalizeText(w.quote);
   if ([...quote].length < MIN_CLAUSE_CHARS) return null;
-  return pageQuote(doc.pages, w.quote, w.pdfPage, (page) => WARRANTY_WORD.test(page));
+  return pageQuote(doc.pages, w.quote, w.pdfPage, (page) => WARRANTY_WORD.test(normalizeText(page)));
 }
 
 interface AcceptanceContext {
@@ -535,7 +544,7 @@ export function restoreDecision(stored: ServiceDecision, input: DecisionInput): 
   const result = acceptProposal(raw, { input, target, docs, verified, offline });
   if (!result.ok) return null;
   const parts = stored.partsAvailability.map(part => part.partNumber)
-    .filter(number => input.stock.some(row => row.networkId === input.technician.networkId && row.partNumber === number));
+    .flatMap(number => stockNumber(input, number) ?? []);
   return build(result.proposal, { origin: stored.origin, ms: stored.ms, bytesSent: stored.bytesSent },
     parts, { ...input, now: stored.decidedAt }, docs, verified, offline);
 }

@@ -1,3 +1,4 @@
+import { uniqueIdentifier } from './text';
 import type { Authorization, Certification, FieldAction, Membership, Role, Technician } from './records';
 import type { AuthorizationLevel, Permission, RoleId } from './vocab';
 
@@ -60,6 +61,13 @@ function authorizationCovers(have: AuthorizationLevel, need: AuthorizationLevel)
 
 const validOn = (validUntil: string | null, day: string) => validUntil === null || validUntil >= day;
 
+export function matchingAuthorizations(auths: readonly Authorization[], manufacturer: string, family: string): Authorization[] {
+  const brand = uniqueIdentifier(manufacturer, auths.map(auth => auth.manufacturer));
+  const branded = auths.filter(auth => auth.manufacturer === brand);
+  const name = uniqueIdentifier(family, branded.map(auth => auth.family));
+  return branded.filter(auth => auth.family === name);
+}
+
 /** Why a technician may not perform an action; empty when allowed. */
 export function eligibilityGaps(
   technician: Pick<Technician, 'authorizations' | 'certifications'>,
@@ -68,8 +76,8 @@ export function eligibilityGaps(
 ): string[] {
   const gaps: string[] = [];
   if (action.status !== 'approved') gaps.push('action not approved');
-  const auth = technician.authorizations.some(
-    (a: Authorization) => a.manufacturer === action.filterBy.manufacturer && a.family === action.filterBy.family && validOn(a.validUntil, day)
+  const auth = matchingAuthorizations(technician.authorizations, action.filterBy.manufacturer, action.filterBy.family).some(
+    (a: Authorization) => validOn(a.validUntil, day)
       && authorizationCovers(a.level, action.minAuthorization),
   );
   if (!auth) gaps.push(`authorization ${action.minAuthorization}`);

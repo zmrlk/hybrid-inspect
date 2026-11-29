@@ -3,6 +3,7 @@
  * a matched rule clears the repair steps and replaces the proposal with the rule's own next step.
  * Image evaluation is out of scope here; this module reads only text, error codes and severity.
  */
+import { normalizeText, sameIdentifier, uniqueIdentifier } from '../domain/text';
 import { SEVERITIES, type Severity } from '../lib/contracts';
 import { DomainValidationError, StopRuleSpec, arr, parse, type DecisionKind, type ServiceDecision, type StopRule } from '../domain';
 import data from './stop-rules.json';
@@ -73,19 +74,19 @@ export function loadStopRulePacks(raw: unknown): StopRulePack[] {
 
 export const STOP_RULE_PACKS: readonly StopRulePack[] = loadStopRulePacks(data);
 
-const normalize = (s: string) => ` ${s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+const words = (s: string) => normalizeText(s).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 const rank = (s: Severity) => SEVERITIES.indexOf(s);
 
 function matches(rule: StopRule, input: StopInput): boolean {
   const { symptomKeywords, errorCodes, severityAtLeast } = rule.when;
-  const text = normalize(input.symptom ?? '');
-  const codes = new Set(input.errorCodes.map((c) => c.trim().toUpperCase()));
+  const text = ' ' + words(input.symptom ?? '');
+  const codes = new Set(input.errorCodes.map((c) => normalizeText(c)));
   const byText = symptomKeywords.some((keyword) => {
-    const prefix = normalize(keyword).trim();
+    const prefix = words(keyword);
     // The leading space anchors the phrase at a word start; its final word may have a suffix.
     return prefix.length > 0 && text.includes(' ' + prefix);
   });
-  const byCode = errorCodes.some((c) => codes.has(c.trim().toUpperCase()));
+  const byCode = errorCodes.some((c) => codes.has(normalizeText(c)));
   if (symptomKeywords.length + errorCodes.length === 0) {
     return severityAtLeast !== null && input.severity !== null && rank(input.severity) >= rank(severityAtLeast);
   }
@@ -115,11 +116,23 @@ export function evaluateStopRules(
     };
   }
 
+  const ids = pack.rules.map(rule => rule.id);
+  const retained = new Set<string>();
+  let ambiguous = false;
+  for (const id of retainedRuleIds) {
+    const match = uniqueIdentifier(id, ids);
+    if (match) retained.add(match);
+    else if (ids.some(candidate => sameIdentifier(candidate, id))) ambiguous = true;
+  }
   const hits: StopHit[] = pack.rules
-    .filter((r) => retainedRuleIds.includes(r.id) || matches(r, input))
+    .filter((r) => retained.has(r.id) || matches(r, input))
     .map((r) => ({ ruleId: r.id, title: r.title, message: r.message, decision: r.decision, source: r.source }));
 
   if (hits.length === 0) {
+    if (ambiguous) return {
+      hits, stopRuleIds: [], kind: 'escalate', fieldActionId: null, steps: [], unchecked: true,
+      nextStep: 'A stored stop rule is ambiguous. Ask the network to review the case.',
+    };
     return {
       hits, stopRuleIds: [], kind: proposal?.kind ?? null, fieldActionId: proposal?.fieldActionId ?? null,
       steps: proposal ? [...proposal.steps] : [], nextStep: null, unchecked: false,

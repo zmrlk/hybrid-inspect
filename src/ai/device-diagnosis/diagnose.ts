@@ -2,6 +2,7 @@ import {
   FunctionCallingMode, getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, InferenceSource,
   ObjectSchema, Schema, type Content, type GenerateContentRequest, type GenerativeModel,
 } from 'firebase/ai';
+import { pageSpans } from '../../domain/text';
 import type { ApprovedPayloadRecord, DevicePack, DocCitation } from '../../domain';
 import { sourceRejection } from '../../domain/docs/library';
 import type { DeviceProfile } from '../../domain/device-profile';
@@ -86,13 +87,12 @@ async function createCloudModel(): Promise<CloudModel> {
   });
 }
 
-const normalize = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
-
 function verifiedPassage(docs: readonly PackDocument[], page: number | null, quote: string, id?: string | null): DocCitation {
-  const doc = page && quote.trim() && docs.find(d => (!id || d.entry.id === id) &&
-    normalize(d.pages?.[page - 1] ?? '').includes(normalize(quote)));
-  if (!doc) throw new Error('The diagnostic passage could not be verified on its manufacturer page.');
-  return { docId: doc.entry.id, url: doc.entry.url, pdfPage: page, quote, source: 'library' };
+  const matches = docs.flatMap(doc => page && (!id || doc.entry.id === id) && doc.pages?.[page - 1]
+    ? pageSpans(doc.pages[page - 1], quote).map(span => ({ docId: doc.entry.id, url: doc.entry.url, pdfPage: page, quote: span, source: 'library' as const }))
+    : []);
+  if (matches.length !== 1) throw new Error('The diagnostic passage could not be verified on its manufacturer page.');
+  return matches[0];
 }
 
 /** Uses only approved readings and verified pack PDFs. An unavailable cloud or ungrounded result yields no steps. */

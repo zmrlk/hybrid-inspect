@@ -1,3 +1,4 @@
+import { normalizeText, sameIdentifier } from '../../../domain/text';
 import type { Device, DevicePack, DocCitation, DocLibraryEntry, FieldAction, ServiceDecision, Technician } from '../../../domain';
 import { docTarget, sourceRejection } from '../../../domain/docs/library';
 import { describeRefusal, refusalReasons } from '../../../rules/qualifications/eligible';
@@ -12,7 +13,7 @@ export const headings: Record<ServiceDecision['kind'], string> = {
 
 function sameCitation(a: DocCitation, b: DocCitation): boolean {
   return a.docId === b.docId && a.url === b.url && a.source === b.source
-    && a.pdfPage === b.pdfPage && a.quote === b.quote;
+    && a.pdfPage === b.pdfPage && normalizeText(a.quote) === normalizeText(b.quote);
 }
 
 /** Recheck the current catalogue and credentials before revealing an approved procedure. */
@@ -21,8 +22,8 @@ export function reviewAction(
   technician: Technician | null, document: DocLibraryEntry | null, day: string,
 ): string | null {
   if (!action || !device || !pack || decision.fieldActionId !== action.id || device.packId !== pack.id
-    || action.packId !== pack.id || action.filterBy.family !== device.family || pack.family !== device.family
-    || action.filterBy.manufacturer !== pack.manufacturer || !pack.models.includes(device.model)) {
+    || action.packId !== pack.id || !sameIdentifier(action.filterBy.family, device.family) || !sameIdentifier(pack.family, device.family)
+    || !sameIdentifier(action.filterBy.manufacturer, pack.manufacturer) || !pack.models.includes(device.model)) {
     return 'No matching catalogue action for this device.';
   }
   if (action.status !== 'approved' || !action.approvedBy) return 'Engineer approval is missing or withdrawn.';
