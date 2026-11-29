@@ -10,6 +10,7 @@
   import type { ScreenRoute } from '../../../app/router';
   import type { SharedCase } from '../../../domain';
   import { caseCode } from '../../../lib/format/caseCode';
+  import { t } from '../../../lib/i18n/index.svelte';
   import {
     Badge, Banner, Button, Card, CheckItem, EmptyState, CitationCard, Redacted, SideNav, Table, Text, VerdictCard, type IconName, type NavItem,
   } from '../../../ui';
@@ -165,6 +166,7 @@
       </div>
       <div class="row">
         <Text variant="caption" tone="muted">{code}</Text>
+        <Button variant="link" size="touch" href="#/tech/docs" icon="doc">{t('route./tech/docs')}</Button>
         {#if step === '/tech/device/verify' && !missing}
           <Button variant="primary" href="#/tech/close">{head[step].button}</Button>
         {:else if !missing}

@@ -67,6 +67,7 @@
     <Badge origin={decision.origin} {detail} />
   </header>
   <CaseCard caseId={caseCode(props.record)} {time} model={equipment} {serial} steps={progress()} {tone} />
+  <Button variant="link" size="touch" href="#/tech/docs" icon="doc">{t('route./tech/docs')}</Button>
   <div role={model.halted ? 'alert' : undefined}>
     <VerdictCard {label} {title} {tone} code={model.halted ? s.zeroSteps : showAction ? model.action?.displayCode?.trim() : undefined}
       detail={model.halted ? decision.summary : undefined} />
