@@ -3,7 +3,7 @@
 export const SIDES = ['technician', 'network'] as const;
 export type Side = (typeof SIDES)[number];
 
-export const DEVICE_FAMILIES = ['heat_pump', 'espresso_machine', 'industrial_pump'] as const;
+export const DEVICE_FAMILIES = ['heat_pump', 'espresso_machine', 'industrial_pump', 'washing_machine'] as const;
 export type DeviceFamily = (typeof DEVICE_FAMILIES)[number];
 
 /** Manufacturer authorization of a partner, per device family. */
