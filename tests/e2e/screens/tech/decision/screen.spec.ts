@@ -24,13 +24,14 @@ const heat = { ...exampleHeat, id: 'C-2284', payload: { ...exampleHeat.payload,
 const decision = { ...heat.decision!, origin: 'demo_fixture' as const, ms: 0, bytesSent: 0,
   partsAvailability: [{ partNumber: 'AW9-HC-01', name: 'Drain heater cable', inVan: 1, inWarehouse: 8 }] };
 const approve = (page: Page) => page.getByRole('checkbox', { name: decision.safetyFirst[0], exact: true });
-const second = (page: Page) => page.getByRole('checkbox', { name: decision.safetyFirst[1], exact: true });
+const approvedSafety = example.FieldAction.find(a => a.id === decision.fieldActionId)!.safety;
 const steps = (page: Page) => page.getByRole('checkbox', { name: decision.steps[0], exact: true });
 
 async function confirmSafety(page: Page) {
-  await page.getByText(decision.safetyFirst[0], { exact: true }).click();
-  await expect(steps(page)).toHaveCount(0);
-  await page.getByText(decision.safetyFirst[1], { exact: true }).click();
+  for (const item of approvedSafety) {
+    await expect(steps(page)).toHaveCount(0);
+    await page.getByText(item, { exact: true }).click();
+  }
   await expect(steps(page)).toBeEnabled();
 }
 
@@ -57,9 +58,9 @@ test('reveals only the approved procedure and closes it when its source or autho
   await steps(page).press('Space');
   const next = page.getByRole('checkbox', { name: decision.steps[1], exact: true });
   await expect(next).toBeEnabled();
-  await second(page).press('Space');
+  await approve(page).press('Space');
   await expect(steps(page)).toHaveCount(0);
-  await page.getByText(decision.safetyFirst[1], { exact: true }).click();
+  await page.getByText(approvedSafety[0], { exact: true }).click();
   await expect(steps(page)).not.toBeChecked();
   await expect(next).toBeDisabled();
   const action = example.FieldAction.find(a => a.id === decision.fieldActionId)!;
@@ -83,7 +84,7 @@ test('reveals only the approved procedure and closes it when its source or autho
   await put(page, 'technicians', tech);
   await expect(approve(page)).toBeEnabled();
   await put(page, 'cases', { ...heat, decision: { ...decision, summary: 'Manual not attached: auxiliary guide. Retained repair decision.', stopRuleIds: ['active_stop_rule'] } });
-  await expect(page.getByText('Manual not attached: auxiliary guide.', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/auxiliary guide/)).toHaveCount(0);
   await expect(approve(page)).toBeEnabled();
 });
 
@@ -144,7 +145,7 @@ for (const [family, data] of [
 
 test('manual, log and chat retain the active case', async ({ page }) => {
   await page.getByRole('tab', { name: 'Manual' }).click();
-  await expect(page.getByText(decision.warranty.quote!, { exact: false })).toBeVisible();
+  await expect(page.locator('blockquote').filter({ hasText: decision.warranty.quote! })).toBeVisible();
   await page.getByRole('tab', { name: 'Log' }).click();
   await expect(page.getByRole('link', { name: 'Open Laptop' })).toHaveAttribute('href', '#/tech/device');
   await put(page, 'messages', {
@@ -225,14 +226,22 @@ test('shows the five decisions and sends the STOP reason with the request', asyn
   await page.setViewportSize({ width: 390, height: 844 });
   for (const other of otherKinds.ServiceDecision) {
     const model = other.kind === 'collect_evidence' ? 'HX-450' : 'HX-1200';
+    const quote = 'A legible serial number is required for any claim.';
+    const checked = other.kind === 'collect_evidence' ? {
+      ...other, warranty: { ...other.warranty, quote }, docAnswer: { ...other.docAnswer, citations: other.docAnswer.citations.map(c => ({ ...c, quote })) },
+    } : other;
     await put(page, 'cases', {
       ...stopped.SharedCase[0], id: heat.id, technicianId: heat.technicianId,
       payload: { ...stopped.SharedCase[0].payload, card: { ...stopped.SharedCase[0].payload.card,
         equipment: 'Halvorn ' + model + ' industrial pump', serialNumber: null, symptom: other.docAnswer.question },
         device: { model, serialNumber: null } },
-      decision: { ...other, origin: 'demo_fixture' },
+      decision: { ...checked, origin: 'demo_fixture' },
     });
-    await expect(page.getByText(other.summary, { exact: true })).toBeVisible();
+    const summary = other.kind === 'file_warranty_claim' ? 'File a warranty claim. Warranty: COVERED (p. 1): ' + checked.warranty.quote
+      : other.kind === 'collect_evidence' ? 'Collect: nameplate photo, failed part kept. Warranty: INSUFFICIENT_EVIDENCE (p. 2): ' + quote
+      : 'Ask the network to review this case.';
+    await expect(page.getByText(summary, { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(other.summary, { exact: true })).toHaveCount(0);
     await expect(steps(page)).toHaveCount(0);
     await capture(page, info, other.kind + '-390');
   }
@@ -287,11 +296,12 @@ for (const width of [390, 1440]) {
     await viewport(page, width);
     const firstCheck = approve(page);
     const save = page.getByRole('button', { name: 'Save: Fixed on first visit' });
-    await firstCheck.click({ position: { x: 4, y: 4 } });
-    await expect(firstCheck).toBeChecked();
     await expect(page.getByRole('region', { name: 'FIX ON SITE · COVERED', exact: true })).toBeVisible();
     await expect(page.getByText('4 steps', { exact: true })).toBeVisible();
     await expect(steps(page)).toHaveCount(0);
+    await firstCheck.click({ position: { x: 4, y: 4 } });
+    await expect(firstCheck).toBeChecked();
+    await expect(steps(page)).toBeEnabled();
     await expect(save).toBeEnabled();
     if (width === 390) {
       for (const control of [firstCheck, save, page.getByText('Parts needed', { exact: true }), page.getByRole('tab', { name: 'Steps' })]) {
@@ -309,7 +319,7 @@ for (const width of [390, 1440]) {
     await put(page, 'cases', { ...heat, payload: { ...heat.payload,
       device: { ...heat.payload.device, serialNumber: 'AW9-' + 'X'.repeat(60) } }, decision });
     await expect(approve(page)).toHaveCount(0);
-    await expect(page.getByText('Review before repair')).toBeVisible();
+    await expect(page.getByText('Ask the network to review this case.', { exact: true }).first()).toBeVisible();
     await capture(page, info, 'authorization-' + width);
   });
 

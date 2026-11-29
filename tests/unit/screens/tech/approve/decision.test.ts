@@ -51,7 +51,7 @@ describe('decision after approval', () => {
       expect(view.decision).toMatchObject({ kind: 'escalate', stopRuleIds: [rule], steps: [], fieldActionId: null });
       expect(view.decision.summary).toContain('Do not reset again.');
       await view.citations;
-    } else if (kind === 'stop') {
+    } else if (kind !== 'fix_on_site') {
       expect(view.decision).toMatchObject({ kind: 'escalate', stopRuleIds: [], steps: [] });
     } else {
       expect(view.decision).toEqual({ ...decision, stopRuleIds: [] });
@@ -74,5 +74,52 @@ describe('decision after approval', () => {
     const stale = { ...record, payload: { ...record.payload, version: 'older-version' } };
     await expect(requestDecision(repo, stale, null, true)).rejects.toThrow(/different version/);
     expect((await repo.get('cases', CASE_ID))?.decision).toBeNull();
+  });
+});
+
+describe('stored decision properties', () => {
+  it('rebuilds display fields across corrupt records and rule ID shapes', async () => {
+    const repo = setup();
+    try {
+      const record = (await repo.get('cases', CASE_ID))!;
+      const original = await requestDecision(repo, record, null, true);
+      const marker = 'UNTRUSTED STORED ACTION';
+      const rule = 'stop_aw9_high_pressure_returns';
+      const prefix = original.docAnswer.citations[0].quote.slice(0, 12);
+      const variants = [
+        { summary: marker }, { steps: [marker] }, { safetyFirst: [marker] },
+        { docAnswer: null }, { warranty: null }, { kind: 'stop' },
+        { warranty: { ...original.warranty, status: 'COVERED', quote: marker, pdfPage: 1 } },
+        { kind: 'collect_evidence', fieldActionId: original.fieldActionId,
+          docAnswer: { ...original.docAnswer, citations: [{ ...original.docAnswer.citations[0], quote: prefix }] },
+          warranty: { ...original.warranty, quote: prefix, pdfPage: 1 } },
+      ];
+      for (const ids of [undefined, null, {}, [], ['old'], [rule], [42, rule, 'foreign', rule]]) {
+        for (const change of variants) {
+          const stored = { ...original, ...change, stopRuleIds: ids } as typeof original;
+          const newHit = { ...record, payload: { ...record.payload, card: { ...record.payload.card, symptom: 'Safety switch bridged.' } } };
+          const stopped = await readStoredView(repo, newHit, stored);
+          const expectedIds = ['stop_aw9_safety_bypass'];
+          if (Array.isArray(ids) && ids.includes(rule)) expectedIds.push(rule);
+          expect(stopped.decision).toMatchObject({ kind: 'stop', fieldActionId: null, steps: [],
+            stopRuleIds: expectedIds, docAnswer: { citations: [] }, warranty: { quote: null, pdfPage: null } });
+          expect(stopped.decision.summary).not.toContain('Manual not attached');
+          expect(await stopped.citations).not.toContainEqual(original.docAnswer.citations[0]);
+          const view = await readStoredView(repo, record, stored);
+          expect(JSON.stringify(view.decision)).not.toContain(marker);
+          if (Array.isArray(ids) && ids.includes(rule)) {
+            expect(view.decision).toMatchObject({ stopRuleIds: [rule], fieldActionId: null, steps: [],
+              docAnswer: { citations: [] }, warranty: { pdfPage: null, quote: null } });
+            expect(view.decision.summary).toContain('Do not reset again.');
+            expect(await view.citations).not.toContainEqual(original.docAnswer.citations[0]);
+          } else {
+            expect(view.decision.stopRuleIds).toEqual([]);
+            expect(view.decision.steps).toEqual(view.decision.kind === 'fix_on_site' ? original.steps : []);
+          }
+        }
+      }
+    } finally {
+      repo.close();
+    }
   });
 });

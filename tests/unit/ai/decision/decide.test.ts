@@ -232,7 +232,7 @@ describe('decideOnSite offline', () => {
     ['escalate', { kind: 'escalate' }],
     ['collect_evidence', { kind: 'collect_evidence' }],
   ])('%s: picked on the device from the saved catalogue and marked offline', async (kind, over) => {
-    const { decision, offline, notice } = await decideOnSite(hxBase(), deps('unreachable', local(over)));
+    const { decision, offline, notice } = await decideOnSite(hxBase(), deps('unreachable', [...local(over), ...local(over)]));
     expect(offline).toBe(true);
     expect(notice).toBe(OFFLINE_NOTICE);
     // Offline no clause is confirmed, so a proposed claim is never filed.
@@ -294,7 +294,7 @@ describe('decideOnSite gate', () => {
       warranty: { status: 'COVERED', reason: 'Maintenance.', docId: 'doc_aw9_manual', pdfPage: 3, quote: 'Unchecked sentence.' }, missingEvidence: [],
     };
     const { decision } = await decideOnSite(hpBase(), deps([{ text: answer }, { text: answer }]));
-    expect(decision.docAnswer.citations).toEqual([hpAction.source]);
+    expect(decision.docAnswer.citations).toEqual([]);
     expect(decision.warranty).toMatchObject({ status: 'NEEDS_REVIEW', quote: null });
   });
 
@@ -374,8 +374,11 @@ describe('decideOnSite gate', () => {
 
   it('fix_on_site for a technician without the qualification becomes escalate without steps', async () => {
     const input = { ...hxBase(), technician: { ...(case3.Technician[0] as Technician), certifications: [] } };
-    const { decision } = await decideOnSite(input, deps([{ text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: hxSealAction.id }) }]));
-    expect(decision).toMatchObject({ kind: 'escalate', qualified: false, steps: [], safetyFirst: [] });
+    const turn = { text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: hxSealAction.id }) };
+    const log: unknown[] = [];
+    const { decision } = await decideOnSite(input, deps([turn, turn], [], log));
+    expect(log).toHaveLength(2);
+    expect(decision).toMatchObject({ kind: 'escalate', fieldActionId: null, steps: [], safetyFirst: [] });
     expect(decision.summary).toContain('qualification electrical');
   });
 });
@@ -431,11 +434,11 @@ describe('decideOnSite warranty clause', () => {
     expect(decision.bytesSent).toBeGreaterThan(bytesOf(log[0]));
   });
 
-  it('a retry that drops the position keeps the first status with its own reason', async () => {
+  it('an accepted correction replaces the rejected position', async () => {
     const second = { ...position('NEEDS_REVIEW'), warranty: { status: 'NEEDS_REVIEW', reason: 'Second answer: needs a person.', docId: null, pdfPage: null, quote: null } };
     const { decision } = await decideOnSite(hxBase(), deps([{ text: position('INSUFFICIENT_EVIDENCE') }, { text: second }]));
-    expectNoCitation(decision, 'INSUFFICIENT_EVIDENCE');
-    expect(decision.warranty.reason).toContain('serial number is not visible');
+    expect(decision.kind).toBe('collect_evidence');
+    expect(decision.warranty.reason).not.toContain('serial number is not visible');
     expect(decision.warranty.reason).not.toContain('Second answer');
   });
 
@@ -481,15 +484,16 @@ describe('decideOnSite warranty clause', () => {
     expect(decision.summary).toBe('Collect: nameplate photo.');
   });
 
-  it('lost connectivity during the retry keeps the first answer with no citation', async () => {
+  it.each([true, false])('uses the last attempt locally after connectivity loss (valid=%s)', async valid => {
     let calls = 0;
-    const flaky: DecisionDeps = { ...deps([]), cloudModel: async () => ({ generateContent: async () => {
+    const flaky: DecisionDeps = { ...deps([], [{ text: valid ? { kind: 'collect_evidence', fieldActionId: null, summary: 'Review' } : {} }]), cloudModel: async () => ({ generateContent: async () => {
       if (calls++ > 0) throw offlineError();
       return fakeModel([{ text: position('INSUFFICIENT_EVIDENCE') }]).generateContent({ contents: [] });
     } }) };
     const { decision, offline } = await decideOnSite(hxBase(), flaky);
-    expect(offline).toBe(false);
-    expectNoCitation(decision, 'INSUFFICIENT_EVIDENCE');
+    expect(offline).toBe(true);
+    expect(decision.kind).toBe(valid ? 'collect_evidence' : 'escalate');
+    expect(decision.warranty.status).toBe('NEEDS_REVIEW');
   });
 
   // Every first answer and every retry take each value of each dimension; the invariants hold for every pair.
@@ -550,7 +554,7 @@ describe('decideOnSite warranty clause', () => {
         if (!unsafe && first.kind.startsWith('bad') && answered !== 2) problems.push(`${label}: malformed answer skipped retry`);
         const chosen = answered === 1 ? first : second;
         if (!unsafe && !offline && first.cites === 'badSingle' && answered !== 2) problems.push(`${label}: singleton skipped retry`);
-        if (!offline && !unsafe && !chosen.kind.startsWith('bad') && (actionSelected || chosen.kind !== 'fix_on_site') && chosen.cites === 'single' && !d.docAnswer.citations.some((c) => c.quote === serialClause.quote)) problems.push(`${label}: singleton lost`);
+        if (!offline && !unsafe && first.cites === 'single' && answered !== 2) problems.push(`${label}: singleton accepted`);
         if (d.summary.includes('MODEL_ONLY_INSTRUCTION') || d.docAnswer.answer !== d.summary) problems.push(`${label}: model summary`);
         if (!unsafe && chosen.kind === 'file_warranty_claim' && d.warranty.status === 'COVERED' && d.warranty.quote && d.kind !== 'file_warranty_claim') problems.push(`${label}: supported claim lost`);
         if (d.kind === 'file_warranty_claim' && !(d.warranty.status === 'COVERED' && d.warranty.quote)) problems.push(`${label}: unsupported claim`);
@@ -634,5 +638,145 @@ describe('dispatchStockCall', () => {
       .toMatchObject({ inVan: 1, inWarehouse: 5, priceEur: 108 });
     expect(dispatchStockCall({ name: 'checkPartStock', args: { partNumber: 'HX-NOPE' } }, input)).toHaveProperty('error');
     expect(dispatchStockCall({ name: 'deleteStock', args: {} }, input)).toHaveProperty('error');
+  });
+});
+
+describe('frozen acceptance properties', () => {
+  const repair = { ...cloudAnswer(), kind: 'fix_on_site', fieldActionId: hxSealAction.id };
+  const marker = 'UNTRUSTED MODEL INSTRUCTION';
+  const fields = ['kind', 'fieldActionId', 'summary', 'citations', 'citations.0.docId', 'citations.0.pdfPage',
+    'citations.0.quote', 'warranty', 'warranty.status', 'warranty.reason', 'warranty.docId',
+    'warranty.pdfPage', 'warranty.quote', 'missingEvidence'];
+
+  it.each(fields)('rejects each malformed %s on either attempt', async path => {
+    for (const value of [undefined, null, 42.5, '', '   ', {}, [null]]) {
+      const raw = structuredClone(repair);
+      const keys = path.split('.');
+      const field = keys.pop()!;
+      const parent = keys.reduce<Record<string, unknown>>((node, key) => node[key] as Record<string, unknown>, raw);
+      if (value === undefined) delete parent[field];
+      else parent[field] = value;
+      for (const correct of [true, false]) {
+        const log: unknown[] = [];
+        const result = await decideOnSite(hxBase(), deps([{ text: raw }, { text: correct ? repair : raw }], [], log));
+        expect(log, path).toHaveLength(2);
+        expect(result.decision.kind).toBe(correct ? 'fix_on_site' : 'escalate');
+        expect(result.decision.steps).toEqual(correct ? hxSealAction.steps : []);
+        if (!correct) expect(result.decision.warranty.status).toBe('NEEDS_REVIEW');
+      }
+    }
+  });
+
+  it('strips extra fields and model text from both minimal answers', async () => {
+    const local = { kind: 'escalate', fieldActionId: null, summary: marker, steps: [marker] };
+    const cloud = { ...local, missingEvidence: [], citations: [], warranty: {
+      status: 'NEEDS_REVIEW', reason: marker, docId: null, pdfPage: null, quote: null, note: marker,
+    } };
+    for (const model of [deps([{ text: cloud }]), deps('offline', [{ text: local }])]) {
+      const result = await decideOnSite(hxBase(), model);
+      expect(JSON.stringify(result.decision)).not.toContain(marker);
+    }
+  });
+
+  it('accepts any current authorization with all required capabilities', async () => {
+    const input = hxBase();
+    const auth = input.technician.authorizations[0];
+    const cert = input.technician.certifications[0];
+    const day = input.now.slice(0, 10);
+    for (const validUntil of [null, day, '2026-11-27']) {
+      for (const shadow of [{ ...auth, level: 'installer' as const }, { ...auth, family: 'heat_pump' as const },
+        { ...auth, manufacturer: 'Other' }]) {
+        for (const reverse of [false, true]) {
+          const entries = [shadow, { ...auth, validUntil }];
+          const technician = { ...input.technician, authorizations: reverse ? entries.reverse() : entries };
+          const result = await decideOnSite({ ...input, technician }, deps([{ text: repair }, { text: repair }]));
+          expect(result.decision.kind).toBe(validUntil === '2026-11-27' ? 'escalate' : 'fix_on_site');
+        }
+      }
+    }
+    const unverified = { ...input.technician, certifications: [{ ...cert, verifiedBy: null }] };
+    const denied = await decideOnSite({ ...input, technician: unverified }, deps([{ text: repair }, { text: repair }]));
+    expect(denied.decision.steps).toEqual([]);
+    const noCert = { ...hxSealAction, requiredQualifications: [] };
+    const noAuth = { ...input.technician, authorizations: [] };
+    expect((await decideOnSite({ ...input, actions: [noCert], technician: noAuth }, deps([{ text: repair }, { text: repair }]))).decision.steps).toEqual([]);
+  });
+
+  it('separates stock turns from attempts and drops parts from rejected answers', async () => {
+    const call = { name: 'checkPartStock', args: { partNumber: 'HX-SEAL-850' } };
+    const final = { text: cloudAnswer() };
+    for (const rounds of [0, 1, 2, 3]) {
+      const turns = Array.from({ length: rounds }, () => ({ calls: [call], text: cloudAnswer() }));
+      const log: unknown[] = [];
+      const { decision } = await decideOnSite(hxBase(), deps([...turns, final], [], log));
+      expect(log).toHaveLength(rounds + 1);
+      expect(decision.kind).toBe('file_warranty_claim');
+      expect(decision.partsAvailability.length).toBe(rounds > 0 && rounds < 3 ? 1 : 0);
+    }
+    const malformed = { calls: [null] as unknown as FunctionCall[], text: cloudAnswer() };
+    const log: unknown[] = [];
+    const { decision } = await decideOnSite(hxBase(), deps([malformed, { text: repair }], [], log));
+    expect(log).toHaveLength(2);
+    expect(decision.kind).toBe('fix_on_site');
+    const input = { ...hxBase(), stock: stock.filter(row => row.networkId === 'net_other') };
+    expect(dispatchStockCall(call, input)).toHaveProperty('error');
+  });
+
+  it('maps only confirmed threshold findings and suppresses them under STOP', async () => {
+    const input = hpBase();
+    const threshold = hpAction.thresholds![0];
+    for (const value of [threshold.value - 1, threshold.value, threshold.value + 1, NaN, Infinity]) {
+      for (const key of [threshold.reading, 'other']) {
+        for (const unit of [threshold.unit, 'other']) {
+          for (const stopped of [true, false]) {
+            const rule = { ...unsafeRule, packId: input.pack.id,
+              when: { severityAtLeast: null, errorCodes: ['MATCH'], symptomKeywords: [] } };
+            const result = await decideOnSite({ ...input, readings: [{ value, key, unit }],
+              stopRulePacks: [{ packId: input.pack.id, packVersion: input.pack.version, rules: [rule] }],
+              errorCodes: stopped ? ['MATCH'] : [],
+            }, deps('offline', [{ text: { ...repair, fieldActionId: hpAction.id } }]));
+            expect(result.decision.summary.includes(' reads ')).toBe(!stopped && Number.isFinite(value)
+              && key === threshold.reading && unit === threshold.unit);
+          }
+        }
+      }
+    }
+  });
+});
+
+describe('device correction controls', () => {
+  it('spends one retry on every corrupt required local field', async () => {
+    const valid: Record<string, unknown> = { kind: 'fix_on_site', fieldActionId: hxSealAction.id, summary: 'Review' };
+    for (const key of Object.keys(valid)) {
+      for (const value of [undefined, null, false, [], {}, '', ' ']) {
+        const invalid = { ...valid, [key]: value };
+        for (const correction of [valid, invalid]) {
+          const log: unknown[] = [];
+          const { decision } = await decideOnSite(hxBase(), deps('unreachable', [{ text: invalid }, { text: correction }], log));
+          expect(log).toHaveLength(2);
+          expect(decision.kind).toBe(correction === valid ? 'fix_on_site' : 'escalate');
+          expect(decision.warranty.status).toBe('NEEDS_REVIEW');
+        }
+      }
+    }
+  });
+
+  it('accepts the full source span only and excludes ambiguous STOP links', async () => {
+    const input = hxBase();
+    const clause = 'Warranty applies only after commissioning.';
+    const doc = { ...input.documents[0], pages: ['Warranty applies only', clause] };
+    const reference = { docId: hxDoc.id, pdfPage: 1, quote: clause.toUpperCase() };
+    const reply = cloudAnswer({ citations: [reference], warranty: { status: 'COVERED', reason: 'Review', ...reference } });
+    const { decision } = await decideOnSite({ ...input, documents: [doc] }, deps([{ text: reply }]));
+    expect(decision.warranty).toMatchObject({ pdfPage: 2, quote: clause });
+    expect(decision.docAnswer.citations[0]).toMatchObject({ pdfPage: 2, quote: clause });
+    const rule = { ...unsafeRule, source: { pdfPage: 2, quote: clause } };
+    const twin = { ...doc, entry: { ...doc.entry, id: 'second_doc' } };
+    const result = await decideOnSite({ ...input, payload: hxPayload({ symptom: 'exposed wiring' }),
+      pack: { ...input.pack, docIds: [doc.entry.id, twin.entry.id] }, documents: [doc, twin],
+      stopRulePacks: [{ packId: input.pack.id, packVersion: input.pack.version, rules: [rule] }],
+    }, deps([]));
+    expect(result.decision.summary).toBe(rule.message);
+    expect(result.decision.docAnswer.citations).toEqual([]);
   });
 });

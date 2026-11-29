@@ -75,7 +75,7 @@ describe('on-site decision delivered to the technician', () => {
   it('drops an invented quote on a valid page and leaves the warranty with no citation after one retry', async () => {
     const deps = sdkReply(proposal({ citations: [citation, { ...citation, quote: 'This part lasts forever.' }] }));
     const { decision } = await decideOnSite(input, deps);
-    expect(decision.docAnswer.citations).toEqual([action.source]);
+    expect(decision.docAnswer.citations).toEqual([]);
     expect(decision.warranty).toMatchObject({ status: 'NEEDS_REVIEW', quote: null });
     expect(decision.warranty.reason.startsWith('No citation:')).toBe(true);
   });

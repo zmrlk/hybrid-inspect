@@ -155,15 +155,27 @@ export async function diagnose(card: DiagnosticCard, context: Context, cloudMode
       if (typeof request !== 'object' || !('contents' in request)) throw new Error('Expected a catalogue decision request.');
       const [first, ...rest] = request.contents;
       // The first catalogue round can require a stock lookup. The final round must return the checked JSON decision.
+      const { generationConfig, ...restRequest } = request;
       const result = await send({
-        ...request, ...(request.toolConfig ? {} : { tools: [] }),
+        ...restRequest, ...(request.toolConfig ? { generationConfig } : { tools: [] }),
         contents: [prompt, turn, { ...readReply, parts: [...readReply.parts, ...first.parts] }, ...rest],
       });
-      if (!result.response.functionCalls()?.length) evidenceLine = JSON.parse(result.response.text()).evidenceLine;
+      try {
+        evidenceLine = result.response.functionCalls()?.length ? undefined : JSON.parse(result.response.text())?.evidenceLine;
+      } catch {
+        evidenceLine = undefined;
+      }
       return result;
     } }),
   });
 
+  if (decision.kind === 'escalate' && !decision.stopRuleIds.length && !decision.docAnswer.citations.length) {
+    return {
+      kind: 'review' as const, nextStep: decision.kind, fieldActionId: null, summary: decision.summary,
+      steps: [], safetyFirst: [], reading: null, citation: null, warranty: decision.warranty, stopRuleIds: [],
+      origin: decision.origin, ms: Math.round(performance.now() - started), bytesSent,
+    };
+  }
   const rule = STOP_RULE_PACKS.find(p => p.packId === pack.id && p.packVersion === pack.version)?.rules
     .find(r => decision.stopRuleIds.includes(r.id) && r.decision === decision.kind);
   const action = decision.kind === 'fix_on_site' ? context.actions.find(a => a.id === decision.fieldActionId) : undefined;

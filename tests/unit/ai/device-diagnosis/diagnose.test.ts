@@ -100,7 +100,7 @@ describe('approved controller diagnosis', () => {
     approveDiagnosticCard(card);
     await expect(diagnose(card, context, cloud({ line: 29 }).factory)).rejects.toThrow('approved reading');
     const fabricated = await diagnose(card, context, cloud({ quote: 'Fabricated' }).factory);
-    expect(fabricated.warranty).toMatchObject({ status: 'NEEDS_REVIEW', pdfPage: null });
+    expect(fabricated).toMatchObject({ kind: 'review', steps: [], citation: null, warranty: { status: 'NEEDS_REVIEW', pdfPage: null } });
     const model = cloud();
     await expect(diagnose(card, { ...context, documents: [] }, model.factory)).rejects.toThrow('verified pack PDF');
     expect(model.factory).not.toHaveBeenCalled();

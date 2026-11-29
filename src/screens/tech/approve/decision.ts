@@ -1,9 +1,10 @@
 import { reviewView, stopView } from '../../../ai/decision/stopView';
 import { InferenceSource, type GenerateContentResult } from 'firebase/ai';
-import { decideOnSite, defaultDeps, type DecisionDeps, type DecisionInput, type PackDocument } from '../../../ai/decision/decide';
+import { decideOnSite, restoreDecision, defaultDeps, type DecisionDeps, type DecisionInput, type PackDocument } from '../../../ai/decision/decide';
 import { loadDraftDocument } from '../../../ai/action-draft/draft';
 import { docTarget, docsForModel } from '../../../domain/docs/library';
 import type { Repository } from '../../../data/repository';
+import { ServiceDecisionSpec, parse } from '../../../domain';
 import type { DocCitation, DocLibraryEntry, ServiceDecision, SharedCase } from '../../../domain';
 import { runCloud } from '../../../lib/cloud/resilience';
 import { ensureSignedIn } from '../../../lib/firebase/auth';
@@ -61,21 +62,44 @@ export interface StoredView {
 /** Determine the current instruction before loading the optional evidence for its citation cards. */
 export async function readStoredView(repo: Repository, record: SharedCase, decision: ServiceDecision): Promise<StoredView> {
   const symptom = record.payload.card.symptom;
+  const origin = decision?.origin;
+  const context = {
+    origin: origin === 'in_cloud' || origin === 'demo_fixture' || origin === 'on_device' ? origin : 'manual' as const,
+    ms: Number.isFinite(decision?.ms) && decision.ms >= 0 ? decision.ms : 0,
+    bytesSent: Number.isFinite(decision?.bytesSent) && decision.bytesSent >= 0 ? decision.bytesSent : 0,
+    decidedAt: typeof decision?.decidedAt === 'string' && Number.isFinite(Date.parse(decision.decidedAt))
+      ? decision.decidedAt : record.payload.approvedAt,
+    offline: decision?.offline === true || origin === 'on_device',
+    stopRuleIds: Array.isArray(decision?.stopRuleIds) ? decision.stopRuleIds.filter(id => typeof id === 'string') : [],
+  };
   const device = await repo.get('devices', record.deviceId);
   const pack = device && await repo.get('devicePacks', device.packId);
-  if (!pack || !device) return { decision: reviewView(decision, symptom, 'Device documentation unavailable. Ask the network to review this case.') };
+  if (!pack || !device) return { decision: reviewView(context, symptom, 'Device documentation unavailable. Ask the network to review this case.') };
   const input = { packId: pack.id, packVersion: pack.version, severity: record.payload.card.severity, symptom, errorCodes: [] };
-  const stopped = stopView(decision, input, []);
+  const stopped = stopView(context, input, []);
   if (!stopped) {
-    if (decision.kind === 'stop') {
-      return { decision: reviewView(decision, symptom, 'No current stop rule confirms the stored decision. Ask the network to review this case.') };
+    if (decision?.kind === 'stop') {
+      return { decision: reviewView(context, symptom, 'No current stop rule confirms the stored decision. Ask the network to review this case.') };
     }
-    return { decision: decision.stopRuleIds.length ? { ...decision, stopRuleIds: [] } : decision };
+    try {
+      const stored = parse(ServiceDecisionSpec, { ...decision, stopRuleIds: [] }, '$decision');
+      const fixture = stored.origin === 'demo_fixture';
+      const data = await decisionInput(repo, record, null, !fixture);
+      let rebuilt = restoreDecision(stored, data);
+      if (!rebuilt && fixture && (stored.warranty.quote !== null || stored.docAnswer.citations.length)) {
+        const documents = await Promise.all(data.documents.map(doc => packDocument(doc.entry)));
+        rebuilt = restoreDecision(stored, { ...data, documents });
+      }
+      if (rebuilt) return { decision: stored.origin === 'demo_fixture' ? rebuilt : withUnattachedManuals(rebuilt, data) };
+    } catch {
+      // Missing source records and malformed legacy decisions both require review.
+    }
+    return { decision: reviewView(context, symptom, 'Ask the network to review this case.') };
   }
   const citations = repo.list('docLibrary', { networkId: device.networkId }).then(async library => {
     const entries = docsForModel(library, docTarget(device, pack)).filter(entry => pack.docIds.includes(entry.id));
     const documents = await Promise.all(entries.map(packDocument));
-    return stopView(decision, input, documents)?.docAnswer.citations ?? [];
+    return stopView(context, input, documents)?.docAnswer.citations ?? [];
   }).catch(() => []);
   return { decision: stopped, citations };
 }
