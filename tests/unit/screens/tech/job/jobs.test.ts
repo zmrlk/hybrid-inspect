@@ -51,6 +51,13 @@ describe('technician jobs on this device', () => {
     expect(() => markPaid(d, 'missing', 'cash', 1, now)).toThrow('no longer');
   });
 
+  it('requires an explicit free visit to settle zero euros', () => {
+    const directory = withJob();
+    expect(() => markPaid(directory, 'j1', 'cash', 0, now)).toThrow();
+    expect(() => markPaid(directory, 'j1', 'free', 1, now)).toThrow();
+    expect(markPaid(directory, 'j1', 'free', 0, now).jobs![0].payment).toMatchObject({ method: 'free', status: 'paid', amountEur: 0 });
+  });
+
   it('parses typed amounts strictly', () => {
     expect(['140', '140.50', '140,5', ' 0 '].map(parseAmount)).toEqual([140, 140.5, 140.5, 0]);
     expect(['', '-5', 'abc', '1.234', '100001', '1e3'].map(parseAmount)).toEqual([null, null, null, null, null, null]);

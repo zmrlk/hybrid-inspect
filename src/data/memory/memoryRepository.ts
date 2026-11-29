@@ -1,7 +1,7 @@
 import { CaseImageSpec, checkCaseImage, parse, type CaseImage } from '../../domain';
 import { walkthroughImage } from './seed/images';
 import {
-  COLLECTIONS, checkApproval, keyOf, matches, planCloseVisit,
+  COLLECTIONS, scheduledOrder, checkApproval, keyOf, matches, planCloseVisit,
   type CollectionName, type DemoSeed, type DocOf, type Repository, type Unsubscribe, type Where,
 } from '../repository';
 
@@ -178,6 +178,16 @@ export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): Mem
       const image = images.get(caseId);
       return image ? { ...image, jpeg: new Uint8Array(image.jpeg) } : null;
     },
+    async scheduleVisit(expected, visit, creating) {
+      const clean = validate('visits', visit);
+      const current = store.get('workOrders')!.get(expected.id) as DocOf<'workOrders'> | undefined;
+      const last = current?.visitIds.at(-1);
+      const previous = last && store.get('visits')!.get(last) as DocOf<'visits'> | undefined;
+      const order = scheduledOrder(expected, current ?? null, clean, previous || null, creating);
+      write('visits', clean);
+      write('workOrders', order);
+    },
+
     async closeVisit(req) {
       // Plans and writes with no await in between, so no other write of this tab can interleave.
       const visit = store.get('visits')!.get(req.visitId) as DocOf<'visits'> | undefined ?? null;

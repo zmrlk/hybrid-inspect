@@ -68,7 +68,7 @@ export function parseAmount(text: string): number | null {
 
 /** Records the payment and the visit in the customer's history in one change. */
 export function markPaid(directory: CustomerDirectory, id: string, method: PaymentMethod, amountEur: number, now: Date): CustomerDirectory {
-  if (!Number.isFinite(amountEur) || amountEur < 0 || amountEur > AMOUNT_MAX) throw new Error('Enter the amount received.');
+  if (!Number.isFinite(amountEur) || (method === 'free' ? amountEur !== 0 : amountEur <= 0) || amountEur > AMOUNT_MAX) throw new Error('Enter the amount received.');
   const paid = updateJob(directory, id, (job) => ({
     ...job, payment: { status: 'paid', method, amountEur, paidAt: now.toISOString() }, closedAt: job.closedAt ?? now.toISOString(),
   }));
@@ -80,7 +80,7 @@ export function closeUnpaid(directory: CustomerDirectory, id: string, now: Date)
   return recordVisit(updateJob(directory, id, (job) => ({ ...job, closedAt: job.closedAt ?? now.toISOString() })), id, now);
 }
 
-export const methodLabels: Record<PaymentMethod, string> = { cash: 'Cash', card: 'Card', transfer: 'Transfer' };
+export const methodLabels: Record<PaymentMethod, string> = { free: 'Free visit', cash: 'Cash', card: 'Card', transfer: 'Transfer' };
 
 export function paymentLabel(job: Job): string {
   return job.payment.status === 'paid'
