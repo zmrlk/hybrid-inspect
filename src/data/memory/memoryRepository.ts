@@ -1,5 +1,5 @@
 import { CaseImageSpec, checkCaseImage, parse, type CaseImage } from '../../domain';
-import { visitAssignments } from './visitAssignments';
+import { type AssignmentLocks, visitAssignments } from './visitAssignments';
 import { walkthroughImage } from './seed/images';
 import {
   COLLECTIONS, scheduledOrder, checkApproval, keyOf, matches, planCloseVisit,
@@ -37,13 +37,15 @@ const isCollection = (c: unknown): c is CollectionName => typeof c === 'string' 
  * ponytail: last write wins per document and the late-tab handshake is not ordered against writes
  * made in the same instant; the Firestore adapter replaces this for anything beyond a demo.
  */
-export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): MemoryRepository {
+export function createMemoryRepository(
+  demoId: string, seed: DemoSeed = {}, locks: AssignmentLocks | null = globalThis.navigator?.locks ?? null,
+): MemoryRepository {
   const store: Store = new Map(Object.keys(COLLECTIONS).map((c) => [c as CollectionName, new Map()]));
   const listeners = new Set<Listener>();
   /** Masked images by case id, kept beside the cases as Firestore keeps them in `cases/{id}/image/main`. */
   let images = new Map<string, CaseImage>();
   const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(`redactbay-demo:${demoId}`);
-  const assignments = channel && navigator.locks ? visitAssignments(demoId) : null;
+  const assignments = channel && locks ? visitAssignments(demoId, locks) : null;
   let adoptedPeerState = false;
   let lastChange: string | null = null;
   const syncListeners = new Set<(at: string | null) => void>();
@@ -192,7 +194,7 @@ export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): Mem
         write('workOrders', order);
       };
       if (assignments) await assignments.commit(expected.id, clean.sequence, assign);
-      else if (channel) throw new Error('Cross-tab assignment requires Web Locks.');
+      // Without Web Locks the synchronous check and write protect assignments within this tab.
       else assign();
     },
 
