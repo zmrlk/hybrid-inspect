@@ -14,7 +14,7 @@ export interface ReplyDraftInput {
   sharedCase: SharedCase;
   /** Conversation of this case, oldest first. */
   messages: Message[];
-  contactNames?: readonly string[];
+  contactNames: readonly string[];
 }
 
 export interface ReplyDraft {
@@ -95,15 +95,19 @@ export function parseReply(text: string): string {
   return reply.trim();
 }
 
+export function replyContacts(shared: SharedCase, orderSite: { contactName: string | null } | null): string[] {
+  return [shared.payload.site, orderSite].flatMap(site => site?.contactName ? [site.contactName] : []);
+}
+
 /** These names stay on-device and are used only for contact detection. */
 export async function caseContactNames(repo: Repository, shared: SharedCase | null): Promise<string[]> {
   if (!shared) throw new Error('The case is unavailable.');
   const order = await repo.get('workOrders', shared.workOrderId);
-  return [shared.payload.site, order?.site].flatMap(site => site?.contactName ? [site.contactName] : []);
+  return replyContacts(shared, order?.site ?? null);
 }
 
 /** Problems that block sending; an empty list means the text may be sent. */
-export function checkReply(text: string, contactNames: readonly string[] = []): ReplyIssue[] {
+export function checkReply(text: string, contactNames: readonly string[]): ReplyIssue[] {
   const issues: ReplyIssue[] = [];
   const trimmed = text.trim();
   if (trimmed === '') issues.push({ code: 'empty', message: 'Write a reply before sending.' });
@@ -133,7 +137,7 @@ export async function draftReply(
 ): Promise<ReplyDraft> {
   const caseId = input.sharedCase.id;
   const contact = input.sharedCase.payload.site?.contactName;
-  const names = [...(input.contactNames ?? []), ...(contact ? [contact] : [])];
+  const names = [...input.contactNames, ...(contact ? [contact] : [])];
   if (input.sharedCase.decision?.kind === 'stop' || input.sharedCase.decision?.stopRuleIds.length)
     return manualDraft(caseId, 'Work stopped. Contact network support.');
   if (findContactData(input.sharedCase.payload.card, names).length || input.messages.some(message => checkReply(message.text, names).some(issue => issue.code === 'contact_data')))
@@ -173,7 +177,7 @@ export function cancelReply(session: ReplySession): void {
 }
 
 export interface SendContext {
-  contactNames?: readonly string[];
+  contactNames: readonly string[];
   caseId: string;
   from: { role: RoleId; id: string };
   newId: () => string;

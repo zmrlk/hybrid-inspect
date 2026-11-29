@@ -23,9 +23,10 @@ it('a support draft for a stopped case cannot publish model-written procedural t
       response: { text: () => JSON.stringify({ reply: wrong }), inferenceSource: 'on_device' },
     }),
   };
-  const draft = await draftReply({ sharedCase: stopped, messages: [] }, fake as never);
+  const draft = await draftReply({ sharedCase: stopped, messages: [], contactNames: [] }, fake as never);
   const saved: string[] = [];
   await sendReply(openReply(draft), draft.text, {
+    contactNames: [],
     caseId: sample.id,
     from: { id: 'net_support_01', role: 'net_support' },
     newId: () => 'msg_check',
