@@ -1,3 +1,4 @@
+import { strings as s, gateMessage } from './strings';
 import {
   CASE_IMAGE_MAX_BYTES, CASE_IMAGE_MAX_SIDE, SiteContactSpec, checkCaseImage, parse, toSharedCase,
   type ActiveCaseDraft, type CaseImage, type SharedCase, type SiteContact,
@@ -39,6 +40,7 @@ async function finalImage(masked: Blob) {
   return { image, ...size };
 }
 
+export class MaskReviewError extends Error {}
 export class PrivateNoteError extends Error {}
 
 /**
@@ -51,30 +53,34 @@ export async function preparePreview(
   confirmedWithoutModel = false,
 ) {
   if (!draft.rawPhoto || !draft.maskedExport || draft.review?.photoCheck !== 'OK') {
-    throw new Error('Check the original photo and its masks before approval.');
+    throw new MaskReviewError(s.checkOriginal);
   }
   const noteFindings = findContactData({ ...draft.card, symptom: draft.note }).filter(f => f.field === 'symptom');
   if (noteFindings.length || draft.review.findings.some(f => f.cell === null)) {
-    throw new PrivateNoteError('Remove contact details from the capture note. Use the site section for contact information.');
+    throw new PrivateNoteError(s.privateNote);
   }
   if (!draft.workOrderId || !draft.visitId || !draft.deviceId) {
-    throw new Error('Select the visit and device for this case before approval.');
+    throw new Error(s.selectDevice);
   }
   const masked = await maskForCloud(draft.rawPhoto, draft.masks);
   if (await sha256(await masked.arrayBuffer()) !== await sha256(await draft.maskedExport.arrayBuffer())) {
-    throw new Error('The photo or masks changed. Check the masked photo again.');
+    throw new MaskReviewError(s.maskChanged);
   }
   const { image, width, height } = await finalImage(masked);
   // The no-model path is only for a draft that no model has reviewed: a model's review must be followed by a
   // model re-check, not confirmed away.
   if (confirmedWithoutModel && draft.review.source !== 'code_only') {
-    throw new Error('A model reviewed this photo. Run the on-device check of the masked export again.');
+    throw new Error(s.repeatModelCheck);
   }
   const approved = await buildApprovedPayload(draft.card, image, new Date(), confirmedWithoutModel ? 'technician_confirmed' : 'model_clean');
   const recheck = await recheckMaskedExport(image, approved.card,
     confirmedWithoutModel ? reviewWithoutModel(draft.review.photoCheck, approved.card) : review);
   const gate = canEscalate(recheck, approved, { originalReview: draft.review, technicianConfirmed: confirmedWithoutModel });
-  if (!gate.allowed || !recheck.ok) throw new Error(gate.reasons.map(r => r.message).join(' '));
+  if (!gate.allowed || !recheck.ok) {
+    const message = gate.reasons.map(r => r.code === 'confirmation_after_model_review' ? s.repeatModelCheck : gateMessage(r.code)).join(' ');
+    if (gate.reasons.some(r => ['personal_data', 'not_confirmed', 'retake_photo'].includes(r.code))) throw new MaskReviewError(message);
+    throw new Error(message);
+  }
   const findingsByKind: SharedCase['privacyStats']['findingsByKind'] = {};
   for (const { kind } of draft.review.findings) findingsByKind[kind] = (findingsByKind[kind] ?? 0) + 1;
   return {

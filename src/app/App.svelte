@@ -1,6 +1,7 @@
 <script lang="ts">
   import { pathFromHash, routes } from './router';
   import { activeRole, can } from './session.svelte';
+  import { roleLabel, routeTitle, t } from '../lib/i18n/index.svelte';
   import TechShell from '../screens/tech/_shell/TechShell.svelte';
   import NetworkShell from '../screens/network/_shell/NetworkShell.svelte';
 
@@ -13,16 +14,16 @@
 
   const route = $derived(routes.get(path));
   const Shell = $derived(route?.side === 'tech' ? TechShell : route?.side === 'network' ? NetworkShell : null);
-  $effect(() => { document.title = route ? (route.path === '/' ? route.title : `${route.title} · RedactBay`) : 'Not found · RedactBay'; });
+  $effect(() => { document.title = route ? (route.path === '/' ? routeTitle(route) : `${routeTitle(route)} · RedactBay`) : `${t('app.notFoundPage')} · RedactBay`; });
 </script>
 
 {#snippet screen()}
   {#if !route}
-    <h1>Screen not found</h1>
-    <p><code>{path}</code> is not a screen. <a href="#/">Start</a></p>
+    <h1>{t('app.notFound')}</h1>
+    <p><code>{path}</code> {t('app.notAScreen')} <a href="#/">{t('app.start')}</a></p>
   {:else if !can(route.permission)}
-    <h1>{route.title}</h1>
-    <p>The {activeRole().label} role cannot open this screen. Switch the role to continue.</p>
+    <h1>{routeTitle(route)}</h1>
+    <p>{t('app.roleDenied', roleLabel(activeRole()))}</p>
   {:else}
     <route.component {route} />
   {/if}

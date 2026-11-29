@@ -1,4 +1,4 @@
-import { defineStrings } from '../../../lib/i18n/index.svelte';
+import { defineStrings, tPlural } from '../../../lib/i18n/index.svelte';
 
 const en = {
   addCustomer: 'Add customer',
@@ -26,6 +26,23 @@ const en = {
   noJobs: 'No jobs recorded.',
   open: 'Open',
   osmCredit: 'Address data © OpenStreetMap contributors',
+  title: 'Customers',
+  unpaidTag: (count: number) => (count === 1 ? 'Unpaid' : `${count} unpaid`),
+  deviceCount: (count: number) => `${count} devices`,
+  onPhoneOnly: 'On phone only',
+  opening: 'Opening local records…',
+  allCustomers: 'All customers',
+  contact: 'Contact',
+  devices: 'Devices',
+  noDevices: 'No devices recorded.',
+  visitHistory: 'Visit history',
+  noVisits: 'No visits recorded.',
+  search: 'Search customers',
+  noMatches: 'No matching customers.',
+  noFiles: 'No customer files on this device.',
+  newCase: 'New case',
+  openFailed: 'Local customer files could not be opened.',
+  tryAgain: 'Try again',
 };
 
 const pl: Parameters<typeof defineStrings<typeof en>>[0]['pl'] = {
@@ -54,6 +71,23 @@ const pl: Parameters<typeof defineStrings<typeof en>>[0]['pl'] = {
   noJobs: 'Brak zleceń.',
   open: 'Otwarte',
   osmCredit: 'Dane adresowe © autorzy OpenStreetMap',
+  title: 'Klienci',
+  unpaidTag: (count: number) => (count === 1 ? 'Nieopłacone' : `nieopłacone: ${count}`),
+  deviceCount: (count: number) => `${count} ${tPlural(count, { one: 'urządzenie', few: 'urządzenia', many: 'urządzeń', other: 'urządzenia' })}`,
+  onPhoneOnly: 'Tylko w telefonie',
+  opening: 'Otwieranie lokalnej kartoteki…',
+  allCustomers: 'Wszyscy klienci',
+  contact: 'Kontakt',
+  devices: 'Urządzenia',
+  noDevices: 'Brak zapisanych urządzeń.',
+  visitHistory: 'Historia wizyt',
+  noVisits: 'Brak zapisanych wizyt.',
+  search: 'Szukaj klientów',
+  noMatches: 'Nikt nie pasuje do wyszukiwania.',
+  noFiles: 'Na tym urządzeniu nie ma kartotek klientów.',
+  newCase: 'Nowa sprawa',
+  openFailed: 'Nie udało się otworzyć lokalnej kartoteki klientów.',
+  tryAgain: 'Spróbuj ponownie',
 };
 
 export const strings = defineStrings({ en, pl });

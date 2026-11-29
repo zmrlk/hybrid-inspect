@@ -1,19 +1,22 @@
 <script lang="ts">
+  import { strings as s } from './strings';
   import {
     ActiveCaseBar, Badge, Banner, BottomBar, Button, Card, CaseCard, ChangeSummary, CheckItem, CitationCard, CompareChart, ConfidenceBar, EmptyState, OptionList, StepTimeline,
     Field, Highlight, NumberSafeText, Photo, Text, ListRow, LockedSteps, MaskOverlay, Redacted, SavedViews, SearchHeader, SegmentedControl,
     Sheet, ShortcutTiles, SideNav, StatTiles, StickyAction, TechnicianFrame, WorkspaceFrame, Table, Tabs, Timeline, VerdictCard, VisitRow,
   } from '../../../ui';
-  import { aiSteps, chartDays, claims, events, nav, shortcuts, sources, steps, stats, tabs, visits } from './fixtures';
+  import { catalogFixtures } from './fixtures';
+
+  const { aiSteps, chartDays, claims, events, nav, shortcuts, sources, steps, stats, tabs, visits } = $derived(catalogFixtures());
 
   const tabsForSteps = ['#/tech/today', '#/tech/capture', '#/tech/check', '#/tech/approve', '#/tech/decision', '#/tech/close'];
-  const views = [
-    { value: 'decision', label: 'Needs decision', count: 2 },
+  const views = $derived([
+    { value: 'decision', label: s.needsDecision, count: 2 },
     { value: 'stop', label: 'STOP', count: 1 },
-    { value: 'missing', label: 'Missing evidence', count: 1 },
-    { value: 'fixed', label: 'Fixed', count: 2 },
-    { value: 'all', label: 'All', count: 4 },
-  ];
+    { value: 'missing', label: s.missingEvidence, count: 1 },
+    { value: 'fixed', label: s.fixed, count: 2 },
+    { value: 'all', label: s.allView, count: 4 },
+  ]);
   type Claim = (typeof claims)[number];
   let view = $state('all');
   const rows = $derived(claims.filter(row =>
@@ -37,42 +40,42 @@
 </script>
 
 <Card tone="page" padding="none"><div class="catalog">
-  <header><Text as="h1" variant="display">UI catalog</Text></header>
+  <header><Text as="h1" variant="display">{s.catalogTitle}</Text></header>
   <div class="group">
     <Text variant="body" tone="stop">E-HP</Text>
     <Text variant="body" tone="attention">ΔT 11.2 K</Text>
-    <Text variant="body" tone="success">Verified</Text>
+    <Text variant="body" tone="success">{s.verified}</Text>
     <div><Badge tone="solid" text="Procedure FA-104 confirmed for AW9-25-1182. Rinse outdoor coil at low pressure and verify ΔT drops below 8.0 K." /></div>
   </div>
   <Text as="p" variant="body"><NumberSafeText text="Procedure FA-104 confirmed for AW9-25-1182." /></Text>
-  <Text as="h2" variant="hero">Keep the customer <Highlight>on the device</Highlight>. Send the network a complete case.</Text>
+  <Text as="h2" variant="hero">{s.heroLead}<Highlight>{s.heroHighlight}</Highlight>{s.heroEnd}</Text>
   <div class="showcase">
     <TechnicianFrame embedded>
       <div class="phone-body">
         <SearchHeader searchHref="#/tech/customers" profileHref="#/tech/profile" initials="SR" />
-        <div class="heading"><Text as="h2" variant="display">Today</Text><Text variant="eyebrow">4 visits · Synced</Text></div>
+        <div class="heading"><Text as="h2" variant="display">{s.today}</Text><Text variant="eyebrow">{s.visitSummary}</Text></div>
         <CaseCard caseId="C-2284" time="08:30" model="Tavmelby AW-9" serial="AW9-25-1182" symptom="E-HP stop after 20 min; fins blocked"
           {steps} next="Clean outdoor coil and check fan" href="#/tech/decision" />
-        <Card label="Day brief">
-          <div class="brief"><Text variant="caption" tone="muted">Day brief</Text><Badge origin="demo_fixture" /></div>
+        <Card label={s.brief}>
+          <div class="brief"><Text variant="caption" tone="muted">{s.brief}</Text><Badge origin="demo_fixture" /></div>
           <p>Gasket BRV-GSK-58 (2 in van) ready for 10:00.</p>
         </Card>
-        <Card label="Visits" padding="none">
+        <Card label={s.visitsTitle} padding="none">
           {#each visits as visit (visit.time)}<VisitRow {...visit} />{/each}
         </Card>
         <ActiveCaseBar caseId="C-2284" model="AW-9" href="?case=C-2284#/tech/decision" />
       </div>
-      {#snippet navigation()}<BottomBar label="Technician example" items={tabs} capture={{ href: '#/tech/capture', label: 'Capture' }} />{/snippet}
+      {#snippet navigation()}<BottomBar label={s.phoneExample} items={tabs} capture={{ href: '#/tech/capture', label: s.capture }} />{/snippet}
     </TechnicianFrame>
 
     <div class="decisions">
-      <VerdictCard tone="success" label="Fix on site · Covered" code="FA-104" title="Clean outdoor coil and check fan" />
-      <Tabs label="Case sections" tabs={['Steps', 'Manual', 'Log', 'Chat']}>
+      <VerdictCard tone="success" label={s.onSiteVerdict} code="FA-104" title="Clean outdoor coil and check fan" />
+      <Tabs label={s.caseSections} tabs={[s.stepsTab, s.manualTab, s.logTab, s.chatTab]}>
         {#snippet panel(tab)}
-          {#if tab === 'Steps' || tab === 'Manual'}
+          {#if tab === s.stepsTab || tab === s.manualTab}
             <CitationCard title="AW-9 Manual" page={14} quote="E-HP: check the outdoor heat exchanger for dirt and the fan for free rotation."
               href="/demo/heat-pump/aw9-service-manual.pdf#page=14" />
-          {:else if tab === 'Log'}
+          {:else if tab === s.logTab}
             <Timeline {events} />
           {:else}
             <p>Procedure FA-104 confirmed for AW9-25-1182.</p>
@@ -80,100 +83,100 @@
         {/snippet}
       </Tabs>
       <div class="group">
-        <Text as="h3" variant="caption" tone="muted">Safety checks</Text>
-        <CheckItem label="Switch off main breaker" checked={safePower} onchange={v => safePower = v} />
-        <CheckItem label="Wait 5 min for fan stop" checked={safeFan} onchange={v => safeFan = v} />
+        <Text as="h3" variant="caption" tone="muted">{s.safetyTitle}</Text>
+        <CheckItem label={s.powerCheck} checked={safePower} onchange={v => safePower = v} />
+        <CheckItem label={s.fanCheck} checked={safeFan} onchange={v => safeFan = v} />
       </div>
-      <LockedSteps locked={!safePower || !safeFan} progress={done ? '1 of 1' : '0 of 1'}>
-        <CheckItem label="Remove side guard panel" number={1} checked={done} onchange={v => done = v} />
+      <LockedSteps locked={!safePower || !safeFan} progress={done ? s.completeProgress : s.initialProgress}>
+        <CheckItem label={s.removePanel} number={1} checked={done} onchange={v => done = v} />
       </LockedSteps>
-      <SegmentedControl label="Outcome" options={[{value:'fixed',label:'Fixed'}, {value:'parts',label:'Parts needed'}, {value:'escalate',label:'Escalate'}]} bind:value={outcome} />
-      <VerdictCard tone="stop" label="STOP · Rule SR-04" code="0 STEPS" title="Keep pump isolated and locked out" detail="Scorched impeller points to dry running." />
+      <SegmentedControl label={s.outcome} options={[{value:'fixed',label:s.fixed}, {value:'parts',label:s.partsNeeded}, {value:'escalate',label:s.escalate}]} bind:value={outcome} />
+      <VerdictCard tone="stop" label={s.ruleStop} code={s.zeroSteps} title="Keep pump isolated and locked out" detail="Scorched impeller points to dry running." />
     </div>
   </div>
 
 
-  <section class="path" aria-label="Path components">
+  <section class="path" aria-label={s.pathSection}>
     <TechnicianFrame embedded>
       <div class="phone-body">
-        <div class="heading"><Text as="h2" variant="display">New job</Text><Text variant="eyebrow">K1 · K2 · K4 · K9 · K10</Text></div>
+        <div class="heading"><Text as="h2" variant="display">{s.newJob}</Text><Text variant="eyebrow">K1 · K2 · K4 · K9 · K10</Text></div>
         <CaseCard caseId="C-2293" time="10:15" model="Halvorn HX-1200 Mk II Variable-Speed Dual-Seal" serial="ID_REF_99887766554433221100"
-          symptom="Leaking at the door seal after the spin cycle" {steps} next="Photograph the nameplate"
-          actions={[{ label: 'Photograph nameplate', icon: 'camera', href: '#/tech/capture' }, { label: 'Ask service network', icon: 'messages', href: '#/tech/messages' }]}
+          symptom="Leaking at the door seal after the spin cycle" {steps} next={s.takePhoto}
+          actions={[{ label: s.photoAction, icon: 'camera', href: '#/tech/capture' }, { label: s.askNetwork, icon: 'messages', href: '#/tech/messages' }]}
           href="#/tech/case" />
-        <ShortcutTiles label="Start work" items={shortcuts.slice(0, 4)} />
-        <StatTiles label="Customer summary" items={stats} />
-        <StickyAction label="Save customer" icon="check" note="Address and photos stay on this phone until you approve the export."
+        <ShortcutTiles label={s.startWork} items={shortcuts.slice(0, 4)} />
+        <StatTiles label={s.customerSummary} items={stats} />
+        <StickyAction label={s.saveCustomer} icon="check" note={s.privacyHint}
           onclick={() => saved++} />
       </div>
-      {#snippet navigation()}<BottomBar variant="floating" label="Technician floating example" items={tabs} capture={{ href: '#/tech/capture', label: 'Capture' }} />{/snippet}
+      {#snippet navigation()}<BottomBar variant="floating" label={s.floatingExample} items={tabs} capture={{ href: '#/tech/capture', label: s.capture }} />{/snippet}
     </TechnicianFrame>
 
     <div class="group">
-      <Text as="h2" variant="title">Path components · worst data</Text>
-      <Text variant="caption" tone="muted">Saved {saved} times</Text>
-      <ShortcutTiles label="Five shortcuts" items={shortcuts.slice(0, 5)} />
-      <ShortcutTiles label="Six shortcuts" items={shortcuts} />
-      <ShortcutTiles label="Two shortcuts" items={shortcuts.slice(4, 6)} />
-      <StatTiles label="Payment" items={[{ label: 'Amount due incl. parts and call-out', value: '12,480.00 EUR', icon: 'clock', tone: 'stop', detail: 'Overdue since 14 Oct' }]} />
-      <StatTiles label="Network results" items={[
-        { label: 'Fixed on site', value: '1,284', icon: 'check', tone: 'success' },
-        { label: 'Escalated', value: '37', icon: 'alert', tone: 'attention' },
-        { label: 'Mean repair time', value: '12 min', icon: 'clock' },
-        { label: 'Claims rejected', value: null, icon: 'doc' },
+      <Text as="h2" variant="title">{s.pathStressTitle}</Text>
+      <Text variant="caption" tone="muted">{s.saveCount(saved)}</Text>
+      <ShortcutTiles label={s.fiveShortcuts} items={shortcuts.slice(0, 5)} />
+      <ShortcutTiles label={s.sixShortcuts} items={shortcuts} />
+      <ShortcutTiles label={s.twoShortcuts} items={shortcuts.slice(4, 6)} />
+      <StatTiles label={s.payment} items={[{ label: s.amountDue, value: '12,480.00 EUR', icon: 'clock', tone: 'stop', detail: s.overdue }]} />
+      <StatTiles label={s.networkResults} items={[
+        { label: s.fixedOnSite, value: '1,284', icon: 'check', tone: 'success' },
+        { label: s.escalated, value: '37', icon: 'alert', tone: 'attention' },
+        { label: s.meanRepair, value: '12 min', icon: 'clock' },
+        { label: s.claimsRejected, value: null, icon: 'doc' },
       ]} />
       <CaseCard caseId="C-2286" time="08:30" model="Tavmelby AW-9" serial="AW9-25-1182" {steps}
-        actions={[{ label: 'Start visit', icon: 'bolt', onclick: () => saved++ }]} />
-      <StickyAction label="Send claim" icon="send" disabled nav={false} note="Mask the phone number before sending."
-        secondary={{ label: 'Save draft on this phone', onclick: () => saved++ }} />
+        actions={[{ label: s.startVisit, icon: 'bolt', onclick: () => saved++ }]} />
+      <StickyAction label={s.sendClaim} icon="send" disabled nav={false} note={s.maskHint}
+        secondary={{ label: s.saveDraft, onclick: () => saved++ }} />
     </div>
   </section>
 
-  <section class="path" aria-label="Path components, part 2">
+  <section class="path" aria-label={s.pathSectionTwo}>
     <div class="group">
-      <Text as="h2" variant="title">Local AI · K3 · K6</Text>
-      <StepTimeline label="Local AI steps" items={aiSteps} />
-      <StepTimeline label="Empty steps" items={[]} />
-      <ConfidenceBar label="Recheck after masks" value={10 / 12} detail="10 of 12 masked areas found again" />
-      <ConfidenceBar label="Nameplate read" value={1} />
-      <ConfidenceBar label="Serial match" value={0} />
-      <ConfidenceBar label="Model confidence" value={null} detail="Gemini Nano is not available on this device" />
-      <Text as="h2" variant="title">What changes · K8</Text>
-      <ChangeSummary before={{ label: 'Read from photo', value: 'ID_REF_99887766554433221100' }}
-        after={{ label: 'Nameplate', value: 'HX850-26-0186', detail: 'Second photo · 10:42' }}
+      <Text as="h2" variant="title">{s.localAiTitle}</Text>
+      <StepTimeline label={s.localAiSteps} items={aiSteps} />
+      <StepTimeline label={s.emptySteps} items={[]} />
+      <ConfidenceBar label={s.recheck} value={10 / 12} detail={s.recheckDetail} />
+      <ConfidenceBar label={s.nameplateRead} value={1} />
+      <ConfidenceBar label={s.serialMatch} value={0} />
+      <ConfidenceBar label={s.modelConfidence} value={null} detail={s.noLocalModel} />
+      <Text as="h2" variant="title">{s.changesTitle}</Text>
+      <ChangeSummary before={{ label: s.fromPhoto, value: 'ID_REF_99887766554433221100' }}
+        after={{ label: s.nameplate, value: 'HX850-26-0186', detail: s.secondPhoto }}
         rows={[
-          { label: 'Warranty', value: 'Covered until 14 Mar 2028', tone: 'success' },
-          { label: 'Phone number', value: 'Stays on this phone', tone: 'attention' },
-          { label: 'Raw photo', value: 'Never leaves', tone: 'stop' },
-          { label: 'Parts', value: 'Gasket BRV-GSK-58 × 2' },
+          { label: s.warranty, value: s.coveredUntil, tone: 'success' },
+          { label: s.phoneNumber, value: s.staysHere, tone: 'attention' },
+          { label: s.rawPhoto, value: s.neverLeaves, tone: 'stop' },
+          { label: s.parts, value: 'Gasket BRV-GSK-58 × 2' },
         ]} />
-      <ChangeSummary before={{ label: 'Now', value: '18:40' }} after={{ label: 'New', value: '18:05', detail: 'Via north depot' }} />
-      <ChangeSummary title="What I save on this phone" rows={[{ label: 'Address', value: '12 Example Lane, flat 4B' }, { label: 'Leaves this phone', value: 'Nothing', tone: 'success' }]} />
+      <ChangeSummary before={{ label: s.now, value: '18:40' }} after={{ label: s.newValue, value: '18:05', detail: s.viaDepot }} />
+      <ChangeSummary title={s.localData} rows={[{ label: s.address, value: '12 Example Lane, flat 4B' }, { label: s.leavesPhone, value: s.nothing, tone: 'success' }]} />
     </div>
     <div class="group">
-      <Text as="h2" variant="title">Options · K7</Text>
-      <OptionList label="Documentation sources" options={sources} bind:value={source} />
-      <Text variant="caption" tone="muted">Selected {source}</Text>
-      <OptionList label="Options without best" options={sources.map((option) => ({ ...option, best: false, value: `plain-${option.value}` }))} />
-      <Text as="h2" variant="title">Results · K5</Text>
-      <CompareChart label="Predicted vs actual repair time" unit="min" points={chartDays} />
-      <CompareChart label="Repair time, all zero" unit="min" points={chartDays.slice(0, 5).map((day) => ({ ...day, predicted: 0, actual: 0 }))} />
-      <CompareChart label="Repair time, no data" points={[]} />
+      <Text as="h2" variant="title">{s.optionsTitle}</Text>
+      <OptionList label={s.docSources} options={sources} bind:value={source} />
+      <Text variant="caption" tone="muted">{s.selectedSource(source)}</Text>
+      <OptionList label={s.unrankedOptions} options={sources.map((option) => ({ ...option, best: false, value: `plain-${option.value}` }))} />
+      <Text as="h2" variant="title">{s.resultsTitle}</Text>
+      <CompareChart label={s.repairChart} unit="min" points={chartDays} />
+      <CompareChart label={s.zeroChart} unit="min" points={chartDays.slice(0, 5).map((day) => ({ ...day, predicted: 0, actual: 0 }))} />
+      <CompareChart label={s.emptyChart} points={[]} />
     </div>
   </section>
 
-  <section class="network" aria-label="Network example">
+  <section class="network" aria-label={s.networkExample}>
     <WorkspaceFrame>
     {#snippet rail()}
-    <SideNav brand="RedactBay Network" label="Network example" items={nav}>
-      {#snippet footer()}Role: Warranty Officer{/snippet}
+    <SideNav brand={s.networkBrand} label={s.networkExample} items={nav}>
+      {#snippet footer()}{s.networkRole}{/snippet}
     </SideNav>
     {/snippet}
     <div class="work">
-      <Text as="h2" variant="title">Cases &amp; claims</Text>
-      <SavedViews label="Saved views" items={views} bind:value={view} />
-      <Table caption="Cases &amp; claims" hideCaption compact rowKey="id" {rows} selected={record?.id}
-        columns={[{key:'id',label:'Case'}, {key:'device',label:'Device & Reason'}, {key:'state',label:'State'}]}
+      <Text as="h2" variant="title">{s.queueTitle}</Text>
+      <SavedViews label={s.savedViews} items={views} bind:value={view} />
+      <Table caption={s.queueTitle} hideCaption compact rowKey="id" {rows} selected={record?.id}
+        columns={[{key:'id',label:s.caseColumn}, {key:'device',label:s.deviceColumn}, {key:'state',label:s.stateColumn}]}
         onselect={(row: Claim) => selected = row.id}>
         {#snippet cell(row: Claim, column)}
           {#if column.key === 'state'}<Badge tone={row.tone}>{row.state}</Badge>
@@ -182,56 +185,56 @@
         {/snippet}
       </Table>
       <Card>
-        <Card tone="inset" label="Case activity" selected={record?.id === 'C-2284'}>
-          <div class="group"><Text as="h2" variant="eyebrow">Case activity · C-2284</Text><Timeline {events} /></div>
+        <Card tone="inset" label={s.activity} selected={record?.id === 'C-2284'}>
+          <div class="group"><Text as="h2" variant="eyebrow">{s.caseActivity('C-2284')}</Text><Timeline {events} /></div>
         </Card>
       </Card>
     </div>
     </WorkspaceFrame>
   </section>
 
-  <section class="controls" aria-label="Privacy and offline states">
+  <section class="controls" aria-label={s.privacySection}>
     <div class="group">
-      <Text as="h2" variant="title">What leaves this phone</Text>
+      <Text as="h2" variant="title">{s.exportTitle}</Text>
       <Photo stage ratio="16/10" src="/demo/heat-pump/images/hp-01.png" alt="Tavmelby AW-9">
-        <MaskOverlay label="Phone" box={{x:18,y:36,width:24,height:19}} imageWidth={100} imageHeight={100} />
-        <MaskOverlay label="Face" box={{x:69,y:8,width:23,height:27}} imageWidth={100} imageHeight={100} />
+        <MaskOverlay label={s.phoneMask} box={{x:18,y:36,width:24,height:19}} imageWidth={100} imageHeight={100} />
+        <MaskOverlay label={s.faceMask} box={{x:69,y:8,width:23,height:27}} imageWidth={100} imageHeight={100} />
       </Photo>
-      <div><Redacted label="Phone" /></div>
+      <div><Redacted label={s.phoneMask} /></div>
       <Card>
         <ListRow compact title="AW-9 · AW9-25-1182">
-          {#snippet trailing()}<Badge tone="success">Read</Badge>{/snippet}
+          {#snippet trailing()}<Badge tone="success">{s.readStatus}</Badge>{/snippet}
         </ListRow>
-        <ListRow compact title="Raw photo &amp; GPS (2.84 MB)">
-          {#snippet trailing()}<Badge tone="solid">On phone</Badge>{/snippet}
+        <ListRow compact title={s.rawSize}>
+          {#snippet trailing()}<Badge tone="solid">{s.localStatus}</Badge>{/snippet}
         </ListRow>
       </Card>
-      <Button onclick={() => sheetOpen = true}>Open sheet</Button>
-      <Sheet bind:open={sheetOpen} title="What leaves this phone">
+      <Button onclick={() => sheetOpen = true}>{s.openSheet}</Button>
+      <Sheet bind:open={sheetOpen} title={s.exportTitle}>
         <Badge origin="demo_fixture" />
-        {#snippet footer()}<Button variant="primary" size="touch" block onclick={() => sheetOpen = false}>Approve and send</Button>{/snippet}
+        {#snippet footer()}<Button variant="primary" size="touch" block onclick={() => sheetOpen = false}>{s.approveSend}</Button>{/snippet}
       </Sheet>
     </div>
     <div class="group">
-      <Text as="h2" variant="title">Case states</Text>
+      <Text as="h2" variant="title">{s.caseStates}</Text>
       <CaseCard caseId="C-2291" time="10:15" model="Halvorn HX-1200 Mk II Variable-Speed Dual-Seal" serial="ID_REF_99887766554433221100" tone="stop"
         steps={steps.map((s,i) => ({...s,href:tabsForSteps[i],state:i < 4 ? 'done' : i === 4 ? 'current' : 'todo'}))}
-        next="Isolate pump &amp; send claim" href="#/tech/case" />
-      <Banner kind="offline" title="Offline · 2 waiting" />
-      <Banner kind="attention" title="C-2290 · Missing photo" />
-      <Field inline multiline label="Model" bind:value={model} />
-      <Field inline mono label={serial === cardSerial ? 'Serial' : `Serial · Mismatch (${cardSerial})`} bind:value={serial}>
+        next={s.isolateAndSend} href="#/tech/case" />
+      <Banner kind="offline" title={s.offline} />
+      <Banner kind="attention" title={s.photoMissing('C-2290')} />
+      <Field inline multiline label={s.modelLabel} bind:value={model} />
+      <Field inline mono label={serial === cardSerial ? s.serialLabel : s.serialMismatch(cardSerial)} bind:value={serial}>
         {#snippet trailing()}
           {#if serial === cardSerial}
-            <Badge tone="success">Match</Badge>
+            <Badge tone="success">{s.match}</Badge>
           {:else}
-            <Button variant="link" onclick={() => serial = cardSerial}><Badge tone="attention" mono>Use {cardSerial}</Badge></Button>
+            <Button variant="link" onclick={() => serial = cardSerial}><Badge tone="attention" mono>{s.useSerial(cardSerial)}</Badge></Button>
           {/if}
         {/snippet}
       </Field>
-      <CheckItem label="Share site address" detail={shareSite ? '12 Example Lane, Sampleton' : 'Hidden'}
+      <CheckItem label={s.shareAddress} detail={shareSite ? '12 Example Lane, Sampleton' : s.hidden}
         checked={shareSite} onchange={checked => shareSite = checked} />
-      <EmptyState title="No visits scheduled today" />
+      <EmptyState title={s.noVisits} />
       <div><Badge origin="manual" /></div>
     </div>
   </section>

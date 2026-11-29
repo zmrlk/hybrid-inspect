@@ -12,6 +12,8 @@ English is the default and the contest language; Polish is a full second locale.
 | `shell` | `tech` or `network` shell | `shell.network.deniedTitle` |
 | `route` | route path | `route./tech/today` (read through `routeTitle(route)`) |
 | `role` | role id | `role.net_warranty` (read through `roleLabel(role)`) |
+| `case.step` | case progress steps shared by screens | `case.step.leaves` |
+| `app` | not-found and denied pages | `app.notFound` |
 | `ai`, `language` | cross-cutting | `ai.source.on_device` |
 
 A value with data is a function, so arguments are typed: `'ui.activeCase.active': (caseId: string, model: string) => ...`, called as `t('ui.activeCase.active', caseId, model)`.
@@ -43,4 +45,5 @@ Rules: one key per visible text (labels, `aria-label`, empty, loading and error 
 ## Tests
 
 - `tests/unit/lib/i18n/dictionary.test.ts`: every dictionary (shared and every `defineStrings`) has the same keys in both languages, no empty Polish text and no Polish text identical to English outside a short recorded list.
+- `dictionary.test.ts` also requires a `route.<path>` key for every `route.ts`: a new screen adds its title to `en.ts` and `pl.ts`.
 - `tests/unit/lib/i18n/hardcoded.test.ts`: no literal text in `src/ui`, the shells or this folder; screens may not exceed their count in `hardcodedTextExceptions.ts`, which only goes down.
