@@ -3,6 +3,7 @@
   import { onDestroy } from 'svelte';
   import type { Message, VisitOutcome } from '../../../domain';
   import { caseCode } from '../../../lib/format/caseCode';
+  import { t } from '../../../lib/i18n/index.svelte';
   import { NumberSafeText, Text, Badge, Button, Card, CaseCard, CheckItem, CitationCard, ListRow, LockedSteps, SegmentedControl, Tabs, VerdictCard } from '../../../ui';
   import { useDecision, type DecisionInput } from './controller.svelte';
   import { allOutcomeOptions, outcomeLabels, progress, repairOutcomes } from './presentation';
@@ -64,6 +65,7 @@
     <Badge origin={decision.origin} {detail} />
   </header>
   <CaseCard caseId={caseCode(props.record)} {time} model={equipment} {serial} steps={progress} {tone} />
+  <Button variant="link" size="touch" href="#/tech/docs" icon="doc">{t('route./tech/docs')}</Button>
   <div role={model.halted ? 'alert' : undefined}>
     <VerdictCard {label} {title} {tone} code={model.halted ? '0 STEPS' : showAction ? model.action?.displayCode?.trim() : undefined}
       detail={model.halted ? (decision.kind === 'stop' ? decision.summary : 'A stop rule applies to this case.') : undefined} />

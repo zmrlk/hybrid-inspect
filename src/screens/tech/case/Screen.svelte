@@ -3,6 +3,7 @@
   import { DraftStoreError } from '../../../lib/drafts/activeCaseDraft';
   import { caseCode } from '../../../lib/format/caseCode';
   import { useApp } from '../../../app/context.svelte';
+  import { t } from '../../../lib/i18n/index.svelte';
   import { Banner, Button, Card, CaseCard, CheckItem, ListRow, Text, type StepState } from '../../../ui';
   import { visitTime } from '../today/today.svelte';
   import { continueVisit, nextAction, readVisitCase, stages, type VisitCase } from './visit';
@@ -134,6 +135,7 @@
         <Button size="touch" block href="#/tech/today">Back to Today</Button>
       </section>
     {/if}
+    <Button variant="link" size="touch" href="#/tech/docs" icon="doc">{t('route./tech/docs')}</Button>
     <section class="step">
       <Text as="h2" variant="eyebrow">Service history</Text>
       <Card>
