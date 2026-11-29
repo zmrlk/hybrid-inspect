@@ -5,6 +5,7 @@
   from where it sits. `footer` holds the actions; keep one primary button there.
 -->
 <script lang="ts">
+  import { t } from '../lib/i18n/index.svelte';
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
 
@@ -27,7 +28,7 @@
   <div class="sheet">
     <header>
       <h2 id={titleId}>{title}</h2>
-      <button class="close" type="button" onclick={() => (open = false)} aria-label="Close"><Icon name="x" size={20} /></button>
+      <button class="close" type="button" onclick={() => (open = false)} aria-label={t('ui.sheet.close')}><Icon name="x" size={20} /></button>
     </header>
     <div class="body">{@render children()}</div>
     {#if footer}<footer>{@render footer()}</footer>{/if}

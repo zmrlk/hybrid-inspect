@@ -5,6 +5,7 @@
   import { localStatus } from '../../../lib/ai/local';
   import type { LocalModelStatus } from '../../../lib/contracts';
   import { caseCode } from '../../../lib/format/caseCode';
+  import LanguageSwitch from '../../../lib/i18n/LanguageSwitch.svelte';
   import { ActiveCaseBar, Avatar, Badge, Banner, Button, Card, EmptyState, ListRow, SegmentedControl, Sheet, Text } from '../../../ui';
   import { caseHref, visitView } from '../today/presentation';
   import { readSchedule } from '../today/schedule';
@@ -161,6 +162,7 @@
       <Button variant="primary" size="touch" block onclick={pair}>{pairing.code ? 'Pair laptop · ' + pairing.code : 'Pair laptop'}</Button>
     {/if}
   {/if}
+  <LanguageSwitch />
 </div>
 
 <Sheet bind:open={pairOpen} title="Pair laptop">
