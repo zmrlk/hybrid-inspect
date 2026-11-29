@@ -38,14 +38,14 @@
 <style>
   dialog { padding: 0; border: 0; background: transparent; max-width: none; max-height: none; margin: 0; inset: auto 0 0 0; width: 100%; color: var(--rb-ink); font: var(--rb-t-body); }
   dialog::backdrop { background: var(--rb-backdrop); }
-  .sheet { display: grid; grid-template-rows: auto 1fr auto; max-height: 85vh; background: var(--rb-surface); border-radius: var(--rb-r-lg) var(--rb-r-lg) 0 0; box-shadow: var(--rb-sh-sheet); }
+  .sheet { display: flex; flex-direction: column; max-height: 85vh; background: var(--rb-surface); border-radius: var(--rb-r-lg) var(--rb-r-lg) 0 0; box-shadow: var(--rb-sh-sheet); }
   dialog[open] .sheet { animation: rise var(--rb-dur) var(--rb-ease-out); }
   header { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); padding: var(--rb-s-4) var(--rb-s-4) var(--rb-s-2) var(--rb-s-5); }
   h2 { font: var(--rb-t-title); }
   .close { display: grid; place-items: center; width: var(--rb-hit-pointer); height: var(--rb-hit-pointer); border: 0; border-radius: 50%; background: var(--rb-surface-strong); color: var(--rb-ink); cursor: pointer; }
   .close:active { background: var(--rb-line); }
   .close:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
-  .body { min-height: 0; overflow: auto; padding: var(--rb-s-2) var(--rb-s-5) var(--rb-s-5); display: grid; gap: var(--rb-s-4); align-content: start; }
+  .body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--rb-s-2) var(--rb-s-5) var(--rb-s-5); display: grid; gap: var(--rb-s-4); align-content: start; }
   footer { display: grid; gap: var(--rb-s-2); padding: var(--rb-s-3) var(--rb-s-5) var(--rb-s-5); box-shadow: 0 -1px 0 var(--rb-line-subtle); }
   @keyframes rise { from { transform: translateY(100%); } to { transform: translateY(0); } }
   @keyframes slide { from { transform: translateX(100%); } to { transform: translateX(0); } }

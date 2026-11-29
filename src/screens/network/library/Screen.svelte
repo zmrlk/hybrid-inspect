@@ -110,6 +110,7 @@
     <Card label="Field actions">
       <div class="stack">
         <Text as="h2" variant="eyebrow">Field actions</Text>
+        {#if packId && !shown.actions.length}<Text as="p" variant="body" tone="muted">{s.noActions}</Text>{/if}
         <ul class="stack">
           {#each shown.actions as a (a.id)}
             {@const models = packModels(a, view.packs)}
