@@ -188,6 +188,19 @@ describe('decideOnSite online', () => {
     expect(decision.docAnswer.citations.map((c) => c.quote)).not.toContain(hxSealAction.source.quote);
   });
 
+  it('stop removes the action quote repeated on another page and keeps unrelated citations', async () => {
+    const input = hxBase({ symptom: 'Exposed wiring at the terminal box' });
+    input.stopRulePacks = stopPacks;
+    input.documents = [{ ...input.documents[0], pages: [...pages, hxSealAction.source.quote] }];
+    const duplicate = { docId: hxDoc.id, pdfPage: pages.length + 1, quote: hxSealAction.source.quote.replace(' ', '  ') };
+    const other = { docId: hxDoc.id, pdfPage: unsafeRule.source.pdfPage, quote: unsafeRule.source.quote };
+    const { decision } = await decideOnSite(input, deps([{ text: cloudAnswer({
+      kind: 'fix_on_site', fieldActionId: hxSealAction.id, citations: [duplicate, other],
+    }) }]));
+    expect(decision.kind).toBe('stop');
+    expect(decision.docAnswer.citations).toEqual([expect.objectContaining(other)]);
+  });
+
   it('a pack without stop rules on file escalates instead of approving the proposed repair', async () => {
     const { decision } = await decideOnSite(
       { ...hpBase(), stopRulePacks: [] },
