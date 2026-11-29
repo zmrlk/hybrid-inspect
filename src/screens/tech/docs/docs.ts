@@ -1,3 +1,4 @@
+import { partsFitModel } from '../../../ai/decision/catalogue';
 import type { AppContext } from '../../../app/context.svelte';
 import { docsForModel, type DocTarget } from '../../../domain/docs/library';
 import type { DevicePack, DocLibraryEntry, FieldAction } from '../../../domain';
@@ -100,12 +101,8 @@ export async function readCaseDocs(app: AppContext, loadPages = loadPageTexts, l
     const approved = liveActions?.filter(a => a.packId === pack.id && a.status === 'approved')
       ?? await repo.list('fieldActions', { packId: pack.id, status: 'approved' });
     const stock = approved.some(a => a.parts.length) ? await repo.list('partStock', { networkId }) : [];
-    const fittingParts = new Set(stock.map(part => part.partNumber));
-    for (const part of stock) {
-      if (!part.fits.includes(model)) fittingParts.delete(part.partNumber);
-    }
     actions = approved.filter(a => a.filterBy.manufacturer === pack.manufacturer && a.filterBy.family === pack.family
-      && a.parts.every(part => fittingParts.has(part.partNumber)))
+      && partsFitModel(a, stock, model))
       .flatMap(checked[0].evidence.verifyAction).sort((a, b) => Number(b.id === chosen) - Number(a.id === chosen));
   }
   const checks = faultChecks(actions, errorCodes, chosen);
