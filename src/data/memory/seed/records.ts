@@ -1,6 +1,6 @@
 /**
  * Baseline demo sandbox: the three contract examples plus planned visits, giving
- * 5 technicians, 12 visits and 3 device families. Fictional brands and people only.
+ * 5 technicians, 12 visits and 4 device families. Fictional brands and people only.
  */
 import case1 from '../../../../contracts/examples/case-1-heat-pump-fix-on-site.json';
 import case2 from '../../../../contracts/examples/case-2-espresso-fix-on-site.json';

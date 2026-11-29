@@ -127,14 +127,14 @@
       "steps": [],
       "docAnswer": {
         "question": "Warranty evidence for HX-450",
-        "answer": "The warranty requires the serial number and the failed part.",
+        "answer": "The warranty requires a legible serial number.",
         "citations": [
           {
             "docId": "doc_halvorn_warranty",
             "url": "/demo/halvorn/warranty.pdf",
             "source": "library",
             "pdfPage": 2,
-            "quote": "Claims require a legible serial number and the returned failed part."
+            "quote": "A legible serial number is required for any claim."
           }
         ],
         "outsideLibrary": false,
@@ -154,7 +154,7 @@
         "status": "INSUFFICIENT_EVIDENCE",
         "reason": "Serial number unreadable; failed part not kept.",
         "pdfPage": 2,
-        "quote": "Claims require a legible serial number and the returned failed part.",
+        "quote": "A legible serial number is required for any claim.",
         "parts": [],
         "repairSteps": [],
         "missingEvidence": []

@@ -23,9 +23,12 @@ The technician records a payment method and amount in the local customer history
 
 ## Try it as a judge
 
-1. Open the [Chrome demo](https://redactbay.web.app). Choose **Technician · Phone 390**, add a fictional customer with **Use demo address**, then create a WV-7 job. Use **Take photo** with the [synthetic E21 image](https://redactbay.web.app/demo/washer/images/wv-01.png). Enter “Does not drain. E21 on the display.” Review the card and open the manual citation. Without Nano, select the model and complete the card manually.
-2. To see a shared case, choose **Open side-by-side demo** on the start page. On the technician side, open an assigned visit, capture evidence, mask it and check **What leaves**. Approve the export and inspect the decision and its source. A private job alone has no assigned network visit. The three start-page case shortcuts open existing decisions.
-3. On the network side of the same sandbox, open the case in the queue. As coordinator, use **New work order** to pick a device, enter fictional site details and assign a technician and time. Open the planned visit.
+Open the [Chrome demo](https://redactbay.web.app) in two browsers.
+
+1. On the network desk open **Open side-by-side demo**. Return to the start screen in that sandbox, choose **Pair second device**, and join from the technician browser with the code. For the deterministic rehearsal, keep the technician’s `sandbox` parameter and add `&demo=fixture` before the URL fragment. For live inference, pair a fresh sandbox and omit `demo=fixture`.
+2. On **Today**, add Ari Sample using **Use demo address**. Save a new WV-7 job for E21 with water left in the drum and add the €45 call-out fee. On the desk, create a work order for **WV7-25-04417**, enter the fictional site and fault, assign Sam Rivera and note the order number beside **Visit 1 · Planned**.
+3. On Ari’s job choose **Take photo**, use the [E21 sample](https://redactbay.web.app/demo/washer/images/wv-01.png) and enter the fault note. Review the card, or fill in the model, serial and symptom manually. Mask the left grid cell containing the phone number, check the export, select the assigned visit by its order number and approve. The fixture shows FA-201 and page 14 with a **Demo fixture** label. On a live run, inspect the actual source and decision.
+4. At the desk open **Cases & claims → All**, find the washer by serial and send a reply. On Sam’s device open **Messages**, then return to Ari’s job on **Today**. Choose **Take payment → Card → Mark paid** and open **Customer history** to see **Paid · Card · €45.00**.
 
 ## Built during the contest
 

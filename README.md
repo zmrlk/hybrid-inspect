@@ -24,9 +24,12 @@ Demo: **https://redactbay.web.app** The on-device path needs desktop Chrome with
 
 ### Try the washer case
 
-1. In the technician app, add a customer with **Use demo address** and create a job for the Velqorvex WV-7. **Load demo visit** creates a heat-pump job. For the washer, choose **Take photo** and use the [E21 sample](public/demo/washer/images/wv-01.png) with the symptom “Does not drain. E21 on the display.”
-2. In Check, review the model and fault. E21 matches an approved action by code. Without a code match, Nano can suggest a catalogue action if available. Open [page 14 of the washer manual](public/demo/washer/wv7-service-manual.pdf#page=14) to check the filter, hose and impeller. The [blurred plate sample](public/demo/washer/images/wv-02.png) demonstrates a missing serial. Add a clearer plate or enter the serial later. Documentation on a linked visit distinguishes manufacturer sources from unverified community notes.
-3. Record the payment on the local job to add the visit to the customer’s history. **Mark paid** records the amount and method. For network approval, use an assigned visit with a device and work order. In the same sandbox, a coordinator can open the shared case, create a work order and plan a visit.
+Follow the [operator script](tests/e2e/integration/golden-case/ACCEPTANCE.md#film-and-operator-script) with two browsers.
+
+1. On the network desk open **Open side-by-side demo**. Return to the start screen in that sandbox, choose **Pair second device**, and join from the technician browser with the code. For the deterministic rehearsal, keep the technician’s `sandbox` parameter and add `&demo=fixture` before the URL fragment. For live inference, pair a fresh sandbox and omit `demo=fixture`.
+2. On **Today**, add Ari Sample using **Use demo address**. Save a new WV-7 job for E21 with water left in the drum and add the €45 call-out fee. On the desk, create a work order for **WV7-25-04417**, enter the fictional site and fault, assign Sam Rivera and note the order number beside **Visit 1 · Planned**.
+3. On Ari’s job choose **Take photo**, use the [E21 sample](public/demo/washer/images/wv-01.png) and enter the fault note. Review the card, or fill in the model, serial and symptom manually. Mask the left grid cell containing the phone number, check the export, select the assigned visit by its order number and approve. The fixture shows FA-201 and page 14 with a **Demo fixture** label. On a live run, inspect the actual source and decision.
+4. At the desk open **Cases & claims → All**, find the washer by serial and send a reply. On Sam’s device open **Messages**, then return to Ari’s job on **Today**. Choose **Take payment → Card → Mark paid** and open **Customer history** to see **Paid · Card · €45.00**.
 
 ## Hybrid architecture
 
