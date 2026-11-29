@@ -1,8 +1,8 @@
-import { reviewView, stopView } from '../../../ai/decision/stopView';
+import { reviewView, stopDocumentEntries, stopView } from '../../../ai/decision/stopView';
 import { InferenceSource, type GenerateContentResult } from 'firebase/ai';
 import { decideOnSite, restoreDecision, defaultDeps, type DecisionDeps, type DecisionInput, type PackDocument } from '../../../ai/decision/decide';
 import { loadDraftDocument } from '../../../ai/action-draft/draft';
-import { docTarget, docsForModel } from '../../../domain/docs/library';
+import { docTarget } from '../../../domain/docs/library';
 import type { Repository } from '../../../data/repository';
 import { ServiceDecisionSpec, parse } from '../../../domain';
 import type { DocCitation, DocLibraryEntry, ServiceDecision, SharedCase } from '../../../domain';
@@ -97,7 +97,7 @@ export async function readStoredView(repo: Repository, record: SharedCase, decis
     return { decision: reviewView(context, symptom, 'Ask the network to review this case.') };
   }
   const citations = repo.list('docLibrary', { networkId: device.networkId }).then(async library => {
-    const entries = docsForModel(library, docTarget(device, pack)).filter(entry => pack.docIds.includes(entry.id));
+    const entries = stopDocumentEntries(pack.docIds, library, docTarget(device, pack));
     const documents = await Promise.all(entries.map(packDocument));
     return stopView(context, input, documents)?.docAnswer.citations ?? [];
   }).catch(() => []);

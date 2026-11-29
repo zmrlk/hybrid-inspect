@@ -22,7 +22,7 @@ import {
 import { checkActionSource, sourceRejection, type DocTarget } from '../../domain/docs/library';
 import { type StopRulePack } from '../../rules/stop';
 
-import { OFFLINE_NOTICE, reviewView, stopView } from './stopView';
+import { OFFLINE_NOTICE, reviewView, stopDocuments, stopView } from './stopView';
 export { OFFLINE_NOTICE } from './stopView';
 /** Opens the warranty reason when the model took a warranty position that no checked clause supports. */
 export const NO_CITATION = 'No citation';
@@ -558,7 +558,7 @@ export async function decideOnSite(input: DecisionInput, deps: DecisionDeps = de
   const stopped = stopView(
     { origin: 'manual', ms: 0, bytesSent: 0, decidedAt: input.now, offline: !online },
     { packId: input.pack.id, packVersion: input.pack.version, symptom: payload.card.symptom, severity: payload.card.severity, errorCodes: input.errorCodes ?? [] },
-    docs, input.stopRulePacks,
+    stopDocuments(input.pack.docIds, input.library, target, docs), input.stopRulePacks,
   );
   if (stopped) {
     return { decision: parse(ServiceDecisionSpec, stopped, '$decision'), offline: !online, notice: online ? null : OFFLINE_NOTICE };

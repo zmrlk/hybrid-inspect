@@ -515,6 +515,43 @@ describe('decideOnSite warranty clause', () => {
     return { repo, record: { ...case3.SharedCase[0] as SharedCase, payload: input.payload } };
   }
 
+  const availabilityCases = ['live', 'stored'].flatMap(path =>
+    [0, 1, 2, 3].map(mask => ({ path, firstLoaded: Boolean(mask & 1), secondLoaded: Boolean(mask & 2) })));
+
+  it.each(availabilityCases)('D24 STOP evidence $path first=$firstLoaded second=$secondLoaded', async ({ path, firstLoaded, secondLoaded }) => {
+    const base = hxBase({ symptom: 'scorched impeller', severity: 'HIGH' });
+    const rule = STOP_RULE_PACKS.find(p => p.packId === base.pack.id)!.rules.find(r => r.id === 'stop_dry_run')!;
+    const first = { ...base.documents[0], entry: { ...hxDoc, pages: 3 }, pages: ['', '', rule.source.quote] };
+    const second = { ...first, entry: { ...first.entry, id: 'second_manual', url: '/second.pdf' } as DocLibraryEntry };
+    const input: DecisionInput = { ...base, pack: { ...base.pack, docIds: [first.entry.id, second.entry.id] },
+      stopRulePacks: STOP_RULE_PACKS, library: [first.entry, second.entry], documents: [] };
+    const { repo, record } = storedContext(input);
+    const previous = (case3.SharedCase[0] as SharedCase).decision!;
+    for (const content of ['duplicate', 'different', 'short', 'unknown length']) {
+      second.entry.pages = content === 'short' ? 2 : content === 'unknown length' ? null : 3;
+      second.pages = content === 'short' ? ['', ''] : ['', '', content === 'different' ? 'Other passage' : rule.source.quote];
+      await repo.put('docLibrary', second.entry);
+      for (const omitUnavailable of [true, false]) {
+        input.documents = [first, second].flatMap((doc, index) => {
+          if (index === 0 ? firstLoaded : secondLoaded) return [doc as DecisionInput['documents'][number]];
+          return omitUnavailable ? [] : [{ entry: doc.entry, pages: null, pdf: null }];
+        });
+        const expected = firstLoaded && (content === 'short' || (secondLoaded && content === 'different'))
+          ? [{ ...rule.source, docId: first.entry.id, url: first.entry.url, source: 'library' }] : [];
+        if (path === 'live') {
+          const { decision } = await decideOnSite(input, deps([]));
+          expect(decision.summary).toBe(rule.message);
+          expect(decision.docAnswer.citations, content).toEqual(expected);
+        } else {
+          const view = await readStoredView(repo, record, previous);
+          expect(view.decision.summary).toBe(rule.message);
+          expect(view.decision.docAnswer.citations).toEqual([]);
+          expect(await view.citations, content).toEqual(expected);
+        }
+      }
+    }
+  });
+
   const foreignAction = { ...hxSealAction, id: 'foreign_brand_repair', filterBy: { ...hxSealAction.filterBy, manufacturer: 'Other' } };
   function dualBrandInput() {
     const input = hxBase();
@@ -845,7 +882,7 @@ describe('device correction controls', () => {
     const rule = { ...unsafeRule, source: { pdfPage: 2, quote: clause } };
     const twin = { ...doc, entry: { ...doc.entry, id: 'second_doc' } };
     const result = await decideOnSite({ ...input, payload: hxPayload({ symptom: 'exposed wiring' }),
-      pack: { ...input.pack, docIds: [doc.entry.id, twin.entry.id] }, documents: [doc, twin],
+      pack: { ...input.pack, docIds: [doc.entry.id, twin.entry.id] }, library: [doc.entry, twin.entry], documents: [doc, twin],
       stopRulePacks: [{ packId: input.pack.id, packVersion: input.pack.version, rules: [rule] }],
     }, deps([]));
     expect(result.decision.summary).toBe(rule.message);
