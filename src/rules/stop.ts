@@ -80,7 +80,11 @@ function matches(rule: StopRule, input: StopInput): boolean {
   const { symptomKeywords, errorCodes, severityAtLeast } = rule.when;
   const text = normalize(input.symptom ?? '');
   const codes = new Set(input.errorCodes.map((c) => c.trim().toUpperCase()));
-  const byText = symptomKeywords.some((k) => text.includes(` ${normalize(k).trim()}`));
+  const byText = symptomKeywords.some((keyword) => {
+    const prefix = normalize(keyword).trim();
+    // The leading space anchors the phrase at a word start; its final word may have a suffix.
+    return prefix.length > 0 && text.includes(' ' + prefix);
+  });
   const byCode = errorCodes.some((c) => codes.has(c.trim().toUpperCase()));
   if (symptomKeywords.length + errorCodes.length === 0) {
     return severityAtLeast !== null && input.severity !== null && rank(input.severity) >= rank(severityAtLeast);
@@ -100,6 +104,7 @@ export function evaluateStopRules(
   input: StopInput,
   proposal: Proposal | null = null,
   packs: readonly StopRulePack[] = STOP_RULE_PACKS,
+  retainedRuleIds: readonly string[] = [],
 ): StopVerdict {
   const forPack = packs.filter((p) => p.packId === input.packId);
   const pack = forPack.find((p) => p.packVersion === input.packVersion);
@@ -111,7 +116,7 @@ export function evaluateStopRules(
   }
 
   const hits: StopHit[] = pack.rules
-    .filter((r) => matches(r, input))
+    .filter((r) => retainedRuleIds.includes(r.id) || matches(r, input))
     .map((r) => ({ ruleId: r.id, title: r.title, message: r.message, decision: r.decision, source: r.source }));
 
   if (hits.length === 0) {

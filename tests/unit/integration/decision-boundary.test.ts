@@ -68,8 +68,8 @@ describe('on-site decision delivered to the technician', () => {
   });
 
   it('withholds the recommendation for malformed JSON', async () => {
-    await expect(decideOnSite(input, sdkReply('{"kind":"fix_on_site",')))
-      .rejects.toMatchObject({ name: 'DecisionRejectedError', reason: expect.stringContaining('not a JSON object') });
+    const { decision } = await decideOnSite(input, sdkReply('{"kind":"fix_on_site",'));
+    expect(decision).toMatchObject({ kind: 'escalate', fieldActionId: null, warranty: { status: 'NEEDS_REVIEW' } });
   });
 
   it('drops an invented quote on a valid page and leaves the warranty with no citation after one retry', async () => {

@@ -62,7 +62,7 @@ describe('on-site decision with untrusted evidence', () => {
 
     const { decision } = await decideOnSite(input, deps);
 
-    expect(JSON.stringify(model.generateContent.mock.calls[0])).toContain(input.payload.card.symptom);
+    expect(model.generateContent).not.toHaveBeenCalled();
     expect(decision).toMatchObject({
       kind: 'escalate', fieldActionId: null, stopRuleIds: ['stop_aw9_refrigerant_leak'],
       summary: expect.stringContaining('F-gas'), steps: [], safetyFirst: [],
@@ -101,12 +101,11 @@ describe('on-site decision with untrusted evidence', () => {
     expect(model.generateContent).toHaveBeenCalledTimes(2);
   });
 
-  it('refuses truncated JSON from the model', async () => {
+  it('reviews truncated JSON from the model after one retry', async () => {
     const { model, deps } = decisionGateway('{"kind":"fix_on_site",');
-    await expect(decideOnSite(decisionInput(), deps)).rejects.toMatchObject({
-      name: 'DecisionRejectedError', reason: 'model output is not a JSON object',
-    });
-    expect(model.generateContent).toHaveBeenCalledOnce();
+    const { decision } = await decideOnSite(decisionInput(), deps);
+    expect(decision).toMatchObject({ kind: 'escalate', warranty: { status: 'NEEDS_REVIEW' } });
+    expect(model.generateContent).toHaveBeenCalledTimes(2);
   });
 });
 

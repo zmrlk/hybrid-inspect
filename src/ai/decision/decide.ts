@@ -20,9 +20,10 @@ import {
   type FieldAction, type FieldActionThreshold, type PartStock, type ServiceDecision, type Technician,
 } from '../../domain';
 import { checkActionSource, sourceRejection, type DocTarget } from '../../domain/docs/library';
-import { STOP_RULE_PACKS, evaluateStopRules, type StopRulePack } from '../../rules/stop';
+import { STOP_RULE_PACKS, type StopRulePack } from '../../rules/stop';
 
-export const OFFLINE_NOTICE = 'Offline — confirm when connected';
+import { OFFLINE_NOTICE, stopView } from './stopView';
+export { OFFLINE_NOTICE } from './stopView';
 /** Opens the warranty reason when the model took a warranty position that no checked clause supports. */
 export const NO_CITATION = 'No citation';
 export const MAX_TOOL_ROUNDS = 2;
@@ -157,14 +158,6 @@ function reject(reason: string, raw: unknown): never {
   throw new DecisionRejectedError(reason, raw);
 }
 
-function parseJson(text: string): Record<string, unknown> {
-  try {
-    const v = JSON.parse(text);
-    if (typeof v === 'object' && v !== null && !Array.isArray(v)) return v;
-  } catch { /* falls through to the rejection below */ }
-  return reject('model output is not a JSON object', text);
-}
-
 // ---- What the model may choose from.
 
 /** Device of the payload must belong to the pack; a decision from another manufacturer's pack is refused. */
@@ -216,7 +209,7 @@ export function dispatchStockCall(call: FunctionCall, input: DecisionInput): Rec
   if (call.name !== STOCK_TOOL.name) return { error: `unknown function ${call.name}` };
   const partNumber = (call.args as Record<string, unknown> | undefined)?.partNumber;
   if (typeof partNumber !== 'string' || !input.stock.some((s) => s.partNumber === partNumber)) {
-    return { error: `unknown part ${String(partNumber)}` };
+    return { error: typeof partNumber === 'string' ? `unknown part ${partNumber}` : 'invalid part number' };
   }
   return { ...stockOf(input, partNumber) };
 }
@@ -280,28 +273,53 @@ function citeOrDrop(c: { docId: unknown; pdfPage: unknown; quote: unknown }, doc
 // ---- Model calls.
 
 interface Proposal {
+  malformed: boolean;
   kind: DecisionKind;
   fieldActionId: string | null;
   /** As the model gave them, so entries may be malformed; {@link screen} sorts them out. */
   citations: unknown[];
-  warranty: { status: unknown; reason: unknown; docId: unknown; pdfPage: unknown; quote: unknown } | null;
-  missingEvidence: unknown[];
+  warranty: { status: WarrantyVerdict['status']; reason: unknown; docId: unknown; pdfPage: unknown; quote: unknown } | null;
+  missingEvidence: EvidenceKind[];
   checkedParts: string[];
   origin: 'on_device' | 'in_cloud';
   ms: number;
   bytesSent: number;
 }
 
-function readProposal(raw: Record<string, unknown>, cloud: boolean): Pick<Proposal, 'kind' | 'fieldActionId' | 'citations' | 'warranty' | 'missingEvidence'> {
+/** The SDK may throw when a completed response has no readable candidate. */
+function candidateText(response: { text(): string }): string {
+  try { return response.text(); } catch { return ''; }
+}
+
+function readProposal(text: string, cloud: boolean): Pick<Proposal, 'malformed' | 'kind' | 'fieldActionId' | 'citations' | 'warranty' | 'missingEvidence'> {
+  const invalid = { malformed: true, kind: 'escalate' as const, fieldActionId: null, citations: [], warranty: null, missingEvidence: [] };
+  let raw;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return invalid;
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return invalid;
   const { kind, fieldActionId } = raw;
-  if (!DECISION_KINDS.includes(kind as DecisionKind)) reject(`unknown decision kind ${String(kind)}`, raw);
-  if (kind !== 'fix_on_site' && fieldActionId !== null && typeof fieldActionId !== 'string') reject('fieldActionId must be a string or null', raw);
-  const w = cloud ? raw.warranty as Record<string, unknown> | undefined : undefined;
+  if (!DECISION_KINDS.includes(kind) || (fieldActionId !== null && typeof fieldActionId !== 'string')) return invalid;
+  if (raw.summary !== undefined && typeof raw.summary !== 'string') return invalid;
+  const w = cloud ? raw.warranty : null;
+  const missing = cloud && raw.missingEvidence !== undefined ? raw.missingEvidence : [];
+  const citations: unknown[] = cloud ? (Array.isArray(raw.citations) ? raw.citations : [raw.citations]) : [];
+  if (cloud && raw.citations !== undefined && citations.some(c => {
+    if (!c || typeof c !== 'object' || Array.isArray(c)) return true;
+    const citation = c as Record<string, unknown>;
+    return typeof citation.docId !== 'string' || typeof citation.quote !== 'string'
+      || (citation.pdfPage != null && !Number.isInteger(citation.pdfPage));
+  })) return invalid;
+  if (!Array.isArray(missing) || !missing.every(item => EVIDENCE_KINDS.includes(item))) return invalid;
+  if (w != null && (typeof w !== 'object' || !WARRANTY_STATUSES.includes(w.status)
+    || (w.reason != null && typeof w.reason !== 'string') || (w.docId != null && typeof w.docId !== 'string')
+    || (w.quote != null && typeof w.quote !== 'string') || (w.pdfPage != null && !Number.isInteger(w.pdfPage)))) return invalid;
   return {
-    kind: kind as DecisionKind, fieldActionId: typeof fieldActionId === 'string' ? fieldActionId : null,
-    citations: cloud ? (Array.isArray(raw.citations) ? raw.citations : [raw.citations]) : [],
-    warranty: w ? { status: w.status, reason: w.reason, docId: w.docId ?? null, pdfPage: w.pdfPage ?? null, quote: w.quote ?? null } : null,
-    missingEvidence: cloud && Array.isArray(raw.missingEvidence) ? raw.missingEvidence : [],
+    malformed: false, kind, fieldActionId,
+    citations,
+    warranty: w ?? null, missingEvidence: missing,
   };
 }
 
@@ -347,15 +365,15 @@ ${cardText(payload, input.errorCodes ?? [])}${correction ? `\n${correction}` : '
     const { response } = await model.generateContent(request);
     // PREFER_IN_CLOUD may answer on the device; that answer skipped the PDFs and tools, so the guarded local path runs instead.
     if (response.inferenceSource !== InferenceSource.IN_CLOUD) return 'not_in_cloud';
-    const calls = response.functionCalls() ?? [];
-    if (calls.length === 0) {
-      const raw = parseJson(response.text());
+    let calls: FunctionCall[] | undefined;
+    try { calls = response.functionCalls() ?? []; } catch { /* No readable candidate. */ }
+    if (!Array.isArray(calls) || !calls.length || round === MAX_TOOL_ROUNDS || calls.some(call => !call || typeof call.name !== 'string')) {
+      const text = calls?.length === 0 ? candidateText(response) : '';
       return {
-        ...readProposal(raw, true),
+        ...readProposal(text, true),
         checkedParts, origin: 'in_cloud', ms: Math.round(performance.now() - started), bytesSent,
       };
     }
-    if (round === MAX_TOOL_ROUNDS) reject(`more than ${MAX_TOOL_ROUNDS} rounds of tool calls`, calls);
     const replies: Part[] = calls.map((call) => {
       const result = dispatchStockCall(call, input);
       if (!('error' in result)) checkedParts.push(result.partNumber as string);
@@ -372,9 +390,9 @@ async function proposeOnDevice(model: GenerativeModel, payload: ApprovedPayloadR
 ${RULES}
 Catalogue: ${JSON.stringify(catalogue.map(catalogueLine))}
 ${cardText(payload, input.errorCodes ?? [])}`;
-  const { text, ms } = await generateOnDevice(model, [{ type: 'text', text: prompt }]);
+  const { text, ms } = await generateOnDevice(model, [{ type: 'text', text: prompt }], candidateText);
   return {
-    ...readProposal(parseJson(text), false), checkedParts: [],
+    ...readProposal(text, false), checkedParts: [],
     origin: 'on_device', ms, bytesSent: 0,
   };
 }
@@ -403,49 +421,18 @@ async function askAgain(
   };
 }
 
-/** Rebuild STOP evidence from rule sources and verified pack pages, including for stored decisions. */
-export function stopRuleCitations(rules: readonly { source: { pdfPage: number; quote: string } }[], docs: readonly PackDocument[]): DocCitation[] {
-  // A rule names a page and a quote, but no document. Link only an unambiguous match on that page.
-  const ruleCitations: DocCitation[] = [];
-  for (const { source } of rules) {
-    const matches = docs.filter((doc) => doc.pages?.[source.pdfPage - 1]?.includes(source.quote));
-    if (matches.length !== 1) continue;
-    const { id, url } = matches[0].entry;
-    if (!ruleCitations.some((c) => c.docId === id && c.pdfPage === source.pdfPage && c.quote === source.quote)) {
-      ruleCitations.push({ ...source, docId: id, url, source: 'library' });
-    }
-  }
-  return ruleCitations;
-}
-
 // ---- Turning a checked proposal into the decision.
 
 function build(
   screened: Screened, cause: string | null, payload: ApprovedPayloadRecord, input: DecisionInput, catalogue: FieldAction[], docs: PackDocument[], offline: boolean,
 ): ServiceDecision {
   const { proposal } = screened;
-  const stop = evaluateStopRules(
-    { packId: input.pack.id, packVersion: input.pack.version, symptom: payload.card.symptom, errorCodes: input.errorCodes ?? [], severity: payload.card.severity },
-    null,
-    input.stopRulePacks ?? STOP_RULE_PACKS,
-  );
-  const stopped = stop.hits.length > 0 || stop.unchecked;
   const prefix = offline ? `${OFFLINE_NOTICE}. ` : '';
   const provenance = { origin: proposal.origin, ms: proposal.ms, bytesSent: proposal.bytesSent };
   const docAnswer = {
     ...provenance, question: payload.card.symptom ?? 'Next step at the device',
     outsideLibrary: false, searchEntryPoint: null, webSearchQueries: [], urlsRead: [],
   };
-  if (stopped) {
-    const finalSummary = prefix + stop.nextStep!;
-    return {
-      ...provenance, decidedAt: input.now, kind: stop.kind!, fieldActionId: null, stopRuleIds: stop.stopRuleIds,
-      summary: finalSummary, steps: [], safetyFirst: [], requiredQualifications: [], qualified: true,
-      partsAvailability: [], missingEvidence: [], docAnswer: { ...docAnswer, answer: finalSummary, citations: stopRuleCitations(stop.hits, docs) },
-      warranty: { status: 'NEEDS_REVIEW', reason: stop.nextStep!, pdfPage: null, quote: null, parts: [], repairSteps: [], missingEvidence: [] },
-    };
-  }
-
   let { kind } = proposal;
   const action = kind === 'fix_on_site' ? catalogue.find((entry) => entry.id === proposal.fieldActionId) ?? null : null;
 
@@ -466,9 +453,7 @@ function build(
   });
   screened.citations.forEach(add);
 
-  const missingEvidence = proposal.missingEvidence.map((m) =>
-    EVIDENCE_KINDS.includes(m as EvidenceKind) ? (m as EvidenceKind) : reject(`unknown evidence kind ${String(m)}`, proposal));
-
+  const { missingEvidence } = proposal;
   const warranty = warrantyOf(screened, cause, offline);
   if (kind === 'file_warranty_claim' && !(warranty.status === 'COVERED' && warranty.quote)) kind = 'escalate';
   if (kind === 'stop') kind = 'escalate';
@@ -488,7 +473,7 @@ function build(
   return {
     kind,
     fieldActionId: action?.id ?? null,
-    stopRuleIds: stop.stopRuleIds,
+    stopRuleIds: [],
     summary: prefix + summary,
     safetyFirst: !action || !qualified ? [] : [...action.safety],
     requiredQualifications: action ? [...action.requiredQualifications] : [],
@@ -509,7 +494,7 @@ function build(
 }
 
 /** NEEDS_REVIEW is the absence of a warranty position; every other status needs the clause that supports it. */
-const takesPosition = (status: unknown) => WARRANTY_STATUSES.includes(status as WarrantyVerdict['status']) && status !== 'NEEDS_REVIEW';
+const takesPosition = (status: WarrantyVerdict['status']) => status !== 'NEEDS_REVIEW';
 
 /** Shorter quotes match some page by chance, so they do not count as a clause; counted in code points. */
 const MIN_CLAUSE_CHARS = 20;
@@ -545,7 +530,7 @@ function warrantyClause(w: NonNullable<Proposal['warranty']>, docs: readonly Pac
 /** A model answer after the check at the model boundary. */
 interface Screened {
   proposal: Proposal;
-  invalidAction: boolean;
+  invalidProposal: boolean;
   /** The citations that passed {@link checkCitation}. */
   citations: DocCitation[];
   /** Citations and warranty quotes that were malformed or not found in the pack documentation. */
@@ -560,10 +545,10 @@ interface Screened {
  * A citation without page text that the network never verified is dropped without counting.
  */
 function screen(proposal: Proposal, docs: readonly PackDocument[], verified: readonly DocCitation[], catalogue: readonly FieldAction[]): Screened {
-  if ((proposal.kind === 'fix_on_site' || proposal.fieldActionId !== null) && !catalogue.some((a) => a.id === proposal.fieldActionId)) {
+  if (proposal.malformed || ((proposal.kind === 'fix_on_site' || proposal.fieldActionId !== null) && !catalogue.some((a) => a.id === proposal.fieldActionId))) {
     return {
       proposal: { ...proposal, kind: 'escalate', fieldActionId: null, warranty: null, missingEvidence: [] },
-      invalidAction: true, rejected: 0, citations: [], clause: null,
+      invalidProposal: true, rejected: 0, citations: [], clause: null,
     };
   }
   let rejected = 0;
@@ -578,9 +563,12 @@ function screen(proposal: Proposal, docs: readonly PackDocument[], verified: rea
     }
   }
   const w = proposal.warranty;
-  const clause = w && w.quote !== null && w.quote !== undefined ? warrantyClause(w, docs) : null;
+  let clause: Screened['clause'] = null;
+  if (w?.quote != null) {
+    try { clause = warrantyClause(w, docs); } catch { /* An unmatchable model quote is rejected below. */ }
+  }
   if (w && w.quote !== null && w.quote !== undefined && !clause) rejected++;
-  return { proposal, invalidAction: false, citations, rejected, clause: w && takesPosition(w.status) ? clause : null };
+  return { proposal, invalidProposal: false, citations, rejected, clause: w && takesPosition(w.status) ? clause : null };
 }
 
 const reasonOf = (w: Proposal['warranty']) => (typeof w?.reason === 'string' ? w.reason : '');
@@ -592,7 +580,7 @@ function positionShortfall({ proposal: { warranty: w }, clause }: Screened): str
 }
 
 function shortfall(s: Screened): string | null {
-  if (s.invalidAction) return 'the proposed action is missing from the approved catalogue.';
+  if (s.invalidProposal) return 'the answer was malformed or the action was missing from the approved catalogue.';
   if (s.rejected === 0) return positionShortfall(s);
   return positionShortfall(s) ?? `the model quoted text that is not in the pack documentation. ${reasonOf(s.proposal.warranty)}`.trim();
 }
@@ -618,10 +606,9 @@ function warrantyOf({ proposal, clause }: Screened, cause: string | null, offlin
     ({ status: 'NEEDS_REVIEW', reason, pdfPage: null, quote: null, parts: [], repairSteps: [], missingEvidence: [] });
   if (offline) return review(OFFLINE_NOTICE);
   const w = proposal.warranty;
-  if (w && !WARRANTY_STATUSES.includes(w.status as WarrantyVerdict['status'])) reject(`unknown warranty status ${String(w.status)}`, w);
   if (cause) return review(`${NO_CITATION}: ${cause}`);
   if (!w) return review('The model gave no warranty assessment.');
-  const status = w.status as WarrantyVerdict['status'];
+  const { status } = w;
   if (takesPosition(status) && !clause) return review(`${NO_CITATION}: the model gave ${status} without a clause found in the pack documentation.`);
   return {
     status, reason: reasonOf(w), pdfPage: clause?.pdfPage ?? null, quote: clause?.quote ?? null,
@@ -642,13 +629,22 @@ function warrantyOf({ proposal, clause }: Screened, cause: string | null, offlin
 export async function decideOnSite(input: DecisionInput, deps: DecisionDeps = defaultDeps): Promise<OnSiteDecision> {
   const payload = parse(ApprovedPayloadRecordSpec, input.payload, '$payload');
   const target = targetOf(payload, input);
-  const catalogue = catalogueOf(input, target);
   const docs = packDocs(input, target);
+  const online = deps.online();
+  const stopped = stopView(
+    { origin: 'manual', ms: 0, bytesSent: 0, decidedAt: input.now, offline: !online },
+    { packId: input.pack.id, packVersion: input.pack.version, symptom: payload.card.symptom, severity: payload.card.severity, errorCodes: input.errorCodes ?? [] },
+    docs, input.stopRulePacks,
+  );
+  if (stopped) {
+    return { decision: parse(ServiceDecisionSpec, stopped, '$decision'), offline: !online, notice: online ? null : OFFLINE_NOTICE };
+  }
 
+  const catalogue = catalogueOf(input, target);
   const verified = verifiedQuotes(catalogue);
 
   let answer: { screened: Screened; cause: string | null } | null = null;
-  if (deps.online()) {
+  if (online) {
     try {
       const model = await deps.cloudModel();
       const first = await proposeInCloud(model, payload, input, catalogue, docs);

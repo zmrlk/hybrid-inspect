@@ -1,17 +1,17 @@
 <script lang="ts">
   import { formatDuration } from '../../../lib/components/aiSource';
   import { onDestroy } from 'svelte';
-  import type { Message, VisitOutcome } from '../../../domain';
+  import type { DocCitation, Message, VisitOutcome } from '../../../domain';
   import { caseCode } from '../../../lib/format/caseCode';
-  import { NumberSafeText, Text, Badge, Button, Card, CaseCard, CheckItem, CitationCard, ListRow, LockedSteps, SegmentedControl, Tabs, VerdictCard } from '../../../ui';
+  import { NumberSafeText, Text, Badge, Button, Card, CaseCard, CheckItem, CitationCard, LockedSteps, SegmentedControl, Tabs, VerdictCard } from '../../../ui';
   import { useDecision, type DecisionInput } from './controller.svelte';
   import { allOutcomeOptions, outcomeLabels, progress, repairOutcomes } from './presentation';
   import StopHandoff from './StopHandoff.svelte';
   import StopEvidence from './StopEvidence.svelte';
   import Citation from './Citation.svelte';
-  import { MANUAL_NOT_ATTACHED, readStopCitations } from '../approve/decision';
+  import { MANUAL_NOT_ATTACHED } from '../approve/decision';
 
-  const props: DecisionInput = $props();
+  const props: DecisionInput & { ruleCitations?: Promise<DocCitation[]> } = $props();
   const model = useDecision(() => props);
   const decision = $derived(props.decision);
   const payload = $derived(props.record.payload);
@@ -19,7 +19,6 @@
   const equipment = $derived(payload.card.equipment || payload.device.model || 'Device');
   const time = $derived(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
     .format(new Date(model.visit?.plannedStart ?? props.record.createdAt)));
-  const stopCitations = $derived(model.halted ? readStopCitations(props.repository, props.record, decision) : null);
   const warranty = $derived(decision.warranty);
   const manualNotice = $derived(!model.halted && decision.summary.startsWith(MANUAL_NOT_ATTACHED)
     ? decision.summary.slice(0, decision.summary.indexOf('. ') + 1) : null);
@@ -29,7 +28,7 @@
     rule.displayCode?.trim() ? 'Rule ' + rule.displayCode.trim() : rule.title)].join(' · '));
   const label = $derived(model.halted ? stopLabel.toUpperCase()
     : showAction ? 'FIX ON SITE · ' + warranty.status.replaceAll('_', ' ').toUpperCase() : model.title);
-  const title = $derived(model.halted ? (decision.kind === 'stop' && model.safety[0] || 'Stop work on site')
+  const title = $derived(model.halted ? 'Stop work on site'
     : showAction && model.action ? model.action.title : model.repair ? model.reason ?? 'Checking repair conditions…' : decision.summary);
   const detail = $derived(decision.origin === 'in_cloud' || decision.origin === 'on_device'
     ? formatDuration(decision.ms) + ' · ' + Math.round(decision.bytesSent / 1000) + ' KB' : undefined);
@@ -67,7 +66,7 @@
   <CaseCard caseId={caseCode(props.record)} {time} model={equipment} {serial} steps={progress} {tone} />
   <div role={model.halted ? 'alert' : undefined}>
     <VerdictCard {label} {title} {tone} code={model.halted ? '0 STEPS' : showAction ? model.action?.displayCode?.trim() : undefined}
-      detail={model.halted ? (decision.kind === 'stop' ? decision.summary : 'A stop rule applies to this case.') : undefined} />
+      detail={model.halted ? decision.summary : undefined} />
   </div>
 
   {#if manualNotice}<p role="status">{manualNotice}</p>{/if}
@@ -96,17 +95,11 @@
   {/snippet}
 
   {#if model.halted}
-    {#each decision.kind === 'stop' ? model.safety.slice(1) : model.safety as item}<p>{item}</p>{/each}
     <StopHandoff repository={props.repository} record={props.record} connected={props.connected} manufacturer={model.manufacturer} />
-    {#await stopCitations then items}
+    {#await props.ruleCitations then items}
       {@render citations(items ?? [])}
     {/await}
     <StopEvidence repository={props.repository} record={props.record} />
-    {#each decision.partsAvailability as part}
-      <ListRow compact title={part.name} meta={part.partNumber}>
-        {#snippet trailing()}<Badge>Van {part.inVan} · Warehouse {part.inWarehouse}</Badge>{/snippet}
-      </ListRow>
-    {/each}
   {:else if model.repair}
     <Tabs label="Case details" {tabs} bind:active={activeTab}>
       {#snippet panel(tab)}

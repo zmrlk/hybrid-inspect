@@ -67,6 +67,14 @@ describe('evaluateStopRules', () => {
     expect(evaluateStopRules(halvorn({ symptom: 'scorch on vane', severity: null })).stopRuleIds).toEqual(['stop_dry_run']);
   });
 
+  it.each(['scorched', 'scorching', 'dry running', 'burning smells'])('matches SR-04 at the start of %s', symptom => {
+    expect(evaluateStopRules(halvorn({ symptom, severity: 'HIGH' })).stopRuleIds).toEqual(['stop_dry_run']);
+  });
+
+  it('ignores a keyword in the middle of unscorched', () => {
+    expect(evaluateStopRules(halvorn({ symptom: 'unscorched', severity: 'HIGH' })).hits).toEqual([]);
+  });
+
   it('matches whole word prefixes only', () => {
     expect(evaluateStopRules(halvorn({ symptom: 'unscorchable coating', severity: 'HIGH' })).hits).toEqual([]);
   });

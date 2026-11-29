@@ -1,5 +1,6 @@
+import { reviewView, stopView } from '../../../ai/decision/stopView';
 import { InferenceSource, type GenerateContentResult } from 'firebase/ai';
-import { decideOnSite, defaultDeps, stopRuleCitations, type DecisionDeps, type DecisionInput, type PackDocument } from '../../../ai/decision/decide';
+import { decideOnSite, defaultDeps, type DecisionDeps, type DecisionInput, type PackDocument } from '../../../ai/decision/decide';
 import { loadDraftDocument } from '../../../ai/action-draft/draft';
 import { docTarget, docsForModel } from '../../../domain/docs/library';
 import type { Repository } from '../../../data/repository';
@@ -52,26 +53,31 @@ export async function decisionInput(repo: Repository, record: SharedCase, image:
   return { payload: record.payload, image, pack, actions, library, documents, technician, stock, now: new Date().toISOString() };
 }
 
-/** Stored cases can predate STOP filtering. Their citation list is never a source of STOP evidence. */
-export async function readStopCitations(repo: Repository, record: SharedCase, decision: ServiceDecision): Promise<DocCitation[]> {
-  if (!decision.stopRuleIds.length) return [];
-  try {
-    const device = await repo.get('devices', record.deviceId);
-    if (!device) return [];
-    const pack = await repo.get('devicePacks', device.packId);
-    if (!pack) return [];
-    const [library, rules] = await Promise.all([
-      repo.list('docLibrary', { networkId: device.networkId }),
-      Promise.all(decision.stopRuleIds.map(id => repo.get('stopRules', id))),
-    ]);
-    const matched = rules.flatMap(rule => rule?.packId === pack.id ? [rule] : []);
-    if (!matched.length) return [];
-    const entries = docsForModel(library, docTarget(device, pack)).filter(entry => pack.docIds.includes(entry.id));
-    return stopRuleCitations(matched, await Promise.all(entries.map(packDocument)));
-  } catch {
-    // An unavailable rule or pack cannot authenticate a legacy citation.
-    return [];
+export interface StoredView {
+  decision: ServiceDecision;
+  citations?: Promise<DocCitation[]>;
+}
+
+/** Determine the current instruction before loading the optional evidence for its citation cards. */
+export async function readStoredView(repo: Repository, record: SharedCase, decision: ServiceDecision): Promise<StoredView> {
+  const symptom = record.payload.card.symptom;
+  const device = await repo.get('devices', record.deviceId);
+  const pack = device && await repo.get('devicePacks', device.packId);
+  if (!pack || !device) return { decision: reviewView(decision, symptom, 'Device documentation unavailable. Ask the network to review this case.') };
+  const input = { packId: pack.id, packVersion: pack.version, severity: record.payload.card.severity, symptom, errorCodes: [] };
+  const stopped = stopView(decision, input, []);
+  if (!stopped) {
+    if (decision.stopRuleIds.length || decision.kind === 'stop') {
+      return { decision: reviewView(decision, symptom, 'No current stop rule confirms the stored decision. Ask the network to review this case.') };
+    }
+    return { decision };
   }
+  const citations = repo.list('docLibrary', { networkId: device.networkId }).then(async library => {
+    const entries = docsForModel(library, docTarget(device, pack)).filter(entry => pack.docIds.includes(entry.id));
+    const documents = await Promise.all(entries.map(packDocument));
+    return stopView(decision, input, documents)?.docAnswer.citations ?? [];
+  }).catch(() => []);
+  return { decision: stopped, citations };
 }
 
 /**
@@ -116,22 +122,20 @@ export async function requestDecision(repo: Repository, record: SharedCase, imag
   const shared = await sharedVersion(repo, record);
   // Re-approving the same version must not ask the gateway again.
   if (shared.decision) {
-    const decision = shared.decision;
-    if (!decision.stopRuleIds.length && decision.kind !== 'stop') return decision;
-    return {
-      ...decision, docAnswer: { ...decision.docAnswer, citations: await readStopCitations(repo, shared, decision) },
-      warranty: { ...decision.warranty, quote: null, pdfPage: null },
-    };
+    const view = await readStoredView(repo, shared, shared.decision);
+    if (!view.citations) return view.decision;
+    return { ...view.decision, docAnswer: { ...view.decision.docAnswer, citations: await view.citations } };
   }
   // The fixture never reads documents: it cites only sources the network already verified, and stays offline.
   const input = await decisionInput(repo, record, image, !fixture);
   const decision = fixture
     ? asFixture((await decideOnSite(input, fixtureDeps(input))).decision)
-    : withUnattachedManuals((await runCloud(async () => {
-      // Offline, sign-in would fail before the on-device catalogue choice gets its turn.
-      if (navigator.onLine) await ensureSignedIn();
-      return decideOnSite(input, defaultDeps);
-    })).decision, input);
+    : withUnattachedManuals((await runCloud(() => decideOnSite(input, {
+      ...defaultDeps, cloudModel: async () => {
+        await ensureSignedIn();
+        return defaultDeps.cloudModel();
+      },
+    }))).decision, input);
   await repo.put('cases', { ...await sharedVersion(repo, record), decision });
   return decision;
 }
