@@ -7,6 +7,8 @@ const en = {
   aiReady: "On device AI ready",
   manualMode: "Manual mode",
   intro: "On-device AI masks personal data on photos, voice notes, and USB logs before cloud Gemini cites the manual page or files a 5/5 warranty claim.",
+  tryDemo: "Try the demo",
+  washerUnavailable: "Could not load the washer example. Try again.",
   launchDemo: "Open side-by-side demo",
   pairDevice: "Pair second device (10-min join code)",
   technicianEntry: "Technician · Phone 390",
@@ -43,6 +45,8 @@ const pl = {
   aiReady: "Lokalny model jest gotowy",
   manualMode: "Tryb ręczny",
   intro: "Model na urządzeniu maskuje dane osobowe na zdjęciach, w notatkach głosowych i dziennikach z USB. Następnie Gemini w chmurze wskazuje stronę instrukcji lub składa zgłoszenie gwarancyjne z kompletem dowodów (5/5).",
+  tryDemo: "Wypróbuj demo",
+  washerUnavailable: "Nie udało się wczytać przykładu z pralką. Spróbuj ponownie.",
   launchDemo: "Otwórz pokaz na dwóch urządzeniach",
   pairDevice: "Połącz drugie urządzenie (kod ważny 10 minut)",
   technicianEntry: "Serwisant · Telefon 390",
@@ -77,6 +81,7 @@ export const strings = defineStrings({ en, pl });
 const errorKeys = ['authRequired', 'invalidDemo', 'invalidCode', 'ownerSeed', 'expired', 'ownerReset', 'resetId'] as const;
 
 export function demoFailure(message: string): string {
+  if (message === strings.washerUnavailable) return message;
   const key = errorKeys.find((key) => en[key] === message);
   return key ? strings[key] : strings.unknownFailure(message);
 }

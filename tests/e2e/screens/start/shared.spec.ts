@@ -83,3 +83,40 @@ test('a wrong join code says so and keeps the start page', async ({ browser }, i
   await expect(tech.getByRole('button', { name: 'Open side-by-side demo' })).toBeEnabled();
   await tech.screenshot({ path: info.outputPath('start-join-error-390.png'), fullPage: true, animations: 'disabled' });
 });
+
+for (const width of [390, 1440]) {
+  test('jury enters the washer case, approves a masked export and resets at ' + width, async ({ browser }, info) => {
+    test.setTimeout(150_000);
+    const page = await device(browser, width);
+    await page.goto('/');
+    await expect(page.getByText('Manual mode', { exact: true })).toBeVisible();
+    await page.screenshot({ path: info.outputPath('jury-start-' + width + '.png'), fullPage: true });
+    await page.getByRole('button', { name: 'Try the demo' }).click();
+    await expect(page.getByText('Manual mode · No local model')).toBeVisible({ timeout: 60_000 });
+    const first = sandboxOf(page);
+    expect(first).toBeTruthy();
+    await expect(page).toHaveURL(/case=wv-01-[^&]+&demo=fixture#\/tech\/capture$/);
+    await expect(page.getByText(/New customer, washing machine does not drain/)).toBeVisible();
+    await page.screenshot({ path: info.outputPath('jury-capture-' + width + '.png'), fullPage: true });
+    await page.getByRole('link', { name: 'Fill card manually' }).click();
+    await page.getByRole('button', { name: 'Fill card manually' }).click();
+    await page.getByRole('button', { name: 'Save card on this device' }).click();
+    await page.getByRole('link', { name: /Review what leaves/ }).click();
+    await page.getByText('Choose grid area').click();
+    await page.getByRole('button', { name: 'left', exact: true }).click();
+    await page.getByRole('button', { name: 'Check masked export' }).click();
+    await page.getByRole('link', { name: 'Continue to approval' }).click();
+    await page.getByRole('checkbox', { name: /I checked the masked photo/ }).check();
+    await page.getByRole('button', { name: 'Approve & get decision' }).click();
+    await expect(page.getByText('Demo fixture', { exact: true }).first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Empty the drum and clean the drain filter', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('p. 14', { exact: true }).first()).toBeVisible();
+    await page.screenshot({ path: info.outputPath('jury-decision-' + width + '.png'), fullPage: true });
+    await page.getByRole('link', { name: 'Start', exact: true }).click();
+    await page.getByRole('button', { name: 'Reset demo' }).click();
+    await expect(page.getByRole('link', { name: 'Fill card manually' })).toBeVisible({ timeout: 60_000 });
+    expect(sandboxOf(page)).not.toBe(first);
+    await expect(page.getByText(/New customer, washing machine does not drain/)).toBeVisible();
+    await page.context().close();
+  });
+}

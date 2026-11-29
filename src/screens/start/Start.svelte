@@ -58,6 +58,19 @@
     }
   }
 
+  const jury = new URLSearchParams(location.search).has('jury');
+
+  const startJury = () => run(async (client) => {
+    const { seedDemoSession, resetDemoSession } = await import('../../data/demo-session/seed');
+    const { prepareJuryCase, juryScenarioId } = await import('./jury');
+    const sandbox = owner ? await resetDemoSession(client, app.session.demoId) : await seedDemoSession(client);
+    const caseId = await prepareJuryCase(client, sandbox, app.drafts);
+    const url = new URL(location.href);
+    url.search = new URLSearchParams({ sandbox, jury: juryScenarioId, case: caseId, demo: 'fixture' }).toString();
+    url.hash = '/tech/capture';
+    location.assign(url.href);
+  });
+
   const startShared = () => run(async (client) => {
     const { seedDemoSession } = await import('../../data/demo-session/seed');
     openSandbox(await seedDemoSession(client), '/network/queue');
@@ -119,7 +132,8 @@
     <Text as="p" variant="body" tone="muted">{s.intro}</Text>
     <div class="entries">
       {#if !shared}
-        <Button variant="primary" size="touch" disabled={busy} onclick={startShared}>{s.launchDemo}</Button>
+        <Button variant="primary" size="touch" disabled={busy} onclick={startJury}>{s.tryDemo}</Button>
+        <Button size="touch" disabled={busy} onclick={startShared}>{s.launchDemo}</Button>
       {:else if owner}
         <Button variant="primary" size="touch" disabled={busy} onclick={pair}>{s.pairDevice}</Button>
       {/if}
@@ -133,7 +147,7 @@
         <Button type="submit" size="touch" disabled={busy || !joinCode.trim()}>{s.joinSession}</Button>
       </form>
     {:else if owner}
-      <div><Button variant="link" disabled={busy} onclick={reset}>{s.resetDemo}</Button></div>
+      <div><Button variant="link" disabled={busy} onclick={jury ? startJury : reset}>{s.resetDemo}</Button></div>
     {/if}
     {#if failure}<Banner kind="attention" title={s.sharedFailure}>{demoFailure(failure)}</Banner>{/if}
   </div>

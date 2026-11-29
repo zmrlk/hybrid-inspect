@@ -12,6 +12,7 @@ async function start(target: HTMLElement) {
     const { signInDemoClient } = await import('./data/demo-session/join');
     const { firestoreSandbox } = await import('./app/firestoreSandbox');
     initializeAppContext(await firestoreSandbox(await signInDemoClient(), demoId));
+    if (new URLSearchParams(location.search).has('jury')) (await import('./screens/start/jury')).restoreJuryRole();
   }
   return mount(App, { target });
 }

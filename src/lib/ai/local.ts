@@ -59,7 +59,9 @@ export class LocalReviewTimeoutError extends Error {
 
 /** Never throws: a broken or missing API is reported as `unavailable`. */
 export async function localStatus(): Promise<LocalModelStatus> {
-  return localModelStatus().catch(() => 'unavailable' as const);
+  const status = await localModelStatus().catch(() => 'unavailable' as const);
+  return status !== 'available' && new URLSearchParams(globalThis.location?.search).has('jury')
+    && ['#/tech/capture', '#/tech/check', '#/tech/mask', '#/tech/approve'].includes(location.hash) ? 'unavailable' : status;
 }
 
 /** Must run inside a user gesture; the first call downloads the model. */

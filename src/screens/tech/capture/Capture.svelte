@@ -67,6 +67,7 @@
 <section class="capture" aria-label={t('case.step.capture')}>
   <div class="top">
     <Button variant="link" size="touch" icon="back" href="#/tech/today">{s.today}</Button>
+    {#if new URLSearchParams(location.search).has('jury')}<Button variant="link" size="touch" href="#/">{t('app.start')}</Button>{/if}
     {#if model === 'unavailable'}
       <Badge tone="attention">{s.manualStatus}</Badge>
     {:else}
