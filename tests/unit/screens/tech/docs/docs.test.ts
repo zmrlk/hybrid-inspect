@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import type { FieldAction } from '../../../../../src/domain';
 import { communityNotes, type CommunityNote } from '../../../../../src/screens/tech/docs/community';
@@ -60,5 +60,22 @@ describe('fault checks', () => {
     expect(checks.map((c) => c.source.pdfPage)).toContain(14);
     expect(checks.every((c) => c.source.quote.length > 0)).toBe(true);
     expect(faultChecks(actions, [], null)).toEqual([]);
+  });
+});
+
+describe('communityNotes with the MOJE-573 module and demo posts', () => {
+  it('returns unverified washer notes for E21 and none for another pack', async () => {
+    const json = readFileSync('public/demo/washer/community.json', 'utf8');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(json, { status: 200 })));
+    try {
+      const washer = await communityNotes({ packId: 'pack_velq_wv', model: 'WV-7', errorCodes: ['E21'], symptom: null });
+      expect(washer.error).toBeNull();
+      expect(washer.notes.length).toBeGreaterThan(0);
+      expect(washer.notes.every((n) => n.label === 'unverified' && n.matched.errorCodes.includes('E21'))).toBe(true);
+      const other = await communityNotes({ packId: 'pack_aurel_aw', model: 'AW-9', errorCodes: ['E-HP'], symptom: 'fins blocked' });
+      expect(other.notes).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

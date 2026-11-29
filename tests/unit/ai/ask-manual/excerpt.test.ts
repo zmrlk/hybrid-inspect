@@ -47,8 +47,17 @@ describe('askExcerpt', () => {
   });
 
   it.each([
-    ['quote on another page', { ...ok, pdfPage: pickPages(input.question, PAGES).find((p) => p !== 14) }],
-    ['page outside the excerpt', { ...ok, pdfPage: 30 }],
+    ['a miscounted page', { ...ok, pdfPage: pickPages(input.question, PAGES).find((p) => p !== 14) }],
+    ['a page outside the excerpt', { ...ok, pdfPage: 30 }],
+    ['a Markdown code fence', '```json\n' + JSON.stringify(ok) + '\n```'],
+  ])('shows the quote on the excerpt page that holds it despite %s', async (_, answer) => {
+    const { docAnswer, rejected } = await askExcerpt(input, model(answer) as never);
+    expect(rejected).toBeNull();
+    expect(docAnswer.citations[0]).toMatchObject({ pdfPage: 14, quote: QUOTE });
+  });
+
+  it.each([
+    ['a quote from a page outside the excerpt', { ...ok, pdfPage: 1, quote: 'Synthetic demo document.' }],
     ['invented quote', { ...ok, quote: 'Reset the controller twice.' }],
     ['no quote', { ...ok, quote: null }],
     ['not found', { found: false, answer: '', pdfPage: null, quote: null }],

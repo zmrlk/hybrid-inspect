@@ -109,10 +109,15 @@ export async function askExcerpt(
   const reject = (why: string): AskManualResult => ({ docAnswer: run, rejected: why });
 
   let raw: { found?: unknown; answer?: unknown; pdfPage?: unknown; quote?: unknown };
-  try { raw = JSON.parse(response.text()); } catch { return reject('answer is not JSON'); }
+  // Gemini Nano sometimes wraps the JSON in a Markdown code fence despite the response constraint.
+  const text = response.text().trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  try { raw = JSON.parse(text); } catch { return reject('answer is not JSON'); }
   if (raw?.found !== true || typeof raw.answer !== 'string' || !raw.answer.trim()) return reject('the pages do not answer the question');
-  const pdfPage = typeof raw.pdfPage === 'number' ? raw.pdfPage : null;
   const quote = typeof raw.quote === 'string' ? raw.quote : null;
+  const stated = typeof raw.pdfPage === 'number' ? raw.pdfPage : null;
+  // The page shown is the excerpt page that holds the quote, so a miscounted page number cannot misplace it.
+  const pdfPage = quote === null ? stated
+    : [stated, ...picked].find((n) => n !== null && picked.includes(n) && citationRejection({ found: true, answer: '', pdfPage: n, quote }, pages) === null) ?? stated;
   if (pdfPage !== null && !picked.includes(pdfPage)) return reject(`pdfPage ${pdfPage} was not in the excerpt`);
   const why = citationRejection({ found: true, answer: raw.answer, pdfPage, quote }, pages);
   if (why) return reject(why);

@@ -13,13 +13,14 @@ async function evidence(page: Page, name: string) {
 }
 
 /** Answers App Check and Firebase AI Logic like the cloud would; `answer` is the model's JSON text. */
-async function fakeCloud(page: Page, answer: unknown) {
+async function fakeCloud(page: Page, answer: unknown, status = 200) {
   const sent: string[] = [];
   await page.route(/googleapis\.com/, async (route) => {
     const url = route.request().url();
     if (/exchangeDebugToken|exchangeRecaptcha/.test(url)) return route.fulfill({ json: { token: 'test-token', ttl: '3600s' } });
     if (/:generateContent/.test(url)) {
       sent.push(route.request().postData() ?? '');
+      if (status !== 200) return route.fulfill({ status, json: { error: { code: status, message: 'quota exceeded', status: 'RESOURCE_EXHAUSTED' } } });
       return route.fulfill({ json: { candidates: [{ content: { role: 'model', parts: [{ text: JSON.stringify(answer) }] }, finishReason: 'STOP' }] } });
     }
     return route.abort();
@@ -77,7 +78,7 @@ test('shows Not found when the quote is not on the cited page', async ({ page })
 });
 
 test('a failed model call keeps the question and the documents', async ({ page }) => {
-  await page.route(/googleapis\.com/, (route) => route.abort());
+  await fakeCloud(page, null, 429);
   await page.goto(docsUrl('C-2284'));
   await expect(page.getByRole('button', { name: 'Ask', exact: true })).toBeDisabled();
   await page.getByLabel('Your question').fill('What should I check for E-HP high pressure?');
