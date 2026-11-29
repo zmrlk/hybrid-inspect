@@ -131,3 +131,15 @@ test('case tiles lead to the manual, device history, customer and the opener', a
   await expect.poll(() => new URL(page.url()).searchParams.get('case')).toBeNull();
   await expect(page.getByRole('textbox', { name: 'Search serial number' })).toBeVisible();
 });
+
+test('the Polish case links retain their language and device context', async ({ page }) => {
+  await open(page, '/network/case', 'C-2291', /^Administrator/);
+  await page.getByRole('radio', { name: 'PL', exact: true }).check();
+  const shortcuts = page.getByRole('navigation', { name: 'Skróty sprawy' });
+  await shortcuts.getByRole('link', { name: 'Instrukcja' }).click();
+  await expect(page.getByRole('heading', { name: 'Biblioteka', exact: true })).toBeVisible();
+  await expect(page.getByText(/^Pokazuję:/)).toBeVisible();
+  await page.evaluate(() => { location.hash = '/network/queue'; });
+  await page.getByRole('link', { name: 'Nowe zlecenie' }).click();
+  await expect(page.getByRole('dialog', { name: 'Nowe zlecenie' })).toBeVisible();
+});

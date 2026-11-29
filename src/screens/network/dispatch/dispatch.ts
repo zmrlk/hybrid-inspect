@@ -74,13 +74,16 @@ export function bestTechnician(technicians: readonly Technician[], visits: reado
   return fit[0]?.id ?? null;
 }
 
-const normal = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+const normal = (s: string) => s.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
 
 /** Other orders at the same street address and postal code, newest first. */
 export function ordersAtSite(orders: readonly WorkOrder[], site: SiteContact | null, exceptId: string | null): WorkOrder[] {
   if (!site) return [];
-  const key = normal(site.addressLine) + normal(site.postalCode);
-  return orders.filter((o) => o.id !== exceptId && o.site && normal(o.site.addressLine) + normal(o.site.postalCode) === key)
+  const address = normal(site.addressLine);
+  const city = normal(site.city);
+  const postalCode = normal(site.postalCode);
+  return orders.filter((o) => o.id !== exceptId && o.site && normal(o.site.addressLine) === address
+    && normal(o.site.city) === city && normal(o.site.postalCode) === postalCode)
     .sort((a, b) => Date.parse(b.reportedAt) - Date.parse(a.reportedAt));
 }
 

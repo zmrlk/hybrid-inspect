@@ -23,7 +23,7 @@ export async function loadCaseContext(repo: Repository, networkId: string, share
   return {
     device, order, site,
     siteSource: shared.payload.site ? 'case' : order?.site ? 'work_order' : null,
-    earlier: ordersAtSite(orders, site, shared.workOrderId),
+    earlier: ordersAtSite(orders, site, shared.workOrderId).filter(o => Date.parse(o.reportedAt) <= Date.parse(shared.createdAt)),
   };
 }
 
