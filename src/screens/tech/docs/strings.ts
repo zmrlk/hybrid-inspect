@@ -3,6 +3,7 @@ import { defineStrings, tPlural } from '../../../lib/i18n/index.svelte';
 export const strings = defineStrings({
   en: {
     title: 'Documentation',
+    modelConflict: (models: string) => `Conflicting device models (${models}). Confirm the nameplate before proceeding.`,
     loading: 'Opening the documentation…',
     noCase: 'Open a visit or identify the device in a local job to see its documents.',
     backToToday: 'Back to Today',
@@ -27,7 +28,7 @@ export const strings = defineStrings({
     noStops: 'No stop rule of the manual matches the reported fault.',
     doTitle: 'What to do',
     chosen: 'Chosen for this case',
-    noActions: 'No approved field action for this model.',
+    noActions: 'No approved field action for this model. Ask the network to review the case.',
     documentsTitle: 'Documents',
     pages: (n: number) => `${n} pages`,
     outsideTitle: 'Outside the library',
@@ -47,6 +48,7 @@ export const strings = defineStrings({
   },
   pl: {
     title: 'Dokumentacja',
+    modelConflict: (models: string) => `Niezgodne modele urządzenia (${models}). Przed dalszą pracą potwierdź model na tabliczce znamionowej.`,
     loading: 'Otwieram dokumentację…',
     noCase: 'Otwórz wizytę lub rozpoznaj urządzenie w lokalnym zleceniu, aby zobaczyć jego dokumentację.',
     backToToday: 'Wróć do Dziś',
@@ -71,7 +73,7 @@ export const strings = defineStrings({
     noStops: 'Żadna reguła stopu z instrukcji nie pasuje do zgłoszonej usterki.',
     doTitle: 'Co zrobić',
     chosen: 'Wybrana w tej sprawie',
-    noActions: 'Brak zatwierdzonej czynności dla tego modelu.',
+    noActions: 'Brak zatwierdzonej czynności dla tego modelu. Przekaż sprawę do weryfikacji przez sieć.',
     documentsTitle: 'Dokumenty',
     pages: (n) => `${n} ${tPlural(n, { one: 'strona', few: 'strony', many: 'stron', other: 'strony' })}`,
     outsideTitle: 'Spoza biblioteki',

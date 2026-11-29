@@ -116,7 +116,9 @@
       <Text as="p" variant="caption" tone="muted">{s.reportedFault}: {current.symptom}</Text>
     </header>
 
-    {#if !current.library.length}
+    {#if current.conflictingModels.length}
+      <Banner kind="stop" title={s.modelConflict(current.conflictingModels.join(' / '))} />
+    {:else if !current.library.length}
       <Banner kind="attention" title={s.noPack} />
     {:else if !current.repairBlocked}
       <section class="block" aria-labelledby="ask-title">
@@ -161,7 +163,7 @@
             <Text as="h3" variant="bodyStrong">{hit.title}</Text>
             <Text as="p" variant="body">{hit.message}</Text>
             {#if hit.citation}
-              <CitationCard title={titleOf(hit.citation.docId)} page={hit.citation.pdfPage} quote={hit.citation.quote}
+              <CitationCard title={hit.citation.title} page={hit.citation.pdfPage} quote={hit.citation.quote}
                 href={pageHref(hit.citation.url, hit.citation.pdfPage)} />
             {/if}
           </div>
@@ -176,8 +178,8 @@
           </div>
         </Card>
       {/each}
-      {#if current.repairBlocked && !current.stops.length}<Banner kind="stop" title={s.reviewRules} />
-      {:else if !current.stops.length}<Text as="p" variant="body" tone="muted">{s.noStops}</Text>{/if}
+      {#if current.repairBlocked && !current.stops.length && !current.conflictingModels.length}<Banner kind="stop" title={s.reviewRules} />
+      {:else if !current.repairBlocked && !current.stops.length}<Text as="p" variant="body" tone="muted">{s.noStops}</Text>{/if}
     </section>
 
     {#if !current.repairBlocked}
