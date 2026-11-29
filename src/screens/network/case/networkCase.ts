@@ -1,3 +1,4 @@
+import { strings as s } from './strings';
 import { get, writable } from 'svelte/store';
 import {
   cancelReply, manualDraft, openReply, ReplyRejectedError, runReplyDraft, sendReply,
@@ -150,7 +151,7 @@ export function openNetworkCase(app: Scope, generate = runReplyDraft) {
     replyId = crypto.randomUUID();
     firstSendAt = null;
     patch({ reply: 'editing', text: result.text, origin: result.draftOrigin,
-      notice: result.failure ? 'Draft unavailable. Write your reply below.' : '' });
+      notice: result.failure ? s.draftUnavailable : '' });
   }
 
   async function approve() {
@@ -165,10 +166,10 @@ export function openNetworkCase(app: Scope, generate = runReplyDraft) {
       });
       if (current !== draft || !inScope()) return;
       draft = null;
-      patch({ reply: 'closed', text: '', notice: 'Reply sent.', origin: 'manual' });
+      patch({ reply: 'closed', text: '', notice: s.replySent, origin: 'manual' });
     } catch (error) {
       if (current === draft && inScope()) patch({ reply: 'editing',
-        notice: error instanceof ReplyRejectedError ? error.message : 'Could not send the reply. Try again.' });
+        notice: error instanceof ReplyRejectedError ? error.message : s.sendFailed });
     }
   }
 

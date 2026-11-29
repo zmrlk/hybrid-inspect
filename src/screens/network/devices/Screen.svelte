@@ -18,9 +18,25 @@
   let query = $state('');
   let results = $state<Device[]>([]);
 
+  // Only the case's Device history link opens the case device; the menu entry opens the search.
+  const caseLinked = () => new URLSearchParams(location.hash.split('?')[1] ?? '').get('from') === 'case';
+  let fromCase = $state(caseLinked());
+  $effect(() => {
+    const sync = () => { fromCase = caseLinked(); };
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  });
+
   $effect(() => {
     let current = true;
-    void deviceOfCase(app.repo, app.activeCaseId).then(id => {
+    if (!fromCase) {
+      const url = new URL(location.href);
+      if (url.searchParams.has('case')) {
+        url.searchParams.delete('case');
+        history.replaceState(history.state, '', url);
+      }
+    }
+    void (fromCase ? deviceOfCase(app.repo, app.activeCaseId) : Promise.resolve(null)).then(id => {
       if (!current) return;
       deviceId = id;
       if (!id) status = 'search';
@@ -84,7 +100,7 @@
       <Text as="h1" variant="title">{name}</Text>
       <Badge tone="neutral" mono>{device.serialNumber}</Badge>
     </div>
-    {#if canCreate}<Button variant="primary" href="#/network/dispatch">{s.createOrder}</Button>{/if}
+    {#if canCreate}<Button variant="primary" href={`#/network/dispatch?device=${encodeURIComponent(device.id)}`}>{s.createOrder}</Button>{/if}
   </header>
 
   <div class="columns">

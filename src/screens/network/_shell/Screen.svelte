@@ -24,7 +24,7 @@
   // Detail pages belong to the queue. Other implemented network destinations get their own link.
   const caseDetails = new Set(['/network/case', '/network/claim']);
   const icons = new Map<string, IconName>([
-    ['/network/queue', 'doc'], ['/network/devices', 'chip'], ['/network/partners', 'customers'],
+    ['/network/queue', 'doc'], ['/network/dispatch', 'today'], ['/network/devices', 'chip'], ['/network/partners', 'customers'],
     ['/network/library', 'doc'], ['/network/parts', 'box'], ['/network/metrics', 'chart'], ['/network/admin', 'gear'],
   ]);
   const sections = [...new Set([...icons.keys(), ...menuRoutes.keys()])]

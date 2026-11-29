@@ -1,3 +1,4 @@
+import { strings as s } from './strings';
 import type { Company, SharedCase, Technician, Visit, WarrantyClaim } from '../../../domain';
 import type { QueueTriage } from '../../../ai/queue-triage/triage';
 import { prototypeQueueEntry } from '../../../data/memory/seed/prototype';
@@ -34,7 +35,7 @@ export function presentCase(
   const needsDecision = fixture ? row.stop || incomplete : pendingClaim || (!claim && !fixed);
   if (needsDecision) flags.push('Needs decision');
   const serial = c.payload.device.serialNumber?.trim() || c.payload.card.serialNumber?.trim();
-  const model = c.payload.card.equipment?.trim() || c.payload.device.model?.trim() || 'Unidentified device';
+  const model = c.payload.card.equipment?.trim() || c.payload.device.model?.trim() || s.unknownDevice;
   const number = /^C-\d+$/i.test(c.id) ? c.id : undefined;
   const evidence = Object.values(claim?.evidence ?? {});
   const count = evidence.length ? `${evidence.filter(item => item.present).length}/${evidence.length}` : undefined;
@@ -48,7 +49,7 @@ export function presentCase(
     adjudicate: Boolean(claim && (fixture || claim.status === 'submitted')),
     count: fixture?.evidence ?? count, initialEvidence: fixture?.evidence, slaHours: fixture?.slaHours,
     technician: technician?.displayName, partner: fixture?.partner ?? company?.name,
-    summary: triage?.summary || fixture?.reason || c.payload.card.symptom?.trim() || 'No symptom recorded.',
+    summary: triage?.summary || fixture?.reason || c.payload.card.symptom?.trim() || s.noSymptom,
   };
 }
 
@@ -68,17 +69,17 @@ export function caseEvents(row: PresentedCase) {
   const decision = c.decision;
   const events = [{
     id: 'export', initials: technician?.split(/\s+/).slice(0, 2).map(word => word[0]).join('') || 'T',
-    title: technician ? `${technician} sent ${c.privacyStats.masksApplied > 0 ? 'masked' : 'approved'} export` : 'Approved export',
-    detail: `${size(c.privacyStats.bytesSent)} received · ${size(c.privacyStats.bytesKeptOnDevice)} on device`,
+    title: technician ? s.sentExport(technician, c.privacyStats.masksApplied > 0) : s.approvedExport,
+    detail: s.transfer(size(c.privacyStats.bytesSent), size(c.privacyStats.bytesKeptOnDevice)),
     time: c.payload.approvedAt, emphasis: false,
   }];
   if (decision) {
     const page = decision.warranty.pdfPage;
-    const verdict = { COVERED: 'Covered', NOT_COVERED: 'Not covered', NEEDS_REVIEW: 'Needs review',
-      INSUFFICIENT_EVIDENCE: 'Missing evidence' }[decision.warranty.status];
+    const verdict = { COVERED: s.covered, NOT_COVERED: s.notCovered, NEEDS_REVIEW: s.needsReview,
+      INSUFFICIENT_EVIDENCE: s.missingEvidence }[decision.warranty.status];
     events.push({
       id: 'decision', initials: decision.origin === 'on_device' || decision.origin === 'in_cloud' ? 'AI' : 'D',
-      title: [row.initialEvidence && `${row.initialEvidence} evidence`, verdict, page && `p. ${page}`].filter(Boolean).join(' · '),
+      title: [row.initialEvidence && s.evidence(row.initialEvidence), verdict, page && `p. ${page}`].filter(Boolean).join(' · '),
       detail: sourceLabel(decision.origin), time: decision.decidedAt, emphasis: true,
     });
   }

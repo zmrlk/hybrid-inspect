@@ -7,12 +7,13 @@
   import { queueTriage } from './queue';
   import { useApp } from '../../../app/context.svelte';
   import CaseThumbnail from './CaseThumbnail.svelte';
+  import { strings as s } from './strings';
 
   import { caseEvents, extraViews, presentCase, savedViews, type PresentedCase } from './presentation';
 
-  const columns: { key: keyof PresentedCase; label: string }[] = [
-    { key: 'id', label: 'Case' }, { key: 'model', label: 'Device & Reason' }, { key: 'state', label: 'State' },
-  ];
+  const columns: { key: keyof PresentedCase; label: string }[] = $derived([
+    { key: 'id', label: s.case }, { key: 'model', label: s.deviceReason }, { key: 'state', label: s.state },
+  ]);
   const app = useApp();
 
   let cases = $state.raw<SharedCase[]>([]);
@@ -44,8 +45,35 @@
   const needle = $derived(query.trim().toLowerCase());
   const searched = $derived(rows.filter(row =>
     [row.id, row.model, row.c.payload.device.model, row.serial, row.partner].some(value => value?.toLowerCase().includes(needle))));
+  function viewLabel(value: string) {
+    const labels: Record<string, string> = {
+      'Unread': s.unread,
+      'Submitted': s.submitted,
+      'Taken': s.taken,
+      'Returned': s.returned,
+      'Draft': s.draft,
+      'Accepted': s.accepted,
+      'Rejected': s.rejected,
+      'Unjustified': s.unjustified,
+      'Closed': s.closed,
+      'Incomplete': s.incomplete,
+      'Missing photo': s.missingPhoto,
+      'Priority unassessed': s.unassessed,
+      'Checking priority…': s.checking,
+      'Needs decision': s.needsDecision,
+      'Missing evidence': s.missingEvidence,
+      'Fixed': s.fixed,
+      'All': s.all,
+      'Urgent': s.urgent,
+      'Complete': s.complete,
+      'Suggested unjustified': s.suggestedUnjustified,
+      'Normal priority': s.normalPriority,
+    };
+    const [status, ...detail] = value.split(' · ');
+    return [labels[status!] ?? status, ...detail].join(' · ');
+  }
   const choices = $derived([...savedViews, ...(extra ? extraViews : [])].map(value => ({
-    value, label: value, count: searched.filter(row => row.flags.some(flag => flag === value)).length,
+    value, label: viewLabel(value), count: searched.filter(row => row.flags.some(flag => flag === value)).length,
   })));
   const matches = $derived(searched.filter(row => row.flags.some(flag => flag === filter)));
   const visible = $derived(matches.slice(0, limit));
@@ -128,21 +156,21 @@
 </script>
 
 {#snippet caseIdentity(row: PresentedCase)}
-  <Button variant="content" href={caseLink(row.id)} aria-label={`Open ${row.number ?? 'case'} · ${row.model}`}
+  <Button variant="content" href={caseLink(row.id)} aria-label={`${s.open} ${row.number ?? s.caseObject} · ${row.model}`}
     onclick={(event) => openCase(event, row.id)}>
     {#if row.c.payload.imageStored}
       <CaseThumbnail repository={app.repo} caseId={row.id} approvedHash={row.c.payload.imageSha256} />
     {/if}
     <span class="case-number">
-      <Text variant="caption" mono><strong>{row.number ?? 'Case'}</strong></Text>
-      <Text variant="caption" tone="muted" mono><NumberSafeText text={row.serial ?? 'Unreadable'} /></Text>
+      <Text variant="caption" mono><strong>{row.number ?? s.case}</strong></Text>
+      <Text variant="caption" tone="muted" mono><NumberSafeText text={row.serial ?? s.unreadable} /></Text>
     </span>
   </Button>
 {/snippet}
 
 {#snippet device(row: PresentedCase)}
   <div class="device">
-    <Badge tone={row.stop ? 'danger' : row.urgent || row.completeness === 'Incomplete' ? 'attention' : row.fixed ? 'success' : 'neutral'}>{row.badge}</Badge>
+    <Badge tone={row.stop ? 'danger' : row.urgent || row.completeness === 'Incomplete' ? 'attention' : row.fixed ? 'success' : 'neutral'}>{viewLabel(row.badge)}</Badge>
     <b>{row.model}</b>
     {#if row.triage?.origin}<Badge origin={row.triage.origin} />{/if}
   </div>
@@ -150,37 +178,41 @@
 {/snippet}
 
 {#snippet state(row: PresentedCase)}
-  <Badge tone={row.state === 'Unread' || row.state === 'Submitted' ? 'attention' : row.state.startsWith('Taken') ? 'success' : 'neutral'}>{row.state}</Badge>
+  <Badge tone={row.state === 'Unread' || row.state === 'Submitted' ? 'attention' : row.state.startsWith('Taken') ? 'success' : 'neutral'}>{viewLabel(row.state)}</Badge>
   {#if row.count}<Text as="p" variant="caption" tone="muted">{row.count}{row.slaHours !== undefined ? ` · ${row.slaHours} h` : ''}</Text>{/if}
 {/snippet}
 
 <section class="queue" aria-labelledby="queue-heading">
   <header>
-    <div class="title"><Text as="h1" id="queue-heading" variant="title">Cases &amp; claims</Text>
+    <div class="title"><Text as="h1" id="queue-heading" variant="title">{s.casesClaims}</Text>
       {#if selected?.triage?.origin}<Badge origin={selected.triage.origin} />{/if}
-      {#if modelFailed}<span class="model-status" role="status"><Icon name="chip" size={16} /><Text variant="caption" tone="muted">AI summary unavailable</Text></span>{/if}
+      {#if modelFailed}<span class="model-status" role="status"><Icon name="chip" size={16} /><Text variant="caption" tone="muted">{s.aiSummaryUnavailable}</Text></span>{/if}
     </div>
+    <div class="title">
+      {#if app.session.can('workorder.create')}<Button variant="secondary" icon="plus" href="#/network/dispatch?new">{s.newOrder}</Button>{/if}
     {#if selected?.adjudicate && app.session.can('claim.decide')}
-      <Button variant="primary" href={caseLink(selected.id, 'claim')} onclick={event => openCase(event, selected.id, 'claim')}>
-        Adjudicate {selected.number ?? 'claim'} →
+      <Button variant="primary" href={caseLink(selected.id, s.claim)} onclick={event => openCase(event, selected.id, s.claim)}>
+        {s.adjudicate} {selected.number ?? s.claim} →
       </Button>
     {/if}
+    </div>
   </header>
+  <p class="origin"><Text variant="caption" tone="muted">{s.origin}</Text></p>
 
   {#if error}
-    <Banner kind="attention" title="Case queue unavailable">
-      {#snippet action()}<Button onclick={() => attempt++}>Try again</Button>{/snippet}
+    <Banner kind="attention" title={s.caseQueueUnavailable}>
+      {#snippet action()}<Button onclick={() => attempt++}>{s.tryAgain}</Button>{/snippet}
     </Banner>
   {:else if !ready}
-    <p role="status">Loading cases…</p>
+    <p role="status">{s.loadingCases}</p>
   {:else}
     <div class="toolbar">
       <div class="views">
-        <SavedViews label="Filter cases" items={choices} value={filter} onchange={select} />
-        <Button variant="quiet" aria-label="More filters" aria-expanded={extra} onclick={toggleExtra}>…</Button>
+        <SavedViews label={s.filterCases} items={choices} value={filter} onchange={select} />
+        <Button variant="quiet" aria-label={s.moreFilters} aria-expanded={extra} onclick={toggleExtra}>…</Button>
       </div>
       <div class="search">
-        <Field search type="search" label="Search serial or partner" placeholder="Search serial or partner"
+        <Field search type="search" label={s.searchSerialOrPartner} placeholder={s.searchSerialOrPartner}
           bind:value={query} oninput={() => limit = 20} />
       </div>
     </div>
@@ -188,7 +220,7 @@
     {#if selected}
       <div class="split">
         <div class="results">
-          <Table caption="Case queue" {columns} rows={visible} rowKey="id" selected={selected.id}
+          <Table caption={s.caseQueue} {columns} rows={visible} rowKey="id" selected={selected.id}
             compact hideCaption onselect={(row) => { selectedId = row.id; }}>
             {#snippet cell(row, col)}
               {#if col.key === 'id'}{@render caseIdentity(row)}
@@ -196,35 +228,35 @@
               {:else}{@render state(row)}{/if}
             {/snippet}
           </Table>
-          {#if matches.length > limit}<Button size="touch" onclick={() => limit += 20}>Show more cases</Button>{/if}
+          {#if matches.length > limit}<Button size="touch" onclick={() => limit += 20}>{s.showMoreCases}</Button>{/if}
         </div>
 
-        <Card label="Selected case">
+        <Card label={s.selectedCase}>
           <div class="panel">
             <div class="panel-head">
-              <Text variant="eyebrow">{selected.number ?? 'Case'} · {selected.state}</Text>
-              <Button variant="link" href={caseLink(selected.id)} onclick={event => openCase(event, selected.id)}>Open case</Button>
+              <Text variant="eyebrow">{selected.number ?? s.case} · {viewLabel(selected.state)}</Text>
+              <Button variant="link" href={caseLink(selected.id)} onclick={event => openCase(event, selected.id)}>{s.openCase}</Button>
             </div>
             <VerdictCard tone={selected.stop ? 'stop' : selected.fixed ? 'success' : 'attention'}
-              label={selected.badge} title={selected.model} code={selected.serial}
+              label={viewLabel(selected.badge)} title={selected.model} code={selected.serial}
               detail={citation ? `${citation.pdfPage ? `p. ${citation.pdfPage}: ` : ''}“${citation.quote}”` : selected.summary} />
             <Card tone="inset">
               <div class="timeline">
-                <Text as="h2" variant="eyebrow">Timeline</Text>
+                <Text as="h2" variant="eyebrow">{s.timeline}</Text>
                 <Timeline events={caseEvents(selected)} />
               </div>
             </Card>
             {#if selected.triage?.origin && !selected.stop}
-              <Text as="p" variant="caption" tone="muted">{selected.urgent ? 'Urgent' : 'Normal priority'} · {selected.triage.reason}</Text>
+              <Text as="p" variant="caption" tone="muted">{selected.urgent ? s.urgent : s.normalPriority} · {selected.triage.reason}</Text>
             {/if}
-            {#if selected.suggested}<Text as="p" variant="caption" tone="muted">Suggested unjustified</Text>{/if}
+            {#if selected.suggested}<Text as="p" variant="caption" tone="muted">{s.suggestedUnjustified}</Text>{/if}
           </div>
         </Card>
       </div>
     {:else if cases.length}
-      <div class="empty"><Text as="h2" variant="lead">No matching cases</Text><Button size="touch" onclick={clearFilters}>Clear filters</Button></div>
+      <div class="empty"><Text as="h2" variant="lead">{s.noMatchingCases}</Text><Button size="touch" onclick={clearFilters}>{s.clearFilters}</Button></div>
     {:else}
-      <Text as="h2" variant="lead">No shared cases yet</Text>
+      <Text as="h2" variant="lead">{s.noSharedCasesYet}</Text>
     {/if}
   {/if}
 </section>
@@ -234,6 +266,7 @@
   .queue { gap: var(--rb-s-5); }
   header, .toolbar, .panel-head, .views, .title, .device, .model-status { display: flex; align-items: center; gap: var(--rb-s-2); }
   header, .toolbar, .panel-head { justify-content: space-between; flex-wrap: wrap; }
+  .origin { margin: var(--rb-s-2) 0 0; }
   header { padding-bottom: var(--rb-s-3); border-bottom: 1px solid var(--rb-line); }
   .title { flex-wrap: wrap; }
   .toolbar, .title { gap: var(--rb-s-4); }

@@ -43,5 +43,7 @@ describe('router', () => {
     expect(pathFromHash('')).toBe('/');
     expect(pathFromHash('#/tech/today/')).toBe('/tech/today');
     expect(pathFromHash('#how-it-works')).toBeNull();
+    expect(pathFromHash('#/network/library?pack=p1&model=AW-9')).toBe('/network/library');
+    expect(pathFromHash('#/network/dispatch/?new=1')).toBe('/network/dispatch');
   });
 });
