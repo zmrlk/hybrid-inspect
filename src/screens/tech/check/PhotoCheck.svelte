@@ -58,7 +58,7 @@
     : packHint[match.reason]);
   const corrected = $derived(Boolean(draft && (!draft.review
     || draft.card.equipment !== draft.review.card.equipment || draft.card.serialNumber !== draft.review.card.serialNumber)));
-  const manualCard = $derived(editedByHand || (corrected && Boolean(draft?.card.equipment || draft?.card.serialNumber)));
+  const manualCard = $derived(editedByHand || draft?.review?.source === 'code_only' || (corrected && Boolean(draft?.card.equipment || draft?.card.serialNumber)));
   const plateMeta = $derived.by(() => {
     // A matched read says enough with its badge; the pack is named once it changes or is uncertain.
     const pack = match.status === 'matched' && !corrected ? '' : packText;

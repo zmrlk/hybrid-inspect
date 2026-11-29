@@ -144,7 +144,13 @@
       site = draft.site ? { ...draft.site } : emptySite();
       session = openApprovalSession(app);
       if (!draft.visitId || !draft.workOrderId || !draft.deviceId) {
-        visits = await session.repo.list('visits', { technicianId: session.technicianId });
+        visits = [];
+        if (draft.deviceId?.startsWith('local_device_')) throw new Error(s.localDeviceVisit);
+        const assigned = await session.repo.list('visits', { technicianId: session.technicianId });
+        const deviceId = draft.deviceId;
+        visits = deviceId ? (await Promise.all(assigned.map(async visit =>
+          (await session!.repo.get('workOrders', visit.workOrderId))?.deviceId === deviceId ? visit : null
+        ))).filter((visit): visit is Visit => visit !== null) : assigned;
         if (!visits.length) throw new Error(s.noVisit);
         return;
       }
@@ -182,6 +188,7 @@
       await navigator.locks.request('capture:' + id, async () => {
         const fresh = await store.load(id);
         if (!fresh) throw new Error(s.draftUnavailable);
+        if (fresh.deviceId && fresh.deviceId !== order.deviceId) throw new Error(s.assignmentMismatch);
         await store.save({ ...fresh, visitId: choice.id, workOrderId: order.id, deviceId: order.deviceId, updatedAt: new Date().toISOString() });
       });
       await refresh();
