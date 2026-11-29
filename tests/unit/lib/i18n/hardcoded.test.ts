@@ -13,11 +13,10 @@ describe('hard-coded interface text', () => {
     expect(offenders, 'Add the text to src/lib/i18n/en.ts and pl.ts and render it with t().').toEqual({});
   });
 
-  it('never adds text to a screen beyond its recorded exceptions', () => {
-    // TODO(MOJE-570): stage 2 moves screen text to the dictionary and checks every file strictly.
-    const grown = Object.entries(hardcodedTextExceptions)
-      .filter(([file, allowed]) => (counts[file]?.length ?? 0) > allowed)
-      .map(([file, allowed]) => ({ file, allowed, found: counts[file] }));
+  it('keeps every other component within its recorded exceptions, which only go down', () => {
+    const grown = Object.entries(counts)
+      .filter(([file, found]) => !strict(file) && found.length > (hardcodedTextExceptions[file] ?? 0))
+      .map(([file, found]) => ({ file, allowed: hardcodedTextExceptions[file] ?? 0, found }));
     expect(grown, 'Move new text to strings.ts with defineStrings() instead of the markup.').toEqual([]);
   });
 

@@ -23,6 +23,8 @@ export const en = {
   'route./tech/messages': 'Messages',
   'route./tech/profile': 'Profile',
   'route./tech/case': 'Case',
+  'route./tech/job': 'Job',
+  'route./tech/payment': 'Payment',
   'route./tech/docs': 'Documentation',
   'route./tech/check': 'Check',
   'route./tech/mask': 'Mask',
@@ -55,6 +57,13 @@ export const en = {
   'ai.bytesSent': (amount: string) => `${amount} sent`,
   'ai.bytes': (n: number) => `${n} ${n === 1 ? 'byte' : 'bytes'}`,
 
+  'case.step.arrive': 'Arrive',
+  'case.step.capture': 'Capture',
+  'case.step.check': 'Check',
+  'case.step.leaves': 'Leaves',
+  'case.step.decision': 'Decision',
+  'case.step.close': 'Close',
+
   'ui.activeCase.active': (caseId: string, model: string) => `Active · ${caseId} · ${model}`,
   'ui.activeCase.resume': 'Resume →',
   'ui.bottomBar.unread': (label: string, n: number) => `${label} ${n} unread`,
@@ -85,6 +94,13 @@ export const en = {
   'ui.stepTimeline.running': 'Running',
   'ui.stepTimeline.waiting': 'Waiting',
   'ui.stepTimeline.stop': 'Stopped',
+
+  'app.notFound': 'Screen not found',
+  'app.notFoundPage': 'Not found',
+  'app.notAScreen': 'is not a screen.',
+  'app.start': 'Start',
+  'app.roleDenied': (role: string) => `The ${role} role cannot open this screen. Switch the role to continue.`,
+  'app.notInDemo': 'Not in this demo',
 
   'shell.tech.label': 'Technician',
   'shell.network.brand': 'RedactBay Network',

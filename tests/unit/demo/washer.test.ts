@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   RECORD_SPECS, parse, type DevicePack, type DocLibraryEntry, type FieldAction, type PartStock, type RecordName, type StopRule,
 } from '../../../src/domain';
+import { buildExampleSeed } from '../../../src/data/memory/seed/records';
 import { checkActionSource } from '../../../src/domain/docs/library';
 import { matchPack } from '../../../src/domain/packs/match';
 import { measureGray, measuredPhotoCheck, toGray } from '../../../src/lib/ai/photoQuality';
@@ -106,6 +107,16 @@ describe('washer pack records', () => {
     const terms = pages[pageOf('Warranty terms') - 1];
     expect(terms).toContain(`within ${devicePack.claimDeadlineHours / 24} days`);
     expect(terms).toContain(`every ${devicePack.serviceIntervalMonths} months`);
+  });
+
+  it('makes every washer part available in the demo network warehouse', () => {
+    const seed = buildExampleSeed();
+    expect(seed.networks?.some((network) => network.id === doc.networkId)).toBe(true);
+    const warehouse = seed.partStock?.filter((row) =>
+      row.networkId === doc.networkId && row.ownerId === doc.networkId &&
+      row.location === 'warehouse' && row.fits.includes('WV-7'));
+    expect(stock).toHaveLength(6);
+    expect(warehouse).toEqual(stock);
   });
 
   it('list every action part in stock and in the PDF parts table', () => {

@@ -24,7 +24,7 @@ const COLLECTION_OF: Record<string, CollectionName> = {
 /** Builds a fresh copy on every call, so a reset never reuses records mutated by a previous run. */
 export function buildExampleSeed(): DemoSeed {
   const seed: Record<string, unknown[]> = { roles: [...DEFAULT_ROLES] };
-  for (const file of [network, case1, case2, case3, { ...washer, PartStock: [] }] as Record<string, unknown[]>[]) {
+  for (const file of [network, case1, case2, case3, washer] as Record<string, unknown[]>[]) {
     for (const [name, records] of Object.entries(file)) {
       const c = COLLECTION_OF[name];
       if (c) seed[c] = [...(seed[c] ?? []), ...records];

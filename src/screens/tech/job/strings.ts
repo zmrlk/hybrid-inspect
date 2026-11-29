@@ -61,6 +61,7 @@ const en = {
   transfer: 'Transfer',
   paidAs: (method: string, amount: string) => `Paid · ${method} · ${amount}`,
   unpaidFor: (amount: string) => `Unpaid · ${amount}`,
+  devicePlaceholder: 'Tavmelby AW-9 heat pump',
 };
 
 const pl: Parameters<typeof defineStrings<typeof en>>[0]['pl'] = {
@@ -122,6 +123,7 @@ const pl: Parameters<typeof defineStrings<typeof en>>[0]['pl'] = {
   transfer: 'Przelew',
   paidAs: (method: string, amount: string) => `Opłacone · ${method} · ${amount}`,
   unpaidFor: (amount: string) => `Nieopłacone · ${amount}`,
+  devicePlaceholder: 'np. pompa ciepła Tavmelby AW-9',
 };
 
 export const strings = defineStrings({ en, pl });

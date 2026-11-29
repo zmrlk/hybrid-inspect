@@ -2,6 +2,7 @@ import { useApp } from '../../../app/context.svelte';
 import type { Customer } from '../../../domain';
 import { jobsOf, unpaidJobs } from '../job/jobs';
 import { loadDirectory, searchCustomers, type CustomerDirectory } from './directory';
+import { s } from './strings';
 
 /** Search and selection belong to one loaded directory and reset when its session changes. */
 class CustomerList {
@@ -34,8 +35,8 @@ class CustomerList {
       .filter(Boolean).join(' · ');
     let tag: { tone: 'success' | 'attention' | 'danger'; text: string } | null = null;
     const unpaid = unpaidJobs(this.directory).filter((job) => job.customerId === customer.id).length;
-    if (unpaid) tag = { tone: 'danger', text: unpaid === 1 ? 'Unpaid' : `${unpaid} unpaid` };
-    else if (customer.deviceIds.length > 1) tag = { tone: 'attention', text: `${customer.deviceIds.length} devices` };
+    if (unpaid) tag = { tone: 'danger', text: s.unpaidTag(unpaid) };
+    else if (customer.deviceIds.length > 1) tag = { tone: 'attention', text: s.deviceCount(customer.deviceIds.length) };
     else if (first?.warrantyUntil) {
       tag = { tone: first.warrantyUntil < this.today ? 'danger' : 'success', text: first.warrantyUntil.slice(0, 4) };
     }

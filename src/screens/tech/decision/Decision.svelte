@@ -1,12 +1,13 @@
 <script lang="ts">
+  import { t } from '../../../lib/i18n/index.svelte';
+  import { s } from './strings';
   import { formatDuration } from '../../../lib/components/aiSource';
   import { onDestroy } from 'svelte';
   import type { DocCitation, Message, VisitOutcome } from '../../../domain';
   import { caseCode } from '../../../lib/format/caseCode';
-  import { t } from '../../../lib/i18n/index.svelte';
   import { NumberSafeText, Text, Badge, Button, Card, CaseCard, CheckItem, CitationCard, LockedSteps, SegmentedControl, Tabs, VerdictCard } from '../../../ui';
   import { useDecision, type DecisionInput } from './controller.svelte';
-  import { allOutcomeOptions, outcomeLabels, progress, repairOutcomes } from './presentation';
+  import { allOutcomeOptions, evidenceLabel, outcomeLabels, progress, repairOutcomes } from './presentation';
   import StopHandoff from './StopHandoff.svelte';
   import StopEvidence from './StopEvidence.svelte';
   import Citation from './Citation.svelte';
@@ -17,7 +18,7 @@
   const decision = $derived(props.decision);
   const payload = $derived(props.record.payload);
   const serial = $derived(payload.device.serialNumber ?? payload.card.serialNumber ?? '');
-  const equipment = $derived(payload.card.equipment || payload.device.model || 'Device');
+  const equipment = $derived(payload.card.equipment || payload.device.model || s.deviceFallback);
   const time = $derived(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
     .format(new Date(model.visit?.plannedStart ?? props.record.createdAt)));
   const warranty = $derived(decision.warranty);
@@ -26,19 +27,20 @@
   const tone = $derived(model.halted ? 'stop' : model.repair && !model.reason ? 'success' : 'attention');
   const showAction = $derived(model.repair && !model.loading && !model.reason && model.action && model.manual);
   const stopLabel = $derived(['STOP', ...model.stopRules.map(rule =>
-    rule.displayCode?.trim() ? 'Rule ' + rule.displayCode.trim() : rule.title)].join(' · '));
+    rule.displayCode?.trim() ? s.ruleCode(rule.displayCode.trim()) : rule.title)].join(' · '));
   const label = $derived(model.halted ? stopLabel.toUpperCase()
-    : showAction ? 'FIX ON SITE · ' + warranty.status.replaceAll('_', ' ').toUpperCase() : model.title);
-  const title = $derived(model.halted ? 'Stop work on site'
-    : showAction && model.action ? model.action.title : model.repair ? model.reason ?? 'Checking repair conditions…' : decision.summary);
+    : showAction ? s.repairLabel(warranty.status.replaceAll('_', ' ').toUpperCase()) : model.title);
+  const title = $derived(model.halted ? s.stopHeading
+    : showAction && model.action ? model.action.title : model.repair ? model.reason ?? s.checkingConditions : decision.summary);
   const detail = $derived(decision.origin === 'in_cloud' || decision.origin === 'on_device'
     ? formatDuration(decision.ms) + ' · ' + Math.round(decision.bytesSent / 1000) + ' KB' : undefined);
-  const tabs = ['Steps', 'Manual', 'Log', 'Chat'];
-  let activeTab = $state('Steps');
+  const tabs = $derived([s.tabSteps, s.tabManual, s.tabLog, s.tabChat]);
+  let activeTab = $state(s.tabSteps);
+  $effect(() => { if (!tabs.includes(activeTab)) activeTab = tabs[0]; });
   let lastMessage = $state.raw<Message | null>(null);
   $effect(() => {
     lastMessage = null;
-    if (activeTab !== 'Chat' || !model.repair) return;
+    if (activeTab !== s.tabChat || !model.repair) return;
     return props.repository.subscribe('messages', { caseId: props.record.id }, messages => {
       lastMessage = messages.reduce<Message | null>((latest, message) =>
         !latest || Date.parse(message.at) > Date.parse(latest.at) ? message : latest, null);
@@ -47,8 +49,8 @@
   let choice = $state<VisitOutcome | null>(null);
   const selected = $derived(choice ?? model.visit?.outcome ?? 'fixed');
   const options = $derived(model.repair
-    ? allOutcomeOptions.filter(o => repairOutcomes.includes(o.value) || o.value === model.visit?.outcome)
-    : allOutcomeOptions);
+    ? allOutcomeOptions().filter(o => repairOutcomes.includes(o.value) || o.value === model.visit?.outcome)
+    : allOutcomeOptions());
   let mounted = true;
   onDestroy(() => { mounted = false; });
 
@@ -59,39 +61,39 @@
   }
 </script>
 
-<article aria-label="Decision">
+<article aria-label={s.decision}>
   <header class="top">
-    <Button variant="link" size="touch" href="#/tech/approve" icon="back">Leaves</Button>
+    <Button variant="link" size="touch" href="#/tech/approve" icon="back">{t('case.step.leaves')}</Button>
     <Badge origin={decision.origin} {detail} />
   </header>
-  <CaseCard caseId={caseCode(props.record)} {time} model={equipment} {serial} steps={progress} {tone} />
+  <CaseCard caseId={caseCode(props.record)} {time} model={equipment} {serial} steps={progress()} {tone} />
   <Button variant="link" size="touch" href="#/tech/docs" icon="doc">{t('route./tech/docs')}</Button>
   <div role={model.halted ? 'alert' : undefined}>
-    <VerdictCard {label} {title} {tone} code={model.halted ? '0 STEPS' : showAction ? model.action?.displayCode?.trim() : undefined}
+    <VerdictCard {label} {title} {tone} code={model.halted ? s.zeroSteps : showAction ? model.action?.displayCode?.trim() : undefined}
       detail={model.halted ? decision.summary : undefined} />
   </div>
 
   {#if manualNotice}<p role="status">{manualNotice}</p>{/if}
 
   {#if !props.connected || decision.origin === 'on_device' && !model.steps.length}
-    <p role="status">{props.connected ? 'Offline decision' : 'Reconnect to confirm conditions.'}</p>
+    <p role="status">{props.connected ? s.offlineDecision : s.reconnect}</p>
   {/if}
 
   {#snippet citations(items = decision.docAnswer.citations)}
     {#each items as citation}
-      <Citation {citation} title={model.manual?.id === citation.docId ? model.manual.title : citation.source === 'library' ? 'Manufacturer document' : 'External source'} />
+      <Citation {citation} title={model.manual?.id === citation.docId ? model.manual.title : citation.source === 'library' ? s.manufacturerDocument : s.externalSource} />
     {/each}
   {/snippet}
 
   {#snippet parts()}
     {#each decision.partsAvailability as part}
-      <p>{part.name} · <NumberSafeText text={part.partNumber} /> · Van · {part.inVan} · Warehouse · {part.inWarehouse}</p>
+      <p>{part.name} · <NumberSafeText text={part.partNumber} /> · {s.stock(part.inVan, part.inWarehouse)}</p>
     {/each}
   {/snippet}
 
   {#snippet terms()}
     {#if warranty.quote}
-      <CitationCard title="Warranty terms" page={warranty.pdfPage ?? '—'} quote={warranty.quote} />
+      <CitationCard title={s.warrantyTerms} page={warranty.pdfPage ?? '—'} quote={warranty.quote} />
     {/if}
     <p>{warranty.reason}</p>
   {/snippet}
@@ -103,40 +105,40 @@
     {/await}
     <StopEvidence repository={props.repository} record={props.record} />
   {:else if model.repair}
-    <Tabs label="Case details" {tabs} bind:active={activeTab}>
+    <Tabs label={s.caseDetails} {tabs} bind:active={activeTab}>
       {#snippet panel(tab)}
         <div class="stack">
-          {#if tab === 'Steps'}
+          {#if tab === s.tabSteps}
             {#if showAction && model.action && model.manual}
               <Citation citation={model.action.source} title={model.manual.title} />
-              <Text as="h2" variant="eyebrow">Safety checks</Text>
+              <Text as="h2" variant="eyebrow">{s.safetyChecks}</Text>
               {#each model.safety as item (item)}
                 <CheckItem label={item} checked={model.checked.includes(item)} disabled={!model.mayConfirm} onchange={(value) => model.checkSafety(item, value)} />
               {:else}
-                <Button size="touch" disabled={!model.mayConfirm} onclick={model.confirm}>Confirm conditions and view steps</Button>
+                <Button size="touch" disabled={!model.mayConfirm} onclick={model.confirm}>{s.confirmConditions}</Button>
               {/each}
             {/if}
-            <LockedSteps label="Repair steps" locked={!model.steps.length}
-              progress={Math.min(model.completedSteps + 1, model.steps.length) + ' of ' + model.steps.length}>
+            <LockedSteps label={s.repairSteps} locked={!model.steps.length}
+              progress={s.progress(Math.min(model.completedSteps + 1, model.steps.length), model.steps.length)}>
               {#if !model.steps.length && showAction && model.action}
-                <Text variant="caption" tone="muted">{model.action.steps.length} {model.action.steps.length === 1 ? 'step' : 'steps'}</Text>
+                <Text variant="caption" tone="muted">{s.stepCount(model.action.steps.length)}</Text>
               {/if}
               {#each model.steps as step, i}
                 <CheckItem label={step} number={i + 1} checked={i < model.completedSteps} disabled={i > model.completedSteps}
                   onchange={(value) => model.checkStep(i, value)} />
               {/each}
             </LockedSteps>
-          {:else if tab === 'Manual'}
+          {:else if tab === s.tabManual}
             {@render terms()}
             {@render parts()}
-          {:else if tab === 'Log'}
-            <Button variant="link" size="touch" href="#/tech/device">Open Laptop →</Button>
+          {:else if tab === s.tabLog}
+            <Button variant="link" size="touch" href="#/tech/device">{s.openLaptop}</Button>
           {:else}
-            <Card label="Chat">
+            <Card label={s.tabChat}>
               {#if lastMessage}
-                <p><strong>{lastMessage.from.id === props.record.technicianId ? 'You' : 'Support'}</strong> <NumberSafeText text={lastMessage.text} /></p>
+                <p><strong>{lastMessage.from.id === props.record.technicianId ? s.senderYou : s.senderSupport}</strong> <NumberSafeText text={lastMessage.text} /></p>
               {/if}
-              <Button variant="link" size="touch" href="#/tech/messages">Reply →</Button>
+              <Button variant="link" size="touch" href="#/tech/messages">{s.reply}</Button>
             </Card>
           {/if}
         </div>
@@ -144,23 +146,23 @@
     </Tabs>
   {:else}
     {#each model.safety as item}<p>{item}</p>{/each}
-    {#each decision.missingEvidence as item}<p>{item.replaceAll('_', ' ')}</p>{/each}
+    {#each decision.missingEvidence as item}<p>{evidenceLabel(item)}</p>{/each}
     {@render citations()}
     {@render terms()}
     {@render parts()}
   {/if}
 
   {#if !model.halted && (model.canSave || model.visit?.outcome)}
-    <Card label="Outcome">
+    <Card label={s.outcome}>
       <div class="stack">
-        <div class="pair"><Text as="h2" variant="eyebrow">Outcome</Text>
+        <div class="pair"><Text as="h2" variant="eyebrow">{s.outcome}</Text>
           {#if decision.partsAvailability[0]}
             {@const part = decision.partsAvailability[0]}
-            <Badge tone={part.inVan > 0 ? 'success' : 'attention'}>Van: {part.inVan} · {part.partNumber}</Badge>
+            <Badge tone={part.inVan > 0 ? 'success' : 'attention'}>{s.vanStock(part.inVan)} · {part.partNumber}</Badge>
           {/if}
         </div>
         {#if model.canSave}
-          <SegmentedControl label="Visit outcome" {options} value={selected}
+          <SegmentedControl label={s.visitOutcome} {options} value={selected}
             onchange={(value) => { choice = value; }} />
         {:else if model.visit?.outcome}
           <p>{outcomeLabels[model.visit.outcome]}</p>
@@ -168,20 +170,20 @@
       </div>
     </Card>
     {#if model.canSave}
-      <Button variant="primary" size="touch" block disabled={model.saving} onclick={save}>Save: {selected === 'fixed' ? 'Fixed on first visit' : outcomeLabels[selected]}</Button>
+      <Button variant="primary" size="touch" block disabled={model.saving} onclick={save}>{s.saveOutcome(selected === 'fixed' ? s.firstVisitFix : outcomeLabels[selected])}</Button>
     {/if}
     {#if model.feedback}<p role="status">{model.feedback}</p>{/if}
   {/if}
 
   {#if model.requestState === 'sent'}
-    <p role="status">Review requested</p>
+    <p role="status">{s.reviewRequested}</p>
   {:else}
     <Button variant={model.halted ? 'primary' : 'link'} size="touch" block disabled={!model.canAsk || model.requestState === 'sending'}
-      onclick={model.askNetwork}>{model.halted ? 'Send STOP claim' : 'Ask network'}</Button>
-    {#if model.requestState === 'error'}<p role="alert">The request could not be sent. Try again.</p>{/if}
+      onclick={model.askNetwork}>{model.halted ? s.sendClaim : s.askNetwork}</Button>
+    {#if model.requestState === 'error'}<p role="alert">{s.requestFailed}</p>{/if}
   {/if}
   {#if model.halted && props.session.can('message.send')}
-    <Button variant="link" size="touch" block href="#/tech/messages">Ask network</Button>
+    <Button variant="link" size="touch" block href="#/tech/messages">{s.askNetwork}</Button>
   {/if}
 </article>
 

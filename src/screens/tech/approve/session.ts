@@ -1,3 +1,4 @@
+import { strings as s } from './strings';
 import type { Membership, ServiceDecision, SharedCase } from '../../../domain';
 import type { AiRun, LocalReview } from '../../../lib/contracts';
 import { buildAuditEvent } from '../../../data/audit/events';
@@ -18,7 +19,7 @@ export interface ApprovalSession {
 
 export function openApprovalSession(app: AppContext): ApprovalSession {
   const { repo, technicianId } = app;
-  if (!technicianId || !app.session.can('case.capture')) throw new Error('A technician session is required to approve this case.');
+  if (!technicianId || !app.session.can('case.capture')) throw new Error(s.sessionRequired);
   const member: Membership = app.session.membership;
   const fixture = new URLSearchParams(location.search).get('demo') === 'fixture';
   const gateway = fixture ? new FixtureGateway() : null;
@@ -28,7 +29,7 @@ export function openApprovalSession(app: AppContext): ApprovalSession {
     decide: (record, image) => requestDecision(repo, record, image, fixture),
     async save({ sharedCase, image }) {
       if (app.activeCaseId !== sharedCase.id || app.repo !== repo || app.technicianId !== technicianId || app.session.uid !== member.uid || !app.session.can('case.capture')) {
-        throw new Error('Your session changed. Reopen the case before sharing it.');
+        throw new Error(s.sessionChanged);
       }
       const audit = await buildAuditEvent({
         networkId: member.networkId,
@@ -39,7 +40,7 @@ export function openApprovalSession(app: AppContext): ApprovalSession {
       if (!created) {
         const saved = await repo.get('cases', sharedCase.id);
         if (saved?.payload.version !== sharedCase.payload.version || saved.payload.imageSha256 !== image.sha256) {
-          throw new Error('A different version of this case was already shared.');
+          throw new Error(s.alreadyShared);
         }
       }
     },

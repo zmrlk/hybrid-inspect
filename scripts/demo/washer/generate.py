@@ -382,7 +382,7 @@ def pack_records() -> dict:
         ],
         'PartStock': [{
             'id': f'stock_wh_main_{number.lower().replace("-", "_")}', 'networkId': NETWORK_ID, 'location': 'warehouse',
-            'ownerId': 'wh_main', 'partNumber': number, 'name': name, 'qty': qty, 'priceEur': price,
+            'ownerId': NETWORK_ID, 'partNumber': number, 'name': name, 'qty': qty, 'priceEur': price,
             'fits': [MODEL], 'updatedAt': '2026-11-29T08:00:00Z',
         } for number, name, price, qty in PARTS],
     }

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { evidenceLabel } from './presentation';
+  import { s } from './strings';
   import type { Repository } from '../../../data/repository';
   import type { SharedCase } from '../../../domain';
   import { Text, Badge, Card, Icon } from '../../../ui';
@@ -14,26 +16,26 @@
     if (!claim) return [];
     const e = claim.evidence;
     return [
-      { label: 'Reported within deadline', present: e.reported_within_deadline.present },
-      { label: 'Service history & serial verified', present: e.service_in_time.present && e.commissioning_record.present && e.serial_matches_card.present },
-      { label: 'Nameplate & failure description', present: e.nameplate_photo.present && e.failure_description.present },
-      { label: 'Purchase proof', present: e.purchase_proof.present },
-      { label: 'Failed part kept', present: e.failed_part_kept.present },
+      { label: s.reportedInTime, present: e.reported_within_deadline.present },
+      { label: s.serviceVerified, present: e.service_in_time.present && e.commissioning_record.present && e.serial_matches_card.present },
+      { label: s.failureEvidence, present: e.nameplate_photo.present && e.failure_description.present },
+      { label: s.purchaseProof, present: e.purchase_proof.present },
+      { label: s.partKept, present: e.failed_part_kept.present },
     ];
   });
   const missing = $derived(record.decision?.missingEvidence ?? []);
 </script>
 
 {#if claim || missing.length}
-  <Card label="Claim evidence">
+  <Card label={s.claimEvidence}>
     <div class="summary">
-      <Text as="h2" variant="eyebrow">Claim evidence</Text>
-      {#if claim}<Badge tone={rows.every(r => r.present) ? 'success' : 'attention'}>{rows.filter(r => r.present).length} of {rows.length}</Badge>{/if}
+      <Text as="h2" variant="eyebrow">{s.claimEvidence}</Text>
+      {#if claim}<Badge tone={rows.every(r => r.present) ? 'success' : 'attention'}>{s.progress(rows.filter(r => r.present).length, rows.length)}</Badge>{/if}
     </div>
     {#each rows as item}
-      <div class="evidence"><Icon name={item.present ? 'check' : 'alert'} label={item.present ? 'Present' : 'Missing'} size={16} /><Text variant="caption">{item.label}</Text></div>
+      <div class="evidence"><Icon name={item.present ? 'check' : 'alert'} label={item.present ? s.present : s.missing} size={16} /><Text variant="caption">{item.label}</Text></div>
     {:else}
-      {#each missing as item}<p>{item.replaceAll('_', ' ')}</p>{/each}
+      {#each missing as item}<p>{evidenceLabel(item)}</p>{/each}
     {/each}
   </Card>
 {/if}

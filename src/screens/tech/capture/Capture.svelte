@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { strings as s } from './strings';
+  import { t } from '../../../lib/i18n/index.svelte';
   import { onMount } from 'svelte';
   import type { ActiveCaseDraft } from '../../../domain';
   import type { Repository } from '../../../data/repository';
@@ -21,9 +23,9 @@
   let active = false;
   let editor: Awaited<ReturnType<typeof openCaptureDraft>>;
   let offline = $state(!navigator.onLine);
-  const modes: { value: CaptureMode; label: string }[] = [
-    { value: 'nameplate', label: 'Nameplate' }, { value: 'damage', label: 'Damage' }, { value: 'device', label: 'Whole device' },
-  ];
+  const modes: { value: CaptureMode; label: string }[] = $derived([
+    { value: 'nameplate', label: s.plateMode }, { value: 'damage', label: s.damageMode }, { value: 'device', label: s.deviceMode },
+  ]);
   const plate = $derived(draft?.card.equipment && draft.card.serialNumber ? draft.card.equipment + ' · ' + draft.card.serialNumber : '');
 
   async function open() {
@@ -62,52 +64,52 @@
 
 <svelte:window onoffline={() => offline = true} ononline={() => offline = false} />
 
-<section class="capture" aria-label="Capture">
+<section class="capture" aria-label={t('case.step.capture')}>
   <div class="top">
-    <Button variant="link" size="touch" icon="back" href="#/tech/today">Today</Button>
+    <Button variant="link" size="touch" icon="back" href="#/tech/today">{s.today}</Button>
     {#if model === 'unavailable'}
-      <Badge tone="attention">Manual mode · No local model</Badge>
+      <Badge tone="attention">{s.manualStatus}</Badge>
     {:else}
-      <Badge tone="neutral"><Icon name="shield" size={16} /> On phone · 0 B</Badge>
+      <Badge tone="neutral"><Icon name="shield" size={16} /> {s.localStatus}</Badge>
     {/if}
   </div>
   {#if header}<CaseCard {...header} />{/if}
-  {#if offline}<Banner kind="offline" title="Offline. You can still capture and edit." />{/if}
+  {#if offline}<Banner kind="offline" title={s.offlineHint} />{/if}
   <Photo photo={draft?.rawPhoto ?? null} disabled={!draft} {mode} {plate}
     onphoto={(rawPhoto) => { if (draft) void save({ rawPhoto }); }} />
-  <SegmentedControl label="Capture mode" options={modes} bind:value={mode} />
+  <SegmentedControl label={s.modeLabel} options={modes} bind:value={mode} />
   {#snippet saveState()}
     {#if status !== 'error'}
       <span role="status">
         <Badge tone={status === 'saved' ? 'success' : 'neutral'}>
-          {status === 'saved' ? 'Saved on this device' : status === 'saving' ? 'Saving…' : status === 'opening' ? 'Opening draft…' : 'New draft'}
+          {status === 'saved' ? s.savedStatus : status === 'saving' ? s.savingStatus : status === 'opening' ? s.openingDraft : s.newDraft}
         </Badge>
       </span>
     {/if}
   {/snippet}
-  <Card label="Voice note" padding={noteOpen ? 'md' : 'none'}>
+  <Card label={s.voiceNote} padding={noteOpen ? 'md' : 'none'}>
     <div class="note" spellcheck="false">
       {#if noteOpen}
-        <ListRow compact title="Voice note">
+        <ListRow compact title={s.voiceNote}>
           {#snippet leading()}<Icon name="mic" size={16} />{/snippet}
           {#snippet trailing()}{@render saveState()}{/snippet}
         </ListRow>
-        <Field label="Field note" multiline value={draft?.note ?? ''} disabled={!draft}
-          placeholder="What do you see or hear at the device?"
+        <Field label={s.fieldNote} multiline value={draft?.note ?? ''} disabled={!draft}
+          placeholder={s.noteHint}
           oninput={(e) => noteChanged((e.currentTarget as HTMLTextAreaElement).value)} />
         <div class="note-actions">
           {#if draft}<VoiceNote append={(text) => noteChanged([draft?.note, text].filter(Boolean).join(' '))} />{/if}
-          <Button variant="link" size="touch" onclick={() => noteOpen = false}>Done</Button>
+          <Button variant="link" size="touch" onclick={() => noteOpen = false}>{s.done}</Button>
         </div>
       {:else}
-        <ListRow lines={2} title={draft?.note ? '“' + draft.note + '”' : 'Add a voice note'} onclick={draft ? () => noteOpen = true : undefined}>
+        <ListRow lines={2} title={draft?.note ? s.quotedNote(draft.note) : s.addNote} onclick={draft ? () => noteOpen = true : undefined}>
           {#snippet leading()}<Icon name="mic" size={16} />{/snippet}
           {#snippet below()}{@render saveState()}{/snippet}
         </ListRow>
       {/if}
       {#if status === 'error'}
-        <Banner kind="stop" title={draft ? 'Draft could not be saved on this device.' : 'Draft storage could not be opened.'}>
-          {#snippet action()}<Button size="touch" onclick={() => draft ? save({}) : open()}>Retry</Button>{/snippet}
+        <Banner kind="stop" title={draft ? s.saveError : s.storageError}>
+          {#snippet action()}<Button size="touch" onclick={() => draft ? save({}) : open()}>{s.retry}</Button>{/snippet}
         </Banner>
       {/if}
     </div>
@@ -115,7 +117,7 @@
   {#if draft?.rawPhoto}
     <div class="primary">
       <Button variant="primary" size="touch" block icon="camera" href="#/tech/check" disabled={status !== 'saved'}>
-        {model === 'unavailable' ? 'Fill card manually' : 'Check photo'}
+        {model === 'unavailable' ? s.manualCard : s.checkPhoto}
       </Button>
     </div>
   {/if}
