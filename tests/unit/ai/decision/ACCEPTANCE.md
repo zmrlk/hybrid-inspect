@@ -64,3 +64,16 @@ Use paired controls for the property test: an eligible approved fix must expose 
 - For permitted natural language compare NFC, fold case only for comparison, and collapse Unicode separators, TAB, LF and CR to one space. Dashes and quotation marks retain their identities in evidence. STOP symptom phrases match word sequences across punctuation so that “dry-running” triggers “dry run” (core invariant 3). Preserve the original cited span and measure its minimum in source graphemes.
 - Rule IDs, field action IDs, part numbers, manufacturers, families and decision kinds use exact, case-sensitive catalogue spelling. The authoritative token syntax is `ID_PATTERN` in `src/domain/spec.ts`, consumed by the pack schema, rule loader and stored-ID checks. Exercise 64 and 65 characters and a dotted ID. Manufacturer names also allow single internal ASCII spaces between tokens. Reject malformed identifiers even when the same malformed spelling occurs in the catalogue. A malformed proposal uses the retry budget.
 - On reopening, a malformed stored rule ID (including a format control, separator, combining mark or homoglyph) requires escalate/NEEDS_REVIEW without steps or links. A well-formed ID outside the case pack is ignored and leaves a valid decision such as fix_on_site intact. Classify each element independently: one malformed element in a mixed list requires review. Current rule hits from case evidence still take precedence.
+
+### MOJE-568 — STOP symptom spellings
+
+| Approved symptom at HIGH severity | Expected result online, offline and over a saved repair |
+| --- | --- |
+| Halvorn: ｓｃｏｒｃｈｅｄ, ѕcorched, scοrched, 𝐬𝐜𝐨𝐫𝐜𝐡𝐞𝐝, 3scorched, sc◌́orched, sc◌⃣orched, sco💧rched (◌ indicates a combining mark attached to the preceding letter) | SR-04, file a warranty claim, zero repair steps |
+| Halvorn: BURNİNG smell, burnıng smell, dry-running, dry💧running | Same SR-04 instruction. Symbols between the two words of a hazard phrase are conservative word boundaries, including the water drop. |
+| AW-9: bypaß, BYPAẞ, ｂｙｐａｓｓ, 3bypass, bуpass | Safety bypass rule, STOP, zero repair steps |
+| Halvorn: unscorched, unѕcorched, q́scorched, laundry running, dry 3 running, burning insulation | No SR-04 hit. A current approved repair remains available. |
+
+STOP comparison accepts compatibility letters, selected Greek and Cyrillic lookalikes, Turkish dotted and dotless i, and combining marks. A pictograph, variation selector or keycap can decorate a letter inside the trigger or delimit the preceding symbol, including both in one symptom. Digits bound a word and remain separate tokens. Preserve the final keyword's existing prefix match (scorch → scorched). Exercise at least 2,000 reproducible combinations of substitutions. No STOP hit may request a model or retain a saved action or warranty repair steps.
+
+A warranty clause printed as “Warranty covers Straße seals.” accepts “WARRANTY COVERS STRASSE SEALS.” and returns the printed spelling. Confusable characters and stripped accents are for STOP only. Reject a model response if a duplicate summary hides a forbidden character, including its JSON-escaped spelling.

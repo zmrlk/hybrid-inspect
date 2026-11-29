@@ -23,6 +23,7 @@ import { checkActionSource, docsForModel, type DocTarget } from '../../domain/do
 import { graphemeCount, hasForbiddenText, isBlank, normalizeText, pageSpans, sameIdentifier, sameManufacturer, validIdentifier } from '../../domain/text';
 import { type StopRulePack } from '../../rules/stop';
 
+import { parseProposal } from './parseProposal';
 import { OFFLINE_NOTICE, reviewView, stopDocuments, stopView } from './stopView';
 export { OFFLINE_NOTICE } from './stopView';
 /** Opens the warranty reason when the model took a warranty position that no checked clause supports. */
@@ -594,8 +595,7 @@ export async function decideOnSite(input: DecisionInput, deps: DecisionDeps = de
     }
     ms += attempt.ms;
     bytesSent += attempt.bytesSent;
-    let raw: unknown;
-    try { raw = JSON.parse(attempt.text); } catch { raw = null; }
+    const raw = parseProposal(attempt.text);
     const accepted = acceptProposal(raw, { input, target, docs, verified, offline });
     const provenance = { origin: attempt.origin, ms, bytesSent };
     if (!accepted.ok && index === 0) continue;

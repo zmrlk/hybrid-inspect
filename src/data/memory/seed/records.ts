@@ -2,11 +2,11 @@
  * Baseline demo sandbox: the three contract examples plus planned visits, giving
  * 5 technicians, 12 visits and 3 device families. Fictional brands and people only.
  */
-import washer from '../../../../public/demo/washer/pack.json';
 import case1 from '../../../../contracts/examples/case-1-heat-pump-fix-on-site.json';
 import case2 from '../../../../contracts/examples/case-2-espresso-fix-on-site.json';
 import case3 from '../../../../contracts/examples/case-3-industrial-pump-stop.json';
 import network from '../../../../contracts/examples/network.json';
+import washer from '../../../../public/demo/washer/pack.json';
 import { DEFAULT_ROLES, type Device } from '../../../domain';
 import type { CollectionName, DemoSeed } from '../../repository';
 import { EXTRA_COMPANIES, EXTRA_PART_STOCK, EXTRA_TECHNICIANS } from './network';
@@ -24,7 +24,7 @@ const COLLECTION_OF: Record<string, CollectionName> = {
 /** Builds a fresh copy on every call, so a reset never reuses records mutated by a previous run. */
 export function buildExampleSeed(): DemoSeed {
   const seed: Record<string, unknown[]> = { roles: [...DEFAULT_ROLES] };
-  for (const file of [network, case1, case2, case3] as Record<string, unknown[]>[]) {
+  for (const file of [network, case1, case2, case3, washer] as Record<string, unknown[]>[]) {
     for (const [name, records] of Object.entries(file)) {
       const c = COLLECTION_OF[name];
       if (c) seed[c] = [...(seed[c] ?? []), ...records];
@@ -33,7 +33,7 @@ export function buildExampleSeed(): DemoSeed {
   const planned = plannedRecords(seed.devices as Device[]);
   seed.companies = [...seed.companies, ...EXTRA_COMPANIES];
   seed.technicians = [...seed.technicians, ...EXTRA_TECHNICIANS];
-  seed.partStock = [...(seed.partStock ?? []), ...EXTRA_PART_STOCK, ...washer.PartStock];
+  seed.partStock = [...(seed.partStock ?? []), ...EXTRA_PART_STOCK];
   seed.devices = [...seed.devices, ...planned.devices];
   seed.workOrders = [...seed.workOrders, ...planned.workOrders];
   seed.visits = [...seed.visits, ...planned.visits];

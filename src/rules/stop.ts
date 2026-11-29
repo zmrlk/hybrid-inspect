@@ -1,12 +1,13 @@
 /**
- * Manufacturer stop rules. They run after the model proposes a decision and always win:
+ * Manufacturer stop rules. They run on case evidence before inference and on stored reads:
  * a matched rule clears the repair steps and replaces the proposal with the rule's own next step.
  * Image evaluation is out of scope here; this module reads only text, error codes and severity.
  */
-import { hasForbiddenText, normalizeText, validIdentifier } from '../domain/text';
+import { hasForbiddenText, validIdentifier } from '../domain/text';
 import { SEVERITIES, type Severity } from '../lib/contracts';
 import { DomainValidationError, StopRuleSpec, arr, parse, type DecisionKind, type ServiceDecision, type StopRule } from '../domain';
 import data from './stop-rules.json';
+import { containsStopPhrase, stopWords } from './stopWords';
 
 export interface StopRulePack {
   packId: string;
@@ -74,20 +75,12 @@ export function loadStopRulePacks(raw: unknown): StopRulePack[] {
 
 export const STOP_RULE_PACKS: readonly StopRulePack[] = loadStopRulePacks(data);
 
-// STOP matches word sequences across punctuation (for example, dry-running).
-// Combining marks belong to their letter; variation selectors delimit words even after a letter.
-const wordTokens = /(?:\p{L}(?:(?!\p{Variation_Selector})\p{M})*|\p{N})+/gu;
-const words = (s: string) => normalizeText(s).match(wordTokens)?.join(' ') ?? '';
 const rank = (s: Severity) => SEVERITIES.indexOf(s);
 
-function matches(rule: StopRule, input: StopInput): boolean {
+function matches(rule: StopRule, input: StopInput, text: string): boolean {
   const { symptomKeywords, errorCodes, severityAtLeast } = rule.when;
-  const text = ' ' + words(input.symptom ?? '');
   const codes = new Set(input.errorCodes.map((c) => c.trim().toLowerCase()));
-  const byText = symptomKeywords.some((keyword) => {
-    const prefix = words(keyword);
-    return prefix.length > 0 && text.includes(' ' + prefix);
-  });
+  const byText = symptomKeywords.some(keyword => containsStopPhrase(text, keyword));
   const byCode = errorCodes.some((c) => codes.has(c.trim().toLowerCase()));
   if (symptomKeywords.length + errorCodes.length === 0) {
     return severityAtLeast !== null && input.severity !== null && rank(input.severity) >= rank(severityAtLeast);
@@ -124,8 +117,9 @@ export function evaluateStopRules(
 
   const malformed = retainedRuleIds.some(id => !validIdentifier(id));
   const retained = new Set(retainedRuleIds);
+  const text = stopWords(input.symptom ?? '');
   const hits: StopHit[] = pack.rules
-    .filter(r => matches(r, input) || (!malformed && retained.has(r.id)))
+    .filter(r => matches(r, input, text) || (!malformed && retained.has(r.id)))
     .map((r) => ({ ruleId: r.id, title: r.title, message: r.message, decision: r.decision, source: r.source }));
 
   if (hits.length === 0) {

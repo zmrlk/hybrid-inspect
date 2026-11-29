@@ -1,0 +1,123 @@
+<script lang="ts">
+  import type { DevicePack, FieldAction } from '../../../domain';
+  import { matchPack } from '../../../domain/packs/match';
+  import type { LocalModelStatus, ServiceCard } from '../../../lib/contracts';
+  import { faultFromCode, actionCode, packActions, packForCard, packModels, pickFault, type FaultConfidence, type FaultSource } from '../../../ai/identify/fault';
+  import { serialFromNameplate } from '../../../ai/identify/serial';
+  import { Badge, Banner, Button, Card, CitationCard, FilePicker, ListRow, OptionList } from '../../../ui';
+  import { strings as s } from './strings';
+
+  let { card, packs, actions, photo, errorCode, model, busy, onsave, onedit }: {
+    card: ServiceCard; packs: DevicePack[]; actions: FieldAction[]; photo: Blob | null; errorCode: string | null;
+    model: LocalModelStatus; busy: boolean;
+    onsave: (card: ServiceCard, readOnDevice?: boolean) => Promise<void>; onedit: () => void;
+  } = $props();
+
+  const pack = $derived(packForCard(matchPack(packs, { model: card.equipment, serialNumber: card.serialNumber })));
+  const list = $derived(packActions(actions, pack));
+  const chosen = $derived(list.find(a => a.title === card.nextStep) ?? null);
+  const byCode = $derived(faultFromCode(list, errorCode, card.symptom));
+  let picked = $state<{ packId: string; actionId: string | null; confidence: FaultConfidence } | null>(null);
+  let asking = $state(false);
+  let serialNote = $state('');
+  let reading = $state(false);
+  let choosing = $state(false);
+  let choice = $state<string | undefined>(undefined);
+  let device = $state<string | undefined>(undefined);
+
+  const suggestion = $derived.by((): { action: FieldAction; source: FaultSource; confidence: FaultConfidence | null } | null => {
+    if (byCode) return { action: byCode, source: 'fault_code', confidence: null };
+    const fromModel = picked?.packId === pack?.id && picked?.actionId ? list.find(a => a.id === picked!.actionId) : undefined;
+    return fromModel ? { action: fromModel, source: 'on_device', confidence: picked!.confidence } : null;
+  });
+  const shown = $derived(chosen ?? suggestion?.action ?? null);
+
+  // One on-device question per pack; a code match or a chosen fault needs none.
+  $effect(() => {
+    const target = pack;
+    if (!target || !photo || model !== 'available' || chosen || byCode || asking || picked?.packId === target.id) return;
+    asking = true;
+    const symptom = card.symptom ?? '';
+    pickFault(photo, symptom, list)
+      .then(run => { picked = { packId: target.id, ...run.data }; })
+      .catch(() => { picked = { packId: target.id, actionId: null, confidence: 'POSSIBLE' }; })
+      .finally(() => { asking = false; });
+  });
+
+  async function useFault(action: FieldAction) {
+    choosing = false;
+    await onsave({ ...card, nextStep: action.title });
+  }
+
+  async function addNameplate(file: File) {
+    reading = true;
+    serialNote = '';
+    try {
+      const next = await serialFromNameplate(card, file);
+      if (!next) { serialNote = s.serialUnread; return; }
+      await onsave(next, true);
+      serialNote = s.serialAdded(next.serialNumber ?? '');
+    } catch {
+      serialNote = s.serialUnread;
+    } finally {
+      reading = false;
+    }
+  }
+</script>
+
+{#if !card.serialNumber}
+  <Card padding="md" label={s.serialToAdd}>
+    <ListRow compact title={s.serialToAdd} meta={s.serialLater}>
+      {#snippet trailing()}<Badge tone="attention">{s.toAdd}</Badge>{/snippet}
+    </ListRow>
+    {#if reading}<Banner kind="info" title={s.readingSerial} />{/if}
+    <div class="links">
+      {#if model === 'available'}
+        <FilePicker accept="image/*" label={s.addNameplate} inputLabel={s.addNameplateInput} disabled={busy || reading} onpick={addNameplate} />
+      {/if}
+      <Button variant="link" size="touch" disabled={busy || reading} onclick={onedit}>{s.enterSerial}</Button>
+    </div>
+  </Card>
+{/if}
+{#if serialNote}<Banner kind="info" title={serialNote} />{/if}
+
+{#if !pack}
+  <Card padding="md" label={s.deviceLabel}>
+    <OptionList label={s.pickDevice} bind:value={device}
+      options={packModels(packs).map(({ model: m, pack: p }) => ({ value: m, title: m, detail: p.manufacturer }))}
+      onchange={value => onsave({ ...card, equipment: value })} />
+    <ListRow compact title={s.pickDeviceHint} />
+  </Card>
+{/if}
+
+<Card padding="md" label={s.faultLabel}>
+  {#if !pack}
+    <ListRow compact title={s.noPack} />
+  {:else if shown && !choosing}
+    <ListRow compact title={shown.title} meta={suggestion?.source === 'fault_code' && !chosen ? s.fromCode(actionCode(shown) ?? '') : undefined}>
+      {#snippet trailing()}
+        {#if chosen}<Badge origin="manual" />
+        {:else if suggestion?.source === 'on_device'}<Badge origin="on_device" detail={suggestion.confidence === 'LIKELY' ? s.likely : s.possible} />
+        {:else}<Badge tone="success">{s.likely}</Badge>{/if}
+      {/snippet}
+    </ListRow>
+    <CitationCard title={s.manual(pack.manufacturer, card.equipment ?? '')} page={shown.source.pdfPage ?? '–'} quote={shown.source.quote}
+      href={shown.source.url + (shown.source.pdfPage ? '#page=' + shown.source.pdfPage : '')} />
+    <div class="links">
+      {#if !chosen}<Button variant="secondary" size="touch" disabled={busy} onclick={() => useFault(shown)}>{s.confirmFault}</Button>{/if}
+      <Button variant="link" size="touch" href="#/tech/docs">{s.whatToCheck}</Button>
+      <Button variant="link" size="touch" disabled={busy} onclick={() => { choosing = true; choice = shown.id; }}>{s.otherFault}</Button>
+    </div>
+  {:else if asking}
+    <Banner kind="info" title={s.suggesting} />
+  {:else}
+    {#if !choosing}<ListRow compact title={s.noFault} />{/if}
+    <OptionList label={s.pickFault} bind:value={choice}
+      options={list.map(a => ({ value: a.id, title: a.title, detail: s.page(a.source.pdfPage) + ' · ' + a.source.quote }))}
+      onchange={value => { const action = list.find(a => a.id === value); if (action) void useFault(action); }} />
+  {/if}
+</Card>
+
+<style>
+  .links { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--rb-s-2); }
+</style>
