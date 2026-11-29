@@ -16,8 +16,12 @@ test('a manually registered washer survives reload and starts its own fault case
   await page.reload();
   await page.getByRole('button', { name: /Washer fixture/ }).click();
   await page.getByRole('button', { name: /WV-7/ }).click();
-  await page.getByLabel('Serial number (optional)').fill('WV7-25-04417');
+  const serial = page.getByLabel('Serial number (optional)');
+  await serial.fill('WV7-OCR-ERROR');
+  await expect(page.getByText(/This number does not match the model/)).toBeVisible();
+  await serial.fill('WV7-25-04417');
   await button('Save device').click();
+  await expect(page.getByRole('button', { name: /WV7-25-04417/ })).toBeVisible();
   await page.getByRole('link', { name: 'Capture', exact: true }).click();
   await button('Choose customer device').click();
   await page.getByRole('button', { name: /Washer fixture.*WV7-25-04417/ }).click();
