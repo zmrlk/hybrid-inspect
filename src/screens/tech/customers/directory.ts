@@ -9,7 +9,7 @@ type DirectoryContext = Pick<AppContext, 'technicianId'> & {
   repo: Pick<Repository, 'get'>;
 };
 
-type DeviceSummary = Pick<Device, 'id' | 'model' | 'serialNumber' | 'warrantyUntil'>;
+type DeviceSummary = Pick<Device, 'id' | 'model' | 'serialNumber' | 'warrantyUntil'> & { manufacturer?: string; origin?: AiOrigin };
 
 export type JobKind = 'offer' | 'work_order';
 export type PaymentMethod = 'cash' | 'card' | 'transfer' | 'free';
@@ -27,6 +27,7 @@ export interface Job {
   customerId: string;
   kind: JobKind;
   device: string;
+  deviceId?: string;
   fault: string;
   /** Local wall time `YYYY-MM-DDTHH:mm`, or null when not agreed yet. */
   scheduledAt: string | null;

@@ -48,7 +48,7 @@ export async function readDocsContext(app: AppContext): Promise<DocsContext | nu
     return null;
   }
   const draft = await app.drafts.load(app.activeCaseId).catch(unavailable);
-  const local = draft && !draft.workOrderId && !draft.visitId && !draft.deviceId;
+  const local = draft && !draft.workOrderId && !draft.visitId;
   let visit: VisitCase | null = null;
   if (!local || (await app.repo.list('cases', { id: app.activeCaseId, technicianId: app.technicianId })).length) {
     visit = await readVisitCase(app, draft);
