@@ -1,14 +1,15 @@
 <script lang="ts">
+  import { t } from '../lib/i18n/index.svelte';
   import Avatar from './Avatar.svelte';
   import Icon from './Icon.svelte';
-  let { searchHref, profileHref, initials, label = 'Search serial or model' }: {
+  let { searchHref, profileHref, initials, label }: {
     searchHref: string; profileHref: string; initials: string; label?: string;
   } = $props();
 </script>
 
 <div class="search-header">
-  <a class="search" href={searchHref}><Icon name="search" size={20} />{label}</a>
-  <a class="profile" href={profileHref} aria-label={'Profile · ' + initials}><Avatar {initials} size="lg" /></a>
+  <a class="search" href={searchHref}><Icon name="search" size={20} />{label ?? t('ui.searchHeader.label')}</a>
+  <a class="profile" href={profileHref} aria-label={t('ui.searchHeader.profile', initials)}><Avatar {initials} size="lg" /></a>
 </div>
 
 <style>

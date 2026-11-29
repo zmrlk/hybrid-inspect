@@ -1,14 +1,16 @@
 <script lang="ts">
+  import { t } from '../lib/i18n/index.svelte';
   import type { Snippet } from 'svelte';
   import Badge from './Badge.svelte';
-  let { label = 'Repair steps', locked, progress, children }: {
+  let { label: custom, locked, progress, children }: {
     label?: string; locked: boolean; progress?: string; children: Snippet;
   } = $props();
+  const label = $derived(custom ?? t('ui.lockedSteps.label'));
 </script>
 
 <fieldset disabled={locked} aria-label={label}>
   <div class="head"><strong>{label}</strong>
-    {#if locked}<Badge>Locked</Badge>{:else if progress}<Badge tone="success">{progress}</Badge>{/if}
+    {#if locked}<Badge>{t('ui.lockedSteps.locked')}</Badge>{:else if progress}<Badge tone="success">{progress}</Badge>{/if}
   </div>
   {@render children()}
 </fieldset>

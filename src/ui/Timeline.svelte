@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { t } from '../lib/i18n/index.svelte';
   import Avatar from './Avatar.svelte';
   type Event = { id: string; initials: string; avatar?: string; title: string; detail?: string; time: string; emphasis?: boolean };
   let { events }: { events: Event[] } = $props();
 </script>
 
-<ol aria-label="Case activity">
+<ol aria-label={t('ui.timeline.label')}>
   {#each events as event (event.id)}
     <li>
       <Avatar initials={event.initials} src={event.avatar} emphasis={event.emphasis} />
