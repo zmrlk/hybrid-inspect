@@ -3,6 +3,7 @@
  * a matched rule clears the repair steps and replaces the proposal with the rule's own next step.
  * Image evaluation is out of scope here; this module reads only text, error codes and severity.
  */
+import { hasForbiddenText, normalizeText, validIdentifier } from '../domain/text';
 import { SEVERITIES, type Severity } from '../lib/contracts';
 import { DomainValidationError, StopRuleSpec, arr, parse, type DecisionKind, type ServiceDecision, type StopRule } from '../domain';
 import data from './stop-rules.json';
@@ -73,15 +74,21 @@ export function loadStopRulePacks(raw: unknown): StopRulePack[] {
 
 export const STOP_RULE_PACKS: readonly StopRulePack[] = loadStopRulePacks(data);
 
-const normalize = (s: string) => ` ${s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+// STOP matches word sequences across punctuation (for example, dry-running).
+// Combining marks belong to their letter; variation selectors delimit words even after a letter.
+const wordTokens = /(?:\p{L}(?:(?!\p{Variation_Selector})\p{M})*|\p{N})+/gu;
+const words = (s: string) => normalizeText(s).match(wordTokens)?.join(' ') ?? '';
 const rank = (s: Severity) => SEVERITIES.indexOf(s);
 
 function matches(rule: StopRule, input: StopInput): boolean {
   const { symptomKeywords, errorCodes, severityAtLeast } = rule.when;
-  const text = normalize(input.symptom ?? '');
-  const codes = new Set(input.errorCodes.map((c) => c.trim().toUpperCase()));
-  const byText = symptomKeywords.some((k) => text.includes(` ${normalize(k).trim()}`));
-  const byCode = errorCodes.some((c) => codes.has(c.trim().toUpperCase()));
+  const text = ' ' + words(input.symptom ?? '');
+  const codes = new Set(input.errorCodes.map((c) => c.trim().toLowerCase()));
+  const byText = symptomKeywords.some((keyword) => {
+    const prefix = words(keyword);
+    return prefix.length > 0 && text.includes(' ' + prefix);
+  });
+  const byCode = errorCodes.some((c) => codes.has(c.trim().toLowerCase()));
   if (symptomKeywords.length + errorCodes.length === 0) {
     return severityAtLeast !== null && input.severity !== null && rank(input.severity) >= rank(severityAtLeast);
   }
@@ -100,21 +107,32 @@ export function evaluateStopRules(
   input: StopInput,
   proposal: Proposal | null = null,
   packs: readonly StopRulePack[] = STOP_RULE_PACKS,
+  retainedRuleIds: readonly string[] = [],
 ): StopVerdict {
   const forPack = packs.filter((p) => p.packId === input.packId);
   const pack = forPack.find((p) => p.packVersion === input.packVersion);
   if (forPack.length > 0 && !pack) throw new UnknownPackVersionError(input.packId, input.packVersion);
+  if (hasForbiddenText(input.symptom) || hasForbiddenText(input.errorCodes)) {
+    return { hits: [], stopRuleIds: [], kind: 'escalate', fieldActionId: null, steps: [], unchecked: true,
+      nextStep: 'The service card contains disallowed characters. Ask the network to review the case.' };
+  }
   if (!pack) {
     return {
       hits: [], stopRuleIds: [], kind: 'escalate', fieldActionId: null, steps: [], nextStep: NO_STOP_RULES, unchecked: true,
     };
   }
 
+  const malformed = retainedRuleIds.some(id => !validIdentifier(id));
+  const retained = new Set(retainedRuleIds);
   const hits: StopHit[] = pack.rules
-    .filter((r) => matches(r, input))
+    .filter(r => matches(r, input) || (!malformed && retained.has(r.id)))
     .map((r) => ({ ruleId: r.id, title: r.title, message: r.message, decision: r.decision, source: r.source }));
 
   if (hits.length === 0) {
+    if (malformed) return {
+      hits, stopRuleIds: [], kind: 'escalate', fieldActionId: null, steps: [], unchecked: true,
+      nextStep: 'A stored stop rule ID is malformed. Ask the network to review the case.',
+    };
     return {
       hits, stopRuleIds: [], kind: proposal?.kind ?? null, fieldActionId: proposal?.fieldActionId ?? null,
       steps: proposal ? [...proposal.steps] : [], nextStep: null, unchecked: false,

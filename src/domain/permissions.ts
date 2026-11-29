@@ -1,3 +1,4 @@
+import { sameManufacturer, sameIdentifier } from './text';
 import type { Authorization, Certification, FieldAction, Membership, Role, Technician } from './records';
 import type { AuthorizationLevel, Permission, RoleId } from './vocab';
 
@@ -60,6 +61,10 @@ function authorizationCovers(have: AuthorizationLevel, need: AuthorizationLevel)
 
 const validOn = (validUntil: string | null, day: string) => validUntil === null || validUntil >= day;
 
+export function matchingAuthorizations(auths: readonly Authorization[], manufacturer: string, family: string): Authorization[] {
+  return auths.filter(auth => sameManufacturer(auth.manufacturer, manufacturer) && sameIdentifier(auth.family, family));
+}
+
 /** Why a technician may not perform an action; empty when allowed. */
 export function eligibilityGaps(
   technician: Pick<Technician, 'authorizations' | 'certifications'>,
@@ -68,15 +73,16 @@ export function eligibilityGaps(
 ): string[] {
   const gaps: string[] = [];
   if (action.status !== 'approved') gaps.push('action not approved');
-  const auth = technician.authorizations.find(
-    (a: Authorization) => a.manufacturer === action.filterBy.manufacturer && a.family === action.filterBy.family && validOn(a.validUntil, day),
+  const auth = matchingAuthorizations(technician.authorizations, action.filterBy.manufacturer, action.filterBy.family).some(
+    (a: Authorization) => validOn(a.validUntil, day)
+      && authorizationCovers(a.level, action.minAuthorization),
   );
-  if (!auth || !authorizationCovers(auth.level, action.minAuthorization)) gaps.push(`authorization ${action.minAuthorization}`);
+  if (!auth) gaps.push(`authorization ${action.minAuthorization}`);
   for (const q of action.requiredQualifications) {
     const valid = technician.certifications.filter((c: Certification) => c.kind === q && validOn(c.validUntil, day));
     // Only a certification the network has verified counts; the technician cannot self-declare one.
     if (valid.length === 0) gaps.push(`qualification ${q}`);
-    else if (!valid.some((c) => c.verifiedBy !== null)) gaps.push(`qualification ${q} unverified`);
+    else if (!valid.some((c) => Boolean(c.verifiedBy))) gaps.push(`qualification ${q} unverified`);
   }
   return gaps;
 }

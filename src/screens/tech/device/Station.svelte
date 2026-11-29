@@ -58,7 +58,7 @@
     ? { ...station.diagnosis, kind: station.diagnosis.nextStep }
     : record?.decision ?? null);
   const action = watchRecord(repo, 'fieldActions', () => decision?.fieldActionId ?? null);
-  const manual = watchRecord(repo, 'docLibrary', () => action.current?.source.docId ?? station.diagnosis?.citation.docId ?? null);
+  const manual = watchRecord(repo, 'docLibrary', () => action.current?.source.docId ?? station.diagnosis?.citation?.docId ?? null);
   const profile = $derived(station.profile);
   const value = (key: string) => station.imported?.readings.find(r => r.key === key)?.value;
 
@@ -237,7 +237,7 @@
             {#if action.current}
               <CitationCard title={manual.current?.title ?? 'Manual'} page={action.current.source.pdfPage ?? '—'}
                 quote={action.current.source.quote} href={action.current.source.pdfPage ? `${action.current.source.url}#page=${action.current.source.pdfPage}` : undefined} />
-            {:else if station.diagnosis}
+            {:else if station.diagnosis?.citation}
               {@const c = station.diagnosis.citation}
               <CitationCard title={manual.current?.title ?? 'Manual'} page={c.pdfPage ?? '—'} quote={c.quote} href={c.pdfPage ? `${c.url}#page=${c.pdfPage}` : undefined} />
             {/if}

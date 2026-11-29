@@ -4,11 +4,10 @@ import type { ServiceDecision, SharedCase, VisitOutcome } from '../../../domain'
 
 export async function requestDecisionReview(repo: Repository, session: AppSession, record: SharedCase, decision: ServiceDecision) {
   if (!session.can('message.send') || session.membership.technicianId !== record.technicianId) throw new Error('Access denied');
-  const reason = decision.kind === 'stop' ? decision.summary : 'A stop rule applies to this case.';
   const stop = decision.kind === 'stop' || decision.stopRuleIds.length > 0;
   await repo.put('messages', {
     id: crypto.randomUUID(), caseId: record.id, from: { role: session.role.id, id: record.technicianId },
-    text: stop ? 'Work stopped on site. ' + reason + ' Please confirm the next step.'
+    text: stop ? 'Work stopped on site. ' + decision.summary + ' Please confirm the next step.'
       : 'Please review the service decision and confirm the next step for this case.',
     kind: 'info_request', at: new Date().toISOString(), draftOrigin: null,
   });
