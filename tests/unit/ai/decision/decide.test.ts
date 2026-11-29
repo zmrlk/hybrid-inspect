@@ -305,24 +305,30 @@ describe('decideOnSite gate', () => {
       .rejects.toThrow(/not in pack pack_halvorn_hx/);
   });
 
-  it('an action of a foreign pack blocks the steps', async () => {
-    const input = { ...hxBase(), actions: [hxSealAction, hpAction] };
-    await expect(decideOnSite(input, deps([{ text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: hpAction.id }) }])))
-      .rejects.toThrow(/belongs to pack pack_aurel_aw/);
+  it.each([null, undefined, 17, hpAction.id, 'unknown', 'withdrawn'])('reviews an invalid repair (%s) after one cloud retry and offline', async (id) => {
+    const input = { ...hxBase(), actions: [hpAction, { ...hxSealAction, id: 'withdrawn', status: 'withdrawn' as const }] };
+    const turn = { text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: id }) };
+    const log: unknown[] = [];
+    for (const model of [deps([turn, turn], [], log), deps('offline', [turn])]) {
+      const { decision } = await decideOnSite(input, model);
+      expect(decision).toMatchObject({ kind: 'escalate', steps: [], fieldActionId: null, warranty: { status: 'NEEDS_REVIEW' } });
+    }
+    expect(log).toHaveLength(2);
   });
 
-  it('a withdrawn action blocks the steps, online and offline', async () => {
-    const withdrawn = { ...hxSealAction, status: 'withdrawn' as const, withdrawnReason: 'Bulletin 09' };
-    const input = { ...hxBase(), actions: [withdrawn] };
-    await expect(decideOnSite(input, deps([{ text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: withdrawn.id }) }])))
-      .rejects.toThrow(/is withdrawn/);
-    await expect(decideOnSite(input, deps('offline', [{ text: { kind: 'fix_on_site', fieldActionId: withdrawn.id, summary: 'Replace.' } }])))
-      .rejects.toThrow(/is withdrawn/);
+  it('accepts a valid replacement action on the retry', async () => {
+    const turns = [null, hxSealAction.id].map(fieldActionId => ({ text: cloudAnswer({ kind: 'fix_on_site', fieldActionId }) }));
+    const { decision } = await decideOnSite(hxBase(), deps(turns));
+    expect(decision).toMatchObject({ kind: 'fix_on_site', fieldActionId: hxSealAction.id });
   });
 
-  it('an invented action id and an invented kind are refused', async () => {
-    await expect(decideOnSite(hxBase(), deps([{ text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: 'fa_made_up' }) }])))
-      .rejects.toThrow(/unknown field action/);
+  it('lets the approved dry-running rule direct a claim without a model clause', async () => {
+    const input = { ...hxBase({ symptom: 'burning smell', severity: 'HIGH' }), stopRulePacks: undefined };
+    const { decision } = await decideOnSite(input, deps('offline', [{ text: cloudAnswer({ kind: 'escalate' }) }]));
+    expect(decision).toMatchObject({ kind: 'file_warranty_claim', stopRuleIds: ['stop_dry_run'], warranty: { status: 'NEEDS_REVIEW', quote: null } });
+  });
+
+  it('rejects an invented decision kind or malformed JSON', async () => {
     await expect(decideOnSite(hxBase(), deps([{ text: cloudAnswer({ kind: 'replace_pump' }) }])))
       .rejects.toThrow(/unknown decision kind/);
     await expect(decideOnSite(hxBase(), deps([{ text: 'not json' }]))).rejects.toThrow(/not a JSON object/);
@@ -466,8 +472,7 @@ describe('decideOnSite warranty clause', () => {
     const citationSets = ['none', 'good', 'invented', 'null', 'repeatedClause', 'single', 'badSingle'] as const;
     const statuses = ['COVERED', 'NOT_COVERED', 'INSUFFICIENT_EVIDENCE', 'NEEDS_REVIEW'];
     const kinds = ['fix_on_site', 'file_warranty_claim', 'collect_evidence', 'escalate', 'stop'];
-    const validKinds = kinds.filter((kind) => actionSelected || kind !== 'fix_on_site');
-    const variants = statuses.flatMap((status) => validKinds.flatMap((kind) => Object.keys(clauses).flatMap((clause) =>
+    const variants = statuses.flatMap((status) => kinds.flatMap((kind) => Object.keys(clauses).flatMap((clause) =>
       citationSets.flatMap((cites) => [false, true].map((stockFirst) => ({ status, kind, clause, cites, stockFirst }))))));
     const stockTurn: Turn = { calls: [{ id: 'stock', name: 'checkPartStock', args: { partNumber: 'HX-SEAL-850' } }] };
     // A stock round is an ordinary model call; only the turns with the JSON answer count as answers.
@@ -494,13 +499,16 @@ describe('decideOnSite warranty clause', () => {
         if (answered < 1 || answered > 2) problems.push(`${label}: ${answered} final answers, at most one retry allowed`);
         const chosen = answered === 1 ? first : second;
         if (!offline && first.cites === 'badSingle' && answered !== 2) problems.push(`${label}: singleton skipped retry`);
-        if (!offline && !unsafe && chosen.cites === 'single' && !d.docAnswer.citations.some((c) => c.quote === serialClause.quote)) problems.push(`${label}: singleton lost`);
+        if (!offline && !unsafe && (actionSelected || chosen.kind !== 'fix_on_site') && chosen.cites === 'single' && !d.docAnswer.citations.some((c) => c.quote === serialClause.quote)) problems.push(`${label}: singleton lost`);
         if (d.summary.includes('MODEL_ONLY_INSTRUCTION') || d.docAnswer.answer !== d.summary) problems.push(`${label}: model summary`);
         if (!unsafe && chosen.kind === 'file_warranty_claim' && d.warranty.status === 'COVERED' && d.warranty.quote && d.kind !== 'file_warranty_claim') problems.push(`${label}: supported claim lost`);
         if (d.kind === 'file_warranty_claim' && !(d.warranty.status === 'COVERED' && d.warranty.quote)) problems.push(`${label}: unsupported claim`);
         if (!unsafe && chosen.kind === 'stop' && d.kind !== 'escalate') problems.push(`${label}: unconfirmed stop`);
         if (unsafe && d.kind !== 'stop') problems.push(`${label}: rule did not stop decision`);
+        if (!actionSelected && first.kind === 'fix_on_site' && !offline && answered !== 2) problems.push(`${label}: missing repair retry`);
+        if (!unsafe && !actionSelected && chosen.kind === 'fix_on_site' && (d.kind !== 'escalate' || d.warranty.status !== 'NEEDS_REVIEW')) problems.push(`${label}: invalid repair escaped review`);
         if (unsafe) {
+          if (d.summary !== (offline ? OFFLINE_NOTICE + '. ' : '') + unsafeRule.message) problems.push(`${label}: changed STOP instruction`);
           const ruleOnly = d.docAnswer.citations.length === 1 && d.docAnswer.citations.every((c) =>
             c.quote === unsafeRule.source.quote && c.pdfPage === unsafeRule.source.pdfPage && c.docId === hxDoc.id && c.url === hxDoc.url);
           if (!ruleOnly || d.warranty.quote !== null || d.warranty.pdfPage !== null) problems.push(`${label}: STOP exposed non-rule evidence or lost its source`);

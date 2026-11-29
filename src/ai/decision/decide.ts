@@ -295,10 +295,10 @@ interface Proposal {
 function readProposal(raw: Record<string, unknown>, cloud: boolean): Pick<Proposal, 'kind' | 'fieldActionId' | 'citations' | 'warranty' | 'missingEvidence'> {
   const { kind, fieldActionId } = raw;
   if (!DECISION_KINDS.includes(kind as DecisionKind)) reject(`unknown decision kind ${String(kind)}`, raw);
-  if (fieldActionId !== null && typeof fieldActionId !== 'string') reject('fieldActionId must be a string or null', raw);
+  if (kind !== 'fix_on_site' && fieldActionId !== null && typeof fieldActionId !== 'string') reject('fieldActionId must be a string or null', raw);
   const w = cloud ? raw.warranty as Record<string, unknown> | undefined : undefined;
   return {
-    kind: kind as DecisionKind, fieldActionId: fieldActionId as string | null,
+    kind: kind as DecisionKind, fieldActionId: typeof fieldActionId === 'string' ? fieldActionId : null,
     citations: cloud ? (Array.isArray(raw.citations) ? raw.citations : [raw.citations]) : [],
     warranty: w ? { status: w.status, reason: w.reason, docId: w.docId ?? null, pdfPage: w.pdfPage ?? null, quote: w.quote ?? null } : null,
     missingEvidence: cloud && Array.isArray(raw.missingEvidence) ? raw.missingEvidence : [],
@@ -403,24 +403,51 @@ async function askAgain(
   };
 }
 
+/** Rebuild STOP evidence from rule sources and verified pack pages, including for stored decisions. */
+export function stopRuleCitations(rules: readonly { source: { pdfPage: number; quote: string } }[], docs: readonly PackDocument[]): DocCitation[] {
+  // A rule names a page and a quote, but no document. Link only an unambiguous match on that page.
+  const ruleCitations: DocCitation[] = [];
+  for (const { source } of rules) {
+    const matches = docs.filter((doc) => doc.pages?.[source.pdfPage - 1]?.includes(source.quote));
+    if (matches.length !== 1) continue;
+    const { id, url } = matches[0].entry;
+    if (!ruleCitations.some((c) => c.docId === id && c.pdfPage === source.pdfPage && c.quote === source.quote)) {
+      ruleCitations.push({ ...source, docId: id, url, source: 'library' });
+    }
+  }
+  return ruleCitations;
+}
+
 // ---- Turning a checked proposal into the decision.
 
 function build(
-  screened: Screened, cause: string | null, payload: ApprovedPayloadRecord, input: DecisionInput, target: DocTarget,
-  catalogue: FieldAction[], docs: PackDocument[], offline: boolean,
+  screened: Screened, cause: string | null, payload: ApprovedPayloadRecord, input: DecisionInput, catalogue: FieldAction[], docs: PackDocument[], offline: boolean,
 ): ServiceDecision {
   const { proposal } = screened;
-  let { kind } = proposal;
-  let action: FieldAction | null = null;
-  if (proposal.fieldActionId !== null) {
-    const known = input.actions.find((a) => a.id === proposal.fieldActionId);
-    if (!known) reject(`unknown field action ${proposal.fieldActionId}`, proposal);
-    if (known.packId !== input.pack.id) reject(`field action ${known.id} belongs to pack ${known.packId}`, proposal);
-    if (known.status !== 'approved') reject(`field action ${known.id} is ${known.status}`, proposal);
-    if (!catalogue.includes(known)) reject(`field action ${known.id} has no verified source for ${target.model}`, proposal);
-    if (kind === 'fix_on_site') action = known;
+  const stop = evaluateStopRules(
+    { packId: input.pack.id, packVersion: input.pack.version, symptom: payload.card.symptom, errorCodes: input.errorCodes ?? [], severity: payload.card.severity },
+    null,
+    input.stopRulePacks ?? STOP_RULE_PACKS,
+  );
+  const stopped = stop.hits.length > 0 || stop.unchecked;
+  const prefix = offline ? `${OFFLINE_NOTICE}. ` : '';
+  const provenance = { origin: proposal.origin, ms: proposal.ms, bytesSent: proposal.bytesSent };
+  const docAnswer = {
+    ...provenance, question: payload.card.symptom ?? 'Next step at the device',
+    outsideLibrary: false, searchEntryPoint: null, webSearchQueries: [], urlsRead: [],
+  };
+  if (stopped) {
+    const finalSummary = prefix + stop.nextStep!;
+    return {
+      ...provenance, decidedAt: input.now, kind: stop.kind!, fieldActionId: null, stopRuleIds: stop.stopRuleIds,
+      summary: finalSummary, steps: [], safetyFirst: [], requiredQualifications: [], qualified: true,
+      partsAvailability: [], missingEvidence: [], docAnswer: { ...docAnswer, answer: finalSummary, citations: stopRuleCitations(stop.hits, docs) },
+      warranty: { status: 'NEEDS_REVIEW', reason: stop.nextStep!, pdfPage: null, quote: null, parts: [], repairSteps: [], missingEvidence: [] },
+    };
   }
-  if (kind === 'fix_on_site' && !action) reject('fix_on_site without a catalogue action', proposal);
+
+  let { kind } = proposal;
+  const action = kind === 'fix_on_site' ? catalogue.find((entry) => entry.id === proposal.fieldActionId) ?? null : null;
 
   const verified = verifiedQuotes(catalogue);
   const citations: DocCitation[] = [];
@@ -456,50 +483,18 @@ function build(
     }
   }
 
-  const steps = action && qualified ? [...action.steps] : [];
-  const stop = evaluateStopRules(
-    { packId: input.pack.id, packVersion: input.pack.version, symptom: payload.card.symptom, errorCodes: input.errorCodes ?? [], severity: payload.card.severity },
-    { kind, fieldActionId: action?.id ?? null, steps },
-    input.stopRulePacks ?? STOP_RULE_PACKS,
-  );
-  const stopped = stop.hits.length > 0 || stop.unchecked;
-  const finalSummary = `${offline ? `${OFFLINE_NOTICE}. ` : ''}${stopped ? stop.nextStep! : summary}`;
-  const provenance = { origin: proposal.origin, ms: proposal.ms, bytesSent: proposal.bytesSent };
-  const docAnswer = {
-    ...provenance, question: payload.card.symptom ?? 'Next step at the device', answer: finalSummary,
-    outsideLibrary: false, searchEntryPoint: null, webSearchQueries: [], urlsRead: [],
-  };
-  if (stopped) {
-    // A rule names a page and a quote, but no document. Link only an unambiguous match on that page.
-    const ruleCitations: DocCitation[] = [];
-    for (const { source } of stop.hits) {
-      const matches = docs.filter((doc) => doc.pages?.[source.pdfPage - 1]?.includes(source.quote));
-      if (matches.length !== 1) continue;
-      const { id, url } = matches[0].entry;
-      if (!ruleCitations.some((c) => c.docId === id && c.pdfPage === source.pdfPage && c.quote === source.quote)) {
-        ruleCitations.push({ ...source, docId: id, url, source: 'library' });
-      }
-    }
-    return {
-      ...provenance, decidedAt: input.now, kind: stop.kind!, fieldActionId: null, stopRuleIds: stop.stopRuleIds,
-      summary: finalSummary, steps: [], safetyFirst: [], requiredQualifications: [], qualified: true,
-      partsAvailability: [], missingEvidence: [], docAnswer: { ...docAnswer, citations: ruleCitations },
-      warranty: { status: 'NEEDS_REVIEW', reason: stop.nextStep!, pdfPage: null, quote: null, parts: [], repairSteps: [], missingEvidence: [] },
-    };
-  }
-
   const partNumbers = new Set([...proposal.checkedParts, ...(action?.parts.map((p) => p.partNumber) ?? [])]);
   const availability = [...partNumbers].map((pn) => stockOf(input, pn));
   return {
-    kind: stop.kind ?? kind,
+    kind,
     fieldActionId: action?.id ?? null,
     stopRuleIds: stop.stopRuleIds,
-    summary: finalSummary,
+    summary: prefix + summary,
     safetyFirst: !action || !qualified ? [] : [...action.safety],
     requiredQualifications: action ? [...action.requiredQualifications] : [],
     qualified,
-    steps: stop.steps,
-    docAnswer: { ...docAnswer, citations },
+    steps: action && qualified ? [...action.steps] : [],
+    docAnswer: { ...docAnswer, answer: prefix + summary, citations },
     warranty: {
       ...warranty,
       parts: warranty.status === 'COVERED'
@@ -525,7 +520,7 @@ const MIN_CLAUSE_CHARS = 20;
 const WARRANTY_WORD = /(?<![\p{L}\p{N}])(?:warranty|warranties|guarantee|guaranteed|coverage)(?![\p{L}\p{N}])/iu;
 const NO_CITATION_NOTE = `${NO_CITATION}: no warranty clause was confirmed in the pack documentation, so no warranty claim is filed. Ask the network to review the warranty.`;
 const NO_CLAUSE_NOTE = 'No warranty clause confirms this case, so no warranty claim is filed. Ask the network to review it.';
-const CITATION_CORRECTION = `Your previous answer quoted text that is not on the cited page, or took a warranty status without a clause. Answer again: copy every quote verbatim from the page you cite, give docId, pdfPage and the quote of the clause for any warranty status other than NEEDS_REVIEW, or use NEEDS_REVIEW.`;
+const CITATION_CORRECTION = `Check the catalogue action and supporting citations. For fix_on_site choose an approved catalogue action, otherwise escalate. Answer again: copy every quote verbatim from the page you cite, give docId, pdfPage and the quote of the clause for any warranty status other than NEEDS_REVIEW, or use NEEDS_REVIEW.`;
 
 /** Threshold quotes are part of approved actions, so they count as verified like the action source. */
 function verifiedQuotes(catalogue: readonly FieldAction[]): DocCitation[] {
@@ -550,6 +545,7 @@ function warrantyClause(w: NonNullable<Proposal['warranty']>, docs: readonly Pac
 /** A model answer after the check at the model boundary. */
 interface Screened {
   proposal: Proposal;
+  invalidAction: boolean;
   /** The citations that passed {@link checkCitation}. */
   citations: DocCitation[];
   /** Citations and warranty quotes that were malformed or not found in the pack documentation. */
@@ -563,7 +559,13 @@ interface Screened {
  * quote is dropped and counted, never thrown: it is the model's invention, so the caller asks once more.
  * A citation without page text that the network never verified is dropped without counting.
  */
-function screen(proposal: Proposal, docs: readonly PackDocument[], verified: readonly DocCitation[]): Screened {
+function screen(proposal: Proposal, docs: readonly PackDocument[], verified: readonly DocCitation[], catalogue: readonly FieldAction[]): Screened {
+  if ((proposal.kind === 'fix_on_site' || proposal.fieldActionId !== null) && !catalogue.some((a) => a.id === proposal.fieldActionId)) {
+    return {
+      proposal: { ...proposal, kind: 'escalate', fieldActionId: null, warranty: null, missingEvidence: [] },
+      invalidAction: true, rejected: 0, citations: [], clause: null,
+    };
+  }
   let rejected = 0;
   const citations: DocCitation[] = [];
   for (const c of proposal.citations) {
@@ -578,7 +580,7 @@ function screen(proposal: Proposal, docs: readonly PackDocument[], verified: rea
   const w = proposal.warranty;
   const clause = w && w.quote !== null && w.quote !== undefined ? warrantyClause(w, docs) : null;
   if (w && w.quote !== null && w.quote !== undefined && !clause) rejected++;
-  return { proposal, citations, rejected, clause: w && takesPosition(w.status) ? clause : null };
+  return { proposal, invalidAction: false, citations, rejected, clause: w && takesPosition(w.status) ? clause : null };
 }
 
 const reasonOf = (w: Proposal['warranty']) => (typeof w?.reason === 'string' ? w.reason : '');
@@ -590,6 +592,7 @@ function positionShortfall({ proposal: { warranty: w }, clause }: Screened): str
 }
 
 function shortfall(s: Screened): string | null {
+  if (s.invalidAction) return 'the proposed action is missing from the approved catalogue.';
   if (s.rejected === 0) return positionShortfall(s);
   return positionShortfall(s) ?? `the model quoted text that is not in the pack documentation. ${reasonOf(s.proposal.warranty)}`.trim();
 }
@@ -632,7 +635,7 @@ function warrantyOf({ proposal, clause }: Screened, cause: string | null, offlin
  * Decides the next step for an approved case. With a connection the cloud model reads the pack
  * PDFs and checks stock through function calling; without one, Gemini Nano picks from the saved
  * catalogue only and the result carries {@link OFFLINE_NOTICE}.
- * @throws DecisionRejectedError when the device or an action fails the checks; an invented quote never
+ * @throws DecisionRejectedError when the device fails the pack check; an invented quote never
  *   throws, it leads to one retry and then to a warranty with "No citation".
  * @throws CloudError (via the caller's `runCloud`) for cloud failures other than lost connectivity.
  */
@@ -649,15 +652,15 @@ export async function decideOnSite(input: DecisionInput, deps: DecisionDeps = de
     try {
       const model = await deps.cloudModel();
       const first = await proposeInCloud(model, payload, input, catalogue, docs);
-      if (first !== 'not_in_cloud') answer = await settle(screen(first, docs, verified), model, payload, input, catalogue, docs, verified);
+      if (first !== 'not_in_cloud') answer = await settle(screen(first, docs, verified, catalogue), model, payload, input, catalogue, docs, verified);
     } catch (e) {
       if (!isOffline(e)) throw e;
     }
   }
   const offline = answer === null;
-  if (!answer) answer = { screened: screen(await proposeOnDevice(deps.localModel(), payload, input, catalogue), docs, verified), cause: null };
+  if (!answer) answer = { screened: screen(await proposeOnDevice(deps.localModel(), payload, input, catalogue), docs, verified, catalogue), cause: null };
 
-  const decision = build(answer.screened, answer.cause, payload, input, target, catalogue, docs, offline);
+  const decision = build(answer.screened, answer.cause, payload, input, catalogue, docs, offline);
   const stopRules = (input.stopRulePacks ?? STOP_RULE_PACKS).filter((p) => p.packId === input.pack.id).flatMap((p) => p.rules);
   try {
     checkDecision(decision, input.actions, stopRules);
@@ -679,7 +682,7 @@ async function settle(
   if (shortfall(first) === null) return { screened: first, cause: null };
   const again = await askAgain(model, first.proposal, payload, input, catalogue, docs);
   if (again === 'not_in_cloud') return { screened: first, cause: shortfall(first) };
-  const second = screen(again, docs, verified);
+  const second = screen(again, docs, verified, catalogue);
   const firstPosition = positionShortfall(first);
   if (shortfall(second) !== null) return { screened: second, cause: firstPosition ?? shortfall(second) };
   return { screened: second, cause: firstPosition && !second.clause ? firstPosition : null };

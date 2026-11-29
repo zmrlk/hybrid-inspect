@@ -37,6 +37,17 @@ describe('decision after approval', () => {
     expect(await requestDecision(repo, record, null, true)).toEqual(first);
   });
 
+  it('removes legacy STOP citations when reopening a stored case', async () => {
+    const record = (await repo.get('cases', CASE_ID))!;
+    const first = await requestDecision(repo, record, null, true);
+    const legacy = { ...first, kind: 'stop' as const, stopRuleIds: ['missing_rule'], warranty: { ...first.warranty, quote: 'Old clause', pdfPage: 1 } };
+    await repo.put('cases', { ...record, decision: legacy });
+    const reopened = await requestDecision(repo, record, null, true);
+    expect(first.docAnswer.citations).not.toHaveLength(0);
+    expect(reopened.docAnswer.citations).toEqual([]);
+    expect(reopened.warranty).toMatchObject({ quote: null, pdfPage: null });
+  });
+
   it('does not attach a decision to a different shared version', async () => {
     const record = (await repo.get('cases', CASE_ID))!;
     const stale = { ...record, payload: { ...record.payload, version: 'older-version' } };

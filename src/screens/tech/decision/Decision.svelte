@@ -9,7 +9,7 @@
   import StopHandoff from './StopHandoff.svelte';
   import StopEvidence from './StopEvidence.svelte';
   import Citation from './Citation.svelte';
-  import { MANUAL_NOT_ATTACHED } from '../approve/decision';
+  import { MANUAL_NOT_ATTACHED, readStopCitations } from '../approve/decision';
 
   const props: DecisionInput = $props();
   const model = useDecision(() => props);
@@ -19,8 +19,9 @@
   const equipment = $derived(payload.card.equipment || payload.device.model || 'Device');
   const time = $derived(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
     .format(new Date(model.visit?.plannedStart ?? props.record.createdAt)));
+  const stopCitations = $derived(model.halted ? readStopCitations(props.repository, props.record, decision) : null);
   const warranty = $derived(decision.warranty);
-  const manualNotice = $derived(decision.summary.startsWith(MANUAL_NOT_ATTACHED)
+  const manualNotice = $derived(!model.halted && decision.summary.startsWith(MANUAL_NOT_ATTACHED)
     ? decision.summary.slice(0, decision.summary.indexOf('. ') + 1) : null);
   const tone = $derived(model.halted ? 'stop' : model.repair && !model.reason ? 'success' : 'attention');
   const showAction = $derived(model.repair && !model.loading && !model.reason && model.action && model.manual);
@@ -75,8 +76,8 @@
     <p role="status">{props.connected ? 'Offline decision' : 'Reconnect to confirm conditions.'}</p>
   {/if}
 
-  {#snippet citations()}
-    {#each decision.docAnswer.citations as citation}
+  {#snippet citations(items = decision.docAnswer.citations)}
+    {#each items as citation}
       <Citation {citation} title={model.manual?.id === citation.docId ? model.manual.title : citation.source === 'library' ? 'Manufacturer document' : 'External source'} />
     {/each}
   {/snippet}
@@ -97,7 +98,9 @@
   {#if model.halted}
     {#each decision.kind === 'stop' ? model.safety.slice(1) : model.safety as item}<p>{item}</p>{/each}
     <StopHandoff repository={props.repository} record={props.record} connected={props.connected} manufacturer={model.manufacturer} />
-    {@render citations()}
+    {#await stopCitations then items}
+      {@render citations(items ?? [])}
+    {/await}
     <StopEvidence repository={props.repository} record={props.record} />
     {#each decision.partsAvailability as part}
       <ListRow compact title={part.name} meta={part.partNumber}>

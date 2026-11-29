@@ -88,6 +88,17 @@ test('reveals only the approved procedure and closes it when its source or autho
   await expect(steps(page)).toHaveCount(0);
 });
 
+test('rebuilds legacy STOP citations from the matched rule on screen', async ({ page }) => {
+  const record = stopped.SharedCase[0];
+  const old = record.decision!;
+  const unrelated = { ...old.docAnswer.citations[0], quote: 'Legacy model citation' };
+  await put(page, 'cases', { ...record, id: heat.id, technicianId: heat.technicianId,
+    decision: { ...old, docAnswer: { ...old.docAnswer, citations: [unrelated] } } });
+  await expect(page.getByRole('region', { name: /STOP · RULE/ })).toBeVisible();
+  await expect(page.getByText(stopped.StopRule[0].source.quote, { exact: false })).toBeVisible();
+  await expect(page.getByText(unrelated.quote, { exact: false })).toHaveCount(0);
+});
+
 test('manual, log and chat retain the active case', async ({ page }) => {
   await page.getByRole('tab', { name: 'Manual' }).click();
   await expect(page.getByText(decision.warranty.quote!, { exact: false })).toBeVisible();

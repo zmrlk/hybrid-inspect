@@ -1,8 +1,9 @@
 import { InferenceSource, type GenerateContentResult } from 'firebase/ai';
-import { decideOnSite, defaultDeps, type DecisionDeps, type DecisionInput, type PackDocument } from '../../../ai/decision/decide';
+import { decideOnSite, defaultDeps, stopRuleCitations, type DecisionDeps, type DecisionInput, type PackDocument } from '../../../ai/decision/decide';
 import { loadDraftDocument } from '../../../ai/action-draft/draft';
+import { docTarget, docsForModel } from '../../../domain/docs/library';
 import type { Repository } from '../../../data/repository';
-import type { DocLibraryEntry, ServiceDecision, SharedCase } from '../../../domain';
+import type { DocCitation, DocLibraryEntry, ServiceDecision, SharedCase } from '../../../domain';
 import { runCloud } from '../../../lib/cloud/resilience';
 import { ensureSignedIn } from '../../../lib/firebase/auth';
 
@@ -25,6 +26,7 @@ async function packDocument(entry: DocLibraryEntry): Promise<PackDocument> {
 export function withUnattachedManuals(
   decision: ServiceDecision, { pack, documents }: Pick<DecisionInput, 'pack' | 'documents'>,
 ): ServiceDecision {
+  if (decision.kind === 'stop' || decision.stopRuleIds.length) return decision;
   const listed = new Set(documents.map(d => d.entry.id));
   const missing = [
     ...pack.docIds.filter(id => !listed.has(id)),
@@ -48,6 +50,28 @@ export async function decisionInput(repo: Repository, record: SharedCase, image:
   const entries = library.filter(entry => pack.docIds.includes(entry.id));
   const documents = loadDocuments ? await Promise.all(entries.map(packDocument)) : entries.map(entry => ({ entry, pdf: null, pages: null }));
   return { payload: record.payload, image, pack, actions, library, documents, technician, stock, now: new Date().toISOString() };
+}
+
+/** Stored cases can predate STOP filtering. Their citation list is never a source of STOP evidence. */
+export async function readStopCitations(repo: Repository, record: SharedCase, decision: ServiceDecision): Promise<DocCitation[]> {
+  if (!decision.stopRuleIds.length) return [];
+  try {
+    const device = await repo.get('devices', record.deviceId);
+    if (!device) return [];
+    const pack = await repo.get('devicePacks', device.packId);
+    if (!pack) return [];
+    const [library, rules] = await Promise.all([
+      repo.list('docLibrary', { networkId: device.networkId }),
+      Promise.all(decision.stopRuleIds.map(id => repo.get('stopRules', id))),
+    ]);
+    const matched = rules.flatMap(rule => rule?.packId === pack.id ? [rule] : []);
+    if (!matched.length) return [];
+    const entries = docsForModel(library, docTarget(device, pack)).filter(entry => pack.docIds.includes(entry.id));
+    return stopRuleCitations(matched, await Promise.all(entries.map(packDocument)));
+  } catch {
+    // An unavailable rule or pack cannot authenticate a legacy citation.
+    return [];
+  }
 }
 
 /**
@@ -91,7 +115,14 @@ async function sharedVersion(repo: Repository, record: SharedCase): Promise<Shar
 export async function requestDecision(repo: Repository, record: SharedCase, image: Blob | null, fixture: boolean): Promise<ServiceDecision> {
   const shared = await sharedVersion(repo, record);
   // Re-approving the same version must not ask the gateway again.
-  if (shared.decision) return shared.decision;
+  if (shared.decision) {
+    const decision = shared.decision;
+    if (!decision.stopRuleIds.length && decision.kind !== 'stop') return decision;
+    return {
+      ...decision, docAnswer: { ...decision.docAnswer, citations: await readStopCitations(repo, shared, decision) },
+      warranty: { ...decision.warranty, quote: null, pdfPage: null },
+    };
+  }
   // The fixture never reads documents: it cites only sources the network already verified, and stays offline.
   const input = await decisionInput(repo, record, image, !fixture);
   const decision = fixture

@@ -94,12 +94,18 @@ describe('on-site decision with untrusted evidence', () => {
     expect(model.generateContent).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['truncated JSON', '{"kind":"fix_on_site",', 'model output is not a JSON object'],
-    ['an unknown action', repairChoice('unknown_action'), 'unknown field action unknown_action'],
-  ])('refuses %s from the model', async (_label, text, reason) => {
-    const { model, deps } = decisionGateway(text);
-    await expect(decideOnSite(decisionInput(), deps)).rejects.toMatchObject({ name: 'DecisionRejectedError', reason });
+  it('escalates an unknown action after the second invalid choice', async () => {
+    const { deps, model } = decisionGateway(repairChoice('unknown_action'));
+    const { decision } = await decideOnSite(decisionInput(), deps);
+    expect(decision).toMatchObject({ kind: 'escalate', fieldActionId: null, steps: [], warranty: { status: 'NEEDS_REVIEW' } });
+    expect(model.generateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses truncated JSON from the model', async () => {
+    const { model, deps } = decisionGateway('{"kind":"fix_on_site",');
+    await expect(decideOnSite(decisionInput(), deps)).rejects.toMatchObject({
+      name: 'DecisionRejectedError', reason: 'model output is not a JSON object',
+    });
     expect(model.generateContent).toHaveBeenCalledOnce();
   });
 });
