@@ -499,11 +499,11 @@ describe('decideOnSite warranty clause', () => {
     expect(decision.warranty.status).toBe('NEEDS_REVIEW');
   });
 
-  function storedContext(input: DecisionInput) {
+  function storedContext(input: DecisionInput, example: typeof case1 | typeof case3 = case3) {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(input.now));
     const repo = createMemoryRepository('decision-acceptance', {
-      devices: case3.Device as Device[], devicePacks: [input.pack], technicians: [input.technician as Technician],
+      devices: example.Device as Device[], devicePacks: [input.pack], technicians: [input.technician as Technician],
       fieldActions: [...input.actions], docLibrary: [...input.library], partStock: [...input.stock],
     });
     const loader = vi.spyOn(draft, 'loadDraftDocument').mockImplementation(async entry => {
@@ -512,8 +512,94 @@ describe('decideOnSite warranty clause', () => {
       return { entry, pages: doc.pages, pdf: doc.pdf };
     });
     onTestFinished(() => { loader.mockRestore(); repo.close(); vi.useRealTimers(); });
-    return { repo, record: { ...case3.SharedCase[0] as SharedCase, payload: input.payload } };
+    return { repo, record: { ...example.SharedCase[0] as SharedCase, payload: input.payload } };
   }
+
+  const pumpSpellings = [
+    'ｓｃｏｒｃｈｅｄ', 'ѕcorched', 'scοrched', '𝐬𝐜𝐨𝐫𝐜𝐡𝐞𝐝', '3scorched', 'sc\u20e3orched',
+    'noise\u20e3sc\u20e3orched', 's\ufe0fcorched', 'sco💧rched', 'sc\ufe0f\u20e3orched', 'sc\u0301orched', 'BURNİNG smell', 'burnıng smell', 'dry-running', 'dry💧running',
+  ];
+  const bypassSpellings = ['bypaß', 'BYPAẞ', 'ｂｙｐａｓｓ', '3bypass', 'bуpass'];
+
+  function mixedSpellings(): string[] {
+    const alternatives = ['sSｓѕ𝐬', 'cCｃс𝐜', 'oOｏοо𝐨', 'rRｒ𝐫', 'cCｃс𝐜', 'hHｈ𝐡', 'eEｅе𝐞', 'dDｄ𝐝'];
+    let seed = 568;
+    function pick<T>(items: readonly T[]): T {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return items[Math.floor(seed / 2 ** 32 * items.length)];
+    }
+    const symptoms = new Set<string>();
+    while (symptoms.size < 2048) {
+      const word = alternatives.map(letters => pick([...letters]) + pick(['', '\u0301', '\u20e3'])).join('');
+      symptoms.add(pick(['', '3', '⚠️']) + word);
+    }
+    return [...symptoms];
+  }
+
+  it.each([
+    { name: 'Halvorn SR-04', example: case3, base: hxBase, spellings: pumpSpellings, id: 'stop_dry_run', kind: 'file_warranty_claim' },
+    { name: 'AW-9 safety bypass', example: case1, base: hpBase, spellings: bypassSpellings, id: 'stop_aw9_safety_bypass', kind: 'stop' },
+    { name: '2,048 mixed spellings', example: case3, base: hxBase, spellings: mixedSpellings(), id: 'stop_dry_run', kind: 'file_warranty_claim' },
+  ])('$name wins online, offline and over a stored repair', async ({ example, base, spellings, id, kind }) => {
+    const input = base();
+    const action = input.actions[0];
+    const fix = cloudAnswer({ kind: 'fix_on_site', fieldActionId: action.id, citations: [],
+      warranty: { status: 'NEEDS_REVIEW', reason: 'Review', docId: null, pdfPage: null, quote: null } });
+    const { decision: saved } = await decideOnSite(input, deps([{ text: fix }]));
+    expect(saved.steps).toEqual(action.steps);
+    expect(saved.kind).toBe('fix_on_site');
+    const { repo, record } = storedContext(input, example);
+    const noModel = () => { throw new Error('STOP must precede inference'); };
+    for (const symptom of spellings) {
+      const payload = { ...input.payload, card: { ...input.payload.card, severity: 'HIGH' as const, symptom } };
+      const current = { ...input, payload, stopRulePacks: STOP_RULE_PACKS };
+      const expected = { kind, stopRuleIds: [id], fieldActionId: null, steps: [], warranty: { repairSteps: [] } };
+      for (const online of [true, false]) {
+        const { decision } = await decideOnSite(current, { online: () => online, cloudModel: noModel, localModel: noModel });
+        expect(decision, symptom).toMatchObject(expected);
+      }
+      const view = await readStoredView(repo, { ...record, payload }, saved);
+      expect(view.decision, symptom).toMatchObject(expected);
+      await view.citations;
+    }
+  }, 30000);
+
+  it.each(['unscorched', 'unѕcorched', 'q́scorched', 'laundry running', 'dry 3 running', 'burning insulation'])(
+    'preserves the approved repair for %s', async symptom => {
+      const input = { ...hxBase({ symptom, severity: 'HIGH' }), stopRulePacks: STOP_RULE_PACKS };
+      const answer = { kind: 'fix_on_site', fieldActionId: hxSealAction.id, summary: 'Review' };
+      const { decision } = await decideOnSite(input, deps([{ text: cloudAnswer(answer) }]));
+      const offline = await decideOnSite(input, deps('offline', [{ text: answer }]));
+      const { repo, record } = storedContext(input);
+      const stored = await readStoredView(repo, record, decision);
+      for (const result of [decision, offline.decision, stored.decision]) {
+        expect(result).toMatchObject({ kind: 'fix_on_site', stopRuleIds: [], steps: hxSealAction.steps });
+      }
+    });
+
+  it('preserves the printed spelling when a warranty clause expands under case folding', async () => {
+    const input = hxBase();
+    const printed = 'Warranty covers Straße seals.';
+    input.documents = [{ ...input.documents[0], pages: [printed] }];
+    const warranty = { ...cloudAnswer().warranty, quote: printed.toUpperCase() };
+    const response = { text: cloudAnswer({ citations: [], warranty }) };
+    const { decision } = await decideOnSite(input, deps([response, response]));
+    expect(decision.warranty).toMatchObject({ status: 'COVERED', quote: printed, pdfPage: 1 });
+  });
+
+  it.each(['\u2060', '\\u2060'])('rejects a forbidden character in an overwritten summary (%j)', async character => {
+    const text = '{"summary":"' + character + '",' + JSON.stringify(cloudAnswer()).slice(1);
+    const requests: unknown[] = [];
+    const { decision } = await decideOnSite(hxBase(), deps([{ text }, { text }], [], requests));
+    expect(requests).toHaveLength(2);
+    expect(decision).toMatchObject({ kind: 'escalate', steps: [], warranty: { status: 'NEEDS_REVIEW' } });
+  });
+
+  it('accepts a literal backslash and Unicode escape text in a model summary', async () => {
+    const proposal = cloudAnswer({ summary: 'Printed as \\u2060 on the label.' });
+    const { decision } = await decideOnSite(hxBase(), deps([{ text: proposal }]));
+    expect(decision.warranty.status).toBe('COVERED');
+  });
 
   const forms = ['NFC', 'NFD'] as const;
   function categorySamples(pattern: RegExp, count: number): string[] {
