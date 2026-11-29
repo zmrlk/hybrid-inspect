@@ -88,9 +88,11 @@ describe('visits and technicians', () => {
     expect(Object.keys(validate({ deviceId: '', site: { ...site, city: ' ' }, symptom: '', technicianId: '', plannedStart: '' })))
       .toEqual(['device', 'city', 'symptom']);
     const device = seed.devices!.find(d => d.id === 'dev_ip_0003')!;
-    const best = bestTechnician(seed.technicians!, seed.visits!, device, '2026-12-01T08:00:00Z');
+    const best = bestTechnician(seed.technicians!, seed.visits!, device, '2026-12-01T08:00:00Z', seed.devicePacks!);
+    expect(bestTechnician(seed.technicians!, [], device, '2026-12-01T08:00:00Z',
+      seed.devicePacks!.map(pack => ({ ...pack, manufacturer: 'Other manufacturer' })))).toBeNull();
     expect(['tech_03', 'tech_05']).toContain(best);
-    expect(bestTechnician(seed.technicians!, [], null, '2026-12-01T08:00:00Z')).toBeNull();
+    expect(bestTechnician(seed.technicians!, [], null, '2026-12-01T08:00:00Z', seed.devicePacks!)).toBeNull();
   });
 
   it('finds earlier orders at the same address regardless of spacing and case', () => {
