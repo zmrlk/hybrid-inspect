@@ -1,15 +1,9 @@
 import type { AiOrigin } from '../contracts';
-
-const LABELS: Record<AiOrigin, string> = {
-  on_device: 'On device',
-  in_cloud: 'Cloud',
-  manual: 'Manual',
-  demo_fixture: 'Demo fixture',
-};
+import { locale, t } from '../i18n/index.svelte';
 
 /** The only way the UI names an AI source: derived from `AiRun.origin`, never set by a screen. */
 export function sourceLabel(origin: AiOrigin): string {
-  return LABELS[origin];
+  return t(`ai.source.${origin}`);
 }
 
 /**
@@ -22,13 +16,16 @@ export function bytesLabel(origin: AiOrigin, bytesSent: number | undefined): str
 }
 
 export function formatBytes(bytes: number): string {
-  if (bytes === 0) return '0 bytes sent';
-  if (bytes < 1024) return `${bytes} bytes sent`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB sent`;
-  return `${(bytes / 1024 / 1024).toFixed(2)} MB sent`;
+  if (bytes < 1024) return t('ai.bytesSent', t('ai.bytes', bytes));
+  if (bytes < 1024 * 1024) return t('ai.bytesSent', `${decimal(bytes / 1024, 1)} KB`);
+  return t('ai.bytesSent', `${decimal(bytes / 1024 / 1024, 2)} MB`);
 }
 
 /** Run time for a source badge; under 0.1 s it says so instead of rounding to 0.0 s. */
 export function formatDuration(ms: number): string {
-  return ms < 100 ? '<0.1 s' : `${(ms / 1000).toFixed(1)} s`;
+  return ms < 100 ? `<${decimal(0.1, 1)} s` : `${decimal(ms / 1000, 1)} s`;
+}
+
+function decimal(value: number, digits: number): string {
+  return value.toLocaleString(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false });
 }

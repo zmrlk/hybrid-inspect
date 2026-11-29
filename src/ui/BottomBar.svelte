@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../lib/i18n/index.svelte';
   import Icon from './Icon.svelte';
   import type { TabItem } from './types';
 
@@ -11,7 +12,7 @@
 {#snippet tab(item: TabItem)}
   {@const unread = item.badge ?? item.count ?? 0}
   <a class="tab" href={item.href} aria-current={item.current ? 'page' : undefined}
-    aria-label={unread > 0 ? item.label + ' ' + unread + ' unread' : undefined}>
+    aria-label={unread > 0 ? t('ui.bottomBar.unread', item.label, unread) : undefined}>
     <span class="pill"><Icon name={item.icon} /></span>
     <span>{item.label}</span>
     {#if unread > 0}<span class="dot" aria-hidden="true">{unread}</span>{/if}

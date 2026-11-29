@@ -3,6 +3,8 @@
   import { useApp } from '../../../app/context.svelte';
   import { menuRoutes, routes } from '../../../app/router';
   import RoleSwitcher from '../../../app/RoleSwitcher.svelte';
+  import LanguageSwitch from '../../../lib/i18n/LanguageSwitch.svelte';
+  import { roleLabel, routeTitle, t } from '../../../lib/i18n/index.svelte';
   import { Banner, Button, Sheet, SideNav, Text, WorkspaceFrame, type IconName, type NavItem } from '../../../ui';
 
   let { path, children }: { path: string; children: Snippet } = $props();
@@ -52,7 +54,7 @@
   });
 
   const items: NavItem[] = $derived(visible.map(entry => ({
-    href: '#' + entry.path, label: entry.title, icon: icons.get(entry.path) ?? 'doc',
+    href: '#' + entry.path, label: routeTitle(entry), icon: icons.get(entry.path) ?? 'doc',
     count: counts[entry.path], current: section === entry.path,
   })));
 
@@ -70,19 +72,20 @@
 
 <WorkspaceFrame>
   {#snippet rail()}
-    <SideNav brand="RedactBay Network" label="Service network" {items} />
+    <SideNav brand={t('shell.network.brand')} label={t('shell.network.label')} {items} />
   {/snippet}
   {#snippet tools()}
     {#if items.length}
-      <div class="menu-button"><Button variant="quiet" icon="cases" aria-haspopup="dialog" onclick={() => (menuOpen = true)}>Menu</Button></div>
+      <div class="menu-button"><Button variant="quiet" icon="cases" aria-haspopup="dialog" onclick={() => (menuOpen = true)}>{t('shell.network.menu')}</Button></div>
     {/if}
+    <div class="language"><LanguageSwitch /></div>
     <div class="role" onchange={() => {
       if (session.role.side === 'technician') location.hash = '/tech/today';
     }}>
       {#if memberHere && session.uid === session.ownerUid && session.roles.length > 1}
         <RoleSwitcher />
       {:else}
-        Role: {session.role.label}
+        {t('role.current', roleLabel(session.role))}
       {/if}
     </div>
   {/snippet}
@@ -92,22 +95,22 @@
     {:else}
       <section class="denied">
         {#if networkName}<Text as="p" variant="body" tone="muted">{networkName}</Text>{/if}
-        <Text as="h1" variant="display">{route?.title ?? 'Service network'}</Text>
-        <Banner kind="attention" title="Access restricted">
-          The {session.role.label} role cannot open this screen.
+        <Text as="h1" variant="display">{route ? routeTitle(route) : t('shell.network.label')}</Text>
+        <Banner kind="attention" title={t('shell.network.deniedTitle')}>
+          {t('shell.network.denied', roleLabel(session.role))}
         </Banner>
         {#if items[0]}
-          <Button size="touch" href={items[0].href}>Go to {items[0].label}</Button>
+          <Button size="touch" href={items[0].href}>{t('shell.network.goTo', items[0].label)}</Button>
         {:else}
-          <Button size="touch" href="#/">Choose workspace</Button>
+          <Button size="touch" href="#/">{t('shell.network.chooseWorkspace')}</Button>
         {/if}
       </section>
     {/if}
   </main>
 </WorkspaceFrame>
 
-<Sheet title="Service network" bind:open={menuOpen}>
-  <SideNav sheet label="Service network menu" {items} onnavigate={() => menuOpen = false} />
+<Sheet title={t('shell.network.label')} bind:open={menuOpen}>
+  <SideNav sheet label={t('shell.network.menuLabel')} {items} onnavigate={() => menuOpen = false} />
 </Sheet>
 
 <style>

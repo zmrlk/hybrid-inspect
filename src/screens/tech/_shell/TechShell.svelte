@@ -4,6 +4,7 @@
   import { useApp } from '../../../app/context.svelte';
   import { menuRoutes } from '../../../app/router';
   import { BottomBar, TechnicianFrame, type IconName } from '../../../ui';
+  import { t } from '../../../lib/i18n/index.svelte';
   import { shellState } from './shellState';
   import { unreadMessageCount } from '../messages/inbox';
 
@@ -11,15 +12,15 @@
   const app = useApp();
   const shell = $derived(shellState(app, menuRoutes, path));
   const icons: Record<string, IconName> = {
-    Today: 'home', Customers: 'customers', Messages: 'messages', Profile: 'profile',
+    '#/tech/today': 'home', '#/tech/customers': 'customers', '#/tech/messages': 'messages', '#/tech/profile': 'profile',
   };
   const technicianId = $derived(app.session.role.side === 'technician' && app.session.can('case.read_own') ? app.technicianId : null);
   const unread = $derived(fromStore(unreadMessageCount(app.repo, app.session.uid, technicianId)));
-  const items = $derived(shell.tabs.filter(tab => tab.label !== 'Capture').map(tab => ({
-    ...tab, icon: icons[tab.label], badge: tab.label === 'Messages' ? unread.current : undefined,
+  const items = $derived(shell.tabs.filter(tab => tab.href !== '#/tech/capture').map(tab => ({
+    ...tab, icon: icons[tab.href], badge: tab.href === '#/tech/messages' ? unread.current : undefined,
   })));
   let nextId = $state(crypto.randomUUID());
-  const destination = $derived(shell.tabs.find(tab => tab.label === 'Capture'));
+  const destination = $derived(shell.tabs.find(tab => tab.href === '#/tech/capture'));
   const capture = $derived.by(() => {
     if (!destination) return undefined;
     const url = new URL(location.href);
@@ -39,5 +40,5 @@
 
 <TechnicianFrame station={path === '/tech/device' || path.startsWith('/tech/device/')}>
   {@render children()}
-  {#snippet navigation()}<BottomBar label="Technician" {items} {capture} />{/snippet}
+  {#snippet navigation()}<BottomBar label={t('shell.tech.label')} {items} {capture} />{/snippet}
 </TechnicianFrame>
