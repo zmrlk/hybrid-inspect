@@ -91,13 +91,14 @@ export async function readStoredView(repo: Repository, record: SharedCase, decis
     try {
       const stored = parse(ServiceDecisionSpec, { ...decision, stopRuleIds: [] }, '$decision');
       const fixture = stored.origin === 'demo_fixture';
-      const data = await decisionInput(repo, record, null, !fixture);
+      const data = await decisionInput(repo, record, null, !fixture && !context.offline);
+      if (stored.offline && stored.origin === 'manual') return { decision: reviewView(context, symptom, s.requestReview) };
       let rebuilt = restoreDecision(stored, data);
       if (!rebuilt && fixture && (stored.warranty.quote !== null || stored.docAnswer.citations.length)) {
         const documents = await Promise.all(data.documents.map(doc => packDocument(doc.entry)));
         rebuilt = restoreDecision(stored, { ...data, documents });
       }
-      if (rebuilt) return { decision: stored.origin === 'demo_fixture' ? rebuilt : withUnattachedManuals(rebuilt, data) };
+      if (rebuilt) return { decision: context.offline || stored.origin === 'demo_fixture' ? rebuilt : withUnattachedManuals(rebuilt, data) };
     } catch {
       // Missing source records and malformed legacy decisions both require review.
     }

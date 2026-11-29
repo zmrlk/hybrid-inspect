@@ -6,6 +6,8 @@ import { FixtureGateway } from '../../../lib/gateway/fixture';
 import type { caseForApproval } from './preview';
 import type { AppContext } from '../../../app/context.svelte';
 import type { Repository } from '../../../data/repository';
+import { scopeOf } from '../../../lib/drafts/approvedExports';
+import { approveOffline } from '../../../lib/drafts/offlineDecision';
 import { requestDecision } from './decision';
 
 export interface ApprovalSession {
@@ -23,10 +25,15 @@ export function openApprovalSession(app: AppContext): ApprovalSession {
   const member: Membership = app.session.membership;
   const fixture = new URLSearchParams(location.search).get('demo') === 'fixture';
   const gateway = fixture ? new FixtureGateway() : null;
+  let queued: SharedCase | undefined;
+  const scope = scopeOf(app);
   return {
     repo, technicianId,
     review: gateway && app.session.demoId === 'local' && app.session.uid === 'local_owner' ? gateway.reviewLocally.bind(gateway) : undefined,
-    decide: (record, image) => requestDecision(repo, record, image, fixture),
+    async decide(record, image) {
+      if (queued?.decision && queued.payload.version === record.payload.version) return queued.decision;
+      return requestDecision(repo, record, image, fixture);
+    },
     async save({ sharedCase, image }) {
       if (app.activeCaseId !== sharedCase.id || app.repo !== repo || app.technicianId !== technicianId || app.session.uid !== member.uid || !app.session.can('case.capture')) {
         throw new Error(s.sessionChanged);
@@ -36,6 +43,10 @@ export function openApprovalSession(app: AppContext): ApprovalSession {
         actor: { uid: member.uid, roleIds: member.roleIds, technicianId }, at: sharedCase.payload.approvedAt,
       }, 'payload.approved', { kind: 'case', id: sharedCase.id }, null, sharedCase.payload.version);
       audit.id = sharedCase.id + '__approved';
+      if (!navigator.onLine) {
+        queued = await approveOffline(repo, scope, { sharedCase, audit, image });
+        return;
+      }
       const created = await repo.approveCase({ sharedCase, audit, image });
       if (!created) {
         const saved = await repo.get('cases', sharedCase.id);
