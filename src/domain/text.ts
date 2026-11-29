@@ -1,35 +1,36 @@
-/** Comparison keys never replace the spelling stored in a document or catalogue. */
-export function normalizeText(value: string, mode: 'text' | 'identifier' = 'text'): string {
-  const canonical = value.normalize('NFC').replace(/[‘’‚]/g, "'").replace(/[“”„]/g, '"')
-    .replace(/[‐‑–—]/g, '-').replace(/[\s\u200B]+/gu, ' ').trim();
-  return mode === 'identifier' ? canonical : canonical.toLowerCase().normalize('NFC');
+/** Source spelling is retained separately from the natural-language comparison key. */
+export function normalizeText(value: string): string {
+  return value.normalize('NFC').replace(/[\p{Cf}\p{Z}\s]+/gu, ' ').trim()
+    .replace(/\p{Pd}/gu, '-').replace(/[\p{Pi}\p{Pf}'"‚„]/gu, "'").toLowerCase().normalize('NFC');
+}
+
+export function isBlank(value: string): boolean {
+  return !normalizeText(value);
+}
+
+export function validIdentifier(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && !/[^A-Za-z0-9._-]/u.test(value);
+}
+
+export function sameManufacturer(left: string, right: string): boolean {
+  return typeof left === 'string' && left === right && left.split(' ').every(validIdentifier);
 }
 
 export function sameIdentifier(left: string, right: string): boolean {
-  const key = normalizeText(left, 'identifier');
-  return key.length > 0 && key === normalizeText(right, 'identifier');
-}
-
-/** Multiple rows may refer to one identifier, but two distinct source spellings cannot resolve a lookup. */
-export function uniqueIdentifier(value: string, candidates: Iterable<string>, mode: 'text' | 'identifier' = 'identifier'): string | null {
-  const key = normalizeText(value, mode);
-  if (!key) return null;
-  let found: string | null = null;
-  for (const candidate of candidates) {
-    if (normalizeText(candidate, mode) !== key) continue;
-    if (found !== null && candidate !== found) return null;
-    found = candidate;
-  }
-  return found;
+  return left === right && validIdentifier(left);
 }
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+export function graphemeCount(value: string): number {
+  return Array.from(graphemes.segment(value)).length;
+}
 
 /** Map normalized word boundaries to UTF-16 offsets in the original page, including collapsed whitespace. */
 function sourceOffsets(page: string): Map<number, number> {
   const offsets = new Map<number, number>();
   let position = 0;
-  for (const word of page.matchAll(/[^\s\u200B]+/gu)) {
+  for (const word of page.matchAll(/[^\s\p{Cf}\p{Z}]+/gu)) {
     if (position) position++;
     offsets.set(position, word.index);
     if (/^[\x21-\x7e]+$/.test(word[0])) {

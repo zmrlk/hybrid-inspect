@@ -516,9 +516,25 @@ describe('decideOnSite warranty clause', () => {
   }
 
   const forms = ['NFC', 'NFD'] as const;
-  const spaces = [' ', '   ', '\u00a0', '\t', '\u200b'];
-  const dashes = ['-', '–', '—', '‑'];
-  const quotes = [['"', '"', "'", "'"], ['„', '”', '‘', '’'], ['“', '”', '‘', '’']];
+  function categorySamples(pattern: RegExp, count: number): string[] {
+    const sample: string[] = [];
+    let seed = 561;
+    let seen = 0;
+    for (let code = 0; code <= 0x10ffff; code++) {
+      const char = String.fromCodePoint(code);
+      if (!pattern.test(char)) continue;
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const index = seen < count ? seen : seed % (seen + 1);
+      if (index < count) sample[index] = char;
+      seen++;
+    }
+    return sample;
+  }
+  const formats = categorySamples(/\p{Cf}/u, 3);
+  const spaces = [...formats, ...categorySamples(/[\p{Z}\s]/u, 3)];
+  const dashes = categorySamples(/\p{Pd}/u, 4);
+  const quotes = categorySamples(/[\p{Pi}\p{Pf}'"‚„]/u, 4).map(c => [c, c, c, c]);
+  const corruptions = [...spaces, ...categorySamples(/\p{M}/u, 3), 'а', 'ο'];
   const formsMatrix = forms.flatMap(pageForm => forms.map(modelForm => ({ pageForm, modelForm })));
 
   it('D14 rejects a decomposed warranty keyword embedded in another word', async () => {
@@ -565,61 +581,97 @@ describe('decideOnSite warranty clause', () => {
     }
   });
 
-  it.each(formsMatrix)('D14 STOP phrases, rule IDs and original citation page=$pageForm model=$modelForm', ({ pageForm, modelForm }) => {
-    const input = hxBase();
-    const source = 'Café — isolate the pump.'.normalize(pageForm);
-    const doc = { ...input.documents[0], pages: [source] };
-    const context = { origin: 'in_cloud' as const, offline: false, ms: 0, bytesSent: 0, decidedAt: input.now };
-    for (const space of spaces) {
-      for (const dash of dashes) {
-        const rule = { ...unsafeRule, id: 'R-Café 01'.normalize(pageForm),
-          when: { symptomKeywords: ['fuite café-joint'.normalize(pageForm)], errorCodes: [], severityAtLeast: null },
-          source: { pdfPage: 1, quote: 'CAFÉ - isolate the pump.'.normalize(modelForm) } };
-        const packs = [{ packId: input.pack.id, packVersion: input.pack.version, rules: [rule] }];
-        const test = { packId: input.pack.id, packVersion: input.pack.version, symptom: 'ordinary noise', severity: null, errorCodes: [] };
-        const id = `R${dash}Café${space}01`.normalize(modelForm);
-        const symptom = `FUITE${space}CAFÉ${dash}JOINT`.normalize(modelForm);
-        for (const matched of [stopView(context, { ...test, symptom }, [doc], packs),
-          stopView({ ...context, stopRuleIds: [id] }, test, [doc], packs)]) {
-          expect(matched?.stopRuleIds).toEqual([rule.id]);
-          expect(matched?.docAnswer.citations[0]?.quote).toBe(source);
-        }
-        expect(stopView(context, { ...test, symptom: 'q\u0301' + symptom }, [doc], packs)).toBeNull();
-        for (const mismatch of [id.toLowerCase(), id + 'x']) {
-          expect(stopView({ ...context, stopRuleIds: [mismatch] }, test, [doc], packs)).toBeNull();
-        }
-        const collision = { ...rule, id: 'R‑Café 01'.normalize(pageForm) };
-        expect(stopView({ ...context, stopRuleIds: [id] }, test, [doc], [{ ...packs[0], rules: [rule, collision] }])).toMatchObject({ kind: 'escalate', stopRuleIds: [], steps: [] });
+  it('D14 control: count matched source graphemes before case folding', async () => {
+    for (const length of [10, 19, 20]) {
+      const input = hxBase();
+      const quote = 'İ'.repeat(length);
+      input.documents = [{ ...input.documents[0], pages: ['Warranty: ' + quote] }];
+      const warranty = { ...cloudAnswer().warranty, quote };
+      const answer = { text: cloudAnswer({ citations: [], warranty }) };
+      expect((await decideOnSite(input, deps([answer, answer]))).decision.kind).toBe(length === 20 ? 'file_warranty_claim' : 'escalate');
+    }
+  });
+
+  it.each([['format controls', ['\u200c', '\u200d', '\u2060'], ' '],
+    ['dashes', ['\u2012', '\u2015'], '-']] as const)('D14 control: %s in natural language', async (_, chars, canonical) => {
+    for (const char of chars) {
+      const input = hxBase();
+      const quote = 'The warranty' + char + 'clause applies here.';
+      input.documents = [{ ...input.documents[0], pages: [quote] }];
+      const warranty = { ...cloudAnswer().warranty, quote: quote.replace(char, canonical) };
+      const answer = { text: cloudAnswer({ citations: [], warranty }) };
+      expect((await decideOnSite(input, deps([answer, answer]))).decision.warranty.quote).toBe(quote);
+    }
+  });
+
+  it('D14 control: empty summary and reason consume the retry', async () => {
+    for (const blank of ['\u200b', ...spaces]) {
+      for (const proposal of [cloudAnswer({ summary: blank }), cloudAnswer({ warranty: { ...cloudAnswer().warranty, reason: blank } })]) {
+        const answer = { text: proposal };
+        const log: unknown[] = [];
+        const { decision } = await decideOnSite(hxBase(), deps([answer, answer], [], log));
+        expect(log).toHaveLength(2);
+        expect(decision.warranty.status).toBe('NEEDS_REVIEW');
       }
     }
   });
 
-  it.each(formsMatrix)('D14 catalogue identifiers page=$pageForm model=$modelForm', async ({ pageForm, modelForm }) => {
+  it('D14 matches natural STOP phrases and preserves the rule citation', () => {
     const input = hxBase();
     for (const space of spaces) {
       for (const dash of dashes) {
-        const number = 'É-P 01'.normalize(pageForm);
-        const value = `É${dash}P${space}01`.normalize(modelForm);
-        const row = { ...stock[0], partNumber: number };
-        const lookup = (partNumber: string, rows = [row]) =>
-          dispatchStockCall({ name: 'checkPartStock', args: { partNumber } }, { ...input, stock: rows });
-        expect(lookup(value)).toMatchObject({ partNumber: number });
-        for (const mismatch of [value.toLowerCase(), value + 'x']) expect(lookup(mismatch)).toHaveProperty('error');
-        expect(lookup(value, [row, { ...row, partNumber: 'É‑P 01'.normalize(pageForm) }])).toHaveProperty('error');
+        const source = 'Café' + space + 'inspection.';
+        const rule = { ...unsafeRule, when: { symptomKeywords: ['fuite café-joint'], severityAtLeast: null, errorCodes: [] },
+          source: { pdfPage: 1, quote: 'CAFÉ inspection.'.normalize('NFD') } };
+        const result = stopView({ origin: 'in_cloud', offline: false, ms: 0, bytesSent: 0, decidedAt: input.now },
+          { packId: input.pack.id, packVersion: input.pack.version, severity: null, errorCodes: [], symptom: ('FUITE' + space + 'CAFÉ' + dash + 'JOINT').normalize('NFD') },
+          [{ ...input.documents[0], pages: [source] }], [{ packId: input.pack.id, packVersion: input.pack.version, rules: [rule] }]);
+        expect(result?.docAnswer.citations[0]?.quote).toBe(source);
+      }
+    }
+  });
 
-        const brand = 'Café-Pump Works'.normalize(pageForm);
-        const alias = `Café${dash}Pump${space}Works`.normalize(modelForm);
-        const action = { ...hxSealAction, filterBy: { ...hxSealAction.filterBy, manufacturer: alias, family: (space + input.pack.family) as DevicePack['family'] } };
-        const entry = { ...hxDoc, manufacturer: brand };
-        const auth = { ...input.technician.authorizations[0], manufacturer: brand };
-        const ctx = { ...input, pack: { ...input.pack, manufacturer: brand }, library: [entry],
-          documents: [{ ...input.documents[0], entry }], technician: { ...input.technician, authorizations: [auth] }, actions: [action] };
-        const turn = { text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: action.id }) };
-        expect((await decideOnSite(ctx, deps([turn]))).decision.kind).toBe('fix_on_site');
-        for (const invalid of [alias + 'x', alias.toLowerCase()]) {
-          const foreign = { ...action, filterBy: { ...action.filterBy, manufacturer: invalid } };
-          expect((await decideOnSite({ ...ctx, actions: [foreign] }, deps([turn, turn]))).decision.steps).toEqual([]);
-        }
+  it('D14 rejects malformed catalogue identifiers in model proposals', async () => {
+    const input = hxBase();
+    for (const bad of corruptions) {
+      const corrupt = (value: string) => value.slice(0, 2) + bad + value.slice(2);
+      const action = hxSealAction;
+      for (const changed of [{ ...action, id: corrupt(action.id) },
+        { ...action, filterBy: { ...action.filterBy, manufacturer: corrupt(action.filterBy.manufacturer) } },
+        { ...action, filterBy: { ...action.filterBy, family: corrupt(action.filterBy.family) as DevicePack['family'] } },
+        { ...action, parts: [{ ...action.parts[0], partNumber: corrupt(action.parts[0].partNumber) }] }, action]) {
+        const turn = { text: cloudAnswer({ kind: changed === action ? corrupt('fix_on_site') : 'fix_on_site', fieldActionId: changed.id }) };
+        const log: unknown[] = [];
+        const { decision } = await decideOnSite({ ...input, actions: [changed] }, deps([turn, turn], [], log));
+        expect(log).toHaveLength(2);
+        expect(decision).toMatchObject({ kind: 'escalate', steps: [], warranty: { status: 'NEEDS_REVIEW' } });
+      }
+      const partNumber = corrupt(stock[0].partNumber);
+      expect(dispatchStockCall({ name: 'checkPartStock', args: { partNumber } }, { ...input, stock: [{ ...stock[0], partNumber }] })).toHaveProperty('error');
+      const call = { calls: [{ name: 'checkPartStock', args: { partNumber } }], text: cloudAnswer() };
+      const log: unknown[] = [];
+      const outcome = await decideOnSite(input, deps([call, call], [], log));
+      expect(log).toHaveLength(2);
+      expect(outcome.decision).toMatchObject({ kind: 'escalate', partsAvailability: [], warranty: { status: 'NEEDS_REVIEW' } });
+    }
+  });
+
+  it.each(['foreign', 'malformed', 'mixed'] as const)('D14/D23 stored rule IDs: %s', async variant => {
+    const input = hxBase();
+    const { repo, record } = storedContext(input);
+    const turn = { text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: hxSealAction.id }) };
+    const { decision } = await decideOnSite(input, deps([turn]));
+    for (const char of [...corruptions, '\u200c', '\u200d', '\u2060']) {
+      const malformed = 'stop_' + char + 'dry_run';
+      const stopRuleIds = variant === 'foreign' ? ['foreign_rule'] : variant === 'malformed' ? [malformed] : ['foreign_rule', 'stop_dry_run', malformed];
+      const saved = { ...decision, stopRuleIds };
+      const view = await readStoredView(repo, record, saved);
+      if (variant === 'foreign') {
+        expect(view.decision).toMatchObject({ kind: decision.kind, steps: decision.steps, docAnswer: { citations: decision.docAnswer.citations } });
+      } else {
+        expect(view.decision).toMatchObject({ kind: 'escalate', steps: [], fieldActionId: null, docAnswer: { citations: [] }, warranty: { status: 'NEEDS_REVIEW' } });
+        const live = { ...record, payload: hxPayload({ symptom: 'scorched impeller', severity: 'HIGH' }) };
+        expect((await readStoredView(repo, live, saved)).decision.stopRuleIds).toContain('stop_dry_run');
       }
     }
   });

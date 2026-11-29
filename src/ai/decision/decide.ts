@@ -20,7 +20,7 @@ import {
   type FieldAction, type FieldActionThreshold, type PartStock, type ServiceDecision, type Technician,
 } from '../../domain';
 import { checkActionSource, docsForModel, type DocTarget } from '../../domain/docs/library';
-import { normalizeText, pageSpans, sameIdentifier, uniqueIdentifier } from '../../domain/text';
+import { graphemeCount, isBlank, normalizeText, pageSpans, sameIdentifier, sameManufacturer, validIdentifier } from '../../domain/text';
 import { type StopRulePack } from '../../rules/stop';
 
 import { OFFLINE_NOTICE, reviewView, stopDocuments, stopView } from './stopView';
@@ -144,7 +144,7 @@ const RULES = `Rules:
 
 const encoder = new TextEncoder();
 const bytesOf = (request: unknown) => encoder.encode(JSON.stringify(request)).length;
-const modelKey = (s: string) => normalizeText(s).toUpperCase().replace(/[\s\-_./]/g, '');
+const modelKey = (s: string) => s.toUpperCase().replace(/[\s\-_./]/g, '');
 
 async function base64(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -175,11 +175,9 @@ function targetOf(payload: ApprovedPayloadRecord, input: DecisionInput): DocTarg
 /** An approved action must belong to this device even when its technician services other brands. */
 function approvedForDevice(action: FieldAction, input: DecisionInput, target: DocTarget): boolean {
   if (action.packId !== input.pack.id || action.status !== 'approved' || !action.approvedBy
-    || !sameIdentifier(action.filterBy.manufacturer, target.manufacturer) || !sameIdentifier(action.filterBy.family, input.pack.family)
+    || !sameManufacturer(action.filterBy.manufacturer, target.manufacturer) || !sameIdentifier(action.filterBy.family, input.pack.family)
     || !input.pack.docIds.includes(action.source.docId ?? '')) return false;
-  const peers = input.actions.filter(a => a.packId === input.pack.id && a.status === 'approved' && a.approvedBy);
-  const brand = uniqueIdentifier(target.manufacturer, peers.map(a => a.filterBy.manufacturer));
-  if (!brand || !uniqueIdentifier(input.pack.family, peers.filter(a => a.filterBy.manufacturer === brand).map(a => a.filterBy.family))) return false;
+  if (!validIdentifier(action.id) || action.parts.some(part => !validIdentifier(part.partNumber))) return false;
   try {
     checkActionSource(action, docsForModel(input.library, target), target);
     return true;
@@ -209,7 +207,7 @@ function stockOf(input: DecisionInput, partNumber: string): Availability {
 }
 
 function stockNumber(input: DecisionInput, number: string): string | null {
-  return uniqueIdentifier(number, input.stock.filter(row => row.networkId === input.technician.networkId).map(row => row.partNumber));
+  return validIdentifier(number) && input.stock.some(row => row.networkId === input.technician.networkId && row.partNumber === number) ? number : null;
 }
 
 /** Answers one model function call from the stock data; bad calls come back as `{ error }`. */
@@ -329,7 +327,8 @@ ${cardText(payload, input.errorCodes ?? [])}${correction ? `\n${correction}` : '
     let calls: FunctionCall[] | undefined | null;
     try { calls = response.functionCalls(); } catch { calls = null; }
     if (calls === undefined) calls = [];
-    if (!Array.isArray(calls) || !calls.length || round === MAX_TOOL_ROUNDS || calls.some(call => !call || !nonblank(call.name))) {
+    if (!Array.isArray(calls) || !calls.length || round === MAX_TOOL_ROUNDS || calls.some(call => !call || !nonblank(call.name)
+      || (call.name === STOCK_TOOL.name && object(call.args) && typeof call.args.partNumber === 'string' && !validIdentifier(call.args.partNumber)))) {
       const text = Array.isArray(calls) && calls.length === 0 ? candidateText(response) : '';
       return {
         text,
@@ -393,13 +392,7 @@ function build(
   proposal.citations.forEach(add);
   const summary = decisionSummary(kind, action, missingEvidence, findings, warranty);
   const partNumbers = new Set([...checkedParts, ...(action?.parts.map((p) => p.partNumber) ?? [])]);
-  const canonicalParts = [...partNumbers].flatMap(number => {
-    const known = stockNumber(input, number);
-    if (known) return [known];
-    const collision = input.stock.some(row => row.networkId === input.technician.networkId && sameIdentifier(row.partNumber, number));
-    return collision ? [] : [number];
-  });
-  const availability = [...new Set(canonicalParts)].map(number => stockOf(input, number));
+  const availability = [...partNumbers].map(number => stockOf(input, number));
   return {
     kind,
     fieldActionId: action?.id ?? null,
@@ -424,7 +417,7 @@ function build(
 }
 
 /** Shorter quotes match some page by chance, so they do not count as a clause; counted in code points. */
-const MIN_CLAUSE_CHARS = 20;
+const MIN_CLAUSE_GRAPHEMES = 20;
 /**
  * A page that never names warranty or coverage cannot hold the clause; this does not judge what the clause
  * means. Whole words only, in any script: "warranted", "remove the cover" and "précoverage" do not count.
@@ -439,7 +432,7 @@ function verifiedQuotes(catalogue: readonly FieldAction[]): DocCitation[] {
 }
 
 /**
- * The clause behind a warranty position: a quote of at least {@link MIN_CLAUSE_CHARS} characters copied
+ * The clause behind a warranty position: a quote of at least {@link MIN_CLAUSE_GRAPHEMES} source graphemes copied
  * verbatim from the page text of a pack document, on a page that names warranty or coverage: the stated
  * page, or else the page where it is. The technician judges what it says. Any document kind counts, because
  * some manuals carry the warranty terms as a section. A document without page text never counts, not even
@@ -448,9 +441,9 @@ function verifiedQuotes(catalogue: readonly FieldAction[]): DocCitation[] {
 function warrantyClause(w: { docId: unknown; quote: unknown; pdfPage: unknown }, docs: readonly PackDocument[]): { pdfPage: number; quote: string } | null {
   const doc = docs.find((d) => d.entry.id === w.docId);
   if (!doc?.pages || typeof w.quote !== 'string') return null;
-  const quote = normalizeText(w.quote);
-  if ([...quote].length < MIN_CLAUSE_CHARS) return null;
-  return pageQuote(doc.pages, w.quote, w.pdfPage, (page) => WARRANTY_WORD.test(normalizeText(page)));
+  if (isBlank(w.quote)) return null;
+  const match = pageQuote(doc.pages, w.quote, w.pdfPage, (page) => WARRANTY_WORD.test(normalizeText(page)));
+  return match && graphemeCount(match.quote) >= MIN_CLAUSE_GRAPHEMES ? match : null;
 }
 
 interface AcceptanceContext {
@@ -463,7 +456,7 @@ interface AcceptanceContext {
 
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
-const nonblank = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
+const nonblank = (value: unknown): value is string => typeof value === 'string' && !isBlank(value);
 const member = <T extends string>(values: readonly T[], value: unknown): value is T =>
   typeof value === 'string' && values.some(item => item === value);
 function validPage(value: unknown, doc?: PackDocument): value is number {
@@ -494,7 +487,7 @@ export function acceptProposal(raw: unknown, ctx: AcceptanceContext): { ok: true
       || !raw.missingEvidence.every(item => member(EVIDENCE_KINDS, item))) return invalid('Invalid citations or evidence list.');
     missingEvidence = raw.missingEvidence;
     for (const c of raw.citations) {
-      if (!object(c) || !nonblank(c.docId) || !nonblank(c.quote)
+      if (!object(c) || !validIdentifier(c.docId) || !nonblank(c.quote)
         || !validPage(c.pdfPage, ctx.docs.find(doc => doc.entry.id === c.docId))) return invalid('Invalid citation fields.');
       const citation = checkedCitation({ docId: c.docId, pdfPage: c.pdfPage, quote: c.quote }, ctx.docs, ctx.verified);
       if (!citation) return invalid('the model quoted text that is not in the pack documentation.');
@@ -504,7 +497,7 @@ export function acceptProposal(raw: unknown, ctx: AcceptanceContext): { ok: true
     if (!object(w) || !member(WARRANTY_STATUSES, w.status) || !nonblank(w.reason)) return invalid('Invalid warranty assessment.');
     if (w.status !== 'NEEDS_REVIEW' || w.docId !== null || w.quote !== null || w.pdfPage !== null) {
       const doc = ctx.docs.find(d => d.entry.id === w.docId);
-      const clause = doc && validPage(w.pdfPage, doc) && warrantyClause({ docId: w.docId, quote: w.quote, pdfPage: w.pdfPage }, [doc]);
+      const clause = validIdentifier(w.docId) && doc && validPage(w.pdfPage, doc) && warrantyClause({ docId: w.docId, quote: w.quote, pdfPage: w.pdfPage }, [doc]);
       if (!clause) return invalid(`the model gave ${w.status} without a confirmed clause.`);
       if (w.status !== 'NEEDS_REVIEW') Object.assign(warranty, clause, { status: w.status, reason: clause.quote });
     }
@@ -543,6 +536,7 @@ export function restoreDecision(stored: ServiceDecision, input: DecisionInput): 
   };
   const result = acceptProposal(raw, { input, target, docs, verified, offline });
   if (!result.ok) return null;
+  if (stored.partsAvailability.some(part => !validIdentifier(part.partNumber))) return null;
   const parts = stored.partsAvailability.map(part => part.partNumber)
     .flatMap(number => stockNumber(input, number) ?? []);
   return build(result.proposal, { origin: stored.origin, ms: stored.ms, bytesSent: stored.bytesSent },

@@ -70,7 +70,7 @@ export async function readStoredView(repo: Repository, record: SharedCase, decis
     decidedAt: typeof decision?.decidedAt === 'string' && Number.isFinite(Date.parse(decision.decidedAt))
       ? decision.decidedAt : record.payload.approvedAt,
     offline: origin === 'on_device' || (origin === 'manual' && decision.offline === true),
-    stopRuleIds: Array.isArray(decision?.stopRuleIds) ? decision.stopRuleIds.filter(id => typeof id === 'string') : [],
+    stopRuleIds: decision?.stopRuleIds === undefined ? [] : Array.isArray(decision.stopRuleIds) ? decision.stopRuleIds : [''],
   };
   const device = await repo.get('devices', record.deviceId);
   const pack = device && await repo.get('devicePacks', device.packId);

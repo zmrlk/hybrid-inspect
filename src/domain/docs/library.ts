@@ -1,4 +1,4 @@
-import { normalizeText, uniqueIdentifier } from '../text';
+import { sameManufacturer } from '../text';
 import type { Device, DevicePack, DocLibraryEntry, FieldAction } from '../records';
 import { DomainReferenceError } from '../references';
 import type { DocKind, Permission } from '../vocab';
@@ -12,8 +12,8 @@ export function docTarget(device: Device, pack: DevicePack): DocTarget {
 
 function covers(entry: DocLibraryEntry, target: DocTarget): boolean {
   return entry.networkId === target.networkId
-    && normalizeText(entry.manufacturer) === normalizeText(target.manufacturer)
-    && entry.models.some((m) => normalizeText(m) === normalizeText(target.model));
+    && sameManufacturer(entry.manufacturer, target.manufacturer)
+    && entry.models.some((m) => m.trim().toLowerCase() === target.model.trim().toLowerCase());
 }
 
 /**
@@ -30,9 +30,7 @@ export function sourceRejection(entry: DocLibraryEntry, target: DocTarget): stri
 
 /** Verified library documents for the target, optionally of the given kinds, in library order. */
 export function docsForModel(entries: readonly DocLibraryEntry[], target: DocTarget, kinds?: readonly DocKind[]): DocLibraryEntry[] {
-  const verified = entries.filter(e => sourceRejection(e, target) === null);
-  const brand = uniqueIdentifier(target.manufacturer, verified.map(e => e.manufacturer), 'text');
-  return verified.filter(e => e.manufacturer === brand && (!kinds || kinds.includes(e.kind)));
+  return entries.filter(entry => sourceRejection(entry, target) === null && (!kinds || kinds.includes(entry.kind)));
 }
 
 /** Throws unless the action cites, by id and URL, a document that may back it for the target. */
