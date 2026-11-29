@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
 vi.mock('../../../../contracts/examples/case-1-heat-pump-fix-on-site.json', async importOriginal => {
-  const { default: example } = await importOriginal<typeof import('../../../../contracts/examples/case-1-heat-pump-fix-on-site.json')>();
+  const { default: example } = await importOriginal<{ default: typeof import('../../../../contracts/examples/case-1-heat-pump-fix-on-site.json') }>();
   return { default: { ...example, WorkOrder: example.WorkOrder.map(order => ({
     ...order, site: { ...order.site, contactName: 'Example Training Contact' },
   })) } };
