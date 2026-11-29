@@ -2,6 +2,7 @@ import {
   FunctionCallingMode, getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, InferenceSource,
   ObjectSchema, Schema, type Content, type GenerateContentRequest, type GenerativeModel,
 } from 'firebase/ai';
+import { pageSpans } from '../../domain/text';
 import type { ApprovedPayloadRecord, DevicePack, DocCitation } from '../../domain';
 import { sourceRejection } from '../../domain/docs/library';
 import type { DeviceProfile } from '../../domain/device-profile';
@@ -86,13 +87,12 @@ async function createCloudModel(): Promise<CloudModel> {
   });
 }
 
-const normalize = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
-
 function verifiedPassage(docs: readonly PackDocument[], page: number | null, quote: string, id?: string | null): DocCitation {
-  const doc = page && quote.trim() && docs.find(d => (!id || d.entry.id === id) &&
-    normalize(d.pages?.[page - 1] ?? '').includes(normalize(quote)));
-  if (!doc) throw new Error('The diagnostic passage could not be verified on its manufacturer page.');
-  return { docId: doc.entry.id, url: doc.entry.url, pdfPage: page, quote, source: 'library' };
+  const matches = docs.flatMap(doc => page && (!id || doc.entry.id === id) && doc.pages?.[page - 1]
+    ? pageSpans(doc.pages[page - 1], quote).map(span => ({ docId: doc.entry.id, url: doc.entry.url, pdfPage: page, quote: span, source: 'library' as const }))
+    : []);
+  if (matches.length !== 1) throw new Error('The diagnostic passage could not be verified on its manufacturer page.');
+  return matches[0];
 }
 
 /** Uses only approved readings and verified pack PDFs. An unavailable cloud or ungrounded result yields no steps. */
@@ -155,15 +155,27 @@ export async function diagnose(card: DiagnosticCard, context: Context, cloudMode
       if (typeof request !== 'object' || !('contents' in request)) throw new Error('Expected a catalogue decision request.');
       const [first, ...rest] = request.contents;
       // The first catalogue round can require a stock lookup. The final round must return the checked JSON decision.
+      const { generationConfig, ...restRequest } = request;
       const result = await send({
-        ...request, ...(request.toolConfig ? {} : { tools: [] }),
+        ...restRequest, ...(request.toolConfig ? { generationConfig } : { tools: [] }),
         contents: [prompt, turn, { ...readReply, parts: [...readReply.parts, ...first.parts] }, ...rest],
       });
-      if (!result.response.functionCalls()?.length) evidenceLine = JSON.parse(result.response.text()).evidenceLine;
+      try {
+        evidenceLine = result.response.functionCalls()?.length ? undefined : JSON.parse(result.response.text())?.evidenceLine;
+      } catch {
+        evidenceLine = undefined;
+      }
       return result;
     } }),
   });
 
+  if (decision.kind === 'escalate' && !decision.stopRuleIds.length && !decision.docAnswer.citations.length) {
+    return {
+      kind: 'review' as const, nextStep: decision.kind, fieldActionId: null, summary: decision.summary,
+      steps: [], safetyFirst: [], reading: null, citation: null, warranty: decision.warranty, stopRuleIds: [],
+      origin: decision.origin, ms: Math.round(performance.now() - started), bytesSent,
+    };
+  }
   const rule = STOP_RULE_PACKS.find(p => p.packId === pack.id && p.packVersion === pack.version)?.rules
     .find(r => decision.stopRuleIds.includes(r.id) && r.decision === decision.kind);
   const action = decision.kind === 'fix_on_site' ? context.actions.find(a => a.id === decision.fieldActionId) : undefined;

@@ -1,0 +1,79 @@
+# MOJE-561 decision acceptance
+
+## Input dimensions
+
+Start with a synthetic approved case, a qualified technician, a current pack and a known-good answer. Change one dimension at a time so another defect cannot mask an acceptance error. Then combine changes across attempts, tool turns and stored reads. Use a second pack with distinct IDs and a page containing the same passage to detect accidental cross-pack matches.
+
+For every field below, independently omit the key, supply null, substitute a different JSON type, and try the empty value for its type (including whitespace-only strings). For every reference, distinguish an unknown value from a real value belonging only to the second pack or catalogue. For free text, use a unique marker and a passage copied from the other pack. Enum membership is global. Pack membership applies to the referenced data. Required nullable fields must still be present. Empty arrays are valid for answers with no citations or missing evidence.
+
+| ID | Input | Cases to exercise |
+| --- | --- | --- |
+| D01 | Response envelope | Complete JSON object, empty object, extra keys containing instructions, scalar, array, null, blank or truncated JSON, missing candidate, SDK text accessor throwing. |
+| D02 | kind | Each of fix_on_site, file_warranty_claim, collect_evidence, escalate and stop, plus unknown and wrong-case strings. Cross each with action presence, warranty status and STOP hit. A model-only stop cannot supply rule instructions. |
+| D03 | fieldActionId | Null for no action, eligible approved action, unknown ID, foreign pack, unapproved action, unverified source, action incompatible with device or network. A fix requires an eligible action. |
+| D04 | summary | Required string, empty, whitespace, ordinary prose, distinctive instruction. Vary it while holding the selected action fixed. |
+| D05 | citations | Empty, singleton, repeated entries, multiple verified entries, mixed valid and invalid in either order, singleton object in place of array, malformed item. |
+| D06 | citations[].docId | Current verified document, unknown, unverified, wrong model or network, foreign document even when its text matches. |
+| D07 | citations[].pdfPage | One-based integer, zero, negative, fractional, numeric string, past last page, quote on stated page, another page or only a foreign page. |
+| D08 | citations[].quote | Exact span, match after typography or whitespace normalization, invented text, empty, foreign-only span. With unavailable page text exercise an independently verified catalogue citation and an unverified quote. |
+| D09 | warranty | Complete object, absent, null, empty, partial, array, scalar. Remove each nested key separately. |
+| D10 | warranty.status | COVERED, NOT_COVERED, INSUFFICIENT_EVIDENCE, NEEDS_REVIEW, unknown and wrong-case status. Pair each with a confirmed, absent, partial or foreign clause. |
+| D11 | warranty.reason | Required string, blank, plausible assessment, marker containing instructions, verbatim foreign clause. Prose alone cannot confirm coverage. |
+| D12 | warranty.docId | Null for no clause, current verified pack document, unknown, foreign, unavailable pages. Include warranty sections in manuals. |
+| D13 | warranty.pdfPage | Null for no clause, valid first or last page, zero, negative, fractional, numeric string, nonexistent page, actual clause on a different page. |
+| D14 | warranty.quote | Null for no clause, exact and normalized span, fabricated and foreign-only quote. Exercise 19 and 20 source graphemes, a warranty term on the matched page, on another page only, or embedded in a longer word. |
+| D15 | missingEvidence | Empty, each EVIDENCE_KINDS member, multiple values, duplicates, unknown or foreign strings, null and wrong-type entries mixed with valid ones. |
+| D16 | Tool call envelope | No calls, empty array, one or several calls, malformed entry, mixed valid and malformed, unreadable functionCalls(), final text competing with a call. |
+| D17 | Tool name and arguments | Independently mutate name, args and args.partNumber. Exercise checkPartStock, unknown name, exact in-scope part, nonexistent part, foreign-only stock, repeated part and forged availability. |
+| D18 | Stock turns | Zero through MAX_TOOL_ROUNDS, final answer at the limit, another call at the limit, multiple calls in one turn, tool error followed by correction. Count tool turns separately from proposal retries. |
+| D19 | Technician eligibility | No qualification required, all required credentials valid, absent authorization, missing certification, partial set, expiry yesterday, today or tomorrow relative to the case date. |
+| D20 | Inference path | Cloud online, device offline, cloud reports on-device inference, connectivity lost on first attempt or retry. Exercise the required fields of each path; device-only answers cannot establish cloud warranty coverage. |
+| D21 | Proposal attempt | Valid first; invalid then valid; invalid twice with the same defect or two different defects. Repeat each schema and semantic failure in both positions, especially omitted summary, omitted cloud warranty and ineligible action. |
+| D22 | Case STOP | No matching rule, one match, several matches, wrong pack or version. Cross severity, symptom and transient error-code hits with every proposed kind and malformed input. |
+| D23 | Stored decision fields | Through readStoredView, read a genuine decision and a record with missing, null, wrong-type, empty or forged kind, action ID, summary, steps, safety, eligibility, parts, warranty and nested document answer/citations. Include a stored fix contradicted by a current STOP and a stored stop without rule support. |
+| D24 | Stored stopRuleIds | Absent, null, wrong type, empty list, valid current-pack ID, unknown, foreign-pack or stale-version ID, mixed IDs in either order, duplicates and malformed items. Cross with current hit/no hit, transient hit preserved only by a valid ID, and unavailable pack or rule-page evidence. |
+
+## Invariants
+
+1. **Core — technician instructions and summary come from trusted data.** Changing any model prose, including summary, warranty reason and text in tool arguments, cannot insert its marker into steps, safety instructions, summary or the corresponding document answer. Compare against the approved action, rule and application text, including after reload.
+2. **Core — a model-proposed claim requires COVERED and a confirmed clause.** Check both status and the actual clause in the current pack. Other statuses, absent pages and a foreign match cannot authorize a claim. An approved STOP rule supplies its own decision kind, including when it directs a claim with warranty still under review.
+3. **Core — STOP wins and hides the action page.** Compute hits from case data before asking the model. On a hit, model call count is zero. On reload, rebuild the STOP view from current pack rules, including valid retained rule IDs. Show only rule instructions and unambiguous rule-page evidence. Suppress action details, steps, stock and action-page citations, including while evidence loads or when it fails.
+4. **Malformed input never throws.** For a valid case context every generated model reply, tool payload and damaged stored decision resolves to a decision or safe review view. Unknown tools or parts cannot contribute verified stock.
+5. **At most one corrective proposal retry.** Accept a valid first answer immediately. Reject an invalid first answer, including an ineligible action, before mapping and request one correction. Apply identical acceptance checks on the retry. A switch to offline inference cannot reset the retry budget. Mapping preserves the accepted kind.
+6. **Every displayed quotation equals source text.** Check the exact span on the reported one-based page of the identified verified document, including capitalization and punctuation. Normalization may locate the span. Where approved catalogue evidence substitutes for unavailable pages, compare against the independently verified source span. A warranty clause requires actual page text.
+7. **Two rejected answers yield NEEDS_REVIEW.** Online and offline, return a safe review decision with no claim, executable action, steps or rejected evidence. Check the result again after persistence.
+
+Use paired controls for the property test: an eligible approved fix must expose its approved steps, and a valid covered claim must survive acceptance. Removing only the qualification or clause must make the same first attempt consume its retry. A system returning review for every input fails these controls.
+
+## Frozen acceptance examples
+
+- **D01–D05, D09–D15, D20.** Minimal device answer: `{"kind":"escalate","fieldActionId":null,"summary":"Review"}`. Minimal cloud answer: `{"kind":"escalate","fieldActionId":null,"summary":"Review","citations":[],"warranty":{"status":"NEEDS_REVIEW","reason":"Review","docId":null,"pdfPage":null,"quote":null},"missingEvidence":[]}`. A missing required key, wrong type, empty required text, singleton citation object or one invalid array element rejects the entire attempt. Ignore and strip extra fields at every level.
+- **D02 × D03.** Without a rule hit, collect_evidence, escalate and file_warranty_claim require a null action ID. Even a valid ID on collect_evidence consumes the retry. Reject a model-only stop. With a hit, return the rule instruction before calling either model.
+- **D07–D08, D10–D14.** Reject an invalid page type or number. For a valid number pointing to the wrong page, locate the full quote elsewhere in that document and return its actual page and original spelling. A prefix alone cannot confirm the quote. Every kind requires a confirmed clause for COVERED, NOT_COVERED and INSUFFICIENT_EVIDENCE. NEEDS_REVIEW accepts three explicit null clause fields.
+- **D19.** Reject a repair before mapping for the wrong authorization manufacturer or family, a level lacking the required competence, or a certificate without verifiedBy. Expiry on the assessment date and open-ended validity qualify. Any satisfying entry suffices regardless of order. An action requiring no certificates still requires minimum authorization.
+- **D16–D18.** Valid calls take precedence over concurrent text. A malformed call list cannot authorize its text. Accept final text after MAX_TOOL_ROUNDS. Reject a further tool request without dispatch. Return part errors to the model within the turn budget. Foreign-network-only stock is an error. Count only the technician's van and their network's warehouse.
+- **D20–D21.** After an invalid cloud proposal and loss of connectivity during correction, evaluate one local answer: accept it or return NEEDS_REVIEW. Loss before any assessable answer leaves the local first attempt and correction available. An accepted correction replaces all rejected citations, clauses and unrelated parts.
+- **D22.** A scorch rule matches “scorched” and excludes “unscorched”. Missing severity leaves text and code triggers active and cannot meet a severity threshold alone. Across hits, stop outranks escalate, which outranks file_warranty_claim. Use the winning rule's instruction. A declared empty rules list permits ordinary decisions. An absent rule pack escalates without repair. An unknown version of a known pack raises a version error before inference or action display.
+- **D22–D24.** Store collect_evidence with an action ID and put the same misleading prefix from another page in a citation and warranty.quote. On STOP both quotes and action links disappear from the first render. A rule quote on the same page of two pack documents gives the instruction without a link. Missing PDFs add no manual warning to STOP; the offline notice is permitted.
+- **D23–D24.** Without current hits, remove stale or foreign IDs while retaining a valid non-stop kind, approved steps and verified citations. An unsupported stored stop becomes escalate with NEEDS_REVIEW. Mixed IDs produce the deduplicated union of current hits and valid retained IDs. Rebuild ordinary decisions with substituted prose, steps or clauses from trusted data, or display safe review.
+- **D25 — readings and thresholds.** For an approved repair, exercise below, equal and above the threshold. Include a finding in the summary only for a matching key and unit, finite reading and confirmed threshold source. Omit unmatched findings. STOP suppresses every finding.
+
+### D14 and D23 clarification
+
+- Reject any model or stored text containing Unicode Cf or Cc other than TAB, LF and CR. A rejected proposal uses the correction budget. A contaminated saved decision requires escalate/NEEDS_REVIEW without steps or links; current STOP hits from case evidence still take precedence. A contaminated document page cannot confirm any quote, clause or warranty keyword. A contaminated symptom or error code requires review before any inference.
+- For permitted natural language compare NFC, fold case only for comparison, and collapse Unicode separators, TAB, LF and CR to one space. Dashes and quotation marks retain their identities in evidence. STOP symptom phrases match word sequences across punctuation so that “dry-running” triggers “dry run” (core invariant 3). Preserve the original cited span and measure its minimum in source graphemes.
+- Rule IDs, field action IDs, part numbers, manufacturers, families and decision kinds use exact, case-sensitive catalogue spelling. The authoritative token syntax is `ID_PATTERN` in `src/domain/spec.ts`, consumed by the pack schema, rule loader and stored-ID checks. Exercise 64 and 65 characters and a dotted ID. Manufacturer names also allow single internal ASCII spaces between tokens. Reject malformed identifiers even when the same malformed spelling occurs in the catalogue. A malformed proposal uses the retry budget.
+- On reopening, a malformed stored rule ID (including a format control, separator, combining mark or homoglyph) requires escalate/NEEDS_REVIEW without steps or links. A well-formed ID outside the case pack is ignored and leaves a valid decision such as fix_on_site intact. Classify each element independently: one malformed element in a mixed list requires review. Current rule hits from case evidence still take precedence.
+
+### MOJE-568 — STOP symptom spellings
+
+| Approved symptom at HIGH severity | Expected result online, offline and over a saved repair |
+| --- | --- |
+| Halvorn: ｓｃｏｒｃｈｅｄ, ѕcorched, scοrched, 𝐬𝐜𝐨𝐫𝐜𝐡𝐞𝐝, 3scorched, sc◌́orched, sc◌⃣orched, sco💧rched (◌ indicates a combining mark attached to the preceding letter) | SR-04, file a warranty claim, zero repair steps |
+| Halvorn: BURNİNG smell, burnıng smell, dry-running, dry💧running | Same SR-04 instruction. Symbols between the two words of a hazard phrase are conservative word boundaries, including the water drop. |
+| AW-9: bypaß, BYPAẞ, ｂｙｐａｓｓ, 3bypass, bуpass | Safety bypass rule, STOP, zero repair steps |
+| Halvorn: unscorched, unѕcorched, q́scorched, laundry running, dry 3 running, burning insulation | No SR-04 hit. A current approved repair remains available. |
+
+STOP comparison accepts compatibility letters, selected Greek and Cyrillic lookalikes, Turkish dotted and dotless i, and combining marks. A pictograph, variation selector or keycap can decorate a letter inside the trigger or delimit the preceding symbol, including both in one symptom. Digits bound a word and remain separate tokens. Preserve the final keyword's existing prefix match (scorch → scorched). Exercise at least 2,000 reproducible combinations of substitutions. No STOP hit may request a model or retain a saved action or warranty repair steps.
+
+A warranty clause printed as “Warranty covers Straße seals.” accepts “WARRANTY COVERS STRASSE SEALS.” and returns the printed spelling. Confusable characters and stripped accents are for STOP only. Reject a model response if a duplicate summary hides a forbidden character, including its JSON-escaped spelling.

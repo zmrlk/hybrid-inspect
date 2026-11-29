@@ -24,13 +24,14 @@ const heat = { ...exampleHeat, id: 'C-2284', payload: { ...exampleHeat.payload,
 const decision = { ...heat.decision!, origin: 'demo_fixture' as const, ms: 0, bytesSent: 0,
   partsAvailability: [{ partNumber: 'AW9-HC-01', name: 'Drain heater cable', inVan: 1, inWarehouse: 8 }] };
 const approve = (page: Page) => page.getByRole('checkbox', { name: decision.safetyFirst[0], exact: true });
-const second = (page: Page) => page.getByRole('checkbox', { name: decision.safetyFirst[1], exact: true });
+const approvedSafety = example.FieldAction.find(a => a.id === decision.fieldActionId)!.safety;
 const steps = (page: Page) => page.getByRole('checkbox', { name: decision.steps[0], exact: true });
 
 async function confirmSafety(page: Page) {
-  await page.getByText(decision.safetyFirst[0], { exact: true }).click();
-  await expect(steps(page)).toHaveCount(0);
-  await page.getByText(decision.safetyFirst[1], { exact: true }).click();
+  for (const item of approvedSafety) {
+    await expect(steps(page)).toHaveCount(0);
+    await page.getByText(item, { exact: true }).click();
+  }
   await expect(steps(page)).toBeEnabled();
 }
 
@@ -57,9 +58,9 @@ test('reveals only the approved procedure and closes it when its source or autho
   await steps(page).press('Space');
   const next = page.getByRole('checkbox', { name: decision.steps[1], exact: true });
   await expect(next).toBeEnabled();
-  await second(page).press('Space');
+  await approve(page).press('Space');
   await expect(steps(page)).toHaveCount(0);
-  await page.getByText(decision.safetyFirst[1], { exact: true }).click();
+  await page.getByText(approvedSafety[0], { exact: true }).click();
   await expect(steps(page)).not.toBeChecked();
   await expect(next).toBeDisabled();
   const action = example.FieldAction.find(a => a.id === decision.fieldActionId)!;
@@ -82,15 +83,69 @@ test('reveals only the approved procedure and closes it when its source or autho
   await expect(approve(page)).toHaveCount(0);
   await put(page, 'technicians', tech);
   await expect(approve(page)).toBeEnabled();
-  await put(page, 'cases', { ...heat, decision: { ...decision, stopRuleIds: ['active_stop_rule'] } });
-  await expect(page.getByRole('alert')).toContainText('A stop rule applies to this case.');
-  await expect(approve(page)).toHaveCount(0);
-  await expect(steps(page)).toHaveCount(0);
+  await put(page, 'cases', { ...heat, decision: { ...decision, summary: 'Manual not attached: auxiliary guide. Retained repair decision.', stopRuleIds: ['active_stop_rule'] } });
+  await expect(page.getByText(/auxiliary guide/)).toHaveCount(0);
+  await expect(approve(page)).toBeEnabled();
 });
+
+test('rebuilds legacy STOP citations from the matched rule on screen', async ({ page }) => {
+  const record = stopped.SharedCase[0];
+  const old = record.decision!;
+  const unrelated = { ...old.docAnswer.citations[0], quote: 'Legacy model citation' };
+  await put(page, 'cases', { ...record, id: heat.id, technicianId: heat.technicianId,
+    decision: { ...old, kind: 'stop', stopRuleIds: [], summary: 'Obsolete instruction', safetyFirst: ['Obsolete safety'], docAnswer: { ...old.docAnswer, citations: [unrelated] } } });
+  await expect(page.getByRole('region', { name: /STOP · RULE/ })).toBeVisible();
+  await expect(page.getByText(stopped.StopRule[0].source.quote, { exact: false })).toBeVisible();
+  await expect(page.getByText(unrelated.quote, { exact: false })).toHaveCount(0);
+  await expect(page.getByText(/Obsolete (instruction|safety)|HX-IMP-850/)).toHaveCount(0);
+  await expect(page.getByRole('alert')).toContainText(stopped.StopRule[0].message);
+});
+
+test('retains only a stored rule ID from this pack when its original error code is unavailable', async ({ page }) => {
+  const record = stopped.SharedCase[0];
+  const rule = stopped.StopRule[0];
+  await put(page, 'cases', { ...record, id: heat.id, technicianId: heat.technicianId,
+    payload: { ...record.payload, card: { ...record.payload.card, symptom: 'Ordinary noise', severity: 'LOW' } },
+    decision: { ...record.decision!, kind: 'stop', stopRuleIds: ['foreign', rule.id], summary: 'Stale instruction' } });
+  await expect(page.getByRole('alert')).toContainText(rule.message);
+  await expect(page.getByText(rule.source.quote, { exact: false })).toBeVisible();
+  await expect(page.getByText('Stale instruction', { exact: true })).toHaveCount(0);
+});
+
+interface DemoCase {
+  id: string;
+  expected: { card?: DocOf<'cases'>['payload']['card']; stopRuleIds?: string[] };
+  expectedCard?: DocOf<'cases'>['payload']['card'];
+  expectedDecision?: { stopRuleIds: string[] };
+}
+for (const [family, data] of [
+  ['heat-pump', example], ['halvorn', stopped], ['espresso', fixture<Example>('case-2-espresso-fix-on-site')],
+] as const) {
+  const cases = JSON.parse(readFileSync(`public/demo/${family}/cases.json`, 'utf8')) as DemoCase[];
+  for (const sample of cases) {
+    test(`restores the rule verdict for demo ${sample.id}`, async ({ page }) => {
+      const record = data.SharedCase[0];
+      const expectedIds = sample.expectedDecision?.stopRuleIds ?? sample.expected.stopRuleIds ?? [];
+      const old = { ...record.decision!, kind: 'stop' as const, stopRuleIds: ['obsolete'], summary: 'Obsolete instruction' };
+      await put(page, 'cases', { ...record, id: heat.id, technicianId: heat.technicianId, decision: old,
+        payload: { ...record.payload, card: sample.expectedCard ?? sample.expected.card! } });
+      if (expectedIds.length) {
+        const rule = data.StopRule.find(rule => rule.id === expectedIds[0]);
+        const packs = JSON.parse(readFileSync('src/rules/stop-rules.json', 'utf8')) as { packs: { rules: Example['StopRule'] }[] };
+        const instruction = rule?.message ?? packs.packs.flatMap(pack => pack.rules).find(rule => rule.id === expectedIds[0])!.message;
+        await expect(page.getByRole('alert')).toContainText(instruction);
+      } else {
+        await expect(page.getByText('No current stop rule confirms the stored decision. Ask the network to review this case.', { exact: true }).first()).toBeVisible();
+        await expect(page.getByRole('region', { name: /STOP · RULE/ })).toHaveCount(0);
+      }
+      await expect(page.getByText(old.summary, { exact: true })).toHaveCount(0);
+    });
+  }
+}
 
 test('manual, log and chat retain the active case', async ({ page }) => {
   await page.getByRole('tab', { name: 'Manual' }).click();
-  await expect(page.getByText(decision.warranty.quote!, { exact: false })).toBeVisible();
+  await expect(page.locator('blockquote').filter({ hasText: decision.warranty.quote! })).toBeVisible();
   await page.getByRole('tab', { name: 'Log' }).click();
   await expect(page.getByRole('link', { name: 'Open Laptop' })).toHaveAttribute('href', '#/tech/device');
   await put(page, 'messages', {
@@ -171,14 +226,22 @@ test('shows the five decisions and sends the STOP reason with the request', asyn
   await page.setViewportSize({ width: 390, height: 844 });
   for (const other of otherKinds.ServiceDecision) {
     const model = other.kind === 'collect_evidence' ? 'HX-450' : 'HX-1200';
+    const quote = 'A legible serial number is required for any claim.';
+    const checked = other.kind === 'collect_evidence' ? {
+      ...other, warranty: { ...other.warranty, quote }, docAnswer: { ...other.docAnswer, citations: other.docAnswer.citations.map(c => ({ ...c, quote })) },
+    } : other;
     await put(page, 'cases', {
       ...stopped.SharedCase[0], id: heat.id, technicianId: heat.technicianId,
       payload: { ...stopped.SharedCase[0].payload, card: { ...stopped.SharedCase[0].payload.card,
         equipment: 'Halvorn ' + model + ' industrial pump', serialNumber: null, symptom: other.docAnswer.question },
         device: { model, serialNumber: null } },
-      decision: { ...other, origin: 'demo_fixture' },
+      decision: { ...checked, origin: 'demo_fixture' },
     });
-    await expect(page.getByText(other.summary, { exact: true })).toBeVisible();
+    const summary = other.kind === 'file_warranty_claim' ? 'File a warranty claim. Warranty: COVERED (p. 1): ' + checked.warranty.quote
+      : other.kind === 'collect_evidence' ? 'Collect: nameplate photo, failed part kept. Warranty: INSUFFICIENT_EVIDENCE (p. 2): ' + quote
+      : 'Ask the network to review this case.';
+    await expect(page.getByText(summary, { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(other.summary, { exact: true })).toHaveCount(0);
     await expect(steps(page)).toHaveCount(0);
     await capture(page, info, other.kind + '-390');
   }
@@ -187,8 +250,8 @@ test('shows the five decisions and sends the STOP reason with the request', asyn
   await put(page, 'cases', { ...stopCase, id: heat.id, technicianId: heat.technicianId,
     decision: { ...stopCase.decision!, origin: 'demo_fixture' } });
   await expect(page.getByRole('region', { name: /STOP · RULE/ })).toBeVisible();
-  await expect(page.getByText(/Warehouse 3/)).toBeVisible();
-  await expect(page.getByText(stopCase.decision!.safetyFirst[0], { exact: true })).toBeVisible();
+  await expect(page.getByText(/Warehouse 3/)).toHaveCount(0);
+  await expect(page.getByRole('alert')).toContainText(stopped.StopRule[0].message);
   await expect(page.getByRole('img', { name: 'Approved export' })).toHaveCount(0);
   const send = page.getByRole('button', { name: 'Send STOP claim' });
   const sent = page.evaluate(() => new Promise(resolve => {
@@ -201,7 +264,7 @@ test('shows the five decisions and sends the STOP reason with the request', asyn
   await expect(page.getByText('Review requested')).toBeVisible();
   await expect(send).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Ask network' })).toHaveAttribute('href', '#/tech/messages');
-  expect(await sent).toMatchObject({ caseId: heat.id, from: { id: heat.technicianId }, kind: 'info_request', text: expect.stringContaining(stopCase.decision!.summary) });
+  expect(await sent).toMatchObject({ caseId: heat.id, from: { id: heat.technicianId }, kind: 'info_request', text: expect.stringContaining(stopped.StopRule[0].message) });
 
 });
 
@@ -233,11 +296,12 @@ for (const width of [390, 1440]) {
     await viewport(page, width);
     const firstCheck = approve(page);
     const save = page.getByRole('button', { name: 'Save: Fixed on first visit' });
-    await firstCheck.click({ position: { x: 4, y: 4 } });
-    await expect(firstCheck).toBeChecked();
     await expect(page.getByRole('region', { name: 'FIX ON SITE · COVERED', exact: true })).toBeVisible();
     await expect(page.getByText('4 steps', { exact: true })).toBeVisible();
     await expect(steps(page)).toHaveCount(0);
+    await firstCheck.click({ position: { x: 4, y: 4 } });
+    await expect(firstCheck).toBeChecked();
+    await expect(steps(page)).toBeEnabled();
     await expect(save).toBeEnabled();
     if (width === 390) {
       for (const control of [firstCheck, save, page.getByText('Parts needed', { exact: true }), page.getByRole('tab', { name: 'Steps' })]) {
@@ -255,7 +319,7 @@ for (const width of [390, 1440]) {
     await put(page, 'cases', { ...heat, payload: { ...heat.payload,
       device: { ...heat.payload.device, serialNumber: 'AW9-' + 'X'.repeat(60) } }, decision });
     await expect(approve(page)).toHaveCount(0);
-    await expect(page.getByText('Review before repair')).toBeVisible();
+    await expect(page.getByText('Ask the network to review this case.', { exact: true }).first()).toBeVisible();
     await capture(page, info, 'authorization-' + width);
   });
 
@@ -272,7 +336,7 @@ for (const width of [390, 1440]) {
     await expect(handoff).toContainText(`Approved JPEG · ${Math.ceil(jpegBytes / 1000)} KB`);
     await expect(handoff.getByRole('img')).toHaveJSProperty('complete', true);
     expect(await handoff.getByRole('img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-    await expect(page.getByText('Van 0 · Warehouse 2')).toBeVisible();
+    await expect(page.getByText('Van 0 · Warehouse 2')).toHaveCount(0);
     await expect(page.getByRole('group', { name: 'Repair steps' })).toHaveCount(0);
     await capture(page, info, 'T06-' + width);
     await checkAccessibility(page);

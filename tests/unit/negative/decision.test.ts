@@ -62,7 +62,7 @@ describe('on-site decision with untrusted evidence', () => {
 
     const { decision } = await decideOnSite(input, deps);
 
-    expect(JSON.stringify(model.generateContent.mock.calls[0])).toContain(input.payload.card.symptom);
+    expect(model.generateContent).not.toHaveBeenCalled();
     expect(decision).toMatchObject({
       kind: 'escalate', fieldActionId: null, stopRuleIds: ['stop_aw9_refrigerant_leak'],
       summary: expect.stringContaining('F-gas'), steps: [], safetyFirst: [],
@@ -94,13 +94,18 @@ describe('on-site decision with untrusted evidence', () => {
     expect(model.generateContent).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['truncated JSON', '{"kind":"fix_on_site",', 'model output is not a JSON object'],
-    ['an unknown action', repairChoice('unknown_action'), 'unknown field action unknown_action'],
-  ])('refuses %s from the model', async (_label, text, reason) => {
-    const { model, deps } = decisionGateway(text);
-    await expect(decideOnSite(decisionInput(), deps)).rejects.toMatchObject({ name: 'DecisionRejectedError', reason });
-    expect(model.generateContent).toHaveBeenCalledOnce();
+  it('escalates an unknown action after the second invalid choice', async () => {
+    const { deps, model } = decisionGateway(repairChoice('unknown_action'));
+    const { decision } = await decideOnSite(decisionInput(), deps);
+    expect(decision).toMatchObject({ kind: 'escalate', fieldActionId: null, steps: [], warranty: { status: 'NEEDS_REVIEW' } });
+    expect(model.generateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it('reviews truncated JSON from the model after one retry', async () => {
+    const { model, deps } = decisionGateway('{"kind":"fix_on_site",');
+    const { decision } = await decideOnSite(decisionInput(), deps);
+    expect(decision).toMatchObject({ kind: 'escalate', warranty: { status: 'NEEDS_REVIEW' } });
+    expect(model.generateContent).toHaveBeenCalledTimes(2);
   });
 });
 

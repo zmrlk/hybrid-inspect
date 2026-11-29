@@ -33,7 +33,8 @@
             "enum": [
               "heat_pump",
               "espresso_machine",
-              "industrial_pump"
+              "industrial_pump",
+              "washing_machine"
             ]
           },
           "level": {

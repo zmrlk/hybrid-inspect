@@ -1,0 +1,455 @@
+{
+  "DocLibraryEntry": [
+    {
+      "id": "doc_wv7_manual",
+      "networkId": "net_aurel",
+      "manufacturer": "Velqorvex",
+      "models": [
+        "WV-7"
+      ],
+      "kind": "manual",
+      "title": "WV-7 service manual",
+      "url": "/demo/washer/wv7-service-manual.pdf",
+      "language": "en",
+      "version": "2026-02",
+      "source": "library",
+      "status": "verified",
+      "proposedBy": {
+        "role": "net_knowledge",
+        "id": "net_eng_01",
+        "at": "2026-11-29T09:00:00Z"
+      },
+      "verifiedBy": {
+        "id": "net_eng_01",
+        "at": "2026-11-29T10:00:00Z"
+      },
+      "pages": 24
+    }
+  ],
+  "DevicePack": [
+    {
+      "id": "pack_velq_wv",
+      "family": "washing_machine",
+      "manufacturer": "Velqorvex",
+      "models": [
+        "WV-7"
+      ],
+      "serialPattern": "^WV7-\\d{2}-\\d{5}$",
+      "docIds": [
+        "doc_wv7_manual"
+      ],
+      "claimDeadlineHours": 336,
+      "serviceIntervalMonths": 24,
+      "version": "1"
+    }
+  ],
+  "FieldAction": [
+    {
+      "id": "fa_wv7_clean_drain_filter",
+      "displayCode": "FA-201",
+      "packId": "pack_velq_wv",
+      "title": "Empty the drum and clean the drain filter",
+      "steps": [
+        "Open the lower front flap",
+        "Drain the drum through the emergency hose",
+        "Unscrew and clean the drain filter",
+        "Check the impeller turns freely",
+        "Run Drain and spin and clear E21"
+      ],
+      "safety": [
+        "Unplug the machine and close the water tap",
+        "Empty the drum first; the water may be hot"
+      ],
+      "requiredQualifications": [],
+      "minAuthorization": "installer",
+      "voidsWarranty": false,
+      "parts": [],
+      "source": {
+        "docId": "doc_wv7_manual",
+        "url": "/demo/washer/wv7-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 14,
+        "quote": "E21: empty the drum through the emergency drain hose, then clean the drain filter behind the lower front flap."
+      },
+      "filterBy": {
+        "manufacturer": "Velqorvex",
+        "family": "washing_machine"
+      },
+      "status": "approved",
+      "draftedBy": {
+        "origin": "in_cloud",
+        "at": "2026-11-29T12:00:00Z"
+      },
+      "approvedBy": {
+        "engineerId": "net_eng_01",
+        "at": "2026-11-29T13:00:00Z"
+      },
+      "withdrawnReason": null
+    },
+    {
+      "id": "fa_wv7_replace_drain_pump",
+      "displayCode": "FA-202",
+      "packId": "pack_velq_wv",
+      "title": "Replace drain pump",
+      "steps": [
+        "Empty the drum",
+        "Remove the lower front panel",
+        "Fit pump WV7-DP-01",
+        "Run Drain and spin and check for leaks"
+      ],
+      "safety": [
+        "Unplug the machine and close the water tap",
+        "Empty the drum first; the water may be hot"
+      ],
+      "requiredQualifications": [
+        "electrical"
+      ],
+      "minAuthorization": "installer_service",
+      "voidsWarranty": false,
+      "parts": [
+        {
+          "partNumber": "WV7-DP-01",
+          "qty": 1
+        }
+      ],
+      "source": {
+        "docId": "doc_wv7_manual",
+        "url": "/demo/washer/wv7-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 14,
+        "quote": "E21 with a clean filter: replace drain pump WV7-DP-01 if the impeller does not turn with power applied."
+      },
+      "filterBy": {
+        "manufacturer": "Velqorvex",
+        "family": "washing_machine"
+      },
+      "status": "approved",
+      "draftedBy": {
+        "origin": "in_cloud",
+        "at": "2026-11-29T12:00:00Z"
+      },
+      "approvedBy": {
+        "engineerId": "net_eng_01",
+        "at": "2026-11-29T13:00:00Z"
+      },
+      "withdrawnReason": null
+    },
+    {
+      "id": "fa_wv7_replace_brushes",
+      "displayCode": "FA-203",
+      "packId": "pack_velq_wv",
+      "title": "Replace motor carbon brushes",
+      "steps": [
+        "Remove the back panel",
+        "Measure both brushes",
+        "Fit brush pair WV7-CB-01",
+        "Run test mode and check the drum spins"
+      ],
+      "safety": [
+        "Unplug the machine and close the water tap"
+      ],
+      "requiredQualifications": [
+        "electrical"
+      ],
+      "minAuthorization": "installer_service",
+      "voidsWarranty": false,
+      "parts": [
+        {
+          "partNumber": "WV7-CB-01",
+          "qty": 1
+        }
+      ],
+      "source": {
+        "docId": "doc_wv7_manual",
+        "url": "/demo/washer/wv7-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 16,
+        "quote": "E43: replace both carbon brushes WV7-CB-01 when either brush is shorter than 5 mm."
+      },
+      "filterBy": {
+        "manufacturer": "Velqorvex",
+        "family": "washing_machine"
+      },
+      "status": "approved",
+      "draftedBy": {
+        "origin": "in_cloud",
+        "at": "2026-11-29T12:00:00Z"
+      },
+      "approvedBy": {
+        "engineerId": "net_eng_01",
+        "at": "2026-11-29T13:00:00Z"
+      },
+      "withdrawnReason": null
+    },
+    {
+      "id": "fa_wv7_fit_belt",
+      "displayCode": "FA-204",
+      "packId": "pack_velq_wv",
+      "title": "Fit new drive belt",
+      "steps": [
+        "Remove the back panel",
+        "Fit belt WV7-BT-01 on the motor pulley",
+        "Roll it onto the drum pulley",
+        "Turn the drum by hand one full turn"
+      ],
+      "safety": [
+        "Unplug the machine and close the water tap"
+      ],
+      "requiredQualifications": [],
+      "minAuthorization": "installer",
+      "voidsWarranty": false,
+      "parts": [
+        {
+          "partNumber": "WV7-BT-01",
+          "qty": 1
+        }
+      ],
+      "source": {
+        "docId": "doc_wv7_manual",
+        "url": "/demo/washer/wv7-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 16,
+        "quote": "E43 with the drive belt off the pulley: fit a new belt WV7-BT-01 on the motor and drum pulleys."
+      },
+      "filterBy": {
+        "manufacturer": "Velqorvex",
+        "family": "washing_machine"
+      },
+      "status": "approved",
+      "draftedBy": {
+        "origin": "in_cloud",
+        "at": "2026-11-29T12:00:00Z"
+      },
+      "approvedBy": {
+        "engineerId": "net_eng_01",
+        "at": "2026-11-29T13:00:00Z"
+      },
+      "withdrawnReason": null
+    },
+    {
+      "id": "fa_wv7_replace_door_seal",
+      "displayCode": "FA-205",
+      "packId": "pack_velq_wv",
+      "title": "Replace door seal",
+      "steps": [
+        "Remove the front seal clamp",
+        "Fit seal WV7-DS-01",
+        "Refit the clamp",
+        "Run a rinse and check the front for drips"
+      ],
+      "safety": [
+        "Unplug the machine and close the water tap",
+        "Empty the drum first; the water may be hot"
+      ],
+      "requiredQualifications": [],
+      "minAuthorization": "installer_service",
+      "voidsWarranty": false,
+      "parts": [
+        {
+          "partNumber": "WV7-DS-01",
+          "qty": 1
+        }
+      ],
+      "source": {
+        "docId": "doc_wv7_manual",
+        "url": "/demo/washer/wv7-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 17,
+        "quote": "Water at the front below the door: replace door seal WV7-DS-01 if the seal is torn or perished."
+      },
+      "filterBy": {
+        "manufacturer": "Velqorvex",
+        "family": "washing_machine"
+      },
+      "status": "approved",
+      "draftedBy": {
+        "origin": "in_cloud",
+        "at": "2026-11-29T12:00:00Z"
+      },
+      "approvedBy": {
+        "engineerId": "net_eng_01",
+        "at": "2026-11-29T13:00:00Z"
+      },
+      "withdrawnReason": null
+    },
+    {
+      "id": "fa_wv7_replace_door_lock",
+      "displayCode": "FA-206",
+      "packId": "pack_velq_wv",
+      "title": "Replace door lock",
+      "steps": [
+        "Remove the seal clamp at the lock",
+        "Unscrew the lock",
+        "Fit lock WV7-DL-01",
+        "Start a rinse and check the lock clicks within 5 seconds"
+      ],
+      "safety": [
+        "Unplug the machine and close the water tap",
+        "Empty the drum first; the water may be hot"
+      ],
+      "requiredQualifications": [
+        "electrical"
+      ],
+      "minAuthorization": "installer_service",
+      "voidsWarranty": false,
+      "parts": [
+        {
+          "partNumber": "WV7-DL-01",
+          "qty": 1
+        }
+      ],
+      "source": {
+        "docId": "doc_wv7_manual",
+        "url": "/demo/washer/wv7-service-manual.pdf",
+        "source": "library",
+        "pdfPage": 18,
+        "quote": "E32: replace door lock WV7-DL-01 if the lock does not click within 5 seconds of start."
+      },
+      "filterBy": {
+        "manufacturer": "Velqorvex",
+        "family": "washing_machine"
+      },
+      "status": "approved",
+      "draftedBy": {
+        "origin": "in_cloud",
+        "at": "2026-11-29T12:00:00Z"
+      },
+      "approvedBy": {
+        "engineerId": "net_eng_01",
+        "at": "2026-11-29T13:00:00Z"
+      },
+      "withdrawnReason": null
+    }
+  ],
+  "StopRule": [
+    {
+      "id": "stop_wv7_water_live",
+      "packId": "pack_velq_wv",
+      "title": "Water near live parts",
+      "when": {
+        "symptomKeywords": [
+          "tingle",
+          "electric shock",
+          "rcd tripped",
+          "near the socket",
+          "sparks"
+        ],
+        "errorCodes": [
+          "E51"
+        ],
+        "severityAtLeast": null
+      },
+      "message": "Do not touch the machine. Switch off the circuit at the breaker and stop work.",
+      "decision": "stop",
+      "source": {
+        "pdfPage": 6,
+        "quote": "Water near the socket, a tingle from the cabinet or a tripped RCD: do not touch the machine, switch off the circuit at the breaker and stop work."
+      }
+    },
+    {
+      "id": "stop_wv7_bearing",
+      "packId": "pack_velq_wv",
+      "title": "Worn drum bearing",
+      "when": {
+        "symptomKeywords": [
+          "grinding",
+          "drum play"
+        ],
+        "errorCodes": [],
+        "severityAtLeast": null
+      },
+      "message": "Do not open the tub. File a warranty claim with the nameplate photo.",
+      "decision": "file_warranty_claim",
+      "source": {
+        "pdfPage": 16,
+        "quote": "Grinding from the drum or play in the drum shaft means a worn bearing: do not open the tub, file a warranty claim."
+      }
+    }
+  ],
+  "PartStock": [
+    {
+      "id": "stock_wh_main_wv7_dp_01",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "WV7-DP-01",
+      "name": "Drain pump 30 W",
+      "qty": 9,
+      "priceEur": 34.0,
+      "fits": [
+        "WV-7"
+      ],
+      "updatedAt": "2026-11-29T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_wv7_cb_01",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "WV7-CB-01",
+      "name": "Carbon brush pair",
+      "qty": 14,
+      "priceEur": 16.5,
+      "fits": [
+        "WV-7"
+      ],
+      "updatedAt": "2026-11-29T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_wv7_bt_01",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "WV7-BT-01",
+      "name": "Drive belt 1270 J5",
+      "qty": 11,
+      "priceEur": 12.9,
+      "fits": [
+        "WV-7"
+      ],
+      "updatedAt": "2026-11-29T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_wv7_ds_01",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "WV7-DS-01",
+      "name": "Door seal",
+      "qty": 5,
+      "priceEur": 48.0,
+      "fits": [
+        "WV-7"
+      ],
+      "updatedAt": "2026-11-29T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_wv7_dl_01",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "WV7-DL-01",
+      "name": "Door lock",
+      "qty": 7,
+      "priceEur": 27.5,
+      "fits": [
+        "WV-7"
+      ],
+      "updatedAt": "2026-11-29T08:00:00Z"
+    },
+    {
+      "id": "stock_wh_main_wv7_fl_01",
+      "networkId": "net_aurel",
+      "location": "warehouse",
+      "ownerId": "wh_main",
+      "partNumber": "WV7-FL-01",
+      "name": "Drain filter insert",
+      "qty": 20,
+      "priceEur": 6.2,
+      "fits": [
+        "WV-7"
+      ],
+      "updatedAt": "2026-11-29T08:00:00Z"
+    }
+  ]
+}
