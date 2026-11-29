@@ -10,6 +10,7 @@ import { readDocsContext } from './context';
 
 export interface CaseDocs {
   visit: VisitCase | null;
+  contactNames: string[];
   model: string;
   pack: DevicePack | null;
   target: DocTarget | null;
@@ -46,10 +47,10 @@ export function faultChecks(actions: readonly FieldAction[], codes: readonly str
 export async function readCaseDocs(app: AppContext, loadPages = loadPageTexts): Promise<CaseDocs | null> {
   const context = await readDocsContext(app);
   if (!context) return null;
-  const { visit, pack, networkId, model, symptom, severity } = context;
+  const { visit, contactNames, pack, networkId, model, symptom, severity } = context;
   const { repo } = app;
   const shared = visit?.shared;
-  if (!pack) return { visit, model, pack: null, target: null, symptom, errorCodes: [], library: [], outside: [], stops: [], repairBlocked: true, checks: [], actions: [] };
+  if (!pack) return { visit, contactNames, model, pack: null, target: null, symptom, errorCodes: [], library: [], outside: [], stops: [], repairBlocked: true, checks: [], actions: [] };
 
   const target = { manufacturer: pack.manufacturer, networkId, model };
   const [entries, approved] = await Promise.all([
@@ -70,7 +71,7 @@ export async function readCaseDocs(app: AppContext, loadPages = loadPageTexts): 
     .sort((a, b) => Number(b.id === chosen) - Number(a.id === chosen));
   const errorCodes = [...new Set([...input.errorCodes, ...symptomCodes(symptom)])];
   const checks = faultChecks(actions, errorCodes, chosen);
-  return { visit, model, pack, target, symptom, errorCodes, library, outside, stops, repairBlocked, checks, actions };
+  return { visit, contactNames, model, pack, target, symptom, errorCodes, library, outside, stops, repairBlocked, checks, actions };
 }
 
 /** Link to a document page; only web addresses and same-origin paths are linked. */

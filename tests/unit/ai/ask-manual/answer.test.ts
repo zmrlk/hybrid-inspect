@@ -15,6 +15,7 @@ const entry: DocLibraryEntry = {
   verifiedBy: { id: 'net_admin_01', at: '2026-11-02T09:00:00Z' }, pages: 4,
 };
 const input: AskManualInput = {
+  customerNames: [],
   question: 'Is damage from dry running covered?', entry,
   target: { networkId: 'net_aurel', manufacturer: 'Halvorn Industrial Pumps', model: 'HX-450' },
 };

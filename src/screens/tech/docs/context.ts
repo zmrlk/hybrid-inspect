@@ -8,6 +8,7 @@ import { currentJob } from '../job/jobs';
 
 interface DocsContext {
   visit: VisitCase | null;
+  contactNames: string[];
   pack: DevicePack | null;
   networkId: string;
   model: string;
@@ -38,7 +39,7 @@ async function localContext(app: AppContext, draft: ActiveCaseDraft | null): Pro
   const pack = packForCard(match);
   if (!pack) return null;
   return {
-    visit: null, pack, networkId: session.membership.networkId, model: canonicalModel(pack, model)!,
+    visit: null, contactNames: draft?.site?.contactName ? [draft.site.contactName] : [], pack, networkId: session.membership.networkId, model: canonicalModel(pack, model)!,
     symptom: card?.symptom || job?.fault || '', severity: card?.severity ?? null,
   };
 }
@@ -58,6 +59,7 @@ export async function readDocsContext(app: AppContext): Promise<DocsContext | nu
   const { device, shared, order } = visit;
   const card = shared?.payload.card ?? visit.draft?.card;
   return {
+    contactNames: [draft?.site, order.site, shared?.payload.site].flatMap(site => site?.contactName ? [site.contactName] : []),
     visit, pack: await app.repo.get('devicePacks', device.packId), networkId: device.networkId, model: device.model,
     symptom: card?.symptom ?? order.reportedSymptom, severity: card?.severity ?? null,
   };

@@ -2,7 +2,8 @@
   import { strings as s, severityLabel } from './strings';
   import { onMount } from 'svelte';
   import { Badge, Banner, Button, Card, CaseCard, CheckItem, Divider, Field, Photo, Text, Thumbnail } from '../../../ui';
-  import { PAYLOAD_CARD_FIELDS } from '../../../lib/privacy/payload';
+  import { localCustomerNames } from '../customers/directory';
+  import { PayloadRejectedError, PAYLOAD_CARD_FIELDS } from '../../../lib/privacy/payload';
   import { useApp } from '../../../app/context.svelte';
   import type { ActiveCaseDraft, Device, SharedCase, SiteContact, Visit } from '../../../domain';
   import type { ServiceCard } from '../../../lib/contracts';
@@ -27,6 +28,7 @@
   const store = app.drafts;
   let session = $state.raw<ApprovalSession>();
   let id = '';
+  let orderContact = '';
   let draft = $state.raw<ActiveCaseDraft | null>(null);
   let preview = $state.raw<Preview | null>(null);
   let device = $state.raw<Device | null>(null);
@@ -47,6 +49,7 @@
   let error = $state('');
   let notice = $state('');
   let fixNote = $state(false);
+  let fixCard = $state(false);
   let fixMasks = $state(false);
   // No on-device model: code checks the export and the technician confirms the masks before the preview.
   let withoutModel = $state(false);
@@ -132,6 +135,7 @@
     preview = null;
     error = '';
     fixNote = false;
+    fixCard = false;
     fixMasks = false;
     try {
       if (!id || !(draft = await store.load(id))) throw new Error(s.openCase);
@@ -152,15 +156,18 @@
       if (!record || !order || !found || found.technicianId !== session.technicianId || found.workOrderId !== order.id || order.deviceId !== record.id || record.networkId !== order.networkId) {
         throw new Error(s.assignmentMismatch);
       }
+      orderContact = order.site?.contactName ?? '';
       visit = found;
       device = record;
       withoutModel = !session.review && (await localStatus()) === 'unavailable';
       draft = await ensureMaskedExport(draft);
       if (confirmed && (!draft.maskedExport || await exportDigest(draft.maskedExport) !== confirmedExport)) confirmed = false;
       if (withoutModel && !confirmed) return;
-      preview = await preparePreview(draft, record.model, session.review, withoutModel && confirmed);
+      const names = [...await localCustomerNames(app), orderContact];
+      preview = await preparePreview(draft, record.model, session.review, withoutModel && confirmed, names);
     } catch (e) {
       fixNote = e instanceof PrivateNoteError;
+      fixCard = e instanceof PayloadRejectedError && e.reason === 'contact_data';
       error = e instanceof Error ? e.message : s.checkFailed;
       if (e instanceof MaskReviewError) fixMasks = true;
     } finally { busy = false; }
@@ -234,7 +241,7 @@
         const fresh = await store.load(current.caseId);
         if (!fresh || await draftRevision(fresh) !== current.revision) return 'changed';
         if (!alive || consent !== accepted || version !== data.sharedCase.payload.version) return 'cancelled';
-        await session!.save(data);
+        await session!.save(data, [orderContact, fresh.site?.contactName ?? '']);
         try {
           const removed = await store.removeIfUnchanged(fresh);
           notice = removed ? '' : s.newerDraft;
@@ -252,6 +259,8 @@
       }
     } catch (e) {
       consent = null;
+      fixCard = e instanceof PayloadRejectedError && e.reason === 'contact_data';
+      if (fixCard) preview = null;
       error = e instanceof Error ? e.message : s.sendFailed;
     } finally { busy = false; }
     if (approvedCase) await decide();
@@ -318,8 +327,9 @@
       <Banner kind="stop" title={error} />
       <div class="return-actions">
         {#if fixNote}<Button href="#/tech/capture" size="touch">{s.editCapture}</Button>{/if}
+        {#if fixCard}<Button href="#/tech/check" size="touch">{s.editCard}</Button>{/if}
         {#if fixMasks}<Button href="#/tech/mask" size="touch">{s.editMasks}</Button>{/if}
-        {#if !fixNote && draft}<Button size="touch" variant="link" onclick={refresh}>{s.retry}</Button>{/if}
+        {#if !fixNote && !fixCard && draft}<Button size="touch" variant="link" onclick={refresh}>{s.retry}</Button>{/if}
       </div>
     {/if}
     {#if busy && !preview}<span role="status"><Text variant="caption" tone="muted">{s.checking}</Text></span>{/if}
