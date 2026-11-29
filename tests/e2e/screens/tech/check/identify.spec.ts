@@ -107,8 +107,12 @@ for (const device of devices) for (const width of [390, 1440]) {
   });
 }
 
-test('without Gemini Nano the device and the fault are picked from the pack', async ({ page }, info) => {
+async function manualMode(page: Page) {
   await page.addInitScript(() => { Object.defineProperty(window, 'LanguageModel', { value: undefined }); });
+}
+
+test('without Gemini Nano the device and the fault are picked from the pack', async ({ page }, info) => {
+  await manualMode(page);
   await seed(page, {});
   const leaks = await guardRequests(page);
   await page.goto(base + '?case=identify-demo#/tech/check');
@@ -123,4 +127,52 @@ test('without Gemini Nano the device and the fault are picked from the pack', as
   await expect(page.getByLabel('Nameplate photo')).toHaveCount(0);
   await page.screenshot({ fullPage: true, path: info.outputPath('manual.png') });
   expect(leaks).toEqual([]);
+});
+
+test('an out-of-range citation disappears from Identify and Documentation, including a previously chosen fault', async ({ page }) => {
+  await manualMode(page);
+  await seed(page, { equipment: 'AW-9', symptom: 'E-HP', nextStep: devices[0].fault });
+  await page.goto(base + '?case=identify-demo#/tech/check');
+  const fault = page.getByRole('region', { name: 'Likely fault' });
+  await expect(fault.getByRole('link', { name: /p\. 14/ })).toBeVisible();
+  await page.evaluate(async path => {
+    const { useApp } = await import(path);
+    const { repo } = useApp();
+    const action = await repo.get('fieldActions', 'fa_aw9_clean_hx');
+    await repo.put('fieldActions', { ...action, source: { ...action.source, pdfPage: 900 } });
+  }, '/src/app/context.svelte.ts');
+  await expect(fault.getByText('No approved field action for this model.', { exact: false })).toBeVisible();
+  await expect(fault.getByText(devices[0].fault)).toHaveCount(0);
+  await expect(page.locator('a[href*="#page=900"]')).toHaveCount(0);
+  await fault.getByRole('link', { name: 'What to check →' }).click();
+  await expect(page.getByRole('heading', { name: 'What to do' })).toBeVisible();
+  await expect(page.getByText(devices[0].fault)).toHaveCount(0);
+  await expect(page.locator('a[href*="#page=900"]')).toHaveCount(0);
+});
+
+test('the assigned heat pump and the recognized washer keep both stop rules until identity is confirmed', async ({ page }, info) => {
+  await manualMode(page);
+  await seed(page, { equipment: 'WV-7', symptom: 'E51' });
+  await page.goto(base + '?case=identify-demo#/tech/today');
+  await page.evaluate(async path => {
+    const { useApp } = await import(path);
+    const app = useApp();
+    const order = await app.repo.get('workOrders', 'wo_hp_0001');
+    await app.repo.put('workOrders', { ...order, reportedSymptom: 'Safety switch bypass' });
+    const draft = await app.drafts.load('identify-demo');
+    await app.drafts.save({ ...draft, workOrderId: order.id, visitId: order.visitIds[0], deviceId: order.deviceId });
+    location.hash = '/tech/check';
+  }, '/src/app/context.svelte.ts');
+  const conflict = page.getByText(/Conflicting device models \(AW-9 \/ WV-7\)/);
+  await expect(conflict).toBeVisible();
+  await page.getByRole('link', { name: 'What to check →' }).click();
+  await expect(conflict).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bypassed safety switch' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Water near live parts' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What to do' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Ask the manual' })).toHaveCount(0);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.screenshot({ fullPage: true, path: info.outputPath('model-conflict-' + width + '.png') });
+  }
 });

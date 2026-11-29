@@ -21,7 +21,7 @@ export async function packEvidence(library: DocLibraryEntry[], loadPages: PageLo
       if (!pages[n - 1]) continue;
       const spans = pageSpans(pages[n - 1], source.quote);
       if (spans.length > 1) return null;
-      if (spans.length) matches.push({ docId: entry.id, url: entry.url, pdfPage: n, quote: spans[0] });
+      if (spans.length) matches.push({ docId: entry.id, url: entry.url, title: entry.title, pdfPage: n, quote: spans[0] });
     }
     return matches.length === 1 ? matches[0] : null;
   }
@@ -33,7 +33,7 @@ export async function packEvidence(library: DocLibraryEntry[], loadPages: PageLo
       const checked = citation(threshold.source, source.docId);
       return checked ? [{ ...threshold, source: { pdfPage: checked.pdfPage, quote: checked.quote } }] : [];
     });
-    return [{ ...action, source: { ...action.source, ...source }, thresholds }];
+    return [{ ...action, source: { ...action.source, quote: source.quote }, thresholds }];
   }
 
   return { citation, verifyAction };
