@@ -188,14 +188,15 @@ describe('decideOnSite online', () => {
     expect(decision.docAnswer.citations.map((c) => c.quote)).not.toContain(hxSealAction.source.quote);
   });
 
-  it('stop removes the action quote repeated on another page and keeps unrelated citations', async () => {
+  it('stop cites the rule even when the model quotes only unrelated material', async () => {
     const input = hxBase({ symptom: 'Exposed wiring at the terminal box' });
     input.stopRulePacks = stopPacks;
     input.documents = [{ ...input.documents[0], pages: [...pages, hxSealAction.source.quote] }];
     const duplicate = { docId: hxDoc.id, pdfPage: pages.length + 1, quote: hxSealAction.source.quote.replace(' ', '  ') };
+    const serialEvidence = { docId: hxDoc.id, pdfPage: 2, quote: 'A legible serial number is required for any claim.' };
     const other = { docId: hxDoc.id, pdfPage: unsafeRule.source.pdfPage, quote: unsafeRule.source.quote };
     const { decision } = await decideOnSite(input, deps([{ text: cloudAnswer({
-      kind: 'fix_on_site', fieldActionId: hxSealAction.id, citations: [duplicate, other],
+      kind: 'fix_on_site', fieldActionId: hxSealAction.id, citations: [duplicate, serialEvidence],
     }) }]));
     expect(decision.kind).toBe('stop');
     expect(decision.docAnswer.citations).toEqual([expect.objectContaining(other)]);
@@ -244,7 +245,7 @@ describe('decideOnSite offline', () => {
     );
     expect(decision).toMatchObject({ kind: 'stop', steps: [], origin: 'on_device' });
     expect(decision.docAnswer.answer).toBe(decision.summary);
-    expect(decision.docAnswer.citations).toEqual([]);
+    expect(decision.docAnswer.citations).toEqual([expect.objectContaining(unsafeRule.source)]);
   });
 
   it('runs the guarded local path when the SDK answered on the device instead of the cloud', async () => {
@@ -448,11 +449,14 @@ describe('decideOnSite warranty clause', () => {
   });
 
   // Every first answer and every retry take each value of each dimension; the invariants hold for every pair.
-  it('invariants hold for every pair of first answer and retry', async () => {
+  const scenarios = [false, true].flatMap((offline) => [false, true].flatMap((unsafe) =>
+    [false, true].map((actionSelected) => ({ offline, unsafe, actionSelected }))));
+  it.each(scenarios)('invariants hold offline=$offline unsafe=$unsafe actionSelected=$actionSelected', async ({ offline, unsafe, actionSelected }) => {
     const offTopic = 'Pump curve table for HX-850 at 50 Hz nominal speed and flow.';
     const repeatedFragment = 'leaking mechanical seal';
     const printedClause = 'Warranty — the manufacturer’s  terms apply.';
-    const docPages = [...pages, repeatedFragment, printedClause, offTopic];
+    const prefixed = `Service bulletin: ${hxSealAction.source.quote}`;
+    const docPages = [...pages, repeatedFragment, printedClause, prefixed, offTopic];
     const invented = { docId: hxDoc.id, pdfPage: 1, quote: 'Every seal is covered for the life of the pump.' };
     const clauses: Record<string, Record<string, unknown>> = {
       good: { ...serialClause, quote: serialClause.quote.toUpperCase() }, actionPage: hxSealAction.source,
@@ -462,16 +466,17 @@ describe('decideOnSite warranty clause', () => {
     const citationSets = ['none', 'good', 'invented', 'null', 'repeatedClause', 'single', 'badSingle'] as const;
     const statuses = ['COVERED', 'NOT_COVERED', 'INSUFFICIENT_EVIDENCE', 'NEEDS_REVIEW'];
     const kinds = ['fix_on_site', 'file_warranty_claim', 'collect_evidence', 'escalate', 'stop'];
-    const variants = statuses.flatMap((status) => kinds.flatMap((kind) => Object.keys(clauses).flatMap((clause) =>
+    const validKinds = kinds.filter((kind) => actionSelected || kind !== 'fix_on_site');
+    const variants = statuses.flatMap((status) => validKinds.flatMap((kind) => Object.keys(clauses).flatMap((clause) =>
       citationSets.flatMap((cites) => [false, true].map((stockFirst) => ({ status, kind, clause, cites, stockFirst }))))));
     const stockTurn: Turn = { calls: [{ id: 'stock', name: 'checkPartStock', args: { partNumber: 'HX-SEAL-850' } }] };
     // A stock round is an ordinary model call; only the turns with the JSON answer count as answers.
     const turnsOf = (v: (typeof variants)[number]): Turn[] => [...(v.stockFirst ? [stockTurn] : []), { text: answer(v) }];
     const answer = (v: (typeof variants)[number]) => ({
-      kind: v.kind, fieldActionId: v.kind === 'fix_on_site' ? hxSealAction.id : null,
+      kind: v.kind, fieldActionId: actionSelected ? hxSealAction.id : null,
       summary: 'MODEL_ONLY_INSTRUCTION', missingEvidence: ['nameplate_photo'],
       warranty: { status: v.status, reason: 'Model reason.', ...clauses[v.clause] },
-      citations: { single: { ...serialClause, quote: serialClause.quote.toUpperCase() }, badSingle: invented, none: [], good: [{ ...hxSealAction.source, quote: 'Impellers are covered' }, { ...hxSealAction.source, pdfPage: pages.length + 1, quote: repeatedFragment }], invented: [invented], null: [null], repeatedClause: [clauses[v.clause]] }[v.cites],
+      citations: { single: { ...serialClause, quote: serialClause.quote.toUpperCase() }, badSingle: invented, none: [], good: [{ ...hxSealAction.source, quote: 'Impellers are covered' }, { ...hxSealAction.source, pdfPage: pages.length + 1, quote: repeatedFragment }, { ...hxSealAction.source, pdfPage: docPages.length - 1, quote: prefixed }], invented: [invented], null: [null], repeatedClause: [clauses[v.clause]] }[v.cites],
     });
     const onPage = (page: number, quote: string) => docPages[page - 1]?.includes(quote);
     const input = { ...hxBase(), documents: [{ ...hxBase().documents[0], pages: docPages }] };
@@ -483,22 +488,23 @@ describe('decideOnSite warranty clause', () => {
       const turns = [...turnsOf(first), ...turnsOf(second)];
       const answers = turns.filter((t) => t.text !== undefined).length;
       try {
-        const unsafe = first.stockFirst;
         const scenario = unsafe ? { ...input, payload: hxPayload({ symptom: 'exposed wiring' }), stopRulePacks: stopPacks } : input;
-        const { decision: d } = await decideOnSite(scenario, deps(turns));
-        const answered = answers - turns.filter((t) => t.text !== undefined).length;
+        const { decision: d } = await decideOnSite(scenario, offline ? deps('offline', [{ text: answer(first) }]) : deps(turns));
+        const answered = offline ? 1 : answers - turns.filter((t) => t.text !== undefined).length;
         if (answered < 1 || answered > 2) problems.push(`${label}: ${answered} final answers, at most one retry allowed`);
         const chosen = answered === 1 ? first : second;
-        if (first.cites === 'badSingle' && answered !== 2) problems.push(`${label}: singleton skipped retry`);
-        if (chosen.cites === 'single' && !d.docAnswer.citations.some((c) => c.quote === serialClause.quote)) problems.push(`${label}: singleton lost`);
+        if (!offline && first.cites === 'badSingle' && answered !== 2) problems.push(`${label}: singleton skipped retry`);
+        if (!offline && !unsafe && chosen.cites === 'single' && !d.docAnswer.citations.some((c) => c.quote === serialClause.quote)) problems.push(`${label}: singleton lost`);
         if (d.summary.includes('MODEL_ONLY_INSTRUCTION') || d.docAnswer.answer !== d.summary) problems.push(`${label}: model summary`);
         if (!unsafe && chosen.kind === 'file_warranty_claim' && d.warranty.status === 'COVERED' && d.warranty.quote && d.kind !== 'file_warranty_claim') problems.push(`${label}: supported claim lost`);
         if (d.kind === 'file_warranty_claim' && !(d.warranty.status === 'COVERED' && d.warranty.quote)) problems.push(`${label}: unsupported claim`);
         if (!unsafe && chosen.kind === 'stop' && d.kind !== 'escalate') problems.push(`${label}: unconfirmed stop`);
         if (unsafe && d.kind !== 'stop') problems.push(`${label}: rule did not stop decision`);
-        if (unsafe && chosen.kind === 'fix_on_site') {
-          if (d.docAnswer.citations.some((c) => (c.docId === hxDoc.id && c.pdfPage === 1) || c.quote === repeatedFragment)) problems.push(`${label}: stopped action citation`);
-          if (d.warranty.pdfPage === 1) problems.push(`${label}: stopped action page in warranty`);
+        if (unsafe) {
+          const ruleOnly = d.docAnswer.citations.length === 1 && d.docAnswer.citations.every((c) =>
+            c.quote === unsafeRule.source.quote && c.pdfPage === unsafeRule.source.pdfPage && c.docId === hxDoc.id && c.url === hxDoc.url);
+          if (!ruleOnly || d.warranty.quote !== null || d.warranty.pdfPage !== null) problems.push(`${label}: STOP exposed non-rule evidence or lost its source`);
+          if (d.warranty.reason !== unsafeRule.message || d.partsAvailability.length || d.missingEvidence.length) problems.push(`${label}: STOP retained model output`);
         }
         if (d.warranty.status !== 'NEEDS_REVIEW' && !(d.warranty.quote && d.warranty.pdfPage && onPage(d.warranty.pdfPage, d.warranty.quote))) {
           problems.push(`${label}: position ${d.warranty.status} without a confirmed clause`);

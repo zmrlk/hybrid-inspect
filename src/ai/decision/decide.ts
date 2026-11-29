@@ -463,32 +463,43 @@ function build(
     input.stopRulePacks ?? STOP_RULE_PACKS,
   );
   const stopped = stop.hits.length > 0 || stop.unchecked;
-  // Under a stop rule every text the technician reads leads to the stop, never to the replaced repair.
   const finalSummary = `${offline ? `${OFFLINE_NOTICE}. ` : ''}${stopped ? stop.nextStep! : summary}`;
-  const blockedSources = stopped && action ? [action.source, ...(actionCitation ? [actionCitation] : [])] : [];
-  const blocked = (docId: unknown, page: number | null, quote: string) => blockedSources.some((source) =>
-    (source.docId === docId && source.pdfPage === page) || norm(source.quote).includes(norm(quote)));
-  const shownCitations = citations.filter((c) => !blocked(c.docId, c.pdfPage, c.quote));
-  if (warranty.quote && blocked(proposal.warranty?.docId, warranty.pdfPage, warranty.quote)) {
-    Object.assign(warranty, { status: 'NEEDS_REVIEW', quote: null, pdfPage: null, reason: stop.nextStep });
+  const provenance = { origin: proposal.origin, ms: proposal.ms, bytesSent: proposal.bytesSent };
+  const docAnswer = {
+    ...provenance, question: payload.card.symptom ?? 'Next step at the device', answer: finalSummary,
+    outsideLibrary: false, searchEntryPoint: null, webSearchQueries: [], urlsRead: [],
+  };
+  if (stopped) {
+    // A rule names a page and a quote, but no document. Link only an unambiguous match on that page.
+    const ruleCitations: DocCitation[] = [];
+    for (const { source } of stop.hits) {
+      const matches = docs.filter((doc) => doc.pages?.[source.pdfPage - 1]?.includes(source.quote));
+      if (matches.length !== 1) continue;
+      const { id, url } = matches[0].entry;
+      if (!ruleCitations.some((c) => c.docId === id && c.pdfPage === source.pdfPage && c.quote === source.quote)) {
+        ruleCitations.push({ ...source, docId: id, url, source: 'library' });
+      }
+    }
+    return {
+      ...provenance, decidedAt: input.now, kind: stop.kind!, fieldActionId: null, stopRuleIds: stop.stopRuleIds,
+      summary: finalSummary, steps: [], safetyFirst: [], requiredQualifications: [], qualified: true,
+      partsAvailability: [], missingEvidence: [], docAnswer: { ...docAnswer, citations: ruleCitations },
+      warranty: { status: 'NEEDS_REVIEW', reason: stop.nextStep!, pdfPage: null, quote: null, parts: [], repairSteps: [], missingEvidence: [] },
+    };
   }
 
   const partNumbers = new Set([...proposal.checkedParts, ...(action?.parts.map((p) => p.partNumber) ?? [])]);
   const availability = [...partNumbers].map((pn) => stockOf(input, pn));
   return {
     kind: stop.kind ?? kind,
-    fieldActionId: stopped ? null : action?.id ?? null,
+    fieldActionId: action?.id ?? null,
     stopRuleIds: stop.stopRuleIds,
     summary: finalSummary,
-    safetyFirst: stopped || !action || !qualified ? [] : [...action.safety],
+    safetyFirst: !action || !qualified ? [] : [...action.safety],
     requiredQualifications: action ? [...action.requiredQualifications] : [],
     qualified,
     steps: stop.steps,
-    docAnswer: {
-      question: payload.card.symptom ?? 'Next step at the device', answer: finalSummary, citations: shownCitations, outsideLibrary: false,
-      searchEntryPoint: null, webSearchQueries: [], urlsRead: [],
-      origin: proposal.origin, ms: proposal.ms, bytesSent: proposal.bytesSent,
-    },
+    docAnswer: { ...docAnswer, citations },
     warranty: {
       ...warranty,
       parts: warranty.status === 'COVERED'
