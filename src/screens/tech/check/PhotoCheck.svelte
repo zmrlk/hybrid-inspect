@@ -237,6 +237,7 @@
       <div class="side">
         {#if retake}
           <Banner kind="stop" title={quality ? qualityLabel[quality] : s.photoUnchecked}>{s.exportBlocked}</Banner>
+          <Button variant="primary" size="touch" block href="#/tech/capture">{s.retakePhoto}</Button>
         {:else if !photoUrl}
           <Banner kind="attention" title={s.noPhoto} />
         {:else if !draft.review && model === 'unavailable'}
@@ -280,14 +281,16 @@
             onsave={(card, read) => saveCard(card, false, read)} onedit={edit} />
         {/if}
         {#if saved}<Banner kind="info" title={saved} />{/if}
-        {#if retake || !photoUrl}
-          <Button variant="primary" size="touch" block href="#/tech/capture">{retake ? s.retakePhoto : s.addPhoto}</Button>
+        {#if !retake}
+        {#if !photoUrl}
+          <Button variant="primary" size="touch" block href="#/tech/capture">{s.addPhoto}</Button>
         {:else if draft.review}
           <Button variant="primary" size="touch" block disabled={!!busy} href="#/tech/mask">{s.reviewLeaves}</Button>
         {:else if model === 'unavailable'}
           <Button variant="primary" size="touch" block disabled={!!busy} onclick={edit}>{s.fillManually}</Button>
         {:else}
           <Button variant="primary" size="touch" block disabled={!!busy} onclick={runCheck}>{s.checkPhoto}</Button>
+        {/if}
         {/if}
         <div class="links">
           {#if photoUrl && !retake}<Button variant="link" size="touch" href="#/tech/capture">{s.retakePhoto}</Button>{/if}

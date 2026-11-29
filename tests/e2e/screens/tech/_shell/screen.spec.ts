@@ -79,13 +79,13 @@ test('each tab opens a fresh case offline and the previous device draft stays sa
   for (const tab of tabs) {
     const link = navigation.getByRole('link', { name: new RegExp('^' + tab) });
     await link.click();
-    await expect(selected).toHaveAccessibleName(new RegExp('^' + (tab === 'Capture' ? 'Today' : tab)));
+    await expect(selected).toHaveAccessibleName(new RegExp('^' + tab));
     await capture.click();
     await expect(page).toHaveURL(/\?case=[0-9a-f-]{36}#\/tech\/capture$/);
     const id = new URL(page.url()).searchParams.get('case')!;
     expect(ids.has(id)).toBe(false);
     ids.add(id);
-    await expect(selected).toHaveAccessibleName('Today');
+    await expect(selected).toHaveAccessibleName('Capture');
     await expect(capture).toHaveCSS('outline-style', 'none');
     await openNote();
     await expect(field).toBeEnabled();
