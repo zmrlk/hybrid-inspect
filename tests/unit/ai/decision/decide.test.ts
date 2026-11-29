@@ -400,9 +400,9 @@ describe('decideOnSite action source', () => {
 
   it('an action source whose quote is no longer in the document is not shown', async () => {
     const input = { ...hxBase(), documents: [{ ...hxBase().documents[0], pages: pages.map((p) => p.replace(hxSealAction.source.quote, '')) }] };
-    const { decision } = await decideOnSite(input, deps([{ text: repair() }]));
+    const { decision } = await decideOnSite(input, deps([{ text: repair() }, { text: repair() }]));
     expect(decision.docAnswer.citations.map((c) => c.quote)).not.toContain(hxSealAction.source.quote);
-    expect(decision.steps).toEqual(hxSealAction.steps);
+    expect(decision.steps).toEqual([]);
   });
 });
 
@@ -503,6 +503,7 @@ describe('decideOnSite warranty clause', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(input.now));
     const repo = createMemoryRepository('decision-acceptance', {
+      workOrders: example.WorkOrder.map(order => ({ ...order, reportedSymptom: 'Routine service' })) as import('../../../../src/domain').WorkOrder[],
       devices: example.Device as Device[], devicePacks: [input.pack], technicians: [input.technician as Technician],
       fieldActions: [...input.actions], docLibrary: [...input.library], partStock: [...input.stock],
     });
@@ -1029,7 +1030,7 @@ describe('thresholds from the pack data', () => {
 
   it('a threshold whose quote is not on the manual page is not compared and does not block the decision', async () => {
     const input = { ...hpBase(), readings: [{ key: threshold.reading, value: 11.2, unit: 'K' }] };
-    input.documents = [{ ...input.documents[0], pages: ['Unrelated page text.'] }];
+    input.documents = [{ ...input.documents[0], pages: [hpAction.source.quote] }];
     const { decision } = await decideOnSite(input, fixHx());
     expect(decision.summary).toBe(`${hpAction.title}.`);
     expect(decision.steps).toEqual(hpAction.steps);

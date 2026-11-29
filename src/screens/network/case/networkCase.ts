@@ -1,7 +1,7 @@
 import { strings as s } from './strings';
 import { get, writable } from 'svelte/store';
 import {
-  cancelReply, manualDraft, openReply, ReplyRejectedError, runReplyDraft, sendReply,
+  cancelReply, caseContactNames, manualDraft, openReply, ReplyRejectedError, runReplyDraft, sendReply,
   type DraftOrigin, type ReplySession,
 } from '../../../ai/reply-draft/reply';
 import type { AppContext } from '../../../app/context.svelte';
@@ -145,7 +145,15 @@ export function openNetworkCase(app: Scope, generate = runReplyDraft) {
     if (!shared || !canReply() || reply !== 'closed') return;
     const request = ++generation;
     patch({ reply: 'generating', notice: '' });
-    const result = suggest ? await generate({ sharedCase: shared, messages }) : manualDraft(caseId);
+    let result = manualDraft(caseId);
+    if (suggest) {
+      try {
+        const contactNames = await caseContactNames(repo, shared);
+        result = await generate({ sharedCase: shared, messages, contactNames });
+      } catch {
+        result = manualDraft(caseId, 'The case contacts could not be checked.');
+      }
+    }
     if (request !== generation || !canReply()) return;
     draft = openReply(result);
     replyId = crypto.randomUUID();
@@ -160,8 +168,10 @@ export function openNetworkCase(app: Scope, generate = runReplyDraft) {
     const { text } = get(state);
     patch({ reply: 'sending', notice: '' });
     try {
+      const shared = await repo.get('cases', caseId);
+      const contactNames = await caseContactNames(repo, shared);
       await sendReply(current, text, {
-        caseId, from: { role: role.id, id: uid }, newId: () => replyId,
+        contactNames, caseId, from: { role: role.id, id: uid }, newId: () => replyId,
         now: () => firstSendAt ??= new Date().toISOString(), save: m => repo.put('messages', m),
       });
       if (current !== draft || !inScope()) return;

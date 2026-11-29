@@ -7,6 +7,12 @@
   import { strings as s } from './strings';
   import { createToday } from './today.svelte';
 
+  function openMaps(address: string | null) {
+    if (address && window.confirm(s.shareAddress(address))) {
+      window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address), '_blank', 'noopener,noreferrer');
+    }
+  }
+
   const app = useApp();
   const today = createToday(app);
   let details = $state(false);
@@ -116,8 +122,7 @@
       <strong>{v.time} · {v.title}</strong>
       {#if v.row.symptom}<p>{v.row.symptom}</p>{/if}
       {#if v.row.address}
-        <Button variant="link" size="touch" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v.row.address)}
-          target="_blank" rel="noopener noreferrer" aria-label={s.openInMaps(v.row.address)}>{v.row.address}</Button>
+        <Button variant="link" size="touch" onclick={() => openMaps(v.row.address)} aria-label={s.openInMaps(v.row.address)}>{v.row.address}</Button>
       {/if}
     </div>
   {/each}

@@ -62,7 +62,7 @@ export function approveDiagnosticCard(card: DiagnosticCard): void {
   approvals.set(card, new Date().toISOString());
 }
 
-type Context = Pick<DecisionInput, 'pack' | 'actions' | 'documents' | 'technician' | 'stock' | 'now'>;
+type Context = Pick<DecisionInput, 'pack' | 'actions' | 'documents' | 'technician' | 'stock' | 'now' | 'localStopIds'>;
 type CloudModel = Pick<GenerativeModel, 'generateContent'>;
 const READ_CARD = 'readApprovedDiagnosticCard';
 
@@ -147,7 +147,7 @@ export async function diagnose(card: DiagnosticCard, context: Context, cloudMode
   const { decision } = await decideOnSite({
     pack, technician, actions: context.actions, documents, library: documents.map(d => d.entry),
     stock: context.stock.filter(s => s.networkId === technician.networkId), now: context.now,
-    payload, image: null, errorCodes: [fault.value],
+    localStopIds: context.localStopIds, payload, image: null, errorCodes: [fault.value],
     readings: card.readings.filter(r => r.key.startsWith('sensor.')).map(r => ({ key: r.key, value: Number(r.value), unit: r.unit })),
   }, {
     online: () => true, localModel: () => { throw new CloudError('network'); },
