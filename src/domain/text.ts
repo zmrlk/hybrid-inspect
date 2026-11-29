@@ -20,9 +20,22 @@ export function hasForbiddenText(value: unknown): boolean {
   return false;
 }
 
+/** Unicode default full case folding, independent of the user's locale. */
+export function foldCase(value: string): string {
+  if (/^[\x00-\x7f]*$/.test(value)) return value.toLowerCase();
+  // Uppercase expansion followed by per-letter lowercase agrees with the Unicode C/F
+  // mappings except for dotless i, capital sharp S and Cherokee (which folds to uppercase).
+  return Array.from(value, letter => {
+    if (letter === 'ı') return letter;
+    if (letter === 'ẞ') return 'ss';
+    if (/\p{Script=Cherokee}/u.test(letter)) return letter.toUpperCase();
+    return letter.toUpperCase().toLowerCase();
+  }).join('');
+}
+
 /** Comparison key for permitted natural language; source spelling stays on the citation. */
 export function normalizeText(value: string): string {
-  return value.normalize('NFC').replace(/[\p{Z}\t\n\r]+/gu, ' ').replace(/^ | $/g, '').toLowerCase().normalize('NFC');
+  return foldCase(value.normalize('NFC')).normalize('NFC').replace(/[\p{Z}\t\n\r]+/gu, ' ').replace(/^ | $/g, '');
 }
 
 export function isBlank(value: string): boolean {
