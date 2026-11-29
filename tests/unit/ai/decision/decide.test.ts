@@ -371,7 +371,7 @@ describe('decideOnSite warranty clause', () => {
     const { decision } = await decideOnSite(hxBase(), deps([{ text: position('INSUFFICIENT_EVIDENCE', serialClause) }], [], log));
     expect(log).toHaveLength(1);
     expect(decision.warranty).toMatchObject({ status: 'INSUFFICIENT_EVIDENCE', pdfPage: 2, quote: serialClause.quote });
-    expect(decision.summary).toBe('Retake the nameplate photo.');
+    expect(decision.summary).toBe(`Collect: nameplate photo. Warranty: INSUFFICIENT_EVIDENCE (p. 2): ${serialClause.quote}`);
   });
 
   it('a position without a clause is asked once more, and the retried clause gets the page where it is', async () => {
@@ -450,15 +450,18 @@ describe('decideOnSite warranty clause', () => {
   // Every first answer and every retry take each value of each dimension; the invariants hold for every pair.
   it('invariants hold for every pair of first answer and retry', async () => {
     const offTopic = 'Pump curve table for HX-850 at 50 Hz nominal speed and flow.';
-    const docPages = [...pages, offTopic];
+    const repeatedFragment = 'leaking mechanical seal';
+    const printedClause = 'Warranty — the manufacturer’s  terms apply.';
+    const docPages = [...pages, repeatedFragment, printedClause, offTopic];
     const invented = { docId: hxDoc.id, pdfPage: 1, quote: 'Every seal is covered for the life of the pump.' };
     const clauses: Record<string, Record<string, unknown>> = {
-      good: serialClause, invented, empty: { ...serialClause, quote: '' }, missing: { docId: null, pdfPage: null, quote: null },
+      good: { ...serialClause, quote: serialClause.quote.toUpperCase() }, actionPage: hxSealAction.source,
+      typography: { docId: hxDoc.id, pdfPage: 1, quote: "warranty - the manufacturer's terms apply." }, invented, empty: { ...serialClause, quote: '' }, missing: { docId: null, pdfPage: null, quote: null },
       short: { ...serialClause, quote: 'serial number' }, offTopic: { docId: hxDoc.id, pdfPage: docPages.length, quote: offTopic },
     };
-    const citationSets = ['none', 'good', 'invented', 'null', 'repeatedClause'] as const;
+    const citationSets = ['none', 'good', 'invented', 'null', 'repeatedClause', 'single', 'badSingle'] as const;
     const statuses = ['COVERED', 'NOT_COVERED', 'INSUFFICIENT_EVIDENCE', 'NEEDS_REVIEW'];
-    const kinds = ['fix_on_site', 'file_warranty_claim', 'collect_evidence', 'escalate'];
+    const kinds = ['fix_on_site', 'file_warranty_claim', 'collect_evidence', 'escalate', 'stop'];
     const variants = statuses.flatMap((status) => kinds.flatMap((kind) => Object.keys(clauses).flatMap((clause) =>
       citationSets.flatMap((cites) => [false, true].map((stockFirst) => ({ status, kind, clause, cites, stockFirst }))))));
     const stockTurn: Turn = { calls: [{ id: 'stock', name: 'checkPartStock', args: { partNumber: 'HX-SEAL-850' } }] };
@@ -466,12 +469,11 @@ describe('decideOnSite warranty clause', () => {
     const turnsOf = (v: (typeof variants)[number]): Turn[] => [...(v.stockFirst ? [stockTurn] : []), { text: answer(v) }];
     const answer = (v: (typeof variants)[number]) => ({
       kind: v.kind, fieldActionId: v.kind === 'fix_on_site' ? hxSealAction.id : null,
-      summary: 'Covered by warranty: file a claim now.', missingEvidence: ['nameplate_photo'],
+      summary: 'MODEL_ONLY_INSTRUCTION', missingEvidence: ['nameplate_photo'],
       warranty: { status: v.status, reason: 'Model reason.', ...clauses[v.clause] },
-      citations: { none: [], good: [serialClause], invented: [invented], null: [null], repeatedClause: [clauses[v.clause]] }[v.cites],
+      citations: { single: { ...serialClause, quote: serialClause.quote.toUpperCase() }, badSingle: invented, none: [], good: [{ ...hxSealAction.source, quote: 'Impellers are covered' }, { ...hxSealAction.source, pdfPage: pages.length + 1, quote: repeatedFragment }], invented: [invented], null: [null], repeatedClause: [clauses[v.clause]] }[v.cites],
     });
-    const simple = (t: string) => t.toLowerCase().replace(/\s+/g, ' ').trim();
-    const onPage = (page: number, quote: string) => simple(docPages[page - 1] ?? '').includes(simple(quote));
+    const onPage = (page: number, quote: string) => docPages[page - 1]?.includes(quote);
     const input = { ...hxBase(), documents: [{ ...hxBase().documents[0], pages: docPages }] };
 
     const problems: string[] = [];
@@ -481,12 +483,22 @@ describe('decideOnSite warranty clause', () => {
       const turns = [...turnsOf(first), ...turnsOf(second)];
       const answers = turns.filter((t) => t.text !== undefined).length;
       try {
-        const { decision: d } = await decideOnSite(input, deps(turns));
+        const unsafe = first.stockFirst;
+        const scenario = unsafe ? { ...input, payload: hxPayload({ symptom: 'exposed wiring' }), stopRulePacks: stopPacks } : input;
+        const { decision: d } = await decideOnSite(scenario, deps(turns));
         const answered = answers - turns.filter((t) => t.text !== undefined).length;
         if (answered < 1 || answered > 2) problems.push(`${label}: ${answered} final answers, at most one retry allowed`);
-        if (d.warranty.quote === null) {
-          if (d.kind === 'file_warranty_claim') problems.push(`${label}: claim without a confirmed clause`);
-          if (/covered|file a claim/i.test(d.summary) || /covered|file a claim/i.test(d.docAnswer.answer)) problems.push(`${label}: model text without a clause`);
+        const chosen = answered === 1 ? first : second;
+        if (first.cites === 'badSingle' && answered !== 2) problems.push(`${label}: singleton skipped retry`);
+        if (chosen.cites === 'single' && !d.docAnswer.citations.some((c) => c.quote === serialClause.quote)) problems.push(`${label}: singleton lost`);
+        if (d.summary.includes('MODEL_ONLY_INSTRUCTION') || d.docAnswer.answer !== d.summary) problems.push(`${label}: model summary`);
+        if (!unsafe && chosen.kind === 'file_warranty_claim' && d.warranty.status === 'COVERED' && d.warranty.quote && d.kind !== 'file_warranty_claim') problems.push(`${label}: supported claim lost`);
+        if (d.kind === 'file_warranty_claim' && !(d.warranty.status === 'COVERED' && d.warranty.quote)) problems.push(`${label}: unsupported claim`);
+        if (!unsafe && chosen.kind === 'stop' && d.kind !== 'escalate') problems.push(`${label}: unconfirmed stop`);
+        if (unsafe && d.kind !== 'stop') problems.push(`${label}: rule did not stop decision`);
+        if (unsafe && chosen.kind === 'fix_on_site') {
+          if (d.docAnswer.citations.some((c) => (c.docId === hxDoc.id && c.pdfPage === 1) || c.quote === repeatedFragment)) problems.push(`${label}: stopped action citation`);
+          if (d.warranty.pdfPage === 1) problems.push(`${label}: stopped action page in warranty`);
         }
         if (d.warranty.status !== 'NEEDS_REVIEW' && !(d.warranty.quote && d.warranty.pdfPage && onPage(d.warranty.pdfPage, d.warranty.quote))) {
           problems.push(`${label}: position ${d.warranty.status} without a confirmed clause`);
@@ -496,7 +508,7 @@ describe('decideOnSite warranty clause', () => {
         problems.push(`${label}: threw ${(e as Error).message}`);
       }
     }
-    expect(problems).toEqual([]);
+    expect(problems.slice(0, 5)).toEqual([]);
   });
 });
 

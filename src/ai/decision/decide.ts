@@ -223,6 +223,28 @@ export function dispatchStockCall(call: FunctionCall, input: DecisionInput): Rec
 
 // ---- Citations.
 
+/** Match flexible model typography while retaining the exact span from the source. */
+function pageQuote(pages: readonly string[], text: string, stated: unknown, accepts = (_page: string) => true) {
+  const equivalents: Record<string, string> = { "'": "['‘’]", '"': '["“”]', '-': '[-–—]', ' ': '\\s+' };
+  const pattern = [...norm(text)].map((ch) => equivalents[ch] ?? ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('');
+  const match = (index: number) => {
+    const page = pages[index];
+    if (!page || !accepts(page)) return null;
+    const quote = expression.exec(page)?.[0];
+    return quote ? { pdfPage: index + 1, quote } : null;
+  };
+  const expression = new RegExp(pattern, 'iu');
+  if (typeof stated === 'number' && Number.isInteger(stated)) {
+    const found = match(stated - 1);
+    if (found) return found;
+  }
+  for (let index = 0; index < pages.length; index++) {
+    const found = match(index);
+    if (found) return found;
+  }
+  return null;
+}
+
 /**
  * Returns the citation with the page where the quote really is; without page text only a quote the
  * network already verified is kept, otherwise null.
@@ -240,16 +262,10 @@ function checkCitation(
   const base = { docId: doc.entry.id, url: doc.entry.url, source: 'library' as const, quote: c.quote };
   if (!doc.pages) {
     const known = verified.find((v) => v.docId === doc.entry.id && norm(v.quote) === norm(c.quote as string));
-    return known ? { ...base, pdfPage: known.pdfPage } : null;
+    return known ? { ...base, pdfPage: known.pdfPage, quote: known.quote } : null;
   }
-  const quote = norm(c.quote);
-  const stated = typeof c.pdfPage === 'number' && Number.isInteger(c.pdfPage) ? c.pdfPage : null;
-  if (stated !== null && stated >= 1 && stated <= doc.pages.length && norm(doc.pages[stated - 1]).includes(quote)) {
-    return { ...base, pdfPage: stated };
-  }
-  const actual = doc.pages.findIndex((p) => norm(p).includes(quote));
-  if (actual < 0) return reject(`quote is not in ${doc.entry.id}: "${c.quote}"`, c);
-  return { ...base, pdfPage: actual + 1 };
+  const found = pageQuote(doc.pages, c.quote, c.pdfPage);
+  return found ? { ...base, ...found } : reject(`quote is not in ${doc.entry.id}`, c);
 }
 
 /** {@link checkCitation} for a quote that comes from approved data: a quote that fails is not shown. */
@@ -266,7 +282,6 @@ function citeOrDrop(c: { docId: unknown; pdfPage: unknown; quote: unknown }, doc
 interface Proposal {
   kind: DecisionKind;
   fieldActionId: string | null;
-  summary: string;
   /** As the model gave them, so entries may be malformed; {@link screen} sorts them out. */
   citations: unknown[];
   warranty: { status: unknown; reason: unknown; docId: unknown; pdfPage: unknown; quote: unknown } | null;
@@ -277,12 +292,17 @@ interface Proposal {
   bytesSent: number;
 }
 
-function readProposal(raw: Record<string, unknown>): Pick<Proposal, 'kind' | 'fieldActionId' | 'summary'> {
-  const { kind, fieldActionId, summary } = raw;
+function readProposal(raw: Record<string, unknown>, cloud: boolean): Pick<Proposal, 'kind' | 'fieldActionId' | 'citations' | 'warranty' | 'missingEvidence'> {
+  const { kind, fieldActionId } = raw;
   if (!DECISION_KINDS.includes(kind as DecisionKind)) reject(`unknown decision kind ${String(kind)}`, raw);
   if (fieldActionId !== null && typeof fieldActionId !== 'string') reject('fieldActionId must be a string or null', raw);
-  if (typeof summary !== 'string' || summary.trim() === '') reject('summary is empty', raw);
-  return { kind: kind as DecisionKind, fieldActionId: fieldActionId as string | null, summary: (summary as string).trim() };
+  const w = cloud ? raw.warranty as Record<string, unknown> | undefined : undefined;
+  return {
+    kind: kind as DecisionKind, fieldActionId: fieldActionId as string | null,
+    citations: cloud ? (Array.isArray(raw.citations) ? raw.citations : [raw.citations]) : [],
+    warranty: w ? { status: w.status, reason: w.reason, docId: w.docId ?? null, pdfPage: w.pdfPage ?? null, quote: w.quote ?? null } : null,
+    missingEvidence: cloud && Array.isArray(raw.missingEvidence) ? raw.missingEvidence : [],
+  };
 }
 
 const catalogueLine = (a: FieldAction) => ({
@@ -330,12 +350,8 @@ ${cardText(payload, input.errorCodes ?? [])}${correction ? `\n${correction}` : '
     const calls = response.functionCalls() ?? [];
     if (calls.length === 0) {
       const raw = parseJson(response.text());
-      const w = raw.warranty as Record<string, unknown> | undefined;
       return {
-        ...readProposal(raw),
-        citations: Array.isArray(raw.citations) ? raw.citations : reject('citations must be an array', raw),
-        warranty: w ? { status: w.status, reason: w.reason, docId: w.docId ?? null, pdfPage: w.pdfPage ?? null, quote: w.quote ?? null } : null,
-        missingEvidence: Array.isArray(raw.missingEvidence) ? raw.missingEvidence : [],
+        ...readProposal(raw, true),
         checkedParts, origin: 'in_cloud', ms: Math.round(performance.now() - started), bytesSent,
       };
     }
@@ -358,7 +374,7 @@ Catalogue: ${JSON.stringify(catalogue.map(catalogueLine))}
 ${cardText(payload, input.errorCodes ?? [])}`;
   const { text, ms } = await generateOnDevice(model, [{ type: 'text', text: prompt }]);
   return {
-    ...readProposal(parseJson(text)), citations: [], warranty: null, missingEvidence: [], checkedParts: [],
+    ...readProposal(parseJson(text), false), checkedParts: [],
     origin: 'on_device', ms, bytesSent: 0,
   };
 }
@@ -427,12 +443,9 @@ function build(
     EVIDENCE_KINDS.includes(m as EvidenceKind) ? (m as EvidenceKind) : reject(`unknown evidence kind ${String(m)}`, proposal));
 
   const warranty = warrantyOf(screened, cause, offline);
-  // Without a confirmed clause the model's text may still propose the claim or call the repair covered.
-  const confirmed = warranty.quote !== null;
-  let summary = confirmed
-    ? [proposal.summary, ...findings.map(describeFinding)].join(' ')
-    : summaryWithoutClause(kind, action, missingEvidence, findings, cause !== null);
-  if (!confirmed && kind === 'file_warranty_claim') kind = 'escalate';
+  if (kind === 'file_warranty_claim' && !(warranty.status === 'COVERED' && warranty.quote)) kind = 'escalate';
+  if (kind === 'stop') kind = 'escalate';
+  let summary = proposal.kind === 'stop' ? 'Safety review required. Ask the network before proceeding.' : decisionSummary(kind, action, missingEvidence, findings, cause !== null, warranty);
   let qualified = true;
   if (action) {
     const gaps = eligibilityGaps(input.technician, action, input.now.slice(0, 10));
@@ -452,9 +465,13 @@ function build(
   const stopped = stop.hits.length > 0 || stop.unchecked;
   // Under a stop rule every text the technician reads leads to the stop, never to the replaced repair.
   const finalSummary = `${offline ? `${OFFLINE_NOTICE}. ` : ''}${stopped ? stop.nextStep! : summary}`;
-  const shownCitations = stopped && actionCitation
-    ? citations.filter((c) => c.docId !== actionCitation.docId || norm(c.quote) !== norm(actionCitation.quote))
-    : citations;
+  const blockedSources = stopped && action ? [action.source, ...(actionCitation ? [actionCitation] : [])] : [];
+  const blocked = (docId: unknown, page: number | null, quote: string) => blockedSources.some((source) =>
+    (source.docId === docId && source.pdfPage === page) || norm(source.quote).includes(norm(quote)));
+  const shownCitations = citations.filter((c) => !blocked(c.docId, c.pdfPage, c.quote));
+  if (warranty.quote && blocked(proposal.warranty?.docId, warranty.pdfPage, warranty.quote)) {
+    Object.assign(warranty, { status: 'NEEDS_REVIEW', quote: null, pdfPage: null, reason: stop.nextStep });
+  }
 
   const partNumbers = new Set([...proposal.checkedParts, ...(action?.parts.map((p) => p.partNumber) ?? [])]);
   const availability = [...partNumbers].map((pn) => stockOf(input, pn));
@@ -516,12 +533,7 @@ function warrantyClause(w: NonNullable<Proposal['warranty']>, docs: readonly Pac
   if (!doc?.pages || typeof w.quote !== 'string') return null;
   const quote = norm(w.quote);
   if ([...quote].length < MIN_CLAUSE_CHARS) return null;
-  const holds = (page: string) => norm(page).includes(quote) && WARRANTY_WORD.test(page);
-  const stated = typeof w.pdfPage === 'number' && Number.isInteger(w.pdfPage) ? w.pdfPage : 0;
-  const index = stated >= 1 && stated <= doc.pages.length && holds(doc.pages[stated - 1])
-    ? stated - 1
-    : doc.pages.findIndex(holds);
-  return index < 0 ? null : { pdfPage: index + 1, quote: w.quote.trim() };
+  return pageQuote(doc.pages, w.quote, w.pdfPage, (page) => WARRANTY_WORD.test(page));
 }
 
 /** A model answer after the check at the model boundary. */
@@ -571,17 +583,15 @@ function shortfall(s: Screened): string | null {
   return positionShortfall(s) ?? `the model quoted text that is not in the pack documentation. ${reasonOf(s.proposal.warranty)}`.trim();
 }
 
-/**
- * The summary of a decision without a confirmed warranty clause. Code writes all of it from data, because
- * the model's own text may still propose the claim or call the repair covered.
- */
-function summaryWithoutClause(
-  kind: DecisionKind, action: FieldAction | null, missing: readonly EvidenceKind[], findings: ThresholdFinding[], noCitation: boolean,
+function decisionSummary(
+  kind: DecisionKind, action: FieldAction | null, missing: readonly EvidenceKind[], findings: ThresholdFinding[],
+  noCitation: boolean, warranty: WarrantyVerdict,
 ): string {
   const lead = kind === 'fix_on_site' && action ? `${action.title}.`
     : kind === 'collect_evidence' && missing.length ? `Collect: ${missing.map((m) => m.replaceAll('_', ' ')).join(', ')}.`
-      : '';
-  const note = noCitation ? NO_CITATION_NOTE : lead ? '' : NO_CLAUSE_NOTE;
+      : kind === 'file_warranty_claim' ? 'File a warranty claim.'
+        : kind === 'escalate' && warranty.quote ? 'Ask the network to review the case.' : '';
+  const note = warranty.quote ? `Warranty: ${warranty.status} (p. ${warranty.pdfPage}): ${warranty.quote}` : noCitation ? NO_CITATION_NOTE : lead ? '' : NO_CLAUSE_NOTE;
   return [lead, ...findings.map(describeFinding), note].filter(Boolean).join(' ');
 }
 
