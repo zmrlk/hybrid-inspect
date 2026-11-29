@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CatalogReply from './CatalogReply.svelte';
   import { useApp } from '../../../app/context.svelte';
   import { caseCode } from '../../../lib/format/caseCode';
   import { DEFAULT_ROLES } from '../../../domain';
@@ -85,7 +86,7 @@
       {#if serial}<Badge tone="neutral" mono>{serial}</Badge>{/if}
       {#if result}<Badge tone={result.tone}>{result.label}</Badge>{/if}
     </div>
-    {#if canSend}
+    {#if canSend && shared.visitId}
       <Button variant="primary" disabled={$review.reply !== 'editing' || !$review.text.trim()} onclick={() => review?.approve()}>{s.sendReply}</Button>
     {/if}
   </header>
@@ -181,7 +182,9 @@
             </div>
           </Card>
         {/each}
-        {#if canSend}
+        {#if canSend && !shared.visitId}
+          {#key shared.id}<CatalogReply {shared} />{/key}
+        {:else if canSend}
           <div class="composer">
             <div class="grow"><Field multiline label="{s.replyTo} {tech ?? s.technician} ({code})" value={$review.text}
               disabled={sending || $review.reply === 'generating'} oninput={type}

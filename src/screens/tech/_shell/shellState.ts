@@ -13,7 +13,8 @@ type ShellContext = { session: Pick<AppContext['session'], 'can'> };
 
 /** Hash links keep the active case in the query string while switching screens. */
 export function shellState(app: ShellContext, routes: ReadonlyMap<string, Pick<ScreenRoute, 'permission'>>, path: string) {
-  const activePath = caseRoutes.has(path) ? '/tech/today' : path;
+  const capturing = ['/tech/capture', '/tech/check', '/tech/mask', '/tech/approve'].includes(path);
+  const activePath = capturing ? '/tech/capture' : caseRoutes.has(path) ? '/tech/today' : path;
   const tabs = sections.flatMap(path => {
     const route = routes.get(path);
     if (!route || !app.session.can(route.permission)) return [];

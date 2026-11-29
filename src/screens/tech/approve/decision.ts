@@ -47,6 +47,7 @@ export function workOrderSafety(pack: DecisionInput['pack'], reportedSymptom: st
 }
 
 async function orderStops(repo: Repository, record: SharedCase, pack: DecisionInput['pack'], observed?: WorkOrder | null) {
+  if (!record.workOrderId) return [];
   const order = observed === undefined ? await repo.get('workOrders', record.workOrderId) : observed;
   if (!order || order.id !== record.workOrderId) throw new Error(s.sharedChanged);
   const verdict = workOrderSafety(pack, order.reportedSymptom);

@@ -1,3 +1,4 @@
+import { caseCode } from '../../../lib/format/caseCode';
 import { strings as s } from './strings';
 import type { Company, SharedCase, Technician, Visit, WarrantyClaim } from '../../../domain';
 import type { QueueTriage } from '../../../ai/queue-triage/triage';
@@ -36,7 +37,7 @@ export function presentCase(
   if (needsDecision) flags.push('Needs decision');
   const serial = c.payload.device.serialNumber?.trim() || c.payload.card.serialNumber?.trim();
   const model = c.payload.card.equipment?.trim() || c.payload.device.model?.trim() || s.unknownDevice;
-  const number = /^C-\d+$/i.test(c.id) ? c.id : undefined;
+  const number = !c.visitId ? caseCode(c) : /^C-\d+$/i.test(c.id) ? c.id : undefined;
   const evidence = Object.values(claim?.evidence ?? {});
   const count = evidence.length ? `${evidence.filter(item => item.present).length}/${evidence.length}` : undefined;
   const state = fixture?.state ?? (claim ? claimLabels[claim.status] : row.completeness);

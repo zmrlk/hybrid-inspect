@@ -208,7 +208,7 @@ test('the demo heat pump case arrives from the decision as fixed at 390 px', asy
   await peer.evaluate(async () => {
     const repo = window.closeTestRepo;
     const demo = (await repo.get('cases', 'C-2284'))!;
-    await repo.put('visits', { ...(await repo.get('visits', demo.visitId))!, outcome: 'fixed' });
+    await repo.put('visits', { ...(await repo.get('visits', demo.visitId!))!, outcome: 'fixed' });
   });
   await page.goto('/?case=C-2284#/tech/close');
   await expect(page.getByRole('heading', { name: 'Close visit' })).toBeVisible();

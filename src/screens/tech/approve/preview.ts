@@ -50,7 +50,8 @@ export class PrivateNoteError extends Error {}
  */
 export async function preparePreview(
   draft: ActiveCaseDraft, deviceModel: string, review?: (image: Blob, note: string) => Promise<AiRun<LocalReview>>,
-  confirmedWithoutModel = false, customerNames: readonly string[] = [],
+  confirmedWithoutModel = false, customerNames: readonly string[] = [], decision: SharedCase['decision'] = null,
+  deviceId = draft.deviceId,
 ) {
   if (!draft.rawPhoto || !draft.maskedExport || draft.review?.photoCheck !== 'OK') {
     throw new MaskReviewError(s.checkOriginal);
@@ -59,7 +60,7 @@ export async function preparePreview(
   if (contactKinds(draft.note).some(kind => kind !== 'name') || draft.review.findings.some(f => f.cell === null)) {
     throw new PrivateNoteError(s.privateNote);
   }
-  if (!draft.workOrderId || !draft.visitId || !draft.deviceId) {
+  if (Boolean(draft.workOrderId) !== Boolean(draft.visitId) || !deviceId) {
     throw new Error(s.selectDevice);
   }
   const masked = await maskForCloud(draft.rawPhoto, draft.masks);
@@ -85,10 +86,10 @@ export async function preparePreview(
   const findingsByKind: SharedCase['privacyStats']['findingsByKind'] = {};
   for (const { kind } of draft.review.findings) findingsByKind[kind] = (findingsByKind[kind] ?? 0) + 1;
   return {
-    caseId: draft.id, visitId: draft.visitId, workOrderId: draft.workOrderId, deviceId: draft.deviceId,
-    deviceModel, approved, origin: recheck.run.origin, width, height, masks: maskCount(masked), findingsByKind,
+    caseId: draft.id, visitId: draft.visitId, workOrderId: draft.workOrderId, deviceId,
+    deviceModel, approved, decision, origin: recheck.run.origin, width, height, masks: maskCount(masked), findingsByKind,
     keptBytes: draft.rawPhoto.size + new TextEncoder().encode(draft.note).length,
-    site: draft.site && parse(SiteContactSpec, draft.site), revision: await draftRevision(draft),
+    site: draft.visitId && draft.site ? parse(SiteContactSpec, draft.site) : null, revision: await draftRevision(draft),
   };
 }
 
@@ -98,7 +99,7 @@ export async function previewVersion(preview: Preview, site: SiteContact | null,
   return (await textHash([
     preview.caseId, preview.visitId, preview.workOrderId, preview.deviceId, technicianId,
     preview.deviceModel, preview.approved.card, preview.approved.imageSha256, preview.approved.privacyCheck,
-    preview.masks, preview.width, preview.height, site, preview.findingsByKind, preview.keptBytes,
+    preview.decision, preview.masks, preview.width, preview.height, site, preview.findingsByKind, preview.keptBytes,
   ])).slice(0, 32);
 }
 
@@ -106,9 +107,10 @@ export async function previewVersion(preview: Preview, site: SiteContact | null,
 export async function caseForApproval(preview: Preview, site: SiteContact | null, technicianId: string, approvedAt: string) {
   const { approved, caseId: id, deviceId, visitId, workOrderId } = preview;
   const { card, imageSha256, privacyCheck } = approved;
+  if (!visitId && site) throw new Error(s.assignmentMismatch);
   const version = await previewVersion(preview, site, technicianId);
   const sharedCase = toSharedCase({
-    id, deviceId, visitId, workOrderId, technicianId, createdAt: new Date().toISOString(), decision: null, claimId: null,
+    id, deviceId, visitId, workOrderId, technicianId, createdAt: new Date().toISOString(), decision: preview.decision, claimId: null,
     payload: {
       card, version, imageSha256, privacyCheck, approvedAt, site, imageStored: true,
       maskCount: preview.masks, device: { model: preview.deviceModel, serialNumber: card.serialNumber },

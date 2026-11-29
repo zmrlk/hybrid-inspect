@@ -91,7 +91,7 @@ test('reveals only the approved procedure and closes it when its source or autho
 
 test('a new hazard on the work order closes an already revealed procedure', async ({ page }) => {
   await confirmSafety(page);
-  await put(page, 'workOrders', { ...example.WorkOrder[0], id: heat.workOrderId, reportedSymptom: 'Safety switch bypass' });
+  await put(page, 'workOrders', { ...example.WorkOrder[0], id: heat.workOrderId!, reportedSymptom: 'Safety switch bypass' });
   await expect(page.getByRole('alert').getByText('Stop work on site')).toBeVisible();
   await expect(steps(page)).toHaveCount(0);
   await expect(page.getByText('Manual', { exact: true }).first()).toBeVisible();

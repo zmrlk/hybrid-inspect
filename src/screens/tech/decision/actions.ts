@@ -16,6 +16,7 @@ export async function requestDecisionReview(repo: Repository, session: AppSessio
 /** Refresh the visit before writing; it may have been reassigned or closed on another device. */
 export async function recordVisitOutcome(repo: Repository, session: AppSession, record: SharedCase, outcome: VisitOutcome) {
   if (!session.can('case.capture') || session.membership.technicianId !== record.technicianId) return false;
+  if (!record.visitId) return false;
   const visit = await repo.get('visits', record.visitId);
   if (!visit || visit.technicianId !== record.technicianId || visit.workOrderId !== record.workOrderId
     || visit.status !== 'on_site' || !session.can('case.capture') || session.membership.technicianId !== record.technicianId) return false;
