@@ -5,6 +5,7 @@ import { reviewLocally } from '../../../lib/ai/local';
 import { readNameplate, retakeReasons, type RetakeReason } from '../../../lib/ai/prompts/nameplate';
 import { worstPhotoCheck } from '../../../lib/ai/photoQuality';
 import { cleanSerial } from '../../../ai/identify/serial';
+import { codesIn } from '../../../rules/cardStop';
 import { strings as s } from './strings';
 
 export const qualityLabel: Record<PhotoCheck, string> = {
@@ -50,6 +51,12 @@ function mergeCard(previous: ServiceCard, previousRead: LocalReview | null, sugg
   return result;
 }
 
+// The reviewed card carries the display code across screen changes and later re-checks.
+function withDisplayCode(card: ServiceCard, code: string | null): ServiceCard {
+  if (!code || codesIn(card.symptom ?? '', [code]).length) return card;
+  return { ...card, symptom: [card.symptom, code].filter(Boolean).join(' · ') };
+}
+
 export type CheckStep = 'review' | 'privacy' | 'nameplate';
 
 /**
@@ -75,7 +82,7 @@ export async function checkOriginal(draft: ActiveCaseDraft, image: Blob, onStep?
     review = {
       ...data, photoCheck,
       privacy: read.phoneInFrame ? 'PERSONAL_DATA' : data.privacy,
-      card: { ...data.card, equipment: read.model, serialNumber: cleanSerial(read.serialNumber) },
+      card: withDisplayCode({ ...data.card, equipment: read.model, serialNumber: cleanSerial(read.serialNumber) }, read.errorCode),
     };
     plateCell = read.cell ?? null;
     errorCode = read.errorCode;
@@ -83,5 +90,6 @@ export async function checkOriginal(draft: ActiveCaseDraft, image: Blob, onStep?
   } catch {
     nameplateNote = s.nameplateFailed;
   }
-  return { review: { ...review, source: 'on_device' as const }, origin, ms: Math.round(performance.now() - started), bytesSent: bytesSent ?? 0, nameplateNote, plateCell, errorCode, card: mergeCard(draft.card, draft.review, review.card) };
+  const card = withDisplayCode(mergeCard(draft.card, draft.review, review.card), errorCode);
+  return { review: { ...review, source: 'on_device' as const }, origin, ms: Math.round(performance.now() - started), bytesSent: bytesSent ?? 0, nameplateNote, plateCell, errorCode, card };
 }

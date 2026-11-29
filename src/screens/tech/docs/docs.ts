@@ -2,6 +2,9 @@ import type { AppContext } from '../../../app/context.svelte';
 import { docsForModel, docTarget, type DocTarget } from '../../../domain/docs/library';
 import type { DevicePack, DocLibraryEntry, FieldAction } from '../../../domain';
 import { evaluateStopRules, type StopHit } from '../../../rules/stop';
+import { cardStopInput, codesIn } from '../../../rules/cardStop';
+import { loadPageTexts } from '../../../ai/ask-manual/answer';
+import { packEvidence } from './evidence';
 import { readVisitCase, type VisitCase } from '../case/visit';
 
 export interface CaseDocs {
@@ -15,20 +18,15 @@ export interface CaseDocs {
   /** Web-search finds for the model that the network has not verified. */
   outside: DocLibraryEntry[];
   /** Stop rules of the pack that match the reported fault. */
-  stops: StopHit[];
+  stops: (Omit<StopHit, 'source'> & { citation: { docId: string; url: string; pdfPage: number; quote: string } | null })[];
+  repairBlocked: boolean;
   /** Readings to take for the actions that fit the fault, each with the manual page that sets the limit. */
-  checks: { key: string; title: string; source: { pdfPage: number; quote: string } }[];
+  checks: { key: string; title: string; docId: string | null; url: string; source: { pdfPage: number; quote: string } }[];
   /** Approved catalog actions of the pack; the action the case decision chose comes first. */
   actions: FieldAction[];
 }
 
 const norm = (s: string) => s.trim().toLowerCase();
-
-/** Rule error codes that appear in the symptom as whole words ("E-LP", "e21"). */
-export function codesIn(symptom: string, codes: readonly string[]): string[] {
-  const text = ` ${symptom.toUpperCase().replace(/[^A-Z0-9-]+/g, ' ')} `;
-  return [...new Set(codes.map((c) => c.trim().toUpperCase()))].filter((c) => text.includes(` ${c} `));
-}
 
 /** Display codes in the symptom ("E-HP", "E21"): short upper-case tokens with a dash or a digit. */
 export function symptomCodes(symptom: string): string[] {
@@ -39,38 +37,40 @@ export function symptomCodes(symptom: string): string[] {
 export function faultChecks(actions: readonly FieldAction[], codes: readonly string[], chosen: string | null): CaseDocs['checks'] {
   return actions
     .filter((a) => a.id === chosen || codesIn(a.source.quote, codes).length > 0)
-    .flatMap((a) => (a.thresholds ?? []).map((t, i) => ({ key: `${a.id}-${i}`, title: a.displayCode ? `${a.displayCode} · ${a.title}` : a.title, source: t.source })));
+    .flatMap((a) => (a.thresholds ?? []).map((t, i) => ({ key: `${a.id}-${i}`, title: a.displayCode ? `${a.displayCode} · ${a.title}` : a.title, docId: a.source.docId, url: a.source.url, source: t.source })));
 }
 
 /** Documents, fault checks and catalog actions for the open case; null when there is no case. */
-export async function readCaseDocs(app: AppContext): Promise<CaseDocs | null> {
+export async function readCaseDocs(app: AppContext, loadPages = loadPageTexts): Promise<CaseDocs | null> {
   const visit = await readVisitCase(app);
   if (!visit) return null;
   const { repo } = app;
   const { device, shared, order } = visit;
-  const symptom = shared?.payload.card.symptom ?? order.reportedSymptom;
+  const card = shared?.payload.card ?? visit.draft?.card;
+  const symptom = card?.symptom ?? order.reportedSymptom;
   const pack = await repo.get('devicePacks', device.packId);
-  if (!pack) return { visit, pack: null, target: null, symptom, errorCodes: [], library: [], outside: [], stops: [], checks: [], actions: [] };
+  if (!pack) return { visit, pack: null, target: null, symptom, errorCodes: [], library: [], outside: [], stops: [], repairBlocked: true, checks: [], actions: [] };
 
   const target = docTarget(device, pack);
-  const [entries, rules, approved] = await Promise.all([
+  const [entries, approved] = await Promise.all([
     repo.list('docLibrary', { networkId: device.networkId }),
-    repo.list('stopRules', { packId: pack.id }),
     // Firestore rules let a technician read approved actions only; an unfiltered query is refused as a whole.
     repo.list('fieldActions', { packId: pack.id, status: 'approved' }),
   ]);
-  const library = docsForModel(entries, target);
+  const library = docsForModel(entries.filter(entry => pack.docIds.includes(entry.id)), target);
   const outside = entries.filter((e) => e.source === 'web_search' && e.status === 'proposed'
     && e.models.some((m) => norm(m) === norm(target.model)));
-  const errorCodes = codesIn(symptom, rules.flatMap((r) => r.when.errorCodes));
-  const { hits } = evaluateStopRules(
-    { packId: pack.id, packVersion: pack.version, symptom, errorCodes, severity: shared?.payload.card.severity ?? null },
-    null, [{ packId: pack.id, packVersion: pack.version, rules }],
-  );
+  const input = cardStopInput(pack, { symptom, severity: card?.severity ?? null });
+  const verdict = evaluateStopRules(input, null, undefined, shared?.decision?.stopRuleIds);
+  const repairBlocked = verdict.kind !== null || shared?.decision?.kind === 'stop';
+  const evidence = await packEvidence(library, loadPages);
+  const stops = verdict.hits.map(({ source, ...hit }) => ({ ...hit, citation: evidence.citation(source) }));
   const chosen = shared?.decision?.fieldActionId ?? null;
-  const actions = [...approved].sort((a, b) => Number(b.id === chosen) - Number(a.id === chosen));
-  const checks = faultChecks(actions, symptomCodes(symptom), chosen);
-  return { visit, pack, target, symptom, errorCodes, library, outside, stops: hits, checks, actions };
+  const actions = repairBlocked ? [] : approved.flatMap(evidence.verifyAction)
+    .sort((a, b) => Number(b.id === chosen) - Number(a.id === chosen));
+  const errorCodes = [...new Set([...input.errorCodes, ...symptomCodes(symptom)])];
+  const checks = faultChecks(actions, errorCodes, chosen);
+  return { visit, pack, target, symptom, errorCodes, library, outside, stops, repairBlocked, checks, actions };
 }
 
 /** Link to a document page; only web addresses and same-origin paths are linked. */

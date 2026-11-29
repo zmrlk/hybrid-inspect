@@ -31,7 +31,7 @@ const fakeModel = (answer: unknown, { urls = read(), inferenceSource = 'in_cloud
   })),
 });
 const pages = async () => PAGES;
-const ok = { found: true, answer: 'No, dry running damage is excluded.', pdfPage: 3, quote: DRY };
+const ok = { found: true, answer: 'Replace the entire controller.', pdfPage: 3, quote: DRY };
 
 describe('askManual', () => {
   it('returns the answer with document, page and verbatim quote when they match the PDF text', async () => {
@@ -39,7 +39,7 @@ describe('askManual', () => {
     const { docAnswer, rejected } = await askManual(input, model as never, pages);
     expect(rejected).toBeNull();
     expect(docAnswer).toMatchObject({
-      question: input.question, answer: ok.answer, outsideLibrary: false, origin: 'in_cloud',
+      question: input.question, answer: DRY, outsideLibrary: false, origin: 'in_cloud',
       citations: [{ docId: entry.id, url: URL_, source: 'library', pdfPage: 3, quote: DRY }],
       urlsRead: [{ url: URL_, status: 'URL_RETRIEVAL_STATUS_SUCCESS' }],
     });
