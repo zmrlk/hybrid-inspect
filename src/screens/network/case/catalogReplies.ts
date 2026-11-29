@@ -11,6 +11,10 @@ import { packEvidence } from '../../tech/docs/evidence';
 import { loadPageTexts } from '../../../ai/ask-manual/answer';
 import { strings as s } from './strings';
 
+function documentTitle(manufacturer: string, title: string) {
+  return title.toLowerCase().includes(manufacturer.toLowerCase()) ? title : manufacturer + ' ' + title;
+}
+
 /** Replies for a technician-originated case are rebuilt from current catalogue records before sending. */
 export async function catalogReplies(repo: Repository, record: SharedCase) {
   const evidence = { id: 'evidence', title: s.collect, text: s.requestNameplate };
@@ -28,7 +32,7 @@ export async function catalogReplies(repo: Repository, record: SharedCase) {
   if (verdict.hits.length) {
     const citations = verdict.hits.flatMap(hit => {
       const cite = sources.citation(hit.source);
-      return cite ? [cite.title + ' · p. ' + cite.pdfPage + ' — ' + cite.quote] : [];
+      return cite ? [documentTitle(pack.manufacturer, cite.title) + ' · p. ' + cite.pdfPage + ' — ' + cite.quote] : [];
     });
     return [{ id: 'stop', title: 'STOP', text: ['STOP', verdict.nextStep, ...citations].join('\n') }];
   }
@@ -46,14 +50,16 @@ export async function catalogReplies(repo: Repository, record: SharedCase) {
   const choices = candidates.flatMap(action => {
     if (!partsFitModel(action, stock, model) || action.voidsWarranty) return [];
     const refer = eligibilityGaps(technician, action, day).length > 0;
-    const title = refer ? s.referAction(action.title) : action.title;
-    const source = action.source;
-    return [{ id: action.id, title, text: title + '\n' + source.docId + ' · p. ' + source.pdfPage + ' — ' + source.quote }];
+    const title = s.repairAction(action.title);
+    const source = sources.citation(action.source, action.source.docId);
+    if (!source) return [];
+    return [{ id: action.id, title, text: [title, ...(refer ? [s.requiresAuthorization] : []), documentTitle(pack.manufacturer, source.title)].join('\n') + ' · p. ' + source.pdfPage + ' — ' + source.quote }];
   });
-  const reference = relevant[0]?.source;
+  const first = relevant[0]?.source;
+  const reference = first && sources.citation(first, first.docId);
   const routing = [{ id: 'warranty', title: s.claim, text: s.requestWarranty }, escalate, evidence];
   if (!reference) return [...choices, ...routing];
   return [...choices, ...routing.map(choice => ({ ...choice,
-    text: choice.text + '\n' + reference.docId + ' · p. ' + reference.pdfPage + ' — ' + reference.quote,
+    text: choice.text + '\n' + documentTitle(pack.manufacturer, reference.title) + ' · p. ' + reference.pdfPage + ' — ' + reference.quote,
   }))];
 }

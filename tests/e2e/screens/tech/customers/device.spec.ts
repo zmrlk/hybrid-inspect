@@ -66,9 +66,10 @@ test('a manually registered washer survives reload and starts its own fault case
   await gotoHash('/');
   await link('Technician · Phone 390').click();
   await page.locator('nav a[href="#/tech/messages"]').click();
-  await expect(page.locator('.thread')).toContainText('doc_wv7_manual');
+  await expect(page.locator('.thread')).toContainText('On-site repair');
+  await expect(page.locator('.thread')).toContainText('Velqorvex WV-7 service manual');
   await page.locator('.thread').scrollIntoViewIfNeeded();
   await gotoHash('/tech/job');
-  await expect(page.locator('main')).toContainText('doc_wv7_manual');
-  await page.getByText(/doc_wv7_manual/).first().scrollIntoViewIfNeeded();
+  await expect(page.locator('main')).toContainText('Velqorvex WV-7 service manual');
+  await page.getByText(/Velqorvex WV-7 service manual/).first().scrollIntoViewIfNeeded();
 });

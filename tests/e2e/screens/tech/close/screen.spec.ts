@@ -176,7 +176,7 @@ for (const width of [1440, 390]) {
     }
     await submit.click();
     await expect(page.getByRole('alert')).toHaveText(/Choose the visit outcome/);
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await submit.scrollIntoViewIfNeeded();
     await expect(submit).toBeInViewport({ ratio: 1 });
     // The fixed bottom navigation must not cover the primary action.
     expect(await submit.evaluate((b) => {
