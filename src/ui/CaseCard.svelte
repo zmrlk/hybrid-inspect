@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../lib/i18n/index.svelte';
   import Stepper from './Stepper.svelte';
   import Icon from './Icon.svelte';
   import type { IconName } from './icons';
@@ -16,13 +17,13 @@
   let { caseId, time, model, serial, symptom, steps, tone = 'success', next, href, actions }: Props = $props();
 </script>
 
-<section class="pass {tone}" style:--step-count={steps.length} aria-label={'Current case ' + caseId}>
+<section class="pass {tone}" style:--step-count={steps.length} aria-label={t('ui.caseCard.label', caseId)}>
   <div class="meta"><span>{time} · {caseId}</span><span class="serial">{serial}</span></div>
   <strong class="model">{model}</strong>
   {#if symptom}<div class="symptom">{symptom}</div>{/if}
   <div class="track"><Stepper {steps} tone="dark" stop={tone === 'stop'} /></div>
   {#if next}
-    <div class="next"><span><b>{tone === 'stop' ? 'STOP:' : tone === 'attention' ? 'Check:' : 'Next:'}</b> {next}</span><Icon name="chev" size={20} /></div>
+    <div class="next"><span><b>{t(tone === 'stop' ? 'ui.caseCard.stop' : tone === 'attention' ? 'ui.caseCard.check' : 'ui.caseCard.next')}</b> {next}</span><Icon name="chev" size={20} /></div>
   {/if}
   {#if actions?.length}
     <div class="actions">
@@ -35,7 +36,7 @@
       {/each}
     </div>
   {/if}
-  {#if href}<a class="open" {href} aria-label={'Open ' + caseId + ' · ' + model}></a>{/if}
+  {#if href}<a class="open" {href} aria-label={t('ui.caseCard.open', caseId, model)}></a>{/if}
 </section>
 
 <style>
