@@ -6,6 +6,7 @@
   a number; a tile that cannot fit its value takes a row of its own.
 -->
 <script lang="ts">
+  import { t } from '../lib/i18n/index.svelte';
   import Icon from './Icon.svelte';
   import type { IconName } from './icons';
 
@@ -19,7 +20,7 @@
       <span class="chip {item.tone ?? 'neutral'}" aria-hidden="true"><Icon name={item.icon} size={20} /></span>
       <div class="text">
         <span class="label">{item.label}</span>
-        <span class="value" class:empty={item.value === null}>{item.value ?? 'No data'}</span>
+        <span class="value" class:empty={item.value === null}>{item.value ?? t('ui.noData')}</span>
         {#if item.detail}<span class="detail">{item.detail}</span>{/if}
       </div>
     </li>

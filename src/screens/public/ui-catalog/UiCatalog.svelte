@@ -1,10 +1,10 @@
 <script lang="ts">
   import {
-    ActiveCaseBar, Badge, Banner, BottomBar, Button, Card, CaseCard, CheckItem, CitationCard, EmptyState,
+    ActiveCaseBar, Badge, Banner, BottomBar, Button, Card, CaseCard, ChangeSummary, CheckItem, CitationCard, CompareChart, ConfidenceBar, EmptyState, OptionList, StepTimeline,
     Field, Highlight, NumberSafeText, Photo, Text, ListRow, LockedSteps, MaskOverlay, Redacted, SavedViews, SearchHeader, SegmentedControl,
     Sheet, ShortcutTiles, SideNav, StatTiles, StickyAction, TechnicianFrame, WorkspaceFrame, Table, Tabs, Timeline, VerdictCard, VisitRow,
   } from '../../../ui';
-  import { claims, events, nav, shortcuts, steps, stats, tabs, visits } from './fixtures';
+  import { aiSteps, chartDays, claims, events, nav, shortcuts, sources, steps, stats, tabs, visits } from './fixtures';
 
   const tabsForSteps = ['#/tech/today', '#/tech/capture', '#/tech/check', '#/tech/approve', '#/tech/decision', '#/tech/close'];
   const views = [
@@ -33,6 +33,7 @@
   let shareSite = $state(false);
   let sheetOpen = $state(false);
   let saved = $state(0);
+  let source = $state('manual-p14');
 </script>
 
 <Card tone="page" padding="none"><div class="catalog">
@@ -125,6 +126,39 @@
         actions={[{ label: 'Start visit', icon: 'bolt', onclick: () => saved++ }]} />
       <StickyAction label="Send claim" icon="send" disabled nav={false} note="Mask the phone number before sending."
         secondary={{ label: 'Save draft on this phone', onclick: () => saved++ }} />
+    </div>
+  </section>
+
+  <section class="path" aria-label="Path components, part 2">
+    <div class="group">
+      <Text as="h2" variant="title">Local AI · K3 · K6</Text>
+      <StepTimeline label="Local AI steps" items={aiSteps} />
+      <StepTimeline label="Empty steps" items={[]} />
+      <ConfidenceBar label="Recheck after masks" value={10 / 12} detail="10 of 12 masked areas found again" />
+      <ConfidenceBar label="Nameplate read" value={1} />
+      <ConfidenceBar label="Serial match" value={0} />
+      <ConfidenceBar label="Model confidence" value={null} detail="Gemini Nano is not available on this device" />
+      <Text as="h2" variant="title">What changes · K8</Text>
+      <ChangeSummary before={{ label: 'Read from photo', value: 'ID_REF_99887766554433221100' }}
+        after={{ label: 'Nameplate', value: 'HX850-26-0186', detail: 'Second photo · 10:42' }}
+        rows={[
+          { label: 'Warranty', value: 'Covered until 14 Mar 2028', tone: 'success' },
+          { label: 'Phone number', value: 'Stays on this phone', tone: 'attention' },
+          { label: 'Raw photo', value: 'Never leaves', tone: 'stop' },
+          { label: 'Parts', value: 'Gasket BRV-GSK-58 × 2' },
+        ]} />
+      <ChangeSummary before={{ label: 'Now', value: '18:40' }} after={{ label: 'New', value: '18:05', detail: 'Via north depot' }} />
+      <ChangeSummary title="What I save on this phone" rows={[{ label: 'Address', value: '12 Example Lane, flat 4B' }, { label: 'Leaves this phone', value: 'Nothing', tone: 'success' }]} />
+    </div>
+    <div class="group">
+      <Text as="h2" variant="title">Options · K7</Text>
+      <OptionList label="Documentation sources" options={sources} bind:value={source} />
+      <Text variant="caption" tone="muted">Selected {source}</Text>
+      <OptionList label="Options without best" options={sources.map((option) => ({ ...option, best: false, value: `plain-${option.value}` }))} />
+      <Text as="h2" variant="title">Results · K5</Text>
+      <CompareChart label="Predicted vs actual repair time" unit="min" points={chartDays} />
+      <CompareChart label="Repair time, all zero" unit="min" points={chartDays.slice(0, 5).map((day) => ({ ...day, predicted: 0, actual: 0 }))} />
+      <CompareChart label="Repair time, no data" points={[]} />
     </div>
   </section>
 
