@@ -1,5 +1,5 @@
 import type { DocCitation, DocLibraryEntry, ServiceDecision } from '../../domain';
-import { pageSpans } from '../../domain/text';
+import { hasForbiddenText, pageSpans } from '../../domain/text';
 import { docsForModel, type DocTarget } from '../../domain/docs/library';
 import { evaluateStopRules, STOP_RULE_PACKS, type StopInput, type StopRulePack } from '../../rules/stop';
 import type { PackDocument } from './decide';
@@ -61,7 +61,7 @@ export function reviewView(
     origin, ms, bytesSent, decidedAt, offline, kind, fieldActionId: null, stopRuleIds, summary,
     steps: [], safetyFirst: [], requiredQualifications: [], qualified: true, partsAvailability: [], missingEvidence: [],
     docAnswer: {
-      origin, ms, bytesSent, question: symptom ?? 'Next step at the device', answer: summary, citations,
+      origin, ms, bytesSent, question: symptom && !hasForbiddenText(symptom) ? symptom : 'Next step at the device', answer: summary, citations,
       outsideLibrary: false, searchEntryPoint: null, webSearchQueries: [], urlsRead: [],
     },
     warranty: { status: 'NEEDS_REVIEW', reason: instruction, pdfPage: null, quote: null, parts: [], repairSteps: [], missingEvidence: [] },

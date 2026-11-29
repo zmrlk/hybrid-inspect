@@ -1,7 +1,28 @@
-/** Source spelling is retained separately from the natural-language comparison key. */
+import { ID_PATTERN } from './spec';
+
+const identifier = new RegExp(ID_PATTERN);
+const forbiddenText = /(?![\t\n\r])[\p{Cc}\p{Cf}]/u;
+
+export function hasForbiddenText(value: unknown): boolean {
+  const pending: unknown[] = [value];
+  const seen = new Set<object>();
+  while (pending.length) {
+    const item = pending.pop();
+    if (typeof item === 'string' && forbiddenText.test(item)) return true;
+    if (item && typeof item === 'object' && !seen.has(item)) {
+      seen.add(item);
+      for (const [key, field] of Object.entries(item)) {
+        if (forbiddenText.test(key)) return true;
+        pending.push(field);
+      }
+    }
+  }
+  return false;
+}
+
+/** Comparison key for permitted natural language; source spelling stays on the citation. */
 export function normalizeText(value: string): string {
-  return value.normalize('NFC').replace(/[\p{Cf}\p{Z}\s]+/gu, ' ').trim()
-    .replace(/\p{Pd}/gu, '-').replace(/[\p{Pi}\p{Pf}'"‚„]/gu, "'").toLowerCase().normalize('NFC');
+  return value.normalize('NFC').replace(/[\p{Z}\t\n\r]+/gu, ' ').replace(/^ | $/g, '').toLowerCase().normalize('NFC');
 }
 
 export function isBlank(value: string): boolean {
@@ -9,7 +30,7 @@ export function isBlank(value: string): boolean {
 }
 
 export function validIdentifier(value: unknown): value is string {
-  return typeof value === 'string' && value.length > 0 && !/[^A-Za-z0-9._-]/u.test(value);
+  return typeof value === 'string' && identifier.test(value);
 }
 
 export function sameManufacturer(left: string, right: string): boolean {
@@ -30,7 +51,7 @@ export function graphemeCount(value: string): number {
 function sourceOffsets(page: string): Map<number, number> {
   const offsets = new Map<number, number>();
   let position = 0;
-  for (const word of page.matchAll(/[^\s\p{Cf}\p{Z}]+/gu)) {
+  for (const word of page.matchAll(/[^\t\r\n\p{Z}]+/gu)) {
     if (position) position++;
     offsets.set(position, word.index);
     if (/^[\x21-\x7e]+$/.test(word[0])) {
@@ -48,6 +69,7 @@ function sourceOffsets(page: string): Map<number, number> {
 
 /** Repeated identical spans on one page have the same citation. Different original spellings are ambiguous. */
 export function pageSpans(page: string, proposed: string): string[] {
+  if (forbiddenText.test(page) || forbiddenText.test(proposed)) return [];
   const key = normalizeText(proposed);
   if (!key) return [];
   const normalized = normalizeText(page);

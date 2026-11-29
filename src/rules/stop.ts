@@ -3,7 +3,7 @@
  * a matched rule clears the repair steps and replaces the proposal with the rule's own next step.
  * Image evaluation is out of scope here; this module reads only text, error codes and severity.
  */
-import { normalizeText, validIdentifier } from '../domain/text';
+import { hasForbiddenText, normalizeText, validIdentifier } from '../domain/text';
 import { SEVERITIES, type Severity } from '../lib/contracts';
 import { DomainValidationError, StopRuleSpec, arr, parse, type DecisionKind, type ServiceDecision, type StopRule } from '../domain';
 import data from './stop-rules.json';
@@ -74,6 +74,7 @@ export function loadStopRulePacks(raw: unknown): StopRulePack[] {
 
 export const STOP_RULE_PACKS: readonly StopRulePack[] = loadStopRulePacks(data);
 
+// STOP matches word sequences across punctuation (for example, dry-running).
 const words = (s: string) => normalizeText(s).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 const rank = (s: Severity) => SEVERITIES.indexOf(s);
 
@@ -83,7 +84,6 @@ function matches(rule: StopRule, input: StopInput): boolean {
   const codes = new Set(input.errorCodes.map((c) => c.trim().toLowerCase()));
   const byText = symptomKeywords.some((keyword) => {
     const prefix = words(keyword);
-    // The leading space anchors the phrase at a word start; its final word may have a suffix.
     return prefix.length > 0 && text.includes(' ' + prefix);
   });
   const byCode = errorCodes.some((c) => codes.has(c.trim().toLowerCase()));
@@ -110,6 +110,10 @@ export function evaluateStopRules(
   const forPack = packs.filter((p) => p.packId === input.packId);
   const pack = forPack.find((p) => p.packVersion === input.packVersion);
   if (forPack.length > 0 && !pack) throw new UnknownPackVersionError(input.packId, input.packVersion);
+  if (hasForbiddenText(input.symptom) || hasForbiddenText(input.errorCodes)) {
+    return { hits: [], stopRuleIds: [], kind: 'escalate', fieldActionId: null, steps: [], unchecked: true,
+      nextStep: 'The service card contains disallowed characters. Ask the network to review the case.' };
+  }
   if (!pack) {
     return {
       hits: [], stopRuleIds: [], kind: 'escalate', fieldActionId: null, steps: [], nextStep: NO_STOP_RULES, unchecked: true,

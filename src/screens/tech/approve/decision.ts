@@ -1,3 +1,4 @@
+import { hasForbiddenText } from '../../../domain/text';
 import { reviewView, stopDocumentEntries, stopView } from '../../../ai/decision/stopView';
 import { InferenceSource, type GenerateContentResult } from 'firebase/ai';
 import { decideOnSite, restoreDecision, defaultDeps, type DecisionDeps, type DecisionInput, type PackDocument } from '../../../ai/decision/decide';
@@ -67,7 +68,7 @@ export async function readStoredView(repo: Repository, record: SharedCase, decis
     origin: origin === 'in_cloud' || origin === 'demo_fixture' || origin === 'on_device' ? origin : 'manual' as const,
     ms: Number.isFinite(decision?.ms) && decision.ms >= 0 ? decision.ms : 0,
     bytesSent: Number.isFinite(decision?.bytesSent) && decision.bytesSent >= 0 ? decision.bytesSent : 0,
-    decidedAt: typeof decision?.decidedAt === 'string' && Number.isFinite(Date.parse(decision.decidedAt))
+    decidedAt: typeof decision?.decidedAt === 'string' && !hasForbiddenText(decision.decidedAt) && Number.isFinite(Date.parse(decision.decidedAt))
       ? decision.decidedAt : record.payload.approvedAt,
     offline: origin === 'on_device' || (origin === 'manual' && decision.offline === true),
     stopRuleIds: decision?.stopRuleIds === undefined ? [] : Array.isArray(decision.stopRuleIds) ? decision.stopRuleIds : [''],
@@ -76,8 +77,11 @@ export async function readStoredView(repo: Repository, record: SharedCase, decis
   const pack = device && await repo.get('devicePacks', device.packId);
   if (!pack || !device) return { decision: reviewView(context, symptom, 'Device documentation unavailable. Ask the network to review this case.') };
   const input = { packId: pack.id, packVersion: pack.version, severity: record.payload.card.severity, symptom, errorCodes: [] };
+  const contaminated = hasForbiddenText(decision);
+  if (contaminated) context.stopRuleIds = [];
   const stopped = stopView(context, input, []);
   if (!stopped) {
+    if (contaminated) return { decision: reviewView(context, symptom, 'The saved decision contains disallowed characters. Ask the network to review the case.') };
     if (decision?.kind === 'stop') {
       return { decision: reviewView(context, symptom, 'No current stop rule confirms the stored decision. Ask the network to review this case.') };
     }

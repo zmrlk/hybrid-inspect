@@ -16,7 +16,7 @@ import type {
   ApprovedPayloadRecord, Device, DevicePack, DocLibraryEntry, FieldAction, PartStock, SharedCase, StopRule, Technician,
 } from '../../../../src/domain';
 import { splitPages } from '../../../../src/lib/cloud/warranty';
-import { NO_STOP_RULES, STOP_RULE_PACKS, type StopRulePack } from '../../../../src/rules/stop';
+import { loadStopRulePacks, NO_STOP_RULES, STOP_RULE_PACKS, type StopRulePack } from '../../../../src/rules/stop';
 
 const NOW = '2026-11-28T10:00:00Z';
 const pages = splitPages(readFileSync('public/demo/warranty-hx.txt', 'utf8'));
@@ -531,10 +531,11 @@ describe('decideOnSite warranty clause', () => {
     return sample;
   }
   const formats = categorySamples(/\p{Cf}/u, 3);
-  const spaces = [...formats, ...categorySamples(/[\p{Z}\s]/u, 3)];
+  const spaces = ['\t', '\r', '\n', ...categorySamples(/\p{Z}/u, 3)];
+  const forbidden = [...formats, ...categorySamples(/(?![\t\r\n])\p{Cc}/u, 3), '\u200c', '\u2060', '\ufeff'];
   const dashes = categorySamples(/\p{Pd}/u, 4);
   const quotes = categorySamples(/[\p{Pi}\p{Pf}'"‚„]/u, 4).map(c => [c, c, c, c]);
-  const corruptions = [...spaces, ...categorySamples(/\p{M}/u, 3), 'а', 'ο'];
+  const corruptions = [...forbidden, ...spaces, ...categorySamples(/\p{M}/u, 3), 'а', 'ο'];
   const formsMatrix = forms.flatMap(pageForm => forms.map(modelForm => ({ pageForm, modelForm })));
 
   it('D14 rejects a decomposed warranty keyword embedded in another word', async () => {
@@ -557,7 +558,7 @@ describe('decideOnSite warranty clause', () => {
       for (const [j, dash] of dashes.entries()) {
         for (const [open, close, left, right] of quotes) {
           const text = `Café${dash}joint${space}${open}inspection${close}${space}${left}terminée${right}.`.normalize(pageForm);
-          const proposed = 'café-joint "inspection" \'terminée\'.'.normalize(modelForm);
+          const proposed = `café${dash}joint ${open}inspection${close} ${left}terminée${right}.`.normalize(modelForm);
           const ref = { docId: hxDoc.id, pdfPage: 1, quote: (i + j) % 2 ? proposed.toUpperCase() : proposed };
           const answer = { text: cloudAnswer({ citations: [ref], warranty: { status: 'COVERED', reason: 'Review', ...ref } }) };
           for (const word of ['Coverage', 'précoverage', 'q\u0301coverage', 'coverage\u0338']) {
@@ -592,16 +593,70 @@ describe('decideOnSite warranty clause', () => {
     }
   });
 
-  it.each([['format controls', ['\u200c', '\u200d', '\u2060'], ' '],
-    ['dashes', ['\u2012', '\u2015'], '-']] as const)('D14 control: %s in natural language', async (_, chars, canonical) => {
-    for (const char of chars) {
+  it.each(['page', 'clause', 'keyword', 'symptom', 'error code'] as const)('D14 refusal: %s with a control inside a word', async field => {
+    for (const char of forbidden) {
       const input = hxBase();
-      const quote = 'The warranty' + char + 'clause applies here.';
-      input.documents = [{ ...input.documents[0], pages: [quote] }];
-      const warranty = { ...cloudAnswer().warranty, quote: quote.replace(char, canonical) };
-      const answer = { text: cloudAnswer({ citations: [], warranty }) };
-      expect((await decideOnSite(input, deps([answer, answer]))).decision.warranty.quote).toBe(quote);
+      const quote = 'The mechanical seal qualifies for replacement.';
+      const tainted = quote.replace('mechanical', 'mech' + char + 'anical');
+      input.documents = [{ ...input.documents[0], pages: [(field === 'keyword' ? 'anti' + char + 'warranty' : 'Warranty') + ': ' + (field === 'page' ? tainted + '. ' + quote : quote)] }];
+      if (field === 'symptom') input.payload = hxPayload({ symptom: 'sco' + char + 'rched impeller', severity: 'HIGH' });
+      if (field === 'error code') input.errorCodes = ['E' + char + '7'];
+      const answer = { text: cloudAnswer({ citations: [], warranty: { ...cloudAnswer().warranty, quote: field === 'clause' ? quote.replace(' ', char) : quote } }) };
+      const cardInput = field === 'symptom' || field === 'error code';
+      if (cardInput) input.stopRulePacks = STOP_RULE_PACKS;
+      const turn = cardInput ? { text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: hxSealAction.id,
+        citations: [], warranty: { status: 'NEEDS_REVIEW', reason: 'Review', docId: null, pdfPage: null, quote: null } }) } : answer;
+      const log: unknown[] = [];
+      const { decision } = await decideOnSite(input, deps([turn, turn], [], log));
+      expect(decision).toMatchObject({ kind: 'escalate', warranty: { status: 'NEEDS_REVIEW' }, steps: [], docAnswer: { citations: [] } });
+      expect(log).toHaveLength(cardInput ? 0 : 2);
     }
+  });
+
+  function* taintEachText(value: unknown, char: string): Generator<unknown> {
+    if (typeof value === 'string') yield value + char;
+    if (Array.isArray(value)) {
+      for (const [index, entry] of value.entries()) {
+        for (const modified of taintEachText(entry, char)) yield value.map((item, i) => i === index ? modified : item);
+      }
+    } else if (value && typeof value === 'object') {
+      for (const [key, entry] of Object.entries(value)) {
+        for (const modified of taintEachText(entry, char)) yield { ...value, [key]: modified };
+      }
+    }
+  }
+
+  it('D14 refusal: each model and saved text field, including discarded display fields', async () => {
+    const input = hxBase();
+    const raw = cloudAnswer({ kind: 'fix_on_site', fieldActionId: hxSealAction.id, missingEvidence: ['purchase_proof'] });
+    const { decision } = await decideOnSite(input, deps([{ text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: hxSealAction.id }) }]));
+    const { repo, record } = storedContext(input);
+    for (const char of forbidden) {
+      for (const text of taintEachText(raw, char)) {
+        const log: unknown[] = [];
+        const result = await decideOnSite(input, deps([{ text }, { text }], [], log));
+        expect(result.decision.warranty.status).toBe('NEEDS_REVIEW');
+        expect(log).toHaveLength(2);
+      }
+      for (const saved of taintEachText(decision, char)) {
+        const result = await readStoredView(repo, record, saved as typeof decision);
+        expect(result.decision).toMatchObject({ kind: 'escalate', warranty: { status: 'NEEDS_REVIEW' }, steps: [], docAnswer: { citations: [] } });
+      }
+    }
+  });
+
+  it.each(['x'.repeat(64), 'x'.repeat(65), 'rule.with.dot'])('D23 shared rule syntax: %s', async id => {
+    const input = hxBase();
+    const pack = { packId: input.pack.id, packVersion: input.pack.version, rules: [{ ...unsafeRule, id }] };
+    const load = () => loadStopRulePacks({ packs: [pack] });
+    const valid = id.length === 64;
+    if (valid) expect(load()[0].rules[0].id).toBe(id);
+    else expect(load).toThrow();
+    const { repo, record } = storedContext(input);
+    const { decision } = await decideOnSite(input, deps([{ text: cloudAnswer({ kind: 'fix_on_site', fieldActionId: hxSealAction.id }) }]));
+    const { decision: reopened } = await readStoredView(repo, record, { ...decision, stopRuleIds: [id] });
+    expect(reopened.kind).toBe(valid ? 'fix_on_site' : 'escalate');
+    if (!valid) expect(reopened).toMatchObject({ steps: [], warranty: { status: 'NEEDS_REVIEW' }, docAnswer: { citations: [] } });
   });
 
   it('D14 control: empty summary and reason consume the retry', async () => {
@@ -621,7 +676,7 @@ describe('decideOnSite warranty clause', () => {
     for (const space of spaces) {
       for (const dash of dashes) {
         const source = 'Café' + space + 'inspection.';
-        const rule = { ...unsafeRule, when: { symptomKeywords: ['fuite café-joint'], severityAtLeast: null, errorCodes: [] },
+        const rule = { ...unsafeRule, when: { symptomKeywords: ['fuite café' + dash + 'joint'], severityAtLeast: null, errorCodes: [] },
           source: { pdfPage: 1, quote: 'CAFÉ inspection.'.normalize('NFD') } };
         const result = stopView({ origin: 'in_cloud', offline: false, ms: 0, bytesSent: 0, decidedAt: input.now },
           { packId: input.pack.id, packVersion: input.pack.version, severity: null, errorCodes: [], symptom: ('FUITE' + space + 'CAFÉ' + dash + 'JOINT').normalize('NFD') },
@@ -766,7 +821,7 @@ describe('decideOnSite warranty clause', () => {
     const invented = { docId: hxDoc.id, pdfPage: 1, quote: 'Every seal is covered for the life of the pump.' };
     const clauses: Record<string, Record<string, unknown>> = {
       good: { ...serialClause, quote: serialClause.quote.toUpperCase() }, actionPage: hxSealAction.source,
-      typography: { docId: hxDoc.id, pdfPage: 1, quote: "warranty - the manufacturer's terms apply." }, invented, empty: { ...serialClause, quote: '' }, missing: { docId: null, pdfPage: null, quote: null },
+      typography: { docId: hxDoc.id, pdfPage: 1, quote: "warranty — the manufacturer’s terms apply." }, invented, empty: { ...serialClause, quote: '' }, missing: { docId: null, pdfPage: null, quote: null },
       short: { ...serialClause, quote: 'serial number' }, offTopic: { docId: hxDoc.id, pdfPage: docPages.length, quote: offTopic },
     };
     const citationSets = ['none', 'good', 'invented', 'null', 'repeatedClause', 'single', 'badSingle'] as const;

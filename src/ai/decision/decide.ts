@@ -20,7 +20,7 @@ import {
   type FieldAction, type FieldActionThreshold, type PartStock, type ServiceDecision, type Technician,
 } from '../../domain';
 import { checkActionSource, docsForModel, type DocTarget } from '../../domain/docs/library';
-import { graphemeCount, isBlank, normalizeText, pageSpans, sameIdentifier, sameManufacturer, validIdentifier } from '../../domain/text';
+import { graphemeCount, hasForbiddenText, isBlank, normalizeText, pageSpans, sameIdentifier, sameManufacturer, validIdentifier } from '../../domain/text';
 import { type StopRulePack } from '../../rules/stop';
 
 import { OFFLINE_NOTICE, reviewView, stopDocuments, stopView } from './stopView';
@@ -244,11 +244,11 @@ function checkedCitation(
   verified: readonly DocCitation[],
 ): DocCitation | null {
   const doc = docs.find(d => d.entry.id === c.docId);
-  if (!doc || !nonblank(c.quote)) return null;
+  if (!doc || hasForbiddenText(c.quote) || !nonblank(c.quote)) return null;
   const base = { docId: doc.entry.id, url: doc.entry.url, source: 'library' as const };
   if (!doc.pages) {
     const normalized = normalizeText(c.quote);
-    const matches = verified.filter(v => v.docId === doc.entry.id && normalizeText(v.quote) === normalized);
+    const matches = verified.filter(v => v.docId === doc.entry.id && !hasForbiddenText(v.quote) && normalizeText(v.quote) === normalized);
     const stated = matches.filter(v => v.pdfPage === c.pdfPage);
     const candidates = stated.length ? stated : matches;
     const known = candidates[0];
@@ -327,7 +327,7 @@ ${cardText(payload, input.errorCodes ?? [])}${correction ? `\n${correction}` : '
     let calls: FunctionCall[] | undefined | null;
     try { calls = response.functionCalls(); } catch { calls = null; }
     if (calls === undefined) calls = [];
-    if (!Array.isArray(calls) || !calls.length || round === MAX_TOOL_ROUNDS || calls.some(call => !call || !nonblank(call.name)
+    if (!Array.isArray(calls) || !calls.length || round === MAX_TOOL_ROUNDS || calls.some(call => !call || hasForbiddenText(call) || !nonblank(call.name)
       || (call.name === STOCK_TOOL.name && object(call.args) && typeof call.args.partNumber === 'string' && !validIdentifier(call.args.partNumber)))) {
       const text = Array.isArray(calls) && calls.length === 0 ? candidateText(response) : '';
       return {
@@ -416,7 +416,7 @@ function build(
   };
 }
 
-/** Shorter quotes match some page by chance, so they do not count as a clause; counted in code points. */
+/** Shorter quotes match some page by chance, so they do not count as a clause; counted in source graphemes. */
 const MIN_CLAUSE_GRAPHEMES = 20;
 /**
  * A page that never names warranty or coverage cannot hold the clause; this does not judge what the clause
@@ -440,9 +440,9 @@ function verifiedQuotes(catalogue: readonly FieldAction[]): DocCitation[] {
  */
 function warrantyClause(w: { docId: unknown; quote: unknown; pdfPage: unknown }, docs: readonly PackDocument[]): { pdfPage: number; quote: string } | null {
   const doc = docs.find((d) => d.entry.id === w.docId);
-  if (!doc?.pages || typeof w.quote !== 'string') return null;
+  if (!doc?.pages || hasForbiddenText(w.quote) || typeof w.quote !== 'string') return null;
   if (isBlank(w.quote)) return null;
-  const match = pageQuote(doc.pages, w.quote, w.pdfPage, (page) => WARRANTY_WORD.test(normalizeText(page)));
+  const match = pageQuote(doc.pages, w.quote, w.pdfPage, (page) => !hasForbiddenText(page) && WARRANTY_WORD.test(normalizeText(page)));
   return match && graphemeCount(match.quote) >= MIN_CLAUSE_GRAPHEMES ? match : null;
 }
 
@@ -466,6 +466,7 @@ function validPage(value: unknown, doc?: PackDocument): value is number {
 const invalid = (reason: string) => ({ ok: false as const, reasons: [reason] });
 
 export function acceptProposal(raw: unknown, ctx: AcceptanceContext): { ok: true; proposal: Accepted } | { ok: false; reasons: string[] } {
+  if (hasForbiddenText(raw)) return invalid('Disallowed control or format characters.');
   if (!object(raw) || !member(DECISION_KINDS, raw.kind) || !nonblank(raw.summary)) return invalid('Invalid decision or summary.');
   const { kind, fieldActionId } = raw;
   if (kind === 'stop') return invalid('No approved stop rule matched.');
