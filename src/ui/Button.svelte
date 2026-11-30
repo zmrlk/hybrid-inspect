@@ -48,7 +48,7 @@
   .block { width: 100%; }
   .primary { background: var(--rb-action); color: var(--rb-on-action); }
   .primary:active { background: var(--rb-ink-muted); }
-  .secondary { background: var(--rb-action-soft); color: var(--rb-ink); }
+  .secondary { background: var(--rb-action-soft); color: var(--rb-ink); box-shadow: inset 0 0 0 1px var(--rb-line); }
   .secondary:active { background: var(--rb-line); }
   .destructive { background: var(--rb-stop-bg); color: var(--rb-stop); box-shadow: inset 0 0 0 1px var(--rb-stop); }
   .destructive:active { background: var(--rb-action-soft); }

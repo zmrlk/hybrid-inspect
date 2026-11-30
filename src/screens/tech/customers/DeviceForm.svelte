@@ -97,7 +97,7 @@
 {#if catalogFailed}<Banner kind="attention" title={s.openFailed} />{:else}
   {#if selected && !changing}
     <Card padding="none" label={s.model}>
-      <ListRow title={selected.pack.manufacturer + ' ' + selected.model} meta={s.model}>
+      <ListRow title={selected.pack.manufacturer + ' ' + selected.model} label={s.model}>
         {#snippet trailing()}<Badge {origin} />{/snippet}
       </ListRow>
       <div class="photo"><Button size="touch" variant="link" disabled={busy} onclick={() => changing = true}>{s.changeModel}</Button></div>
