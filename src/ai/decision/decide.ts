@@ -23,6 +23,7 @@ import { checkActionSource, docsForModel, type DocTarget } from '../../domain/do
 import { graphemeCount, hasForbiddenText, isBlank, normalizeText, pageSpans, sameIdentifier, sameManufacturer, validIdentifier } from '../../domain/text';
 import { type StopRulePack } from '../../rules/stop';
 
+import { cataloguePageExists, partsFitModel } from './catalogue';
 import { parseProposal } from './parseProposal';
 import { OFFLINE_NOTICE, reviewView, stopDocuments, stopView } from './stopView';
 export { OFFLINE_NOTICE } from './stopView';
@@ -39,6 +40,7 @@ export interface DecisionInput {
   /** The approved, masked image, or null when the technician shared none. */
   image: Blob | null;
   pack: DevicePack;
+  localStopIds?: string[];
   actions: readonly FieldAction[];
   library: readonly DocLibraryEntry[];
   documents: readonly PackDocument[];
@@ -177,7 +179,8 @@ function targetOf(payload: ApprovedPayloadRecord, input: DecisionInput): DocTarg
 function approvedForDevice(action: FieldAction, input: DecisionInput, target: DocTarget): boolean {
   if (action.packId !== input.pack.id || action.status !== 'approved' || !action.approvedBy
     || !sameManufacturer(action.filterBy.manufacturer, target.manufacturer) || !sameIdentifier(action.filterBy.family, input.pack.family)
-    || !input.pack.docIds.includes(action.source.docId ?? '')) return false;
+    || !cataloguePageExists(action, input.pack.docIds, input.library.find(doc => doc.id === action.source.docId))) return false;
+  if (!partsFitModel(action, input.stock, target.model)) return false;
   if (!validIdentifier(action.id) || action.parts.some(part => !validIdentifier(part.partNumber))) return false;
   try {
     checkActionSource(action, docsForModel(input.library, target), target);
@@ -474,6 +477,7 @@ export function acceptProposal(raw: unknown, ctx: AcceptanceContext): { ok: true
   const action = ctx.input.actions.find(item => item.id === fieldActionId) ?? null;
   if (kind === 'fix_on_site') {
     if (!action || !approvedForDevice(action, ctx.input, ctx.target)) return invalid('Unknown repair action.');
+    if (!checkedCitation(action.source, ctx.docs, ctx.verified)) return invalid('Missing action citation.');
     const gaps = eligibilityGaps(ctx.input.technician, action, ctx.input.now.slice(0, 10));
     if (gaps.length) return { ok: false, reasons: gaps };
   } else if (fieldActionId !== null) return invalid('Unexpected repair action.');
@@ -561,7 +565,7 @@ export async function decideOnSite(input: DecisionInput, deps: DecisionDeps = de
   const docs = packDocs(input, target);
   const online = deps.online();
   const stopped = stopView(
-    { origin: 'manual', ms: 0, bytesSent: 0, decidedAt: input.now, offline: !online },
+    { origin: 'manual', ms: 0, bytesSent: 0, decidedAt: input.now, offline: !online, stopRuleIds: input.localStopIds },
     { packId: input.pack.id, packVersion: input.pack.version, symptom: payload.card.symptom, severity: payload.card.severity, errorCodes: input.errorCodes ?? [] },
     stopDocuments(input.pack.docIds, input.library, target, docs), input.stopRulePacks,
   );

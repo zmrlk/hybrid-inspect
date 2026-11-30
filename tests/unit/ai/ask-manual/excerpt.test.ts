@@ -8,6 +8,7 @@ import { splitPages } from '../../../../src/lib/cloud/warranty';
 const PAGES = splitPages(readFileSync('public/demo/heat-pump/aw9-service-manual.txt', 'utf8'));
 const entry = JSON.parse(readFileSync('public/demo/heat-pump/pack.json', 'utf8')).DocLibraryEntry[0] as DocLibraryEntry;
 const input: ExcerptInput = {
+  customerNames: [],
   question: 'What should I check for E-HP high pressure?', entry, pages: PAGES,
   target: { networkId: entry.networkId, manufacturer: entry.manufacturer, model: 'AW-9' },
 };
