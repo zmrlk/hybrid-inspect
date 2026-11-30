@@ -53,6 +53,9 @@ export async function ownCaseContext(app: AppContext, draft: ActiveCaseDraft) {
   if (!details) return null;
   const { job, device, contacts } = details;
   assertCardPrivacy({ ...draft.card, equipment: device.model }, contacts);
+  // A job opened from the customer card has no fault yet; the approved card supplies it for the visit record.
+  const fault = draft.card.symptom?.trim();
+  if (fault && !job.fault.trim()) await updateDirectory(app, fresh => updateJob(fresh, job.id, row => row.fault.trim() ? row : { ...row, fault }));
   const packs = await app.repo.list('devicePacks');
   const match = matchPack(packs, { model: device.model, serialNumber: draft.card.serialNumber });
   const context = { origin: 'manual' as const, decidedAt: draft.updatedAt, ms: 0, bytesSent: 0 };
