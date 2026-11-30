@@ -1,10 +1,11 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import { t } from '../lib/i18n/index.svelte';
   let { title, page, quote, href }: { title: string; page: number | string; quote: string; href?: string } = $props();
 </script>
 
 {#snippet reference()}
-  <span><Icon name="doc" size={16} /> {title}</span><span class="page">p. {page}</span>
+  <span><Icon name="doc" size={16} /> {title}</span><span class="page">{t('ui.citation.page', page)}</span>
 {/snippet}
 <figure>
   <figcaption>
