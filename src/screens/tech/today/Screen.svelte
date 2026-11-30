@@ -114,7 +114,7 @@
       </Card>
     </div>
   {/if}
-  <BackOffice networkVisits={visits.length} />
+  <BackOffice networkVisits={visits.length} onmaps={openMaps} />
 </div>
 
 <Sheet bind:open={details} title={s.visitSchedule}>
