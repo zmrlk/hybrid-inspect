@@ -3,27 +3,15 @@
   import { demoFailure, strings as s } from './strings';
   import { isJury, juryScenarioId } from './jury';
   import { useApp } from '../../app/context.svelte';
-  import { PROTOTYPE_CASE_CODES } from '../../data/memory/seed/prototype';
   import type { LocalModelStatus } from '../../lib/contracts';
   import { localStatus } from '../../lib/ai/local';
-  import type { SharedCase } from '../../domain';
   import type { DemoClient } from '../../data/demo-session/join';
-  import { Badge, Banner, Button, Card, Field, Highlight, Icon, ListRow, Text } from '../../ui';
+  import { Badge, Banner, Button, Card, Field, Highlight, Icon, Text } from '../../ui';
 
   const app = useApp();
-  const DEMO_CASES: readonly string[] = Object.values(PROTOTYPE_CASE_CODES);
 
   let model = $state<LocalModelStatus | null>(null);
   $effect(() => { void localStatus().then((status) => { model = status; }); });
-
-  let cases = $state.raw<SharedCase[] | null>(null);
-  $effect(() => {
-    const technicianId = app.technicianId;
-    if (!technicianId) { cases = []; return; }
-    return app.repo.subscribe('cases', { technicianId }, (records) => {
-      cases = DEMO_CASES.flatMap((id) => records.filter((c) => c.id === id));
-    });
-  });
 
   // Each entry opens in the first role of that side the member holds; without one the link only navigates.
   function enter(side: 'technician' | 'network') {
@@ -102,20 +90,6 @@
     });
   };
 
-  function caseHref(id: string) {
-    const url = new URL(location.href);
-    url.searchParams.set('case', id);
-    url.hash = '/tech/decision';
-    return url.href;
-  }
-
-  function openCase(event: MouseEvent, id: string) {
-    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    enter('technician');
-    app.openCase(id);
-    location.hash = '/tech/decision';
-  }
 </script>
 
 <div class="start">
@@ -153,20 +127,6 @@
     {/if}
     {#if failure}<Banner kind="attention" title={s.sharedFailure}>{demoFailure(failure)}</Banner>{/if}
   </div>
-
-  {#if cases?.length}
-    <Card padding="none" label={s.demoCases}>
-      {#each cases as c (c.id)}
-        <ListRow title="{c.id} · {c.payload.card.equipment}" meta={c.payload.card.symptom ?? undefined}
-          href={caseHref(c.id)} onclick={(event) => openCase(event, c.id)}>
-          {#snippet trailing()}
-            {#if c.decision?.kind === 'stop'}<Badge tone="danger">STOP</Badge>
-            {:else if c.decision?.kind === 'fix_on_site'}<Badge tone="success">{s.onSite}</Badge>{/if}
-          {/snippet}
-        </ListRow>
-      {/each}
-    </Card>
-  {/if}
 
   <div class="steps">
     <Card tone="dark">
