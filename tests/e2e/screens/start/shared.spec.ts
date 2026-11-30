@@ -108,7 +108,7 @@ for (const width of [390, 1440]) {
     await button('Choose customer device').click();
     await page.getByRole('button', { name: /Ari Sample.*WV7-25-04417/ }).click();
     await page.screenshot({ path: info.outputPath('jury-sample-' + width + '.png'), animations: 'disabled' });
-    await button('Use sample fault photo (WV-7, E21)').click();
+    await page.getByRole('button', { name: /Does not drain, E21, water left in the drum/ }).first().click();
     await expect(page.getByText(/New customer, washing machine does not drain/)).toBeVisible();
     await page.screenshot({ path: info.outputPath('jury-capture-' + width + '.png'), fullPage: true });
     await page.getByRole('link', { name: 'Fill card manually' }).click();

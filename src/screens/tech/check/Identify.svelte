@@ -29,6 +29,7 @@
       throw error;
     }
   });
+  const stopCitation = $derived(stopMessage ? catalogue?.stops.find(stop => stop.message === stopMessage)?.citation ?? null : null);
   const list = $derived(packActions(catalogue?.actions ?? [], stopMessage ? null : pack));
   const chosen = $derived(list.find(a => a.title === card.nextStep) ?? null);
   const byCode = $derived(faultFromCode(list, errorCode, card.symptom));
@@ -109,6 +110,10 @@
 <Card padding="md" label={s.faultLabel}>
   {#if stopMessage}
     <Banner kind="stop" title={stopMessage} />
+    {#if stopCitation}
+      <CitationCard title={stopCitation.title} page={stopCitation.pdfPage} quote={stopCitation.quote}
+        href={pageHref(stopCitation.url, stopCitation.pdfPage)} />
+    {/if}
   {:else if !pack}
     <ListRow compact title={s.noPack} />
   {:else if catalogue === undefined}
