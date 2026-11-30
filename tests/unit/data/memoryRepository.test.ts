@@ -40,11 +40,11 @@ const message = (id: string, caseId: string): Message => ({
 });
 
 describe('demo seed', () => {
-  it('has 5 technicians, 12 visits and 3 device families, all valid', async () => {
+  it('has 5 technicians, 12 visits and 4 device families, all valid', async () => {
     const repo = tab('seed');
     expect(await repo.list('technicians')).toHaveLength(5);
     expect(await repo.list('visits')).toHaveLength(12);
-    expect(new Set((await repo.list('devices')).map((d) => d.family)).size).toBe(3);
+    expect(new Set((await repo.list('devices')).map((d) => d.family)).size).toBe(4);
     expect(await repo.list('visits', { technicianId: 'tech_05' })).toHaveLength(2);
   });
 

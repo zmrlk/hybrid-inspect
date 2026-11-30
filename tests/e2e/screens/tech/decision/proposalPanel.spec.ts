@@ -8,9 +8,14 @@ for (const width of [390, 1440]) {
       await page.goto('/?case=' + id + '#/tech/decision');
       const panel = page.getByRole('region', { name: 'Decision details' });
       await expect(panel.getByText(result, { exact: true })).toBeVisible();
+      if (id === 'C-2284') {
+        await expect(panel.getByText(/Code checked this answer against the approved catalogue/)).toBeVisible();
+        await expect(panel).not.toContainText('not saved');
+        await expect(panel).not.toContainText(/fa_|doc_/);
+      }
       await panel.scrollIntoViewIfNeeded();
       expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-      await page.screenshot({ path: testInfo.outputPath(id + '.png') });
+      await page.screenshot({ path: process.env.SHOTS ? `${process.env.SHOTS}/panel-${id}-${width}.png` : testInfo.outputPath(id + '.png') });
     }
   });
 }

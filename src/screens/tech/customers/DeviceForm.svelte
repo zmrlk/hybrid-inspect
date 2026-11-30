@@ -113,5 +113,5 @@
 <Button size="touch" variant="link" disabled={busy} onclick={oncancel}>{s.cancel}</Button>
 
 <style>
-  .photo { display: grid; }
+  .photo { display: grid; gap: var(--rb-s-2); }
 </style>

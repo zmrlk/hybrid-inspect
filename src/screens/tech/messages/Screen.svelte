@@ -94,6 +94,7 @@
 
 <style>
   .screen, .thread { display: grid; gap: var(--rb-s-4); }
+  .screen { max-width: 640px; margin-inline: auto; }
   .thread { gap: var(--rb-s-3); }
   .head { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); }
   ol { display: grid; gap: var(--rb-s-2); margin: 0; padding: 0; list-style: none; }

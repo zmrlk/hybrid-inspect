@@ -26,6 +26,22 @@
       "pages": 24
     }
   ],
+  "Device": [
+    {
+      "id": "dev_wv7_04417",
+      "networkId": "net_aurel",
+      "packId": "pack_velq_wv",
+      "family": "washing_machine",
+      "model": "WV-7",
+      "serialNumber": "WV7-25-04417",
+      "serialOnWarrantyCard": "WV7-25-04417",
+      "purchaseDate": "2025-07-14",
+      "commissionedAt": "2025-07-14",
+      "commissioningRecord": true,
+      "serviceHistory": [],
+      "warrantyUntil": "2027-07-14"
+    }
+  ],
   "DevicePack": [
     {
       "id": "pack_velq_wv",

@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // Field path without a local model: customer, washer, fault photo, decision with a manual quote or STOP,
-// then the technician's own case goes to the network, which replies, and the reply reaches the technician.
+// then the technician's own case goes to the network, which replies, the reply reaches the technician
+// and the repair job is paid.
 // Screenshots go to SHOTS when set, so a reviewer can look at every step at both widths.
 const shots = process.env.SHOTS;
 test.use({ serviceWorkers: 'block' });
@@ -169,6 +170,22 @@ for (const width of [390, 1440]) {
     await gotoHash('/tech/job');
     await expect(page.locator('main')).toContainText(answer);
     await shot('job-reply');
+    if (decision === 'stop') return;
+
+    await button('Add item').click();
+    await button(/Call-out fee/).click();
+    await button('Take payment').click();
+    await page.getByRole('radio', { name: 'Card', exact: true }).check({ force: true });
+    await button('Mark paid').click();
+    await expect(page.getByText(/Paid · Card · €45\.00/).first()).toBeVisible();
+    await shot('paid');
+    await button('Customer history').click();
+    const visit = page.getByText(/^WV-7 · .*Empty the drum and clean the drain filter · Paid · Card · €45\.00$/);
+    await visit.scrollIntoViewIfNeeded();
+    await expect(visit).toBeInViewport();
+    await expectClearOfNavigation(page);
+    if (shots) await page.screenshot({ path: `${shots}/en-${width}-repair-19-visit-history.png` });
+    await shot('customer-history');
   });
 
   test(`the decision screen ends above the navigation at ${width}px`, async ({ page }) => {

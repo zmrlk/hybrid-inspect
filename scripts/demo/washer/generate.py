@@ -339,6 +339,12 @@ def pack_records() -> dict:
             'proposedBy': {'role': 'net_knowledge', 'id': 'net_eng_01', 'at': '2026-11-29T09:00:00Z'},
             'verifiedBy': {'id': 'net_eng_01', 'at': '2026-11-29T10:00:00Z'}, 'pages': len(PAGES),
         }],
+        'Device': [{
+            'id': 'dev_wv7_04417', 'networkId': NETWORK_ID, 'packId': PACK_ID,
+            'family': FAMILY, 'model': MODEL, 'serialNumber': SERIAL, 'serialOnWarrantyCard': SERIAL,
+            'purchaseDate': '2025-07-14', 'commissionedAt': '2025-07-14', 'commissioningRecord': True,
+            'serviceHistory': [], 'warrantyUntil': '2027-07-14',
+        }],
         'DevicePack': [{
             'id': PACK_ID, 'family': FAMILY, 'manufacturer': BRAND, 'models': [MODEL],
             'serialPattern': '^WV7-\\d{2}-\\d{5}$', 'docIds': [DOC_ID], 'claimDeadlineHours': CLAIM_DAYS * 24,
