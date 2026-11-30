@@ -333,8 +333,9 @@ for (const width of [390, 1440]) {
     await expect.poll(unread).toBe(before + 1);
     await page.getByText('C-2284 · AW-9', { exact: true }).click();
     await expect(page.getByText('Synthetic network reply.')).toBeVisible();
-    // Opening the thread reads every network message in it, the demo's earlier one included.
-    await expect.poll(unread).toBeLessThan(before);
+    // Seeded demo replies never count, so opening the thread clears the badge.
+    expect(before).toBe(0);
+    await expect.poll(unread).toBe(0);
     if (shots) await page.screenshot({ path: `${shots}/messages-start-${width}.png`, fullPage: true });
 
     await page.getByRole('link', { name: 'Start', exact: true }).click();
