@@ -1,6 +1,8 @@
+import { PAYLOAD_CARD_FIELDS } from '../../../lib/privacy/payload';
 import { strings as s } from './strings';
 import type { SharedCase } from '../../../domain';
 import { sourceLabel } from '../../../lib/components/aiSource';
+import { locale, t } from '../../../lib/i18n/index.svelte';
 
 const DECISION_LABELS = () => ({
   fix_on_site: s.fixOnSite, file_warranty_claim: s.claim, escalate: s.escalate,
@@ -10,7 +12,7 @@ const WARRANTY_LABELS = () => ({ COVERED: s.covered, NOT_COVERED: s.notCovered, 
 const FINDING_LABELS = () => ({ face: s.face, name_badge: s.badge, id_document: s.document, phone_number: s.phoneNumber, email: s.email, address: s.address, other: s.other });
 
 export function formatBytes(bytes: number): string {
-  return bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+  return bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MB`;
 }
 
 export function clock(iso: string): string {
@@ -41,7 +43,7 @@ export function received(c: SharedCase): string {
     .filter(Boolean).join(', ');
   return [
     c.payload.imageStored ? s.jpeg(c.payload.maskCount) : null,
-    s.fields(fields),
+    s.fields(fields, PAYLOAD_CARD_FIELDS.length),
     siteFields ? s.siteFields(siteFields) : null,
   ].filter(Boolean).join(' + ');
 }
@@ -64,7 +66,7 @@ export function timeline(c: SharedCase, technician: string | null, procedure: st
   }];
   const d = c.decision;
   if (d) {
-    const pages = d.docAnswer.citations.filter(x => x.pdfPage).map(x => `p. ${x.pdfPage}`);
+    const pages = d.docAnswer.citations.filter(x => x.pdfPage).map(x => t('ui.citation.page', x.pdfPage!));
     events.push({
       id: 'decision', initials: 'AI', time: clock(d.decidedAt), at: d.decidedAt, title: procedure ? s.diagnosis(procedure) : d.summary,
       detail: [sourceLabel(d.origin), pages.length ? s.cited(pages.join(', ')) : '', WARRANTY_LABELS()[d.warranty.status]].filter(Boolean).join(' · '),

@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // Field path without a local model: customer, washer, fault photo, decision with a manual quote or STOP,
-// then the technician's own case goes to the network, which replies, and the reply reaches the technician.
+// then the technician's own case goes to the network, which replies, the reply reaches the technician
+// and the repair job is paid.
 // Screenshots go to SHOTS when set, so a reviewer can look at every step at both widths.
 const shots = process.env.SHOTS;
 test.use({ serviceWorkers: 'block' });
@@ -127,6 +128,8 @@ for (const width of [390, 1440]) {
 
     await gotoHash('/');
     await link('Service Network · 1440').click();
+    await expect(page.locator('main')).not.toContainText('Checking priority…');
+    await expect(page.getByRole('link', { name: /^Open case C-\d+ →$/ })).toHaveAttribute('href', new RegExp(caseId));
     const row = page.locator(`a[aria-label^="Open "][href*="${caseId}"]`).first();
     await row.scrollIntoViewIfNeeded();
     await shot('network-queue');
@@ -147,9 +150,31 @@ for (const width of [390, 1440]) {
     await expect(page.locator('.thread')).toContainText(answer);
     await expect(page.locator('.thread')).toContainText('Velqorvex WV-7 service manual');
     await shot('messages-reply');
+    const last = page.locator('.thread li').last();
+    await last.evaluate(el => el.scrollIntoView({ block: 'end' }));
+    const [box, nav] = await Promise.all([last.boundingBox(), page.getByRole('navigation', { name: 'Technician' }).boundingBox()]);
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(nav!.y);
+    await shot('messages-reply-end');
     await gotoHash('/tech/job');
     await expect(page.locator('main')).toContainText(answer);
     await shot('job-reply');
+    if (decision === 'stop') return;
+
+    await button('Add item').click();
+    await button(/Call-out fee/).click();
+    await button('Take payment').click();
+    await page.getByRole('radio', { name: 'Card', exact: true }).check({ force: true });
+    await button('Mark paid').click();
+    await expect(page.getByText(/Paid · Card · €45\.00/).first()).toBeVisible();
+    await shot('paid');
+    await button('Customer history').click();
+    const visit = page.getByText(/^WV-7 · .*Empty the drum and clean the drain filter · Paid · Card · €45\.00$/);
+    await visit.scrollIntoViewIfNeeded();
+    await expect(visit).toBeInViewport();
+    await expectClearOfNavigation(page);
+    if (shots) await page.screenshot({ path: `${shots}/en-${width}-repair-19-visit-history.png` });
+    await shot('customer-history');
   });
 
   test(`the decision screen ends above the navigation at ${width}px`, async ({ page }) => {
@@ -192,4 +217,36 @@ test('the same path reads in Polish', async ({ page }) => {
   await expect(page.getByText(/Water near the socket/)).toBeVisible();
   await expect(page.getByText('s. 6', { exact: true })).toBeVisible();
   await shot('decision-stop');
+});
+
+test('the network side and a decision read in Polish at 1440px', async ({ page }) => {
+  const shot = await walk(page, 1440, 'pl');
+  await page.route(/^https:\/\/(?!nominatim)/, route => route.abort());
+  await page.goto('/?demo=fixture&model=unavailable');
+  await page.getByRole('link', { name: /^Sieć serwisowa/ }).click();
+  const queue = page.getByRole('main');
+  await expect(queue.getByText(/s\. 3: “Scorch marks/)).toBeVisible();
+  await expect(queue).not.toContainText(/\bp\. \d/);
+  await expect(queue).not.toContainText(/\d\.\d+ KB/);
+  await shot('network-queue');
+
+  await page.getByRole('link', { name: /Otwórz sprawę/ }).first().click();
+  await expect(page.getByText(/Diagnoza · Reguła SR-04/)).toBeVisible();
+  await expect(page.getByText(/Cytowane strony: s\. 3/)).toBeVisible();
+  await expect(page.getByLabel(/^Odpowiedź do: /)).toBeVisible();
+  await expect(page.getByRole('main')).not.toContainText(/Rule SR-04|\bp\. \d/);
+  await shot('network-case');
+
+  await page.getByRole('link', { name: /^Biblioteka/ }).first().click();
+  await expect(page.getByText(/32 s\./).first()).toBeVisible();
+  await shot('network-library');
+
+  await page.getByRole('link', { name: /^Wizyty i serwisanci/ }).first().click();
+  await expect(page.getByText(/w zakładce Dziś serwisanta/)).toBeVisible();
+  await shot('network-dispatch');
+
+  await page.goto('/?demo=fixture&case=C-2284#/tech/decision');
+  await expect(page.getByRole('region', { name: 'NAPRAWA NA MIEJSCU · OBJĘTE GWARANCJĄ' })).toBeVisible();
+  await expect(page.getByText('Sprawdzony status gwarancji · Objęte gwarancją')).toBeVisible();
+  await shot('tech-decision');
 });

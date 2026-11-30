@@ -18,6 +18,7 @@
   import Identify from './Identify.svelte';
   import { checkOriginal, findingLabel, packHint, qualityLabel, type CheckStep } from './review';
   import { strings as s } from './strings';
+  import { locale } from '../../../lib/i18n/index.svelte';
 
   let { repository, store, caseId }: { repository: Repository; store: DraftStore; caseId: string | null } = $props();
   const app = useApp();
@@ -65,7 +66,7 @@
     const pack = match.status === 'matched' && !corrected ? '' : packText;
     return [pack, nameplateNote].filter(Boolean).join(' · ') || undefined;
   });
-  const rawSize = $derived(draft?.rawPhoto ? (draft.rawPhoto.size / 1_000_000).toFixed(2) + ' MB' : '');
+  const rawSize = $derived(draft?.rawPhoto ? (draft.rawPhoto.size / 1_000_000).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' MB' : '');
 
   $effect(() => {
     const current = draft;

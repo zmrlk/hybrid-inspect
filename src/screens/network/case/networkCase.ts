@@ -100,7 +100,7 @@ export function openNetworkCase(app: Scope, generate = runReplyDraft) {
       const actionId = shared.decision?.fieldActionId;
       const ruleId = shared.decision?.stopRuleIds[0];
       const rule = actionId ? repo.get('fieldActions', actionId).then(a => a && (a.displayCode ? `Procedure ${a.displayCode}` : a.title))
-        : ruleId ? repo.get('stopRules', ruleId).then(r => r && (r.displayCode ? `Rule ${r.displayCode}` : r.title))
+        : ruleId ? repo.get('stopRules', ruleId).then(r => r && (r.displayCode ? s.ruleCode(r.displayCode) : r.title))
           : Promise.resolve(null);
       void rule.then(procedure => { if (inScope() && people) patch({ procedure }); })
         .catch(() => { /* Unapproved actions are not readable; the decision summary still names the step. */ });

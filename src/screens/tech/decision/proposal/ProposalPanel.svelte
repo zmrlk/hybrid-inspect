@@ -3,6 +3,7 @@
   import { NO_CITATION } from '../../../../ai/decision/decide';
   import { Card, Text } from '../../../../ui';
   import { strings as copy } from './strings';
+  import { warrantyLabel } from '../presentation';
 
   let { decision, storedReason, action = null, stopRules = [], manual = null }: {
     decision: ServiceDecision; storedReason?: string; action?: FieldAction | null; stopRules?: readonly StopRule[];
@@ -36,12 +37,12 @@
   <div class="comparison">
     <div class="column">
       <Text as="h2" variant="eyebrow">{decision.origin === 'demo_fixture' ? copy.fixture : decision.origin === 'manual' ? copy.noModel : copy.proposed}</Text>
-      <Text as="p" variant="body">{decision.origin === 'manual' ? (stopped ? copy.stoppedFirst : copy.manual) : stopped ? copy.skipped : copy.unavailable}</Text>
+      <Text as="p" variant="body">{decision.origin === 'manual' ? (stopped ? copy.stoppedFirst : copy.manual) : stopped ? copy.skipped : reason ? copy.refused : copy.checked}</Text>
       {#if !stopped && actionName && kind === 'fix_on_site'}
         <Text as="p" variant="body">{copy.action} · {actionName}</Text>
       {/if}
       {#if !stopped && decision.warranty.quote && decision.warranty.status !== 'NEEDS_REVIEW'}
-        <Text as="p" variant="body">{copy.position} · {decision.warranty.status}</Text>
+        <Text as="p" variant="body">{copy.position} · {warrantyLabel(decision.warranty.status)}</Text>
       {/if}
       {#if !stopped && reason}<Text as="p" variant="body">{copy.rejected} · {rejectionCause(reason)}</Text>{/if}
     </div>
@@ -51,7 +52,7 @@
       {#if stopped}
         {#each ruleNames as name}<Text as="p" variant="body">{copy.rule} · {name}</Text>{/each}
       {:else}
-        <Text as="p" variant="body">{copy.warranty} · {decision.warranty.status}</Text>
+        <Text as="p" variant="body">{copy.warranty} · {warrantyLabel(decision.warranty.status)}</Text>
         {#if decision.warranty.quote && decision.warranty.pdfPage}
           <Text as="p" variant="body">{copy.clause} · {copy.page(decision.warranty.pdfPage)}</Text>
         {/if}

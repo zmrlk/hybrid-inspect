@@ -20,6 +20,9 @@ export const MANUAL_NOT_ATTACHED = 'Manual not attached';
 // document that does not load is listed without pages, so no quote from it is accepted.
 const lastRead = new Map<string, PackDocument>();
 
+/** Reads pack documents while online, so a later offline decision can still verify their quotes. */
+export const primePackDocuments = (entries: readonly DocLibraryEntry[]) => Promise.all(entries.map(packDocument));
+
 async function packDocument(entry: DocLibraryEntry): Promise<PackDocument> {
   const key = JSON.stringify(entry);
   try {
@@ -114,8 +117,9 @@ export async function readStoredView(repo: Repository, record: SharedCase, decis
     try {
       const stored = parse(ServiceDecisionSpec, { ...decision, stopRuleIds: [] }, '$decision');
       const data = await decisionInput(repo, record, null);
+      if (stored.offline && stored.origin === 'manual') return { decision: reviewView(context, symptom, s.requestReview) };
       const rebuilt = restoreDecision(stored, data);
-      if (rebuilt) return { decision: stored.origin === 'demo_fixture' ? rebuilt : withUnattachedManuals(rebuilt, data) };
+      if (rebuilt) return { decision: context.offline || stored.origin === 'demo_fixture' ? rebuilt : withUnattachedManuals(rebuilt, data) };
     } catch {
       // Missing source records and malformed legacy decisions both require review.
     }
