@@ -43,7 +43,7 @@
     } finally { busy = false; }
   }
 
-  async function confirm() {
+  async function confirmSplit() {
     if (!card || source !== note || busy) return;
     busy = true;
     failed = false;
@@ -98,6 +98,6 @@
     <Field label={s[key]} bind:value={data[key]} disabled={busy} oninput={() => origin = 'manual'} />
   {/each}
   {#if !card}<Banner kind="stop" title={s.blocked} />{/if}
-  <div><Button size="touch" disabled={busy || !card || !technicalKeys.some(k => data[k].trim())} onclick={confirm}>{s.confirm}</Button></div>
+  <div><Button size="touch" disabled={busy || !card || !technicalKeys.some(k => data[k].trim())} onclick={confirmSplit}>{s.confirm}</Button></div>
 {/if}
 {#if failed}<Banner kind="stop" title={s.failed} />{/if}
