@@ -5,6 +5,7 @@ import './ui/tokens.css';
 import App from './app/App.svelte';
 import { initializeAppContext } from './app/context.svelte';
 import { OFFLINE_DRAFTS } from './lib/drafts';
+import { isJury, restoreJuryRole } from './screens/start/jury';
 
 async function start(target: HTMLElement) {
   const demoId = new URL(location.href).searchParams.get('sandbox');
@@ -12,6 +13,7 @@ async function start(target: HTMLElement) {
     const { signInDemoClient } = await import('./data/demo-session/join');
     const { firestoreSandbox } = await import('./app/firestoreSandbox');
     initializeAppContext(await firestoreSandbox(await signInDemoClient(), demoId));
+    if (isJury()) restoreJuryRole();
   }
   return mount(App, { target });
 }
