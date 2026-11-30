@@ -6,13 +6,15 @@ import { FixtureGateway } from '../../../lib/gateway/fixture';
 import type { caseForApproval } from './preview';
 import type { AppContext } from '../../../app/context.svelte';
 import type { Repository } from '../../../data/repository';
+import { assertCardPrivacy } from '../../../lib/privacy/payload';
+import { localCustomerNames } from '../customers/directory';
 import { requestDecision } from './decision';
 
 export interface ApprovalSession {
   repo: Repository;
   technicianId: string;
   review?: (image: Blob, note: string) => Promise<AiRun<LocalReview>>;
-  save(data: Awaited<ReturnType<typeof caseForApproval>>): Promise<void>;
+  save(data: Awaited<ReturnType<typeof caseForApproval>>, caseNames?: readonly string[]): Promise<void>;
   /** One gateway call with the approved case and its masked image; `?demo=fixture` answers with a labelled stand-in. */
   decide(record: SharedCase, image: Blob): Promise<ServiceDecision>;
 }
@@ -27,7 +29,9 @@ export function openApprovalSession(app: AppContext): ApprovalSession {
     repo, technicianId,
     review: gateway && app.session.demoId === 'local' && app.session.uid === 'local_owner' ? gateway.reviewLocally.bind(gateway) : undefined,
     decide: (record, image) => requestDecision(repo, record, image, fixture),
-    async save({ sharedCase, image }) {
+    async save({ sharedCase, image }, caseNames = []) {
+      const names = await localCustomerNames(app);
+      assertCardPrivacy(sharedCase.payload.card, [...names, ...caseNames, sharedCase.payload.site?.contactName ?? '']);
       if (app.activeCaseId !== sharedCase.id || app.repo !== repo || app.technicianId !== technicianId || app.session.uid !== member.uid || !app.session.can('case.capture')) {
         throw new Error(s.sessionChanged);
       }

@@ -88,13 +88,26 @@ for (const width of [390, 1440]) {
     await expect(sheet(page).getByText('Annual service due')).toBeVisible();
     await expect(sync).toHaveText(/30 Nov.*07:00/);
 
-    const maps = sheet(page).getByRole('link', { name: /^Open in Maps: 20 Example Lane/ });
-    await context.route('https://www.google.com/maps/**', (route) => route.fulfill({ body: '' }));
-    const opened = page.waitForEvent('popup');
+    const maps = sheet(page).getByRole('button', { name: /^Open in Maps: 20 Example Lane/ });
+    const address = '20 Example Lane, 00-001, Sampleton';
+    const destinations: string[] = [];
+    await context.route('https://www.google.com/maps/**', route => {
+      destinations.push(new URL(route.request().url()).searchParams.get('query') ?? '');
+      return route.fulfill({ body: '' });
+    });
+    page.once('dialog', dialog => dialog.dismiss());
+    await maps.click();
+    expect(context.pages()).toHaveLength(1);
+    expect(destinations).toEqual([]);
+    page.once('dialog', async dialog => {
+      expect(dialog.message()).toContain(address);
+      await dialog.accept();
+    });
+    const opened = context.waitForEvent('page');
     await maps.click();
     const map = await opened;
     await map.waitForLoadState();
-    expect(new URL(map.url()).searchParams.get('query')).toBe('20 Example Lane, 00-001, Sampleton');
+    expect(destinations).toEqual([address]);
     await map.close();
     await sheet(page).getByRole('button', { name: 'Close' }).click();
 

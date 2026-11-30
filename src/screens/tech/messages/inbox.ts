@@ -1,6 +1,6 @@
 import { strings as s } from './strings';
 import { readable, writable, type Writable } from 'svelte/store';
-import { manualDraft, openReply, REPLY_MAX_CHARS, ReplyRejectedError, sendReply } from '../../../ai/reply-draft/reply';
+import { caseContactNames, manualDraft, openReply, REPLY_MAX_CHARS, ReplyRejectedError, sendReply } from '../../../ai/reply-draft/reply';
 import type { Repository, Unsubscribe } from '../../../data/repository';
 import type { Message, SharedCase } from '../../../domain';
 
@@ -148,8 +148,10 @@ function createComposer(repo: Repository, key: string, caseId: string, from: Mes
     sending = true;
     state.set({ text, phase: 'sending', error: '' });
     try {
+      const shared = await repo.get('cases', caseId);
+      const contactNames = await caseContactNames(repo, shared);
       await sendReply(openReply(manualDraft(caseId)), text, {
-        caseId, from, newId: () => id, now: () => at, save: (message) => repo.put('messages', message),
+        contactNames, caseId, from, newId: () => id, now: () => at, save: (message) => repo.put('messages', message),
       });
       persist(null);
       state.set({ text: '', phase: 'sent', error: '' });
