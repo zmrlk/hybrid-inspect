@@ -3,7 +3,7 @@
   import { useApp } from '../../../app/context.svelte';
   import { caseCode } from '../../../lib/format/caseCode';
   import { ActiveCaseBar, Badge, Banner, Button, Card, EmptyState, Field, Icon, ListRow, Text } from '../../../ui';
-  import { addCustomer } from '../job/jobs';
+  import { addCustomer, createJob } from '../job/jobs';
   import { selection } from '../job/selection';
   import AddCustomer from './AddCustomer.svelte';
   import { createCustomerScreen } from './customerScreen.svelte';
@@ -36,10 +36,13 @@
   }
 
   let captureError = $state(false);
-  async function captureDevice(device: LocalDevice) {
+  async function captureDevice(device: LocalDevice, customerId: string) {
     const id = crypto.randomUUID();
     try {
       await startDeviceCapture(id, app.drafts, device);
+      await updateDirectory(app, directory => createJob(directory, {
+        customerId, deviceId: device.id, device: device.model, kind: 'work_order', fault: '', scheduledAt: '',
+      }, { job: crypto.randomUUID(), case: id }, new Date()));
       app.openCase(id);
       location.hash = '#/tech/capture';
     } catch { captureError = true; }
@@ -95,7 +98,7 @@
               <ListRow title={device.model} meta={[device.manufacturer, device.serialNumber].filter(Boolean).join(' · ')} onclick={() => editing = device}>
                 {#snippet trailing()}{device.warrantyUntil ? s.warrantyUntil(device.warrantyUntil) : s.warrantyUnknown}{/snippet}
               </ListRow>
-              <Button variant="link" size="touch" icon="camera" onclick={() => captureDevice(device)}>{s.faultPhoto}</Button>
+              <Button variant="link" size="touch" icon="camera" onclick={() => captureDevice(device, customer.id)}>{s.faultPhoto}</Button>
             {:else}
               <ListRow title={id} meta={s.deviceUnavailable} />
             {/if}

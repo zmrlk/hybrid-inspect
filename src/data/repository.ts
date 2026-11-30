@@ -65,6 +65,9 @@ export function checkApproval({ sharedCase, audit, image }: CaseApproval): CaseA
   const c = parse(SharedCaseSpec, sharedCase, 'cases');
   const a = parse(AuditEventSpec, audit, 'audit');
   const img = image && parse(CaseImageSpec, image, 'image');
+  if (Boolean(c.visitId) !== Boolean(c.workOrderId) || (!c.visitId && c.payload.site !== null)) {
+    throw new Error('An independent case must omit both assignment references and the customer site.');
+  }
   const auditId = `${c.id}__approved`;
   if (a.id !== auditId || a.action !== 'payload.approved' || a.target.kind !== 'case' || a.target.id !== c.id) {
     throw new Error(`audit entry must be ${auditId} for payload.approved of case ${c.id}`);

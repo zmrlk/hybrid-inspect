@@ -24,7 +24,7 @@ const seedRepo = () => {
 it('Decision honours the same STOP as Docs when a network order reports a hazard', async () => {
   const { repo } = seedRepo();
   const record = (await repo.get('cases', 'case_hp_0001'))!;
-  const order = (await repo.get('workOrders', record.workOrderId))!;
+  const order = (await repo.get('workOrders', record.workOrderId!))!;
   await repo.put('workOrders', { ...order, reportedSymptom: 'Safety switch bypass' });
   const cleaned = { ...record, decision: null };
   await repo.put('cases', cleaned);
@@ -68,7 +68,7 @@ it('matches the published HX-450 service case when choosing and reopening a cata
     for (const item of bundle[source]) await repo.put(collection, item);
   }
   const record = (await repo.get('cases', 'case_ip_0003'))!;
-  const order = (await repo.get('workOrders', record.workOrderId))!;
+  const order = (await repo.get('workOrders', record.workOrderId!))!;
   await repo.put('workOrders', { ...order, deviceId: device.id, reportedSymptom: sample.expected.card.symptom });
   const subject = {
     ...record,

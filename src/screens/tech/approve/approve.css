@@ -1,8 +1,6 @@
 .approval { display: grid; gap: var(--rb-s-4); max-width: 40rem; margin: 0 auto; padding-block: var(--rb-s-4); min-width: 0; overflow-wrap: anywhere; }
 .approval p { margin: 0; }
 .approval .top { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); }
-/* The bottom navigation is fixed, so the single action stays reachable above it on long screens. */
-.approval .action { position: sticky; z-index: 1; bottom: calc(var(--rb-nav-h) + var(--rb-s-2)); }
 .approval .return-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rb-s-3); }
 .approval .visits { display: grid; gap: var(--rb-s-2); }
 .approval .zone { display: grid; gap: var(--rb-s-2); padding: var(--rb-s-4); min-width: 0; }

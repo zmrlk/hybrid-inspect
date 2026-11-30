@@ -102,7 +102,7 @@ export function replyContacts(shared: SharedCase, orderSite: { contactName: stri
 /** These names stay on-device and are used only for contact detection. */
 export async function caseContactNames(repo: Repository, shared: SharedCase | null): Promise<string[]> {
   if (!shared) throw new Error('The case is unavailable.');
-  const order = await repo.get('workOrders', shared.workOrderId);
+  const order = shared.workOrderId ? await repo.get('workOrders', shared.workOrderId) : null;
   return replyContacts(shared, order?.site ?? null);
 }
 

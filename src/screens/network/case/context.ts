@@ -16,7 +16,7 @@ export interface CaseContext {
 export async function loadCaseContext(repo: Repository, networkId: string, shared: SharedCase): Promise<CaseContext> {
   const [device, order, orders] = await Promise.all([
     repo.get('devices', shared.deviceId).catch(() => null),
-    repo.get('workOrders', shared.workOrderId).catch(() => null),
+    shared.workOrderId ? repo.get('workOrders', shared.workOrderId).catch(() => null) : null,
     repo.list('workOrders', { networkId }).catch(() => [] as WorkOrder[]),
   ]);
   const site = shared.payload.site ?? order?.site ?? null;

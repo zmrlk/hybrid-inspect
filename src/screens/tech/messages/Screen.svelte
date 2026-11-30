@@ -34,7 +34,7 @@
 
 <div class="screen">
   {#if inbox.selected}
-    <ActiveCaseBar caseId={caseCode(inbox.selected)} model={model(inbox.selected)} href="#/tech/case" />
+    <ActiveCaseBar caseId={caseCode(inbox.selected)} model={model(inbox.selected)} href={inbox.selected.visitId ? '#/tech/case' : '#/tech/job'} />
   {/if}
 
   <Text as="h1" variant="display">{s.title}</Text>
@@ -60,7 +60,7 @@
         <div class="thread">
           <div class="head">
             <Text variant="caption" tone="muted">{title(inbox.selected)}</Text>
-            {#if inbox.canCapture}
+            {#if inbox.canCapture && inbox.selected.visitId}
               <Button variant="link" href="#/tech/capture" icon="camera">{s.photo}</Button>
             {/if}
           </div>

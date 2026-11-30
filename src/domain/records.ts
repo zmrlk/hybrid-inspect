@@ -136,7 +136,7 @@ export const VisitSpec = obj({
 
 /** The approved, shared part of a case: the only form a case takes outside the technician's device. */
 export const SharedCaseSpec = obj({
-  id: id(), visitId: id(), workOrderId: id(), deviceId: id(), technicianId: id(),
+  id: id(), visitId: nullable(id()), workOrderId: nullable(id()), deviceId: id(), technicianId: id(),
   payload: ApprovedPayloadRecordSpec, decision: nullable(ServiceDecisionSpec), claimId: nullable(id()),
   privacyStats: obj({
     bytesKeptOnDevice: int(0), bytesSent: int(0), masksApplied: int(0),

@@ -123,6 +123,11 @@ test('missing local model permits manual entry without sending the photo or serv
   await page.getByLabel('Serial number', { exact: true }).fill('AW9-26-0007');
   await page.getByRole('button', { name: 'Save card on this device' }).click();
   await expect(page.getByText('Tavmelby · AW-9 · v1')).toBeVisible();
+  // The export needs the equipment and the symptom, so the card is completed before masking.
+  await expect(page.getByRole('link', { name: 'Review what leaves →' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Fill card manually' }).click();
+  await page.getByLabel('Symptom', { exact: true }).fill('No heating');
+  await page.getByRole('button', { name: 'Save card on this device' }).click();
   // Without a model the pixel check stands in for the review; personal data is assumed, so masking comes next.
   await expect(page.getByText('Checked without on-device model · Mask any personal data')).toBeVisible();
   await expect(page.getByText('Manual', { exact: true })).toBeVisible();
