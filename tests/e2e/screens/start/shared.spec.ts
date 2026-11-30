@@ -101,7 +101,8 @@ for (const width of [390, 1440]) {
     await page.getByLabel('Customer name').fill('Ari Sample');
     await button('Save customer').click();
     await button('Add device').click();
-    await page.getByRole('radio', { name: /WV-7/ }).check();
+    await page.getByRole('radio', { name: /WV-7/ }).click();
+    await expect(page.getByText('Velqorvex WV-7', { exact: true })).toBeVisible();
     await page.getByLabel('Serial number (optional)').fill('WV7-25-04417');
     await button('Save device').click();
     await page.getByRole('link', { name: 'Capture', exact: true }).click();
