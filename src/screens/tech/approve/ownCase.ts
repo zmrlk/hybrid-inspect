@@ -8,7 +8,7 @@ import { loadDirectory, updateDirectory } from '../customers/directory';
 import { cardStopInput } from '../../../rules/cardStop';
 import { UnknownPackVersionError } from '../../../rules/stop';
 import { caseGate } from '../../../ai/decision/caseGate';
-import { canonicalModel, matchPack } from '../../../domain/packs/match';
+import { matchPack, modelIn } from '../../../domain/packs/match';
 import { assertCardPrivacy } from '../../../lib/privacy/payload';
 import { strings as s } from './strings';
 
@@ -67,7 +67,7 @@ export async function ownCaseContext(app: AppContext, draft: ActiveCaseDraft) {
       const { verdict } = caseGate({ observations: reports.flatMap(report => report ? [cardStopInput(pack, report)] : []) });
       if (verdict.kind && verdict.nextStep) {
         decision = reviewView(context, null, verdict.nextStep, verdict.kind, verdict.stopRuleIds);
-      } else if (!canonicalModel(pack, draft.card.equipment ?? '')) {
+      } else if (!modelIn(pack, draft.card.equipment ?? '')) {
         decision = reviewView(context, null, s.requestReview);
       }
     } catch (error) {

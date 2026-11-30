@@ -462,3 +462,33 @@ test('a device saved as Other model opens the fault photo and Check names the mi
   await expect(page.getByRole('radio', { name: /Empty the drum/ })).toHaveCount(0);
   if (shots) await page.screenshot({ path: `${shots}/own-appliance-390-device-check.png`, fullPage: true });
 });
+
+test('a pack model typed as Other model still stops work on the socket leak at 390px', async ({ page }) => {
+  test.setTimeout(60_000);
+  await walk(page, 390, 'en');
+  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
+  await page.goto('/#/tech/customers');
+  await button('Add customer').click();
+  await page.getByLabel('Customer name').fill('Juror Sample');
+  await button('Use demo address').click();
+  await button('Save customer').click();
+  await button('Add device').click();
+  await page.getByRole('radio', { name: /Other model/ }).click({ force: true });
+  await page.getByLabel('Manufacturer', { exact: true }).fill('Velqorvex');
+  await page.getByLabel('Model', { exact: true }).fill('WV-7 washer');
+  await button('Save device').click();
+  await button('Photograph fault').click();
+  await expect(page).toHaveURL(/#\/tech\/capture/);
+  await page.locator('input[type=file]').first().setInputFiles('public/demo/washer/images/wv-03.png');
+  await page.getByRole('link', { name: 'Fill card manually' }).click();
+  await button('Fill card manually').click();
+  await expect(page.getByLabel('Model', { exact: true })).toHaveValue(/WV-7 washer/);
+  await page.getByLabel('Symptom', { exact: true }).fill('Leak under the machine near the socket, tingle from the cabinet, E51');
+  await button('Save card on this device').click();
+  await expect(page.getByText('Do not touch the machine. Switch off the circuit at the breaker and stop work.')).toBeVisible();
+  await expect(page.getByText(/Water near the socket, a tingle from the cabinet/)).toBeVisible();
+  await expect(page.getByText('p. 6', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^No manufacturer pack for this model yet/)).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: /Empty the drum/ })).toHaveCount(0);
+  if (shots) await page.screenshot({ path: `${shots}/other-model-wv7-stop-390.png`, fullPage: true });
+});
