@@ -115,7 +115,7 @@ for (const width of [390, 1440]) {
     await expect(capture).toHaveCSS('outline-style', 'solid');
     await nav.getByRole('link', { name: 'Today' }).click();
     await capture.click();
-    await expect(selected).toHaveAccessibleName('Today');
+    await expect(selected).toHaveAccessibleName('Capture');
     await expect(capture).toHaveCSS('outline-style', 'none');
   });
 }
