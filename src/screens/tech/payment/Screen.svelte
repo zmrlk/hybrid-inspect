@@ -24,6 +24,7 @@
   $effect(() => {
     if (job && filledFor !== job.id) {
       filledFor = job.id;
+      method = 'cash';
       amount = String(job.payment.status === 'paid' ? job.payment.amountEur : quoteTotal(job.quote));
     }
   });
@@ -33,8 +34,8 @@
   async function record(paid: boolean) {
     if (!job || saving) return;
     error = '';
-    const value = parseAmount(amount);
-    if (paid && value === null) { error = s.amountInvalid; return; }
+    const value = method === 'free' ? 0 : parseAmount(amount);
+    if (paid && (value === null || (value === 0 && method !== 'free'))) { error = s.amountInvalid; return; }
     saving = true;
     const now = new Date();
     await store.save((d) => paid ? markPaid(d, job.id, method, value!, now) : closeUnpaid(d, job.id, now));
@@ -68,9 +69,9 @@
         <Button size="touch" variant="link" onclick={() => open('#/tech/job', () => { selection.job = job.id; })}>{s.backToJob}</Button>
       </div>
     {:else}
-      <Field label={s.amount} bind:value={amount} type="text" mono error={error || undefined} />
+      {#if method !== 'free'}<Field label={s.amount} bind:value={amount} type="text" mono error={error || undefined} />{/if}
       <SegmentedControl label={s.method} bind:value={method}
-        options={(['cash', 'card', 'transfer'] as const).map((value) => ({ value, label: methodText(value) }))} />
+        options={(['cash', 'card', 'transfer', 'free'] as const).map((value) => ({ value, label: methodText(value) }))} />
       <Text as="p" variant="caption" tone="muted">{s.recordOnly}</Text>
       {#if store.error}<Banner kind="stop" title={store.error} />{/if}
       <StickyAction label={s.markPaid} disabled={saving} onclick={() => record(true)}

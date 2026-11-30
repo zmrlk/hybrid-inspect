@@ -1,3 +1,4 @@
+import { cataloguePageExists } from '../../../ai/decision/catalogue';
 import { strings as s } from './strings';
 import { writable } from 'svelte/store';
 import type { AppContext } from '../../../app/context.svelte';
@@ -37,6 +38,10 @@ export function approvalBlock(action: FieldAction, docs: readonly DocLibraryEntr
   if (!action.source.quote.trim()) return s.noQuote(actionCode(action));
   const pack = packs.find((p) => p.id === action.packId);
   if (!pack) return s.noPack(actionCode(action));
+  const entry = docs.find(d => d.id === action.source.docId);
+  if (!entry) return s.missingDoc;
+  if (entry.source !== 'library' || entry.status !== 'verified') return s.unverified(entry.title);
+  if (!cataloguePageExists(action, pack.docIds, entry)) return s.pageOutsidePack;
   for (const model of pack.models) {
     try {
       checkActionSource(action, docs, { networkId, manufacturer: pack.manufacturer, model });
@@ -45,10 +50,7 @@ export function approvalBlock(action: FieldAction, docs: readonly DocLibraryEntr
       // Another model of the pack may still be covered by the cited document.
     }
   }
-  const cited = docs.find((d) => d.id === action.source.docId);
-  if (!cited) return s.missingDoc;
-  if (cited.source !== 'library' || cited.status !== 'verified') return s.unverified(cited.title);
-  return s.outside(cited.title, pack.models.join(', '));
+  return s.outside(entry.title, pack.models.join(', '));
 }
 
 /** The knowledge engineer's library: live documents, field actions and packs of the member's network. */

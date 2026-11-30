@@ -1,11 +1,11 @@
 import {
   Bytes, Timestamp, collection, doc, getDoc, getDocFromCache, getDocs, onSnapshot, query, waitForPendingWrites, where as fsWhere, writeBatch,
-  deleteDoc, setDoc, type DocumentData, type DocumentReference, type DocumentSnapshot, type Firestore,
+  runTransaction, deleteDoc, setDoc, type DocumentData, type DocumentReference, type DocumentSnapshot, type Firestore,
   type Query,
 } from 'firebase/firestore';
 import { CaseImageSpec, parse, type CaseImage } from '../../domain';
 import {
-  COLLECTIONS, checkApproval, keyOf, planCloseVisit,
+  COLLECTIONS, scheduledOrder, checkApproval, keyOf, planCloseVisit,
   type CaseApproval, type CollectionName, type DocOf, type Repository, type Unsubscribe, type Where,
 } from '../repository';
 
@@ -235,6 +235,19 @@ export function createFirestoreRepository(db: Firestore, demoId: string, uid: st
       if (img) batch.set(doc(db, `${base}/cases/${c.id}/image/main`), toFirestore(img) as DocumentData);
       await write(() => batch.commit(), async () => (await getDoc(caseRef)).exists());
       return true;
+    },
+
+    async scheduleVisit(expected, visit, creating) {
+      const clean = validate('visits', visit);
+      const ref = docRef('workOrders', expected.id);
+      await write(() => runTransaction(db, async tx => {
+        const current = fromSnap('workOrders', await tx.get(ref));
+        const last = current?.visitIds.at(-1);
+        const previous = last ? fromSnap('visits', await tx.get(docRef('visits', last))) : null;
+        const order = scheduledOrder(expected, current, clean, previous, creating);
+        tx.set(ref, toFirestore(order) as DocumentData);
+        tx.set(docRef('visits', clean.id), toFirestore(clean) as DocumentData);
+      }), async () => same(fromSnap('visits', await getDoc(docRef('visits', clean.id))), clean));
     },
 
     async closeVisit(req) {
