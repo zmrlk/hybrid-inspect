@@ -15,6 +15,7 @@
   import type { JobStore } from './jobScreen.svelte';
   import { selection } from './selection';
   import { paymentText, s } from './strings';
+  import { s as report } from '../report/strings';
 
   let { store, job }: { store: JobStore; job: Job } = $props();
   const app = useApp();
@@ -180,6 +181,7 @@
 <section>
   <Text as="h2" variant="caption" tone="muted">{s.payment}</Text>
   <Text as="p" variant="bodyStrong">{paymentText(job)}</Text>
+  {#if job.payment.status === 'paid'}<div><Button size="touch" onclick={() => { selection.job = job.id; location.hash = '#/tech/report?job=' + encodeURIComponent(job.id); }}>{report.open}</Button></div>{/if}
   <StickyAction label={s.takePayment} onclick={() => { selection.job = job.id; location.hash = '#/tech/payment'; }} />
 </section>
 
