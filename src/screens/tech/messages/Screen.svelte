@@ -2,9 +2,10 @@
   import { strings as s } from './strings';
   import type { Message, SharedCase } from '../../../domain';
   import { caseCode } from '../../../lib/format/caseCode';
-  import { ActiveCaseBar, Badge, Button, Card, EmptyState, Field, ListRow, NumberSafeText, Text } from '../../../ui';
+  import { ActiveCaseBar, Badge, Button, Card, EmptyState, Field, ListRow, Text } from '../../../ui';
   import { previewLine } from './inbox';
   import { useMessages } from './useMessages.svelte';
+  import ReplyText from '../../network/case/ReplyText.svelte';
 
   const inbox = useMessages();
   const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -70,7 +71,7 @@
             <ol aria-label={s.threadLabel}>
               {#each inbox.messages as message (message.id)}
                 <li>
-                  <Card tone="inset" accent={message.kind === 'info_request' ? 'info' : 'none'}>{sender(message)} ({clock.format(new Date(message.at))}): <NumberSafeText text={message.text} /> {#if message.draftOrigin}<Badge origin={message.draftOrigin} />{/if}</Card>
+                  <Card tone="inset" accent={message.kind === 'info_request' ? 'info' : 'none'}><ReplyText sender="{sender(message)} · {clock.format(new Date(message.at))}" text={message.text} plain={!message.from.role.startsWith('net_')} />{#if message.draftOrigin}<Badge origin={message.draftOrigin} />{/if}</Card>
                 </li>
               {/each}
             </ol>

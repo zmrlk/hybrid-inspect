@@ -78,7 +78,11 @@
   })));
   const matches = $derived(searched.filter(row => row.flags.some(flag => flag === filter)));
   const visible = $derived(matches.slice(0, limit));
-  const selected = $derived(visible.find(row => row.id === selectedId) ?? visible[0]);
+  // STOP stays first in the list, but the preview and the main action open on the newest case still waiting for the network.
+  const settled = ['Returned', 'Accepted', 'Rejected', 'Closed', 'Unjustified'];
+  const waiting = $derived(visible.filter(row => !settled.includes(row.state) && !row.state.startsWith('Taken')));
+  const newest = $derived((waiting.length ? waiting : visible).reduce<PresentedCase | undefined>((best, row) => !best || Date.parse(row.c.createdAt) > Date.parse(best.c.createdAt) ? row : best, undefined));
+  const selected = $derived(visible.find(row => row.id === selectedId) ?? newest);
   const citation = $derived(selected?.c.decision?.docAnswer.citations[0]);
   const modelFailed = $derived(rows.some(row => row.triage?.state === 'failed'));
 
@@ -180,6 +184,10 @@
     {#if selected?.adjudicate && app.session.can('claim.decide')}
       <Button variant="primary" href={caseLink(selected.id, 'claim')} onclick={event => openCase(app.openCase, event, selected.id, 'claim')}>
         {s.adjudicate} {selected.number ?? s.claim} →
+      </Button>
+    {:else if selected}
+      <Button variant="primary" href={caseLink(selected.id)} onclick={event => openCase(app.openCase, event, selected.id)}>
+        {s.openCase} {selected.number ?? ''} →
       </Button>
     {/if}
     </div>

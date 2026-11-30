@@ -4,6 +4,7 @@
   import { Button, OptionList, Text } from '../../../ui';
   import { caseContactNames, manualDraft, openReply, sendReply } from '../../../ai/reply-draft/reply';
   import { catalogReplies } from './catalogReplies';
+  import ReplyText from './ReplyText.svelte';
   import { strings as s } from './strings';
 
   let { shared }: { shared: SharedCase } = $props();
@@ -45,7 +46,7 @@
   </fieldset>
   {@const chosen = options.find(option => option.id === selected)}
   {#if chosen}
-    <Text as="p" variant="body">{chosen.text}</Text>
+    <ReplyText text={chosen.text} />
     <Button variant="primary" disabled={busy} onclick={() => send(chosen.text)}>{s.sendReply}</Button>
   {/if}
 {:catch}
