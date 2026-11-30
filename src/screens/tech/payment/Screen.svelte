@@ -8,6 +8,7 @@
   import { createJobStore } from '../job/jobScreen.svelte';
   import { selection } from '../job/selection';
   import { s } from './strings';
+  import { s as report } from '../report/strings';
   import CustomerMessage from './CustomerMessage.svelte';
 
   const app = useApp();
@@ -67,6 +68,7 @@
       <Banner kind="info" title={paymentText(job)}>{customer ? s.savedHistory(customer.name) : ''}</Banner>
       <div class="row">
         <Button variant="primary" size="touch" onclick={() => open('#/tech/customers', () => { selection.customer = job.customerId; })}>{s.history}</Button>
+        <Button size="touch" onclick={() => open('#/tech/report?job=' + encodeURIComponent(job.id), () => { selection.job = job.id; })}>{report.open}</Button>
         <Button size="touch" variant="link" onclick={() => open('#/tech/job', () => { selection.job = job.id; })}>{s.backToJob}</Button>
       </div>
       <CustomerMessage {job} {customer} />

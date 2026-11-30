@@ -28,6 +28,7 @@ export const pl: Translation<typeof en> = {
   'route./tech/case': 'Sprawa',
   'route./tech/job': 'Zlecenie',
   'route./tech/payment': 'Płatność',
+  'route./tech/report': 'Protokół wizyty',
   'route./tech/docs': 'Dokumentacja',
   'route./tech/check': 'Kontrola',
   'route./tech/mask': 'Maskowanie',

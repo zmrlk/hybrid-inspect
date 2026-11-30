@@ -25,6 +25,7 @@ export const en = {
   'route./tech/case': 'Case',
   'route./tech/job': 'Job',
   'route./tech/payment': 'Payment',
+  'route./tech/report': 'Visit report',
   'route./tech/docs': 'Documentation',
   'route./tech/check': 'Check',
   'route./tech/mask': 'Mask',
