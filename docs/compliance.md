@@ -18,7 +18,7 @@ Status: `done` (evidence linked), `open` (work tracked in Jira), `final` (checke
 | 8 | Text description in English: how Firebase AI Logic is used, features, value proposition | `docs/devpost.md` | submission form | open (MOJE-123) |
 | 9 | Summary of what was built during the submission period; disclose pre-existing code | `docs/devpost.md` section "Built during the contest" | new repository, first commit 27.11.2026; only standard libraries and templates | open |
 | 10 | Application supports at least English | all UI text in English | screenshots in UI PRs | open (MOJE-120, 155–157) |
-| 11 | Project available free of charge and without restriction to judges until the end of judging (16.12.2026) | https://hybrid-inspect-2026.web.app, no login wall (anonymous auth) | clean-profile test in `docs/evidence/hosting.md` | open (MOJE-160) |
+| 11 | Project available free of charge and without restriction to judges until the end of judging (16.12.2026) | https://redactbay.web.app, no login wall (anonymous auth) | clean-profile test in `docs/evidence/hosting.md` | open (MOJE-160) |
 | 12 | Functions as depicted in the video and the description | video recorded on the submitted commit; claims checked against code | MOJE-123 fact check comment | final |
 | 13 | Platform selected: Web/Chrome | Devpost form | submission screenshot | final (MOJE-124) |
 
