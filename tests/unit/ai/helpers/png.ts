@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 
-/** Minimal decoder for the demo images: 8-bit RGB or RGBA, non-interlaced PNG. Returns RGBA. */
+/** Minimal decoder for the demo images: 8-bit RGB, RGBA or palette, non-interlaced PNG. Returns RGBA. */
 export function readPng(path: string): { rgba: Uint8Array; width: number; height: number } {
   const buf = readFileSync(path);
   let pos = 8, width = 0, height = 0, channels = 0;
+  let palette: Buffer | null = null;
   const idat: Buffer[] = [];
   while (pos < buf.length) {
     const len = buf.readUInt32BE(pos);
@@ -14,9 +15,10 @@ export function readPng(path: string): { rgba: Uint8Array; width: number; height
       width = body.readUInt32BE(0);
       height = body.readUInt32BE(4);
       if (body[8] !== 8 || body[12] !== 0) throw new Error('only 8-bit non-interlaced PNG');
-      channels = body[9] === 6 ? 4 : body[9] === 2 ? 3 : 0;
-      if (!channels) throw new Error('only RGB or RGBA PNG');
-    } else if (type === 'IDAT') idat.push(body);
+      channels = body[9] === 6 ? 4 : body[9] === 2 ? 3 : body[9] === 3 ? 1 : 0;
+      if (!channels) throw new Error('only RGB, RGBA or palette PNG');
+    } else if (type === 'PLTE') palette = body;
+    else if (type === 'IDAT') idat.push(body);
     pos += 12 + len;
   }
   const raw = inflateSync(Buffer.concat(idat));
@@ -36,6 +38,11 @@ export function readPng(path: string): { rgba: Uint8Array; width: number; height
   }
   const rgba = new Uint8Array(width * height * 4);
   for (let i = 0; i < width * height; i++) {
+    if (palette) {
+      rgba.set(palette.subarray(px[i] * 3, px[i] * 3 + 3), i * 4);
+      rgba[i * 4 + 3] = 255;
+      continue;
+    }
     rgba.set(px.subarray(i * channels, i * channels + 3), i * 4);
     rgba[i * 4 + 3] = channels === 4 ? px[i * channels + 3] : 255;
   }
