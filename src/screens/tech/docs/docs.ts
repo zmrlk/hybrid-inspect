@@ -1,14 +1,18 @@
+import { partsFitModel } from '../../../ai/decision/catalogue';
 import type { AppContext } from '../../../app/context.svelte';
-import { docsForModel, docTarget, type DocTarget } from '../../../domain/docs/library';
+import { docsForModel, type DocTarget } from '../../../domain/docs/library';
 import type { DevicePack, DocLibraryEntry, FieldAction } from '../../../domain';
-import { evaluateStopRules, type StopHit } from '../../../rules/stop';
+import { evaluateStopRules, UnknownPackVersionError, type StopHit } from '../../../rules/stop';
 import { cardStopInput, codesIn } from '../../../rules/cardStop';
-import { loadPageTexts } from '../../../ai/ask-manual/answer';
+import { loadPageTexts, type PageLoader } from '../../../ai/ask-manual/answer';
 import { packEvidence } from './evidence';
-import { readVisitCase, type VisitCase } from '../case/visit';
+import type { VisitCase } from '../case/visit';
+import { readDocsContext, type IdentifiedDevice, type Observation } from './context';
 
 export interface CaseDocs {
-  visit: VisitCase;
+  visit: VisitCase | null;
+  contactNames: string[];
+  model: string;
   pack: DevicePack | null;
   target: DocTarget | null;
   symptom: string;
@@ -18,7 +22,8 @@ export interface CaseDocs {
   /** Web-search finds for the model that the network has not verified. */
   outside: DocLibraryEntry[];
   /** Stop rules of the pack that match the reported fault. */
-  stops: (Omit<StopHit, 'source'> & { citation: { docId: string; url: string; pdfPage: number; quote: string } | null })[];
+  stops: (Omit<StopHit, 'source'> & { citation: { docId: string; url: string; title: string; pdfPage: number; quote: string } | null })[];
+  conflictingModels: string[];
   repairBlocked: boolean;
   /** Readings to take for the actions that fit the fault, each with the manual page that sets the limit. */
   checks: { key: string; title: string; docId: string | null; url: string; source: { pdfPage: number; quote: string } }[];
@@ -40,37 +45,68 @@ export function faultChecks(actions: readonly FieldAction[], codes: readonly str
     .flatMap((a) => (a.thresholds ?? []).map((t, i) => ({ key: `${a.id}-${i}`, title: a.displayCode ? `${a.displayCode} · ${a.title}` : a.title, docId: a.source.docId, url: a.source.url, source: t.source })));
 }
 
-/** Documents, fault checks and catalog actions for the open case; null when there is no case. */
-export async function readCaseDocs(app: AppContext, loadPages = loadPageTexts): Promise<CaseDocs | null> {
-  const visit = await readVisitCase(app);
-  if (!visit) return null;
-  const { repo } = app;
-  const { device, shared, order } = visit;
-  const card = shared?.payload.card ?? visit.draft?.card;
-  const symptom = card?.symptom ?? order.reportedSymptom;
-  const pack = await repo.get('devicePacks', device.packId);
-  if (!pack) return { visit, pack: null, target: null, symptom, errorCodes: [], library: [], outside: [], stops: [], repairBlocked: true, checks: [], actions: [] };
-
-  const target = docTarget(device, pack);
-  const [entries, approved] = await Promise.all([
-    repo.list('docLibrary', { networkId: device.networkId }),
-    // Firestore rules let a technician read approved actions only; an unfiltered query is refused as a whole.
-    repo.list('fieldActions', { packId: pack.id, status: 'approved' }),
-  ]);
-  const library = docsForModel(entries.filter(entry => pack.docIds.includes(entry.id)), target);
-  const outside = entries.filter((e) => e.source === 'web_search' && e.status === 'proposed'
-    && e.models.some((m) => norm(m) === norm(target.model)));
-  const input = cardStopInput(pack, { symptom, severity: card?.severity ?? null });
-  const verdict = evaluateStopRules(input, null, undefined, shared?.decision?.stopRuleIds);
-  const repairBlocked = verdict.kind !== null || shared?.decision?.kind === 'stop';
+/** Evaluate each report with its own severity. A later card cannot clear a rule matched by another source. */
+async function checkDevice(
+  { model, pack }: IdentifiedDevice, networkId: string, entries: DocLibraryEntry[], loadPages: PageLoader,
+  observations: Observation[], retained: string[],
+) {
+  const target = pack && { manufacturer: pack.manufacturer, networkId, model };
+  const library = pack && target ? docsForModel(entries.filter(e => pack.docIds.includes(e.id)), target) : [];
   const evidence = await packEvidence(library, loadPages);
-  const stops = verdict.hits.map(({ source, ...hit }) => ({ ...hit, citation: evidence.citation(source) }));
-  const chosen = shared?.decision?.fieldActionId ?? null;
-  const actions = repairBlocked ? [] : approved.flatMap(evidence.verifyAction)
-    .sort((a, b) => Number(b.id === chosen) - Number(a.id === chosen));
-  const errorCodes = [...new Set([...input.errorCodes, ...symptomCodes(symptom)])];
+  const hits = new Map<string, StopHit>();
+  const codes = new Set<string>();
+  let blocked = !pack?.models.includes(model);
+  if (pack) {
+    try {
+      for (const observation of observations) {
+        const input = cardStopInput(pack, observation);
+        for (const code of input.errorCodes) codes.add(code);
+        const verdict = evaluateStopRules(input, null, undefined, retained);
+        if (verdict.kind) blocked = true;
+        for (const hit of verdict.hits) hits.set(hit.ruleId, hit);
+      }
+    } catch (error) {
+      if (!(error instanceof UnknownPackVersionError)) throw error;
+      blocked = true;
+    }
+  }
+  const stops = [...hits.values()].map(({ source, ...hit }) => ({ ...hit, citation: evidence.citation(source) }));
+  return { target, library, evidence, stops, codes, blocked };
+}
+
+/** Documents, fault checks and catalog actions for the open case; null when there is no case. */
+export async function readCaseDocs(app: AppContext, loadPages = loadPageTexts, liveActions?: FieldAction[]): Promise<CaseDocs | null> {
+  const context = await readDocsContext(app);
+  if (!context) return null;
+  const { visit, contactNames, devices, networkId, symptom, observations } = context;
+  const { model, pack } = devices[0];
+  const { repo } = app;
+  const decision = visit?.shared?.decision;
+  const retained = decision?.stopRuleIds ?? [];
+  const entries = await repo.list('docLibrary', { networkId });
+  const checked = await Promise.all(devices.map(device => checkDevice(device, networkId, entries, loadPages, observations, retained)));
+  const conflictingModels = devices.length > 1 ? devices.map(device => device.model) : [];
+  const stops = [...new Map(checked.flatMap(d => d.stops).map(hit => [hit.ruleId, hit])).values()];
+  const repairBlocked = context.incomplete || !!conflictingModels.length || checked.some(d => d.blocked) || decision?.kind === 'stop'
+    || retained.some(id => !stops.some(hit => hit.ruleId === id));
+  const target = conflictingModels.length ? null : checked[0].target;
+  const library = target ? checked[0].library : [];
+  const errorCodes = [...new Set([...symptomCodes(symptom), ...checked.flatMap(d => [...d.codes])])];
+  const outside = target ? entries.filter(e => e.source === 'web_search' && e.status === 'proposed'
+    && e.models.some(m => norm(m) === norm(target.model))) : [];
+  const chosen = decision?.fieldActionId ?? null;
+  let actions: FieldAction[] = [];
+  if (pack && !repairBlocked) {
+    // Firestore only allows a technician to query approved actions.
+    const approved = liveActions?.filter(a => a.packId === pack.id && a.status === 'approved')
+      ?? await repo.list('fieldActions', { packId: pack.id, status: 'approved' });
+    const stock = approved.some(a => a.parts.length) ? await repo.list('partStock', { networkId }) : [];
+    actions = approved.filter(a => a.filterBy.manufacturer === pack.manufacturer && a.filterBy.family === pack.family
+      && partsFitModel(a, stock, model))
+      .flatMap(checked[0].evidence.verifyAction).sort((a, b) => Number(b.id === chosen) - Number(a.id === chosen));
+  }
   const checks = faultChecks(actions, errorCodes, chosen);
-  return { visit, pack, target, symptom, errorCodes, library, outside, stops, repairBlocked, checks, actions };
+  return { visit, contactNames, model, pack, target, symptom, errorCodes, library, outside, stops, conflictingModels, repairBlocked, checks, actions };
 }
 
 /** Link to a document page; only web addresses and same-origin paths are linked. */

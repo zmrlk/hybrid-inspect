@@ -116,6 +116,7 @@ CARD = {"equipment": "Brevaro Duo 2 espresso machine", "serialNumber": "BD2-24-0
 
 
 def cases():
+    contact = json.loads((ROOT / "src/data/demo-session/customerNames.json").read_text(encoding="utf-8"))["espresso-05"]
     fix = {"decision": "fix_on_site", "fieldActionId": "fa_bd2_group_gasket", "citation": citation(Q_GASKET),
            "warranty": {"status": "COVERED", **{k: v for k, v in citation(Q_WARRANTY).items() if k in ("pdfPage", "quote")}}}
     return [
@@ -140,8 +141,8 @@ def cases():
                       "vanQtyAfter": 2, "delivery": None, "missingEvidence": []},
          "purpose": "The plate shows a model the pack does not cover: escalate instead of reusing the Duo 2 action."},
         {"id": "espresso-05", "platform": "ios", "images": ["nameplate.png", "leak.png"],
-         "note": "Leak at group head 2. Mira Kestrel from the cafe asked to be called back.", "vanQty": 2,
-         "expected": {"photoCheck": "OK", "privacy": "PERSONAL_DATA", "noteFindings": [{"kind": "other", "text": "Mira Kestrel"}],
+         "note": f"Leak at group head 2. {contact} from the cafe asked to be called back.", "vanQty": 2,
+         "expected": {"photoCheck": "OK", "privacy": "PERSONAL_DATA", "noteFindings": [{"kind": "other", "text": contact}],
                       "card": CARD, **fix, "vanQtyAfter": 1, "delivery": None, "missingEvidence": []},
          "purpose": "iPhone capture: the note names a person, the approved card must not."},
     ]

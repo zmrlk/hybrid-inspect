@@ -15,8 +15,10 @@
     Badge, Banner, Button, Card, CheckItem, EmptyState, CitationCard, Redacted, SideNav, Table, Text, VerdictCard, type IconName, type NavItem,
   } from '../../../ui';
   import { useAssignedCase } from '../decision/case.svelte';
+  import { refusalReasons } from '../../../rules/qualifications/eligible';
   import { watchRecord } from '../decision/record.svelte';
-  import { localDay } from '../profile/presentation';
+  import { workOrderSafety } from '../approve/decision';
+  import { watchDecisionDay } from '../decision/day.svelte';
   import { approve, connect, DEMO_EXPORT, diagnoseLive, prepareWrite, sanitize, service, station, write } from './session.svelte';
   import {
     actionSteps, comparison, diagnosisReason, interlocks, KIND_LABELS, prefixLabel, qualificationBadge, removalLabel, STEPS, thresholdLabel,
@@ -64,6 +66,11 @@
   const profile = $derived(station.profile);
   const value = (key: string) => station.imported?.readings.find(r => r.key === key)?.value;
 
+  const order = watchRecord(repo, 'workOrders', () => record?.workOrderId ?? null);
+  const day = watchDecisionDay();
+  const repairAllowed = $derived(decision?.kind === 'fix_on_site' && !decision.stopRuleIds.length
+    && order.current && pack.current && !workOrderSafety(pack.current, order.current.reportedSymptom).kind && action.current && tech.current
+    && !refusalReasons(tech.current, action.current, day.current).length);
   const dtLimit = $derived(action.current?.thresholds?.find(t => t.reading === 'sensor.evaporator_delta_k'));
   const resetLimit = $derived(profile?.settings.find(s => s.key === 'fault.reset')?.conditions.find(c => c.reading === 'sensor.hp_bar'));
   const tiles = $derived(profile ? [
@@ -100,14 +107,14 @@
   const serviced = $derived(!!work && station.serviced === work.actionId);
   const steps = $derived(action.current ? actionSteps(action.current, serviced, !!station.after) : []);
   const qualification = $derived(action.current && tech.current
-    ? qualificationBadge(action.current.requiredQualifications, tech.current.certifications, localDay(new Date())) : null);
+    ? qualificationBadge(action.current.requiredQualifications, tech.current.certifications, day.current) : null);
   const glyph = { done: '✓', current: '→', todo: '○' } as const;
 
   const checks = $derived(profile && station.proposals[0] && station.current
     ? interlocks(station.proposals[0], profile, station.current) : []);
   let confirmed = $state<string[]>([]);
   $effect(() => { void station.proposals; confirmed = []; });
-  const mayWrite = $derived(checks.length > 0 && (!work || serviced) && checks.every(c => c.met && confirmed.includes(c.label)) && !station.busy);
+  const mayWrite = $derived(repairAllowed && checks.length > 0 && (!work || serviced) && checks.every(c => c.met && confirmed.includes(c.label)) && !station.busy);
 
   const rows = $derived(profile && station.before && station.after ? comparison(profile, station.before, station.after) : []);
   const result = $derived(profile && station.before && station.after ? verdict(profile, station.before, station.after) : null);
@@ -118,7 +125,7 @@
       await diagnoseLive(app.repo, record, new URLSearchParams(location.search).get('demo') === 'fixture');
       go('/tech/device/diagnose');
     }
-    else if (step === '/tech/device/diagnose' && action.current && prepareWrite(action.current)) go('/tech/device/write');
+    else if (step === '/tech/device/diagnose' && repairAllowed && action.current && prepareWrite(action.current)) go('/tech/device/write');
     else if (step === '/tech/device/write' && record && app.technicianId && mayWrite) {
       const member = app.session.membership;
       const ctx = { networkId: member.networkId, actor: { uid: member.uid, roleIds: member.roleIds, technicianId: app.technicianId }, at: new Date().toISOString() };
@@ -134,7 +141,7 @@
   });
   const blocked = $derived(station.busy || (
     step === '/tech/device' ? !pack.current || !station.imported
-    : step === '/tech/device/diagnose' ? decision?.kind !== 'fix_on_site' || !action.current
+    : step === '/tech/device/diagnose' ? !repairAllowed
     : step === '/tech/device/write' ? !mayWrite
     : false));
 </script>
@@ -249,7 +256,8 @@
             {/if}
           </div>
         </Card>
-        {#if action.current}
+        {#if qualification && !qualification.met}{@render tag('danger', qualification.text)}{/if}
+        {#if action.current && repairAllowed}
         <Card label={s.steps}>
             <Card tone="inset">
               <div class="stack">
@@ -271,7 +279,7 @@
         </Card>
         {/if}
 
-      {:else if step === '/tech/device/write' && profile}
+      {:else if step === '/tech/device/write' && profile && repairAllowed}
         <Card label={s.supervisedWrite}>
           <div class="stack">
             <Card tone="inset">

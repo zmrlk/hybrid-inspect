@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { localSandbox } from '../../../../../src/app/context.svelte';
 import { COLLECTIONS } from '../../../../../src/data/repository';
 import { createCustomerScreen } from '../../../../../src/screens/tech/customers/customerScreen.svelte';
-import { loadDirectory, searchCustomers, type CustomerDirectory } from '../../../../../src/screens/tech/customers/directory';
+import { loadDirectory, localCustomerNames, updateDirectory, searchCustomers, type CustomerDirectory } from '../../../../../src/screens/tech/customers/directory';
 import { fakeIndexedDb } from '../../../drafts/fakeIndexedDb';
 
 function technician() {
@@ -44,6 +44,19 @@ describe('local customer directory', () => {
     ]) {
       expect(await loadDirectory(scope, db)).toEqual({ customers: [], devices: [] });
     }
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('reads current names only in the local scope without looking up devices for privacy checks', async () => {
+    const db = fakeIndexedDb();
+    const app = technician();
+    const get = vi.spyOn(app.repo, 'get');
+    expect(await localCustomerNames(app, db)).toContain('Halden Workshop (Ola Halden)');
+    expect(get).not.toHaveBeenCalled();
+    await updateDirectory(app, directory => ({ ...directory, customers: [{ ...directory.customers[0], name: 'Łucja Zorza' }] }), db);
+    get.mockClear();
+    expect(await localCustomerNames(app, db)).toEqual(['Łucja Zorza']);
+    expect(await localCustomerNames({ ...app, session: { ...app.session, uid: 'other' } }, db)).toEqual([]);
     expect(get).not.toHaveBeenCalled();
   });
 

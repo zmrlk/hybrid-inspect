@@ -12,10 +12,12 @@
   } = $props();
 
   let chosen = $state<string | null>(untrack(() => customerId));
+  let deviceId = $state('');
   let adding = $state(false);
   const form = $state({ kind: 'work_order' as JobKind, device: '', fault: '', when: wallTime(new Date()).replace('T', ' ') });
   const customers = $derived(store.directory?.customers ?? []);
   const customer = $derived(customers.find((c) => c.id === chosen));
+  const devices = $derived(store.directory?.devices.filter(row => customer?.deviceIds.includes(row.id)) ?? []);
   let error = $state('');
 
   async function saveCustomer(input: NewCustomer) {
@@ -30,7 +32,7 @@
     if (!chosen) { error = s.chooseCustomer; return; }
     const id = 'job_' + crypto.randomUUID();
     const ok = await store.save((d) => createJob(d, {
-      customerId: chosen!, kind: form.kind, device: form.device, fault: form.fault, scheduledAt: form.when.trim().replace(' ', 'T'),
+      customerId: chosen!, kind: form.kind, deviceId: deviceId || undefined, device: form.device, fault: form.fault, scheduledAt: form.when.trim().replace(' ', 'T'),
     }, { job: id, case: crypto.randomUUID() }, new Date()));
     if (ok) oncreated(id);
     else error = store.error;
@@ -39,7 +41,15 @@
 
 <Text as="h1" variant="display">{s.newJob}</Text>
 <SegmentedControl label={s.kind} bind:value={form.kind} options={[{ value: 'offer', label: s.offer }, { value: 'work_order', label: s.workOrder }]} />
-<Field label={s.device} bind:value={form.device} placeholder={s.devicePlaceholder} />
+{#if devices.length}
+  <label>{s.device}
+    <select bind:value={deviceId}>
+      <option value="">{s.devicePlaceholder}</option>
+      {#each devices as row}<option value={row.id}>{row.model} · {row.serialNumber}</option>{/each}
+    </select>
+  </label>
+{/if}
+{#if !deviceId}<Field label={s.device} bind:value={form.device} placeholder={s.devicePlaceholder} />{/if}
 <Field label={s.fault} bind:value={form.fault} multiline />
 <Field label={s.when} bind:value={form.when} mono />
 
@@ -49,7 +59,7 @@
 {:else if customer}
   <Card padding="none">
     <ListRow title={customer.name} meta={customer.address ?? s.noAddress}>
-      {#snippet trailing()}<Button variant="link" size="touch" onclick={() => chosen = null}>{s.change}</Button>{/snippet}
+      {#snippet trailing()}<Button variant="link" size="touch" onclick={() => { chosen = null; deviceId = ''; }}>{s.change}</Button>{/snippet}
     </ListRow>
   </Card>
 {:else}
@@ -70,6 +80,9 @@
 </div>
 
 <style>
+  label { display: grid; gap: var(--rb-s-2); }
+  select { min-height: var(--rb-hit); width: 100%; padding: var(--rb-s-2) var(--rb-s-3);
+    font: var(--rb-t-lead); }
   .start { justify-self: start; }
   .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rb-s-2); }
 </style>

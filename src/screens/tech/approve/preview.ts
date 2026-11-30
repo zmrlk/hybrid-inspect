@@ -7,7 +7,7 @@ import { downscale } from '../../../lib/ai/local';
 import type { AiRun, LocalReview } from '../../../lib/contracts';
 import { materialHash } from '../../../lib/drafts/activeCaseDraft';
 import { canEscalate, recheckMaskedExport, reviewWithoutModel } from '../../../lib/privacy/decide';
-import { buildApprovedPayload, findContactData, maskCount, maskForCloud, resizedExport } from '../../../lib/privacy/payload';
+import { buildApprovedPayload, contactKinds, maskCount, maskForCloud, resizedExport } from '../../../lib/privacy/payload';
 
 async function sha256(bytes: BufferSource): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
@@ -50,13 +50,13 @@ export class PrivateNoteError extends Error {}
  */
 export async function preparePreview(
   draft: ActiveCaseDraft, deviceModel: string, review?: (image: Blob, note: string) => Promise<AiRun<LocalReview>>,
-  confirmedWithoutModel = false,
+  confirmedWithoutModel = false, customerNames: readonly string[] = [],
 ) {
   if (!draft.rawPhoto || !draft.maskedExport || draft.review?.photoCheck !== 'OK') {
     throw new MaskReviewError(s.checkOriginal);
   }
-  const noteFindings = findContactData({ ...draft.card, symptom: draft.note }).filter(f => f.field === 'symptom');
-  if (noteFindings.length || draft.review.findings.some(f => f.cell === null)) {
+  // The original note stays local. A name in it may be retained when the exported card is clean.
+  if (contactKinds(draft.note).some(kind => kind !== 'name') || draft.review.findings.some(f => f.cell === null)) {
     throw new PrivateNoteError(s.privateNote);
   }
   if (!draft.workOrderId || !draft.visitId || !draft.deviceId) {
@@ -72,7 +72,8 @@ export async function preparePreview(
   if (confirmedWithoutModel && draft.review.source !== 'code_only') {
     throw new Error(s.repeatModelCheck);
   }
-  const approved = await buildApprovedPayload(draft.card, image, new Date(), confirmedWithoutModel ? 'technician_confirmed' : 'model_clean');
+  const names = draft.site?.contactName ? [...customerNames, draft.site.contactName] : customerNames;
+  const approved = await buildApprovedPayload(draft.card, image, new Date(), confirmedWithoutModel ? 'technician_confirmed' : 'model_clean', names);
   const recheck = await recheckMaskedExport(image, approved.card,
     confirmedWithoutModel ? reviewWithoutModel(draft.review.photoCheck, approved.card) : review);
   const gate = canEscalate(recheck, approved, { originalReview: draft.review, technicianConfirmed: confirmedWithoutModel });

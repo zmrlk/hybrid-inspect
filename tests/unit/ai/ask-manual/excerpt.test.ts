@@ -8,6 +8,7 @@ import { splitPages } from '../../../../src/lib/cloud/warranty';
 const PAGES = splitPages(readFileSync('public/demo/heat-pump/aw9-service-manual.txt', 'utf8'));
 const entry = JSON.parse(readFileSync('public/demo/heat-pump/pack.json', 'utf8')).DocLibraryEntry[0] as DocLibraryEntry;
 const input: ExcerptInput = {
+  customerNames: [],
   question: 'What should I check for E-HP high pressure?', entry, pages: PAGES,
   target: { networkId: entry.networkId, manufacturer: entry.manufacturer, model: 'AW-9' },
 };
@@ -73,6 +74,12 @@ describe('askExcerpt', () => {
     const m = model(ok);
     const { rejected } = await askExcerpt({ ...input, question: 'zzqx wolframite' }, m as never);
     expect(rejected).toMatch(/no page/);
+    expect(m.generateContent).not.toHaveBeenCalled();
+  });
+
+  it('blocks a private question before the SDK can choose its cloud fallback', async () => {
+    const m = model(ok, 'in_cloud');
+    await expect(askExcerpt({ ...input, question: 'Check E-HP for tech@example.invalid' }, m as never)).rejects.toMatchObject({ reason: 'contact_data' });
     expect(m.generateContent).not.toHaveBeenCalled();
   });
 

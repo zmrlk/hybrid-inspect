@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../../lib/i18n/index.svelte';
   import { demoFailure, strings as s } from './strings';
   import { useApp } from '../../app/context.svelte';
   import { PROTOTYPE_CASE_CODES } from '../../data/memory/seed/prototype';
@@ -125,6 +126,7 @@
       {/if}
       <Button size="touch" href="#/tech/today" onclick={() => enter('technician')}>{s.technicianEntry}</Button>
       <Button size="touch" href="#/network/queue" onclick={() => enter('network')}>{s.networkEntry}</Button>
+      <Button variant="link" size="touch" href="#/how">{t('route./how')}</Button>
     </div>
     {#if pairCode}<Text as="p" variant="title" mono>{pairCode}</Text>{/if}
     {#if !shared}

@@ -18,7 +18,7 @@ export async function caseHeader(repo: Repository, draft: ActiveCaseDraft, curre
   const visit = draft.visitId ? await repo.get('visits', draft.visitId).catch(() => null) : null;
   const workOrderId = draft.workOrderId ?? visit?.workOrderId ?? null;
   const deviceId = draft.deviceId ?? (workOrderId ? (await repo.get('workOrders', workOrderId).catch(() => null))?.deviceId : null);
-  const device = deviceId ? await repo.get('devices', deviceId).catch(() => null) : null;
+  const device = deviceId && !deviceId.startsWith('local_device_') ? await repo.get('devices', deviceId).catch(() => null) : null;
   const at = new Date(visit?.plannedStart ?? draft.startedAt);
   const model = draft.card.equipment ?? device?.model ?? null;
   const serial = draft.card.serialNumber ?? device?.serialNumber ?? null;
