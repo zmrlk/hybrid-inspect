@@ -22,6 +22,7 @@
   let status = $state<'opening' | 'empty' | 'saving' | 'saved' | 'error'>('opening');
   let mode = $state<CaptureMode>('nameplate');
   let noteOpen = $state(false);
+  let revoked = $state(false);
   let model = $state<LocalModelStatus | null>(null);
   let active = false;
   let editor: Awaited<ReturnType<typeof openCaptureDraft>>;
@@ -77,7 +78,8 @@
     draft = next;
     status = 'saving';
     try {
-      await editor.save(change);
+      const result = await editor.save(change);
+      if (active && result?.approvalRevoked) revoked = true;
       if (active && draft === next) status = 'saved';
     } catch { if (active && draft === next) status = 'error'; }
   }
@@ -104,6 +106,7 @@
     {/if}
   </div>
   {#if header}<CaseCard {...header} />{/if}
+  {#if revoked}<Banner kind="attention" title={s.approvalWithdrawn} />{/if}
   {#if draft && !draft.deviceId && !draft.workOrderId && !draft.visitId && !draft.rawPhoto}
     <ChooseDevice onchoose={async device => { await startDeviceCapture(caseId, store, device); await open(); }} />
   {/if}

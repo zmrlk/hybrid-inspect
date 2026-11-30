@@ -115,11 +115,22 @@ for (const width of [390, 1440]) {
     await review.click();
     await page.getByText('Choose grid area', { exact: true }).click();
     await button('left').click();
+    await expect(page.getByText(/Not checked on this device: no on-device model/)).toBeVisible();
     await button('Check masked export').click();
     await shot('mask');
     await link('Continue to approval').click();
     await page.getByRole('checkbox').check();
     await expect(page.locator('main')).not.toContainText(customerData);
+    // A card edit in another tab rebuilds the open preview; the button then sends the new version.
+    const other = await page.context().newPage();
+    await other.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await other.goto(page.url().replace(/#.*$/, '#/tech/check'));
+    await other.getByText(/WV-7 · WV7-25-04417/).first().click();
+    await other.getByLabel('Work done').fill('Drain filter cleaned');
+    await other.getByRole('button', { name: 'Save card on this device', exact: true }).click();
+    await expect(other.getByText('Card saved on this device.', { exact: true })).toBeVisible();
+    await other.close();
+    await expect(page.getByText('The draft changed. Review the new preview and approve it again.')).toBeVisible();
     await shot('approval');
     await button('Approve & send to network').click();
     await expect(page).toHaveURL(/#\/tech\/messages$/);

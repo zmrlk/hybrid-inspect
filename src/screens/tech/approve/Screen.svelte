@@ -144,7 +144,7 @@
       edits = {};
       site = draft.site ? { ...draft.site } : emptySite();
       session = openApprovalSession(app);
-      const own = await ownCaseContext(app, draft);
+      let own = await ownCaseContext(app, draft);
       if (own) {
         visits = [];
         visit = null;
@@ -175,7 +175,10 @@
         device = record;
       }
       withoutModel = !session.review && (await localStatus()) === 'unavailable';
+      const before = draft.updatedAt;
       draft = await ensureMaskedExport(draft);
+      // The decision carries the draft's save time; the send compares it with the stored draft.
+      if (own && draft.updatedAt !== before) own = await ownCaseContext(app, draft);
       if (confirmed && (!draft.maskedExport || await exportDigest(draft.maskedExport) !== confirmedExport)) confirmed = false;
       if (withoutModel && !confirmed) return;
       const names = [...await localCustomerNames(app), orderContact, ...(own?.contacts ?? [])];
@@ -259,6 +262,10 @@
         if (!alive || consent !== accepted || version !== data.sharedCase.payload.version) return 'cancelled';
         const own = !fresh.visitId ? await ownCaseContext(app, fresh) : null;
         if (!fresh.visitId && (!own || own.device.id !== current.deviceId || own.device.model !== current.deviceModel || JSON.stringify(own.decision) !== JSON.stringify(current.decision))) return 'changed';
+        // Consent is recorded for exactly the previewed draft; a later edit withdraws it in the store.
+        const receipt = crypto.randomUUID();
+        await store.approve(id, { draft: fresh, id: receipt });
+        if (!await store.isApproved(id, receipt)) return 'changed';
         await session!.save(data, [orderContact, fresh.site?.contactName ?? '', ...(own?.contacts ?? [])]);
         try {
           const removed = await store.removeIfUnchanged(fresh);
@@ -304,10 +311,26 @@
     reset = true;
   }
 
+  /** An edit elsewhere (another tab, Capture, Check) rebuilds the open preview, so the button never approves an old version. */
+  async function observeDraft() {
+    const current = preview;
+    if (!current || busy || sent) return;
+    try {
+      const fresh = await store.load(id);
+      if (!alive || busy || sent || current !== preview) return;
+      if (!fresh || await draftRevision(fresh) !== current.revision) {
+        notice = s.draftChanged;
+        reset = true;
+        await refresh();
+      }
+    } catch { error = s.verifyFailed; }
+  }
+
   onMount(() => {
     id = app.activeCaseId;
     void refresh();
-    return () => { alive = false; };
+    const unsubscribe = store.subscribe(() => { void observeDraft(); });
+    return () => { alive = false; unsubscribe(); };
   });
 </script>
 

@@ -2,6 +2,7 @@ import { defineStrings } from '../../../lib/i18n/index.svelte';
 
 export const strings = defineStrings({
   en: {
+    approvalWithdrawn: 'Photo or note changed. Approve the export again.',
     plateMode: 'Nameplate',
     damageMode: 'Damage',
     deviceMode: 'Whole device',
@@ -53,6 +54,7 @@ export const strings = defineStrings({
     demoUnavailable: 'The demo photo could not be opened.',
   },
   pl: {
+    approvalWithdrawn: 'Zmieniono zdjęcie lub notatkę. Zatwierdź eksport ponownie.',
     plateMode: 'Tabliczka znamionowa',
     damageMode: 'Uszkodzenie',
     deviceMode: 'Całe urządzenie',
