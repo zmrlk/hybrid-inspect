@@ -129,6 +129,6 @@ export async function findOfficialDocs(
       outsideLibrary: true, library: [], proposals,
       searchSuggestionsHtml: proposals.length > 0 ? meta!.searchEntryPoint!.renderedContent! : null,
     },
-    origin: 'in_cloud', ms, bytesSent: new TextEncoder().encode(request).length,
+    origin: response.inferenceSource, ms, bytesSent: new TextEncoder().encode(request).length,
   };
 }

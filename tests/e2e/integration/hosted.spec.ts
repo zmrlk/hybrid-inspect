@@ -230,7 +230,7 @@ test('D1 heat pump: a new masked photo is approved, decided in the cloud and rep
   await expect(tech).toHaveURL(/#\/tech\/decision$/, { timeout: 60_000 });
   // The badge names the model that answered, with its time and the bytes sent; a demo fixture would say so.
   // The badge sits next to other text, so the pattern is not anchored.
-  const source = tech.locator('main').getByText(/(Cloud|On device)\s*· (<0\.1|\d+\.\d) s · \d+ KB/).first();
+  const source = tech.locator('main').getByText(/(In the cloud|On device)\s*· (<0\.1|\d+\.\d) s · \d+ KB/).first();
   await expect(source).toBeVisible({ timeout: 60_000 });
   await test.info().attach('d1-decision-source', { body: (await source.textContent())! + (hostedUrl ? ' (live model)' : ' (emulators, model answered at the HTTP boundary)'), contentType: 'text/plain' });
   await expect(tech.getByText('FA-104')).toBeVisible();
@@ -261,7 +261,7 @@ test('live model: collect evidence on a new visit photo (case-05) with an unread
   await tech.getByRole('button', { name: /^(Re-)?approve & get decision$/i }).click();
   await expect(tech).toHaveURL(/#\/tech\/decision$/, { timeout: 90_000 });
   const main = tech.locator('main');
-  await expect(main.getByText(/Cloud\s*· (<0\.1|\d+\.\d) s · \d+ KB/).first()).toBeVisible({ timeout: 90_000 });
+  await expect(main.getByText(/In the cloud\s*· (<0\.1|\d+\.\d) s · \d+ KB/).first()).toBeVisible({ timeout: 90_000 });
   await expect(main.getByText(/On device\s*·/)).toHaveCount(0);
   await expect(main.getByText(headings.collect_evidence, { exact: true })).toBeVisible();
   const shown = await main.innerText();

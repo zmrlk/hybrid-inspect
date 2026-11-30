@@ -3,7 +3,7 @@
   import { cardStopInput } from '../../../rules/cardStop';
   import { evaluateStopRules, UnknownPackVersionError } from '../../../rules/stop';
   import { matchPack } from '../../../domain/packs/match';
-  import type { LocalModelStatus, ServiceCard } from '../../../lib/contracts';
+  import type { AiOrigin, LocalModelStatus, ServiceCard } from '../../../lib/contracts';
   import { faultFromCode, actionCode, packActions, packForCard, packModels, pickFault, type FaultConfidence, type FaultSource } from '../../../ai/identify/fault';
   import { serialFromNameplate } from '../../../ai/identify/serial';
   import { Badge, Banner, Button, Card, CitationCard, FilePicker, ListRow, OptionList } from '../../../ui';
@@ -33,8 +33,9 @@
   const list = $derived(packActions(catalogue?.actions ?? [], stopMessage ? null : pack));
   const chosen = $derived(list.find(a => a.title === card.nextStep) ?? null);
   const byCode = $derived(faultFromCode(list, errorCode, card.symptom));
-  let picked = $state<{ packId: string; actionId: string | null; confidence: FaultConfidence } | null>(null);
+  let picked = $state<{ packId: string; actionId: string | null; confidence: FaultConfidence; origin: AiOrigin | null } | null>(null);
   let asking = $state(false);
+  let serialOrigin = $state<AiOrigin | null>(null);
   let serialNote = $state('');
   let reading = $state(false);
   let choosing = $state(false);
@@ -55,8 +56,8 @@
     asking = true;
     const symptom = card.symptom ?? '';
     pickFault(photo, symptom, list)
-      .then(run => { picked = { packId: target.id, ...run.data }; })
-      .catch(() => { picked = { packId: target.id, actionId: null, confidence: 'POSSIBLE' }; })
+      .then(run => { picked = { packId: target.id, origin: run.origin, ...run.data }; })
+      .catch(() => { picked = { packId: target.id, origin: null, actionId: null, confidence: 'POSSIBLE' }; })
       .finally(() => { asking = false; });
   });
 
@@ -69,8 +70,9 @@
   async function addNameplate(file: File) {
     reading = true;
     serialNote = '';
+    serialOrigin = null;
     try {
-      const next = await serialFromNameplate(card, file);
+      const next = await serialFromNameplate(card, file, origin => { serialOrigin = origin; });
       if (!next) { serialNote = s.serialUnread; return; }
       await onsave(next, true);
       serialNote = s.serialAdded(next.serialNumber ?? '');
@@ -96,7 +98,7 @@
     </div>
   </Card>
 {/if}
-{#if serialNote}<Banner kind="info" title={serialNote} />{/if}
+{#if serialNote}<Banner kind="info" title={serialNote}>{#if serialOrigin}<Badge origin={serialOrigin} />{/if}</Banner>{/if}
 
 {#if !pack}
   <Card padding="md" label={s.deviceLabel}>
@@ -122,7 +124,7 @@
     <ListRow compact title={shown.title} meta={suggestion?.source === 'fault_code' && !chosen ? s.fromCode(actionCode(shown) ?? '') : undefined}>
       {#snippet trailing()}
         {#if chosen}<Badge origin="manual" />
-        {:else if suggestion?.source === 'on_device'}<Badge origin="on_device" detail={suggestion.confidence === 'LIKELY' ? s.likely : s.possible} />
+        {:else if suggestion?.source === 'on_device' && picked?.origin}<Badge origin={picked.origin} detail={suggestion.confidence === 'LIKELY' ? s.likely : s.possible} />
         {:else}<Badge tone="success">{s.likely}</Badge>{/if}
       {/snippet}
     </ListRow>
@@ -137,7 +139,7 @@
   {:else if asking}
     <Banner kind="info" title={s.suggesting} />
   {:else}
-    {#if !choosing}<ListRow compact title={s.noFault} />{/if}
+    {#if !choosing}<ListRow compact title={s.noFault}>{#snippet trailing()}{#if picked?.packId === pack.id && picked.origin}<Badge origin={picked.origin} />{/if}{/snippet}</ListRow>{/if}
     <OptionList label={s.pickFault} bind:value={choice}
       options={list.map(a => ({ value: a.id, title: a.title, detail: s.page(a.source.pdfPage) + ' · ' + a.source.quote }))}
       onchange={value => { const action = list.find(a => a.id === value); if (action) void useFault(action); }} />

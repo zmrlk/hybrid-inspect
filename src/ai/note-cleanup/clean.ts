@@ -322,7 +322,7 @@ export async function cleanNote(note: string, { model = () => onDeviceModel(CLEA
     const parsed = parseCleanup(answer.text);
     const spans = mergeSpans([...rules, ...locate(note, parsed.private, 'model')]);
     const fragments = [...parsed.private, ...spans.map((s) => ({ kind: s.kind, text: note.slice(s.start, s.end) }))];
-    return { symptom: scrub(parsed.symptom, fragments), marked: applySpans(note, spans), spans, origin: 'on_device', ms: elapsed(), modelError: null };
+    return { symptom: scrub(parsed.symptom, fragments), marked: applySpans(note, spans), spans, origin: answer.origin, ms: elapsed(), modelError: null };
   } catch (e) {
     const marked = applySpans(note, rules);
     return { symptom: scrub(marked, []), marked, spans: rules, origin: 'manual', ms: elapsed(), modelError: e instanceof Error ? e.message : String(e) };

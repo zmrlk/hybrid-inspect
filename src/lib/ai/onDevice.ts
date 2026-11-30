@@ -55,7 +55,7 @@ export function onDeviceModel(responseConstraint: object): GenerativeModel {
   return model;
 }
 
-export interface OnDeviceResult { text: string; ms: number }
+export interface OnDeviceResult { text: string; ms: number; origin: 'on_device' }
 
 /** Rejects any response whose `inferenceSource` is not on-device, so a cloud answer is never shown as local. */
 export async function generateOnDevice(
@@ -66,10 +66,10 @@ export async function generateOnDevice(
   if (response.inferenceSource !== InferenceSource.ON_DEVICE) {
     throw new OnDeviceUnavailableError(`Expected on-device inference, got ${String(response.inferenceSource)}.`);
   }
-  return { text: readText(response), ms: Math.round(performance.now() - start) };
+  return { text: readText(response), origin: response.inferenceSource, ms: Math.round(performance.now() - start) };
 }
 
-export async function blobToPart(blob: Blob): Promise<Part> {
+export async function blobToPart(blob: Blob): Promise<Extract<Part, { type: 'inlineData' }>> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let binary = '';
   for (const b of bytes) binary += String.fromCharCode(b);

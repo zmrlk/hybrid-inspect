@@ -113,7 +113,7 @@ export async function resolveWarrantyInCloud(
   if (response.inferenceSource !== 'in_cloud') {
     throw new InvalidModelOutputError(`expected in_cloud inference, got ${response.inferenceSource}`, response.inferenceSource);
   }
-  return { data: validateVerdict(parseWarrantyVerdict(response.text()), doc.pages), origin: 'in_cloud', ms };
+  return { data: validateVerdict(parseWarrantyVerdict(response.text()), doc.pages), origin: response.inferenceSource, ms };
 }
 
 /**
