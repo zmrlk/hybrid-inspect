@@ -11,6 +11,7 @@
   import { strings as docsStrings } from '../docs/strings';
   import { pageHref, type CaseDocs } from '../docs/docs';
   import PartOffers from '../local-parts/PartOffers.svelte';
+  import { demoPhotos } from '../customers/demoPhotos';
 
   let { card, packs, catalogue, photo, errorCode, model, busy, onsave, onedit }: {
     card: ServiceCard; packs: DevicePack[]; catalogue: CaseDocs | null | undefined; photo: Blob | null; errorCode: string | null;
@@ -38,6 +39,7 @@
   let asking = $state(false);
   let serialOrigin = $state<AiOrigin | null>(null);
   let serialNote = $state('');
+  let serialOff = $state(false);
   let reading = $state(false);
   let choosing = $state(false);
   let choice = $state<string | undefined>(undefined);
@@ -69,14 +71,16 @@
     await onsave({ ...card, nextStep: action.title, symptom: card.symptom?.trim() ? card.symptom : actionCode(action) ?? card.symptom });
   }
 
-  async function addNameplate(file: File) {
+  async function addSerial(read: () => Promise<ServiceCard | null>, onDevice: boolean) {
     reading = true;
     serialNote = '';
     serialOrigin = null;
+    serialOff = false;
     try {
-      const next = await serialFromNameplate(card, file, origin => { serialOrigin = origin; });
+      const next = await read();
       if (!next) { serialNote = s.serialUnread; return; }
-      await onsave(next, true);
+      await onsave(next, onDevice);
+      serialOff = matchPack(packs, { model: next.equipment, serialNumber: next.serialNumber }).status === 'needs_input';
       serialNote = s.serialAdded(next.serialNumber ?? '');
     } catch {
       serialNote = s.serialUnread;
@@ -84,6 +88,17 @@
       reading = false;
     }
   }
+
+  const addNameplate = (file: File) => addSerial(() => serialFromNameplate(card, file, origin => { serialOrigin = origin; }), true);
+
+  // Without a local model only the bundled photo of the same fictional model can fill the serial, from its fixture.
+  const addDemoNameplate = () => addSerial(async () => {
+    const equipment = card.equipment?.trim();
+    const demo = equipment && (await demoPhotos()).find(photo => photo.serialNumber && photo.photoCheck === 'OK' && photo.equipment.includes(equipment));
+    if (!demo) return null;
+    serialOrigin = 'demo_fixture';
+    return { ...card, serialNumber: demo.serialNumber };
+  }, false);
 </script>
 
 {#if !card.serialNumber}
@@ -95,12 +110,15 @@
     <div class="links">
       {#if model === 'available'}
         <FilePicker accept="image/*" label={s.addNameplate} inputLabel={s.addNameplateInput} disabled={busy || reading} onpick={addNameplate} />
+      {:else}
+        <Button variant="link" size="touch" disabled={busy || reading} onclick={addDemoNameplate}>{s.demoNameplate}</Button>
       {/if}
       <Button variant="link" size="touch" disabled={busy || reading} onclick={onedit}>{s.enterSerial}</Button>
     </div>
   </Card>
 {/if}
 {#if serialNote}<Banner kind="info" title={serialNote}>{#if serialOrigin}<Badge origin={serialOrigin} />{/if}</Banner>{/if}
+{#if serialOff}<Banner kind="attention" title={s.hintSerialMismatch} />{/if}
 
 {#if !pack}
   <Card padding="md" label={s.deviceLabel}>

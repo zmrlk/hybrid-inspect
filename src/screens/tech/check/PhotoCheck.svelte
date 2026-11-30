@@ -16,6 +16,8 @@
   import { caseHeader, type CaseHeader } from '../capture/caseHeader';
   import CardEditor from './CardEditor.svelte';
   import Identify from './Identify.svelte';
+  import { updateDirectory } from '../customers/directory';
+  import { fillDeviceSerial } from '../customers/devices';
   import { checkOriginal, findingLabel, packHint, qualityLabel, type CheckStep } from './review';
   import { strings as s } from './strings';
   import { locale } from '../../../lib/i18n/index.svelte';
@@ -190,6 +192,11 @@
         saved = approvalRevoked
           ? s.savedApprovalWithdrawn
           : s.savedOnDevice;
+        const { deviceId } = previous;
+        const serial = card.serialNumber?.trim();
+        if (deviceId && serial && !previous.card.serialNumber) {
+          await updateDirectory(app, directory => fillDeviceSerial(directory, deviceId, serial)).catch(() => { saved = s.deviceSerialNotSaved; });
+        }
       }
       editing = false;
     } catch {
