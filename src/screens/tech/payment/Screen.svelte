@@ -65,7 +65,7 @@
     {#if job.payment.status === 'paid'}
       <Banner kind="info" title={paymentText(job)}>{customer ? s.savedHistory(customer.name) : ''}</Banner>
       <div class="row">
-        <Button size="touch" onclick={() => open('#/tech/customers', () => { selection.customer = job.customerId; })}>{s.history}</Button>
+        <Button variant="primary" size="touch" onclick={() => open('#/tech/customers', () => { selection.customer = job.customerId; })}>{s.history}</Button>
         <Button size="touch" variant="link" onclick={() => open('#/tech/job', () => { selection.job = job.id; })}>{s.backToJob}</Button>
       </div>
     {:else}

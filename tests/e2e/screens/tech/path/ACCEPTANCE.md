@@ -11,7 +11,7 @@ The film and the acceptance run follow one path on a Chrome profile without Gemi
 5. **Review what leaves.** Mask the left grid cell with the phone number, check the masked export, continue to approval, confirm the mask and choose **Approve & send to network**. The approval shows no customer name or address.
 6. **Service Network · 1440.** Open the case from the queue, pick the same catalogue action (or STOP) and send the reply.
 7. **Technician · Phone 390 → Messages.** The reply with the manual citation is in the thread and on the job.
-8. **Job → Add item → Call-out fee → Take payment → Card → Mark paid.** **Customer history** lists the visit as **WV-7 · Paid · Card · €45.00**.
+8. **Job → Add item → Call-out fee → Take payment → Card → Mark paid.** **Customer history** lists the visit with the fault, the network outcome and the payment, e.g. **WV-7 · E21 · Empty the drum and clean the drain filter · Paid · Card · €45.00**.
 
 ## Repeat the acceptance run
 

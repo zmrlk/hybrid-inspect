@@ -161,7 +161,11 @@ for (const width of [390, 1440]) {
     await expect(page.getByText(/Paid · Card · €45\.00/).first()).toBeVisible();
     await shot('paid');
     await button('Customer history').click();
-    await expect(page.getByText(/WV-7 · Paid · Card · €45\.00/)).toBeVisible();
+    const visit = page.getByText(/^WV-7 · .*Empty the drum and clean the drain filter · Paid · Card · €45\.00$/);
+    await visit.scrollIntoViewIfNeeded();
+    await expect(visit).toBeInViewport();
+    await expectClearOfNavigation(page);
+    if (shots) await page.screenshot({ path: `${shots}/en-${width}-repair-19-visit-history.png` });
     await shot('customer-history');
   });
 
