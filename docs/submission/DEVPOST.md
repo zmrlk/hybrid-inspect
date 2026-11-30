@@ -28,6 +28,15 @@ RedactBay follows one service visit from start to finish.
 6. **The network replies.** The service desk opens the case in its queue. The replies on offer are built from the current catalogue, each with its manual quote and page. If a STOP rule matches the case, STOP is the only reply. The desk sends one reply.
 7. **The technician sees the reply** in Messages and on the job: *On-site repair · Empty the drum and clean the drain filter*, with the manual title, page and quote.
 
+### The back office stays on the device
+
+Around the visit, Gemini Nano also does the technician's paperwork. Every task runs through the same on-device guard (`ONLY_ON_DEVICE`). Without Nano, each one falls back to a version computed by code and labelled **Manual** or **Demo fixture**.
+
+- **Serial from a second photo.** If the first nameplate photo was unreadable, the technician adds a second one during the visit. Nano reads the serial and fills it into the open case and the customer's device card, but only where it was empty, so a recorded serial is never replaced. A serial that does not fit the model is flagged.
+- **My jobs, today.** The Today screen lists the technician's own jobs. It shows which ones wait for the network or already have a reply, which are unpaid, and which next visits are due. Code builds the plan; Nano can summarise the day in two or three sentences.
+- **Visit report.** After payment the technician opens a report for the customer: device and serial, the network's catalogue action with its manual quote (or STOP), items, payment and a signature line. It prints or saves as PDF through the browser's print dialog. Nano can write a plain-language summary. The prompt carries no customer name, phone or address.
+- **Message to the customer.** After payment Nano drafts a short message in the screen language from facts computed by code. Figures must come from those facts. RedactBay sends nothing: the technician copies the text or opens their own SMS or e-mail app.
+
 Every AI result has a source badge. Its text comes only from the Firebase AI Logic `inferenceSource`: **On device** or **Cloud**. Work done by hand shows **Manual**.
 
 ## How we built it
@@ -35,6 +44,7 @@ Every AI result has a source badge. Its text comes only from the Firebase AI Log
 - **Svelte 5, TypeScript and Vite.** The same web app serves the technician phone and laptop and the network desk.
 - **Firebase AI Logic (Web SDK 13.4.0), on the device.** All raw material goes through one guard, `onDeviceModel()`. It builds the model with `InferenceMode.ONLY_ON_DEVICE` and passes the JSON schema in `promptOptions.responseConstraint`. It refuses to run when Chrome has no `LanguageModel` API, and it rejects any answer whose `inferenceSource` is not on-device. The SDK would otherwise send an `ONLY_ON_DEVICE` request to the cloud when the Chrome adapter is missing. This guard is the core of our privacy promise.
 - **Firebase AI Logic, in the cloud.** The cloud only gets text or data the technician approved. **Ask the manual** sends a question that passed a local contact-data check, with `ONLY_IN_CLOUD` and URL context over one verified manual PDF. An answer is shown only when its quote is found on the cited page. The network queue ranks cases with `PREFER_ON_DEVICE` and retries with `ONLY_IN_CLOUD`. The visit-linked decision uses `PREFER_IN_CLOUD` with the manufacturer PDFs and a parts-stock function call.
+- **Back office on the device.** Serial reads, the day summary, the visit report summary and the customer message use the same `onDeviceModel()` guard. Every number in a summary or message must appear in the facts the model was given, or code uses its own version.
 - **Rules as data.** Catalogue actions, STOP rules, quotes and page numbers live in device packs (JSON), not in code or prompts. Code checks every action against the pack, the model, the quote and the STOP rules. A STOP rule beats any model answer.
 - **Privacy by construction.** `ActiveCaseDraft` (raw photo, masks, note, findings, customer link) lives only in the browser's IndexedDB on the technician's device. `SharedCase` is built from an allow-list of six card fields (empty ones stay empty) plus the masked JPEG, its SHA-256 and a version hash. Any change to the card, photo or masks revokes the approval.
 - **Firebase.** App Check with reCAPTCHA Enterprise starts on the first cloud call, so purely local screens never load it. The debug token exists only in local development on `localhost`. Anonymous Authentication, Firestore with membership rules for shared cases and replies, Remote Config with the cloud model name and a kill switch, and Hosting.
