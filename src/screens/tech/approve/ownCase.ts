@@ -6,7 +6,8 @@ import { saveDevice } from '../customers/devices';
 import { createJob, updateJob } from '../job/jobs';
 import { loadDirectory, updateDirectory } from '../customers/directory';
 import { cardStopInput } from '../../../rules/cardStop';
-import { evaluateStopRules, UnknownPackVersionError } from '../../../rules/stop';
+import { UnknownPackVersionError } from '../../../rules/stop';
+import { caseGate } from '../../../ai/decision/caseGate';
 import { canonicalModel, matchPack } from '../../../domain/packs/match';
 import { assertCardPrivacy } from '../../../lib/privacy/payload';
 import { strings as s } from './strings';
@@ -60,8 +61,7 @@ export async function ownCaseContext(app: AppContext, draft: ActiveCaseDraft) {
   if (pack) {
     const reports = [draft.card, draft.review?.card, ...[job.fault, job.note, draft.note].map(symptom => ({ symptom, severity: null }))];
     try {
-      const hits = reports.flatMap(report => report ? evaluateStopRules(cardStopInput(pack, report)).stopRuleIds : []);
-      const verdict = evaluateStopRules(cardStopInput(pack, draft.card), null, undefined, hits);
+      const { verdict } = caseGate({ observations: reports.flatMap(report => report ? [cardStopInput(pack, report)] : []) });
       if (verdict.kind && verdict.nextStep) {
         decision = reviewView(context, null, verdict.nextStep, verdict.kind, verdict.stopRuleIds);
       } else if (!canonicalModel(pack, draft.card.equipment ?? '')) {

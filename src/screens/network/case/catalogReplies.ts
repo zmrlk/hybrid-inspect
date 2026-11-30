@@ -1,13 +1,13 @@
 import type { Repository } from '../../../data/repository';
 import type { SharedCase } from '../../../domain';
-import { partsFitModel } from '../../../ai/decision/catalogue';
 import { eligibilityGaps } from '../../../domain/permissions';
 import { matchPack } from '../../../domain/packs/match';
 import { docsForModel } from '../../../domain/docs/library';
 import { symptomCodes } from '../../tech/docs/docs';
 import { cardStopInput, codesIn } from '../../../rules/cardStop';
-import { evaluateStopRules } from '../../../rules/stop';
-import { packEvidence } from '../../tech/docs/evidence';
+import { UnknownPackVersionError } from '../../../rules/stop';
+import { caseGate } from '../../../ai/decision/caseGate';
+import { documentEvidence } from '../../../ai/decision/evidence';
 import { loadPageTexts } from '../../../ai/ask-manual/answer';
 import { strings as s } from './strings';
 
@@ -15,20 +15,35 @@ function documentTitle(manufacturer: string, title: string) {
   return title.toLowerCase().includes(manufacturer.toLowerCase()) ? title : manufacturer + ' ' + title;
 }
 
-/** Replies for a technician-originated case are rebuilt from current catalogue records before sending. */
+/** Replies for a technician-originated case are rebuilt from current catalogue records through the shared case gate. */
 export async function catalogReplies(repo: Repository, record: SharedCase) {
   const evidence = { id: 'evidence', title: s.collect, text: s.requestNameplate };
   const escalate = { id: 'escalate', title: s.escalate, text: s.escalate };
   const match = matchPack(await repo.list('devicePacks'), record.payload.device);
   if (match.status !== 'matched') return record.decision?.kind === 'stop' ? [{ id: 'stop', title: 'STOP', text: 'STOP' }] : [evidence, escalate];
   const { pack, model } = match;
-  const verdict = evaluateStopRules(cardStopInput(pack, record.payload.card), null, undefined, record.decision?.stopRuleIds);
   const technician = await repo.get('technicians', record.technicianId);
-  const entries = technician ? await repo.list('docLibrary', { networkId: technician.networkId }) : [];
-  const library = technician ? docsForModel(entries.filter(entry => pack.docIds.includes(entry.id)), {
-    networkId: technician.networkId, manufacturer: pack.manufacturer, model,
-  }) : [];
-  const sources = await packEvidence(library, loadPageTexts);
+  const target = technician ? { networkId: technician.networkId, manufacturer: pack.manufacturer, model } : null;
+  const entries = target ? await repo.list('docLibrary', { networkId: target.networkId }) : [];
+  const library = target ? docsForModel(entries.filter(entry => pack.docIds.includes(entry.id)), target) : [];
+  const documents = await Promise.all(library.filter(entry => entry.source === 'library' && entry.status === 'verified')
+    .map(async entry => ({ entry, pdf: null, pages: await loadPageTexts(entry).catch(() => null) })));
+  const sources = documentEvidence(documents);
+  const [approved, stock] = target ? await Promise.all([
+    repo.list('fieldActions', { packId: pack.id, status: 'approved' }), repo.list('partStock', { networkId: target.networkId }),
+  ]) : [[], []];
+  let gate;
+  try {
+    gate = caseGate({
+      observations: [cardStopInput(pack, record.payload.card)], retained: record.decision?.stopRuleIds,
+      stopped: record.decision?.kind === 'stop' || record.decision?.kind === 'escalate',
+      catalogue: target ? { actions: approved, pack, stock, library, documents } : undefined, target: target ?? undefined,
+    });
+  } catch (error) {
+    if (!(error instanceof UnknownPackVersionError)) throw error;
+    return [escalate];
+  }
+  const { verdict } = gate;
   if (verdict.hits.length) {
     const citations = verdict.hits.flatMap(hit => {
       const cite = sources.citation(hit.source);
@@ -36,19 +51,15 @@ export async function catalogReplies(repo: Repository, record: SharedCase) {
     });
     return [{ id: 'stop', title: 'STOP', text: ['STOP', verdict.nextStep, ...citations].join('\n') }];
   }
-  if (verdict.unchecked || record.decision?.kind === 'stop' || record.decision?.kind === 'escalate') return [escalate];
+  if (gate.repairBlocked || verdict.unchecked) return [escalate];
   if (!technician) return [evidence, escalate];
-  const [actions, stock] = await Promise.all([
-    repo.list('fieldActions', { packId: pack.id, status: 'approved' }),
-    repo.list('partStock', { networkId: technician.networkId }),
-  ]);
   const day = new Date().toISOString().slice(0, 10);
-  const verified = actions.flatMap(sources.verifyAction).filter(action => action.filterBy.manufacturer === pack.manufacturer && action.filterBy.family === pack.family);
+  const verified = gate.actions.flatMap(sources.verifyAction);
   const codes = symptomCodes(record.payload.card.symptom ?? '');
   const relevant = verified.filter(action => action.title === record.payload.card.nextStep || codesIn(action.source.quote, codes).length);
   const candidates = relevant.length ? relevant : verified;
   const choices = candidates.flatMap(action => {
-    if (!partsFitModel(action, stock, model) || action.voidsWarranty) return [];
+    if (action.voidsWarranty) return [];
     const refer = eligibilityGaps(technician, action, day).length > 0;
     const title = s.repairAction(action.title);
     const source = sources.citation(action.source, action.source.docId);
