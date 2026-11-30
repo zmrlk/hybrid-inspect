@@ -63,7 +63,8 @@
   async function useFault(action: FieldAction) {
     if (!list.some(item => item.id === action.id)) return;
     choosing = false;
-    await onsave({ ...card, nextStep: action.title });
+    // The export gate needs a symptom; the chosen fault's manual code is what the technician sees on the device.
+    await onsave({ ...card, nextStep: action.title, symptom: card.symptom?.trim() ? card.symptom : actionCode(action) ?? card.symptom });
   }
 
   async function addNameplate(file: File) {

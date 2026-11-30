@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// Field path without a local model: customer, washer, fault photo, decision with a manual quote or STOP.
+// Field path without a local model: customer, washer, fault photo, decision with a manual quote or STOP,
+// then the technician's own case goes to the network, which replies, and the reply reaches the technician.
 // Screenshots go to SHOTS when set, so a reviewer can look at every step at both widths.
 const shots = process.env.SHOTS;
 test.use({ serviceWorkers: 'block' });
 
-async function walk(page: Page, width: number, lang: 'en' | 'pl') {
+async function walk(page: Page, width: number, lang: 'en' | 'pl', label = '') {
   await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
   await page.addInitScript((locale) => {
     Reflect.deleteProperty(globalThis, 'LanguageModel');
@@ -18,16 +19,18 @@ async function walk(page: Page, width: number, lang: 'en' | 'pl') {
   }));
   let n = 0;
   const shot = async (name: string) => {
-    if (shots) await page.screenshot({ path: `${shots}/${lang}-${width}-${String(++n).padStart(2, '0')}-${name}.png`, fullPage: true });
+    if (shots) await page.screenshot({ path: `${shots}/${lang}-${width}${label && '-' + label}-${String(++n).padStart(2, '0')}-${name}.png`, fullPage: true });
   };
   return shot;
 }
 
-for (const width of [390, 1440]) {
-  test(`customer to decision without a local model at ${width}px`, async ({ page }) => {
-    test.setTimeout(90_000);
-    const shot = await walk(page, width, 'en');
+for (const width of [390, 1440]) for (const decision of ['repair', 'stop'] as const) {
+  test(`customer to network reply after ${decision} without a local model at ${width}px`, async ({ page }) => {
+    test.setTimeout(150_000);
+    const shot = await walk(page, width, 'en', decision);
     const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
+    const link = (name: string) => page.getByRole('link', { name, exact: true });
+    const gotoHash = (hash: string) => page.evaluate(value => { location.hash = value; }, hash);
 
     await page.goto('/#/tech/customers');
     await button('Add customer').click();
@@ -71,13 +74,58 @@ for (const width of [390, 1440]) {
     await expect(page.getByText('p. 14', { exact: true })).toBeVisible();
     await shot('decision-quote');
 
-    await page.getByText(/WV-7 · WV7-25-04417/).first().click();
-    await page.getByLabel('Symptom').fill('Leak under the machine near the socket, tingle from the cabinet, E51');
-    await button('Save card on this device').click();
-    await expect(page.getByText('Do not touch the machine. Switch off the circuit at the breaker and stop work.')).toBeVisible();
-    await expect(page.getByText(/Water near the socket, a tingle from the cabinet/)).toBeVisible();
-    await expect(page.getByText('p. 6', { exact: true })).toBeVisible();
-    await shot('decision-stop');
+    if (decision === 'stop') {
+      await page.getByText(/WV-7 · WV7-25-04417/).first().click();
+      await page.getByLabel('Symptom').fill('Leak under the machine near the socket, tingle from the cabinet, E51');
+      await button('Save card on this device').click();
+      await expect(page.getByText('Do not touch the machine. Switch off the circuit at the breaker and stop work.')).toBeVisible();
+      await expect(page.getByText(/Water near the socket, a tingle from the cabinet/)).toBeVisible();
+      await expect(page.getByText('p. 6', { exact: true })).toBeVisible();
+      await shot('decision-stop');
+    }
+
+    const customerData = /Nora|Vestergaard|Sample Street|Sampleton|12B/;
+    const review = link('Review what leaves →');
+    await review.scrollIntoViewIfNeeded();
+    await review.click();
+    await page.getByText('Choose grid area', { exact: true }).click();
+    await button('left').click();
+    await button('Check masked export').click();
+    await shot('mask');
+    await link('Continue to approval').click();
+    await page.getByRole('checkbox').check();
+    await expect(page.locator('main')).not.toContainText(customerData);
+    await shot('approval');
+    await button('Approve & send to network').click();
+    await expect(page).toHaveURL(/#\/tech\/messages$/);
+    const caseId = new URL(page.url()).searchParams.get('case')!;
+    await shot('sent');
+
+    await gotoHash('/');
+    await link('Service Network · 1440').click();
+    const row = page.locator(`a[aria-label^="Open "][href*="${caseId}"]`).first();
+    await row.scrollIntoViewIfNeeded();
+    await shot('network-queue');
+    await row.click();
+    await expect(page.locator('main')).not.toContainText(customerData);
+    const reply = page.getByRole('radio', { name: decision === 'stop' ? 'STOP' : /Empty the drum and clean the drain filter/ });
+    await reply.scrollIntoViewIfNeeded();
+    await reply.check();
+    await shot('network-reply');
+    await button('Send reply →').click();
+    await expect(page.getByText('Reply sent.', { exact: true })).toBeVisible();
+    await shot('network-sent');
+
+    const answer = decision === 'stop' ? 'Do not touch the machine' : 'On-site repair';
+    await gotoHash('/');
+    await link('Technician · Phone 390').click();
+    await page.locator('nav a[href="#/tech/messages"]').click();
+    await expect(page.locator('.thread')).toContainText(answer);
+    await expect(page.locator('.thread')).toContainText('Velqorvex WV-7 service manual');
+    await shot('messages-reply');
+    await gotoHash('/tech/job');
+    await expect(page.locator('main')).toContainText(answer);
+    await shot('job-reply');
   });
 }
 

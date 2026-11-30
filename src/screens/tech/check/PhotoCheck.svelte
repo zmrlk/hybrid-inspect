@@ -284,9 +284,9 @@
         {#if !retake}
         {#if !photoUrl}
           <Button variant="primary" size="touch" block href="#/tech/capture">{s.addPhoto}</Button>
-        {:else if draft.review}
+        {:else if draft.review && draft.card.equipment?.trim() && draft.card.symptom?.trim()}
           <Button variant="primary" size="touch" block disabled={!!busy} href="#/tech/mask">{s.reviewLeaves}</Button>
-        {:else if model === 'unavailable'}
+        {:else if draft.review || model === 'unavailable'}
           <Button variant="primary" size="touch" block disabled={!!busy} onclick={edit}>{s.fillManually}</Button>
         {:else}
           <Button variant="primary" size="touch" block disabled={!!busy} onclick={runCheck}>{s.checkPhoto}</Button>
