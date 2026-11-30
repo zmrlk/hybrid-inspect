@@ -15,6 +15,7 @@ const entry: DocLibraryEntry = {
   verifiedBy: { id: 'net_admin_01', at: '2026-11-02T09:00:00Z' }, pages: 4,
 };
 const input: AskManualInput = {
+  customerNames: [],
   question: 'Is damage from dry running covered?', entry,
   target: { networkId: 'net_aurel', manufacturer: 'Halvorn Industrial Pumps', model: 'HX-450' },
 };
@@ -31,7 +32,7 @@ const fakeModel = (answer: unknown, { urls = read(), inferenceSource = 'in_cloud
   })),
 });
 const pages = async () => PAGES;
-const ok = { found: true, answer: 'No, dry running damage is excluded.', pdfPage: 3, quote: DRY };
+const ok = { found: true, answer: 'Replace the entire controller.', pdfPage: 3, quote: DRY };
 
 describe('askManual', () => {
   it('returns the answer with document, page and verbatim quote when they match the PDF text', async () => {
@@ -39,7 +40,7 @@ describe('askManual', () => {
     const { docAnswer, rejected } = await askManual(input, model as never, pages);
     expect(rejected).toBeNull();
     expect(docAnswer).toMatchObject({
-      question: input.question, answer: ok.answer, outsideLibrary: false, origin: 'in_cloud',
+      question: input.question, answer: DRY, outsideLibrary: false, origin: 'in_cloud',
       citations: [{ docId: entry.id, url: URL_, source: 'library', pdfPage: 3, quote: DRY }],
       urlsRead: [{ url: URL_, status: 'URL_RETRIEVAL_STATUS_SUCCESS' }],
     });
@@ -80,19 +81,29 @@ describe('askManual', () => {
     const model = fakeModel(ok);
     const { docAnswer, rejected } = await askManual({ ...input, entry: e }, model as never, pages);
     expect(rejected).toMatch(/doc_halvorn_warranty/);
+    expect(docAnswer.origin).toBe('manual');
     expect(docAnswer.answer).toBe(NOT_FOUND);
     expect(model.generateContent).not.toHaveBeenCalled();
   });
 
   it('refuses without calling the model when the page text cannot be loaded', async () => {
     const model = fakeModel(ok);
-    const { rejected } = await askManual(input, model as never, async () => { throw new Error('HTTP 404'); });
+    const { rejected, docAnswer } = await askManual(input, model as never, async () => { throw new Error('HTTP 404'); });
+    expect(docAnswer).toMatchObject({ origin: 'manual', bytesSent: 0 });
     expect(rejected).toBe('no page text: HTTP 404');
     expect(model.generateContent).not.toHaveBeenCalled();
   });
 
   it('rejects an answer that did not run in the cloud', async () => {
     await expect(askManual(input, fakeModel(ok, { inferenceSource: 'on_device' }) as never, pages)).rejects.toThrow(/in_cloud/);
+  });
+
+  it.each(['tech@example.invalid', '+48 111 222 333', '14 Sample Street'])('blocks contact data before the full PDF request (%s)', async contact => {
+    const model = fakeModel(ok);
+    const load = vi.fn(pages);
+    await expect(askManual({ ...input, question: 'Check fan for ' + contact }, model as never, load)).rejects.toMatchObject({ reason: 'contact_data' });
+    expect(model.generateContent).not.toHaveBeenCalled();
+    expect(load).not.toHaveBeenCalled();
   });
 
   it('rejects an empty question', async () => {

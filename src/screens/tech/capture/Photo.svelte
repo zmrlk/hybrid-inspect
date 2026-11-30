@@ -3,15 +3,17 @@
 </script>
 
 <script lang="ts">
+  import { strings as s } from './strings';
   import { onDestroy, tick } from 'svelte';
+  import PhotoUploadCount from '../../../ui/PhotoUploadCount.svelte';
   import { Badge, Banner, Button, Card, FilePicker, Icon, Photo, Text } from '../../../ui';
 
   let { photo, disabled, mode, plate, onphoto }: {
     photo: Blob | null; disabled: boolean; mode: CaptureMode; plate: string; onphoto: (photo: Blob) => void;
   } = $props();
-  const guide: Record<CaptureMode, string> = {
-    nameplate: 'Frame the nameplate', damage: 'Frame the damage', device: 'Frame the whole device',
-  };
+  const guide: Record<CaptureMode, string> = $derived({
+    nameplate: s.plateGuide, damage: s.damageGuide, device: s.deviceGuide,
+  });
   let video = $state<HTMLVideoElement>();
   let stream = $state.raw<MediaStream | null>(null);
   let preview = $state('');
@@ -19,7 +21,7 @@
   let ready = $state(false);
   let opening = $state(false);
   let cameraAttempt = 0;
-  let error = $state('');
+  let error = $state<'' | 'cameraError' | 'captureError' | 'fileError'>('');
   let active = true;
 
   $effect(() => {
@@ -56,7 +58,7 @@
     } catch {
       if (attempt !== cameraAttempt) return;
       closeCamera();
-      error = 'Camera unavailable. Choose a photo from this device.';
+      error = 'cameraError';
     } finally { if (attempt === cameraAttempt) opening = false; }
   }
 
@@ -75,7 +77,7 @@
       if (active) onphoto(blob);
       closeCamera();
     } catch {
-      error = 'Photo could not be captured. Try again or choose a file.';
+      error = 'captureError';
     } finally { busy = false; }
   }
 
@@ -89,17 +91,18 @@
       bitmap.close();
       if (active) onphoto(file.slice(0, file.size, file.type));
     } catch {
-      error = 'This file could not be opened. Choose a JPEG, PNG or WebP photo.';
+      error = 'fileError';
     } finally { busy = false; }
   }
 </script>
 
-<section class="photo" aria-label="Device photo">
+<section class="photo" aria-label={s.photoLabel}>
   {#if preview && !stream}
     <div class="shot">
-      <Photo stage ratio="16/10" src={preview} alt="Captured device" />
+      <Photo stage ratio="16/10" src={preview} alt={s.photoAlt} />
       {#if plate}<span class="plate"><Badge tone="solid"><Icon name="check" size={16} /> {plate}</Badge></span>{/if}
     </div>
+    {#if photo}<PhotoUploadCount {photo} />{/if}
   {:else}
     <Card tone="dark" padding="none">
       <div class="frame">
@@ -113,16 +116,16 @@
   {/if}
   <div class="controls photo-controls">
     {#if stream}
-      <Button variant="primary" size="touch" block icon="camera" disabled={!ready || busy} onclick={takePhoto}>Take photo</Button>
-      <Button variant="link" size="touch" disabled={busy} onclick={closeCamera}>Cancel</Button>
+      <Button variant="primary" size="touch" block icon="camera" disabled={!ready || busy} onclick={takePhoto}>{s.takePhoto}</Button>
+      <Button variant="link" size="touch" disabled={busy} onclick={closeCamera}>{s.cancel}</Button>
     {:else}
-      <Button variant={photo ? 'link' : 'primary'} size="touch" block={!photo} icon="camera" disabled={disabled || busy || opening} onclick={openCamera}>{opening ? 'Opening camera…' : photo ? 'Retake photo' : 'Open camera'}</Button>
+      <Button variant={photo ? 'link' : 'primary'} size="touch" block={!photo} icon="camera" disabled={disabled || busy || opening} onclick={openCamera}>{opening ? s.openingCamera : photo ? s.retakePhoto : s.openCamera}</Button>
     {/if}
     {#if !stream}
-      <FilePicker label="Choose file" inputLabel="Choose device photo" accept="image/jpeg,image/png,image/webp" disabled={disabled || busy} onpick={selectFile} />
+      <FilePicker label={s.chooseFile} inputLabel={s.choosePhoto} accept="image/jpeg,image/png,image/webp" disabled={disabled || busy} onpick={selectFile} />
     {/if}
   </div>
-  {#if error}<div class="photo-controls"><Banner kind="attention" title={error} /></div>{/if}
+  {#if error}<div class="photo-controls"><Banner kind="attention" title={s[error]} /></div>{/if}
 </section>
 
 <style>

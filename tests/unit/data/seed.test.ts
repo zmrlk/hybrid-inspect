@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { findContactData } from '../../../src/lib/privacy/payload';
 import type { Visit } from '../../../src/domain';
@@ -14,10 +15,21 @@ describe('demo seed', () => {
   const s = DEMO_SEED;
   const has = (c: CollectionName, id: string) => ids(s, c).has(id);
 
-  it('has 5 technicians, 12 visits and 3 device families', () => {
+  it('has 5 technicians, 12 visits and 4 device families', () => {
     expect(s.technicians).toHaveLength(5);
     expect(s.visits).toHaveLength(12);
-    expect(new Set(s.devices!.map((d) => d.family))).toEqual(new Set(['heat_pump', 'espresso_machine', 'industrial_pump']));
+    expect(new Set(s.devices!.map((d) => d.family))).toEqual(new Set(['heat_pump', 'espresso_machine', 'industrial_pump', 'washing_machine']));
+  });
+
+  it.each([
+    ['C-2288', 'espresso/duo2-service-manual.txt', 4],
+    ['C-2290', 'halvorn/warranty.txt', 2],
+  ] as const)('cites the warranty clause on the printed page for %s', (caseId, document, page) => {
+    const warranty = s.cases!.find(record => record.id === caseId)!.decision!.warranty;
+    const pages = readFileSync('public/demo/' + document, 'utf8').split(/^=== Page \d+ ===$/m);
+    expect(warranty.pdfPage).toBe(page);
+    expect(warranty.quote).toBeTruthy();
+    expect(pages[page]).toContain(warranty.quote);
   });
 
   it.each([
@@ -197,7 +209,7 @@ describe('demo seed', () => {
     for (const c of s.cases!) {
       for (const k of ['visits', 'workOrders', 'devices', 'technicians'] as const) {
         const ref = { visits: c.visitId, workOrders: c.workOrderId, devices: c.deviceId, technicians: c.technicianId }[k];
-        expect(has(k, ref), `${c.id} ${k}`).toBe(true);
+        expect(ref !== null && has(k, ref), `${c.id} ${k}`).toBe(true);
       }
       c.decision?.partsAvailability.forEach((p) => expect(partNumbers.has(p.partNumber), p.partNumber).toBe(true));
     }

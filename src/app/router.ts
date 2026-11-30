@@ -44,6 +44,6 @@ export const menuRoutes = new Map([...routes].filter(([, route]) => route.compon
 export function pathFromHash(hash: string): string | null {
   if (hash === '' || hash === '#') return '/';
   if (!hash.startsWith('#/')) return null;
-  const path = hash.slice(1).replace(/\/+$/, '');
+  const path = hash.slice(1).split('?')[0]!.replace(/\/+$/, '');
   return path === '' ? '/' : path;
 }

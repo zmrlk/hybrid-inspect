@@ -79,8 +79,8 @@ export const ServiceDecisionSpec = obj({
   partsAvailability: arr(obj({ partNumber: str(1), name: str(1), inVan: int(0), inWarehouse: int(0) })),
   missingEvidence: arr(oneOf(EVIDENCE_KINDS)),
   origin: oneOf(['on_device', 'in_cloud', 'manual', 'demo_fixture'] as const), ms: num(0), bytesSent: num(0),
-  decidedAt: isoDate(),
-});
+  decidedAt: isoDate(), offline: bool(),
+}, ['offline']);
 
 /** Completeness and terms check of a claim: advice for the warranty officer, not the decision. */
 export const ClaimCheckSpec = obj({
@@ -136,7 +136,7 @@ export const VisitSpec = obj({
 
 /** The approved, shared part of a case: the only form a case takes outside the technician's device. */
 export const SharedCaseSpec = obj({
-  id: id(), visitId: id(), workOrderId: id(), deviceId: id(), technicianId: id(),
+  id: id(), visitId: nullable(id()), workOrderId: nullable(id()), deviceId: id(), technicianId: id(),
   payload: ApprovedPayloadRecordSpec, decision: nullable(ServiceDecisionSpec), claimId: nullable(id()),
   privacyStats: obj({
     bytesKeptOnDevice: int(0), bytesSent: int(0), masksApplied: int(0),

@@ -2,23 +2,38 @@
   import { onMount } from 'svelte';
   import { useApp } from '../../../app/context.svelte';
   import { Badge, Banner, Button, Card, CaseCard, EmptyState, SearchHeader, Sheet, Text, VisitRow } from '../../../ui';
+  import BackOffice from './BackOffice.svelte';
   import { caseHref, dayBrief, photoRequest, visitView } from './presentation';
+  import { strings as s } from './strings';
   import { createToday } from './today.svelte';
+
+  let mapsAddress = $state('');
+  let mapsOpen = $state(false);
+  function openMaps(address: string | null) {
+    if (!address) return;
+    mapsAddress = address;
+    mapsOpen = true;
+  }
+  function sendToMaps() {
+    mapsOpen = false;
+    window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(mapsAddress), '_blank', 'noopener,noreferrer');
+  }
 
   const app = useApp();
   const today = createToday(app);
   let details = $state(false);
+  let ownPlan = $state(false);
   let initials = $state('');
   const visits = $derived(today.visits?.map(visitView) ?? []);
   const current = $derived(visits.find((v) => v.row === today.nextVisit));
   const retake = $derived(photoRequest(visits, today.online));
   const brief = $derived(dayBrief(visits, retake));
   const summary = $derived.by(() => {
-    const count = today.visits ? visits.length + (visits.length === 1 ? ' visit' : ' visits') : '';
+    const count = today.visits ? s.visits(visits.length) : '';
     const pending = today.pendingCount;
-    if (!today.online) return pending === null ? 'Offline' : 'Offline · ' + pending + ' waiting';
-    const status = pending ? pending + ' waiting' : today.confirmedSync && pending === 0 ? 'Synced' : '';
-    return [count, status].filter(Boolean).join(' · ') || 'Sync status';
+    if (!today.online) return pending === null ? s.offline : s.offlineWaiting(pending);
+    const status = pending ? s.waiting(pending) : today.confirmedSync && pending === 0 ? s.synced : '';
+    return [count, status].filter(Boolean).join(' · ') || s.syncStatus;
   });
 
   $effect(today.load);
@@ -51,48 +66,48 @@
 <svelte:window onclick={followCase} onoffline={today.connectionChanged} ononline={today.connectionChanged} onfocus={today.refresh} />
 
 <div class="today">
-  <SearchHeader searchHref="#/tech/customers" profileHref="#/tech/profile" {initials} />
-  <header class="heading">
-    <Text as="h1" variant="display">Today</Text>
-    <Button variant="caption" size="touch" onclick={() => details = true} aria-haspopup="dialog" aria-label={'Sync status: ' + summary}>{summary}</Button>
+  <div class="pre"><SearchHeader searchHref="#/tech/customers" profileHref="#/tech/profile" {initials} /></div>
+  <header class="heading pre">
+    <Text as="h1" variant="display">{s.title}</Text>
+    <Button variant="caption" size="touch" onclick={() => details = true} aria-haspopup="dialog" aria-label={s.syncStatusLabel(summary)}>{summary}</Button>
   </header>
   {#if today.pendingCount === null}
-    <Banner kind="attention" title="Pending case count unavailable" />
+    <div class="pre"><Banner kind="attention" title={s.pendingUnavailable} /></div>
   {/if}
   {#if !today.technicianId}
-    <EmptyState title="No technician assigned" />
+    <EmptyState title={s.noTechnician} />
   {:else if today.failed}
-    <Banner kind="attention" title="Couldn’t load your visits">
-      {#snippet action()}<Button variant="link" size="touch" onclick={today.refresh}>Retry</Button>{/snippet}
+    <Banner kind="attention" title={s.loadVisitsFailed}>
+      {#snippet action()}<Button variant="link" size="touch" onclick={today.refresh}>{s.retry}</Button>{/snippet}
     </Banner>
   {:else if !today.visits}
-    <p role="status">Loading visits…</p>
+    <p role="status">{s.loadingVisits}</p>
   {:else if !visits.length}
-    <EmptyState title="No visits scheduled today" />
+    <EmptyState title={s.noVisits} />
   {:else}
     <div class="schedule" data-today-cases>
       {#if retake && today.canCapture}
-        <Card tone="attention" padding="none" label={retake.caseId + ' · Missing photo'}>
+        <Card tone="attention" padding="none" label={s.missingPhoto(retake.caseId)}>
           <div class="retake">
-            <Text variant="caption">{retake.caseId} · Missing photo</Text>
-            <Button variant="link" size="touch" href={caseHref(retake.row, 'capture')}>Retake →</Button>
+            <Text variant="caption">{s.missingPhoto(retake.caseId)}</Text>
+            <Button variant="link" size="touch" href={caseHref(retake.row, 'capture')}>{s.retake}</Button>
           </div>
         </Card>
       {/if}
-      {#if current}
+      {#if current && !ownPlan}
         <CaseCard caseId={current.caseId} time={current.time} model={current.row.sharedCase?.payload.card.equipment || current.title}
-          serial={current.row.serialMismatch ? 'S/N MISMATCH' : current.serial ?? 'Serial unreadable'}
+          serial={current.row.serialMismatch ? s.serialMismatchShort : current.serial ?? s.serialUnreadable}
           symptom={current.symptom} steps={current.steps}
           tone={current.cardTone} next={current.next} href={current.resume} />
       {/if}
       {#if brief}
-        <Card label="Day brief">
-          <div class="brief-heading"><Text variant="caption" tone="muted">Day brief</Text>{#if brief.origin}<Badge origin={brief.origin} />{/if}</div>
+        <Card label={s.dayBrief}>
+          <div class="brief-heading"><Text variant="caption" tone="muted">{s.dayBrief}</Text>{#if brief.origin}<Badge origin={brief.origin} />{/if}</div>
           <Text as="p" variant="body">{brief.text}</Text>
         </Card>
       {/if}
       <Card padding="none">
-        <ol class="visits" aria-label="Visit schedule">
+        <ol class="visits" aria-label={s.visitSchedule}>
           {#each visits as v (v.row.visit.id)}
             <li><VisitRow time={v.time} tone={v.tone} title={v.title} status={v.status} serial={v.serial} image={v.image} href={v.href} /></li>
           {/each}
@@ -100,30 +115,43 @@
       </Card>
     </div>
   {/if}
+  <!-- With an own job today the technician's plan leads the screen; the network schedule follows. -->
+  <div class="office" class:lead={ownPlan}><BackOffice networkVisits={visits.length} onmaps={openMaps} bind:hasPlan={ownPlan} /></div>
 </div>
 
-<Sheet bind:open={details} title="Visit schedule">
+<Sheet bind:open={details} title={s.visitSchedule}>
   <dl class="sync">
-    <dt>Last schedule refresh</dt><dd>{today.lastRefresh}</dd>
+    <dt>{s.lastRefresh}</dt><dd>{today.lastRefresh}</dd>
     <dt>{today.syncLabel}</dt><dd>{today.lastSync}</dd>
-    <dt>Cases waiting to send</dt><dd>{today.pendingCount ?? 'Unavailable'}</dd>
+    <dt>{s.casesWaiting}</dt><dd>{today.pendingCount ?? s.unavailable}</dd>
   </dl>
   {#each visits as v (v.row.visit.id)}
     <div class="stop">
       <strong>{v.time} · {v.title}</strong>
       {#if v.row.symptom}<p>{v.row.symptom}</p>{/if}
       {#if v.row.address}
-        <Button variant="link" size="touch" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v.row.address)}
-          target="_blank" rel="noopener noreferrer" aria-label={'Open in Maps: ' + v.row.address}>{v.row.address}</Button>
+        <Button variant="link" size="touch" onclick={() => openMaps(v.row.address)} aria-label={s.openInMaps(v.row.address)}>{v.row.address}</Button>
       {/if}
     </div>
   {/each}
-  {#snippet footer()}<Button size="touch" icon="refresh" onclick={today.refresh}>Refresh schedule</Button>{/snippet}
+  {#snippet footer()}<Button size="touch" icon="refresh" onclick={today.refresh}>{s.refresh}</Button>{/snippet}
+</Sheet>
+
+<Sheet bind:open={mapsOpen} title={s.mapsTitle}>
+  <Text as="p" variant="body">{s.mapsBody}</Text>
+  <Text as="p" variant="bodyStrong">{mapsAddress}</Text>
+  {#snippet footer()}
+    <Button variant="primary" size="touch" onclick={sendToMaps}>{s.mapsSend}</Button>
+    <Button variant="link" size="touch" onclick={() => (mapsOpen = false)}>{s.mapsCancel}</Button>
+  {/snippet}
 </Sheet>
 
 <style>
   .today, .schedule { display: grid; align-content: start; min-width: 0; gap: var(--rb-s-3); }
   .today { max-width: 64ch; margin-inline: auto; }
+  .pre { order: -2; min-width: 0; }
+  .lead { order: -1; }
+  .office { min-width: 0; }
   .heading, .brief-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); }
   .retake { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); padding: var(--rb-s-1) var(--rb-s-4) var(--rb-s-1) var(--rb-s-5); }
   .brief-heading { margin-bottom: var(--rb-s-2); }

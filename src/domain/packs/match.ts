@@ -23,6 +23,30 @@ export type PackMatch =
 
 const normalize = (s: string): string => s.toUpperCase().replace(/[\s\-_./]/g, '');
 
+/** The spelling used on the pack's verified manuals for this recognized model. */
+export function canonicalModel(pack: DevicePack, model: string): string | undefined {
+  const key = normalize(model);
+  return pack.models.find(m => normalize(m) === key);
+}
+
+const tokens = (s: string): string[] => s.toUpperCase().match(/\p{L}+|\p{N}+/gu) ?? [];
+
+const containsRun = (hay: string[], run: string[]): boolean =>
+  run.length > 0 && hay.some((_, i) => run.every((t, j) => hay[i + j] === t));
+
+/**
+ * The pack model named in free text such as "Velqorvex WV-7" or "WV 7 washer". Letter and digit
+ * runs must match whole, so HX-450 is not found in HX-4500; the longest model wins (HX-1200 Mk II).
+ */
+export function modelIn(pack: DevicePack, text: string): string | undefined {
+  const exact = canonicalModel(pack, text);
+  if (exact) return exact;
+  const hay = tokens(text);
+  return pack.models
+    .filter(m => containsRun(hay, tokens(m)))
+    .sort((a, b) => tokens(b).length - tokens(a).length)[0];
+}
+
 const newerVersion = (a: string, b: string): number => a.localeCompare(b, 'en', { numeric: true });
 
 /** Keeps only the newest version of each pack id. */
@@ -52,8 +76,7 @@ export function matchPack(packs: readonly DevicePack[], query: PackQuery): PackM
   const latest = latestPacks(packs).filter((p) => !query.family || p.family === query.family);
   if (!model) return { status: 'needs_input', reason: 'unknown_model', candidates: latest };
 
-  const key = normalize(model);
-  const byModel = latest.filter((p) => p.models.some((m) => normalize(m) === key));
+  const byModel = latest.filter(p => modelIn(p, model) !== undefined);
   if (byModel.length === 0) return { status: 'needs_input', reason: 'unknown_model', candidates: [] };
 
   const serial = query.serialNumber?.trim() || null;
@@ -65,7 +88,7 @@ export function matchPack(packs: readonly DevicePack[], query: PackQuery): PackM
 
   const pack = fitting[0];
   return {
-    status: 'matched', pack, model: pack.models.find((m) => normalize(m) === key) ?? model,
+    status: 'matched', pack, model: modelIn(pack, model) ?? model,
     source: manual ? 'manual' : 'nameplate',
   };
 }

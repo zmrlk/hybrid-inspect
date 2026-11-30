@@ -83,3 +83,43 @@ test('a wrong join code says so and keeps the start page', async ({ browser }, i
   await expect(tech.getByRole('button', { name: 'Open side-by-side demo' })).toBeEnabled();
   await tech.screenshot({ path: info.outputPath('start-join-error-390.png'), fullPage: true, animations: 'disabled' });
 });
+
+for (const width of [390, 1440]) {
+  test('jury starts the washer job at Add customer and resets at ' + width, async ({ browser }, info) => {
+    test.setTimeout(150_000);
+    const page = await device(browser, width);
+    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
+    await page.goto('/');
+    await expect(page.getByText('Manual mode', { exact: true })).toBeVisible();
+    await page.screenshot({ path: info.outputPath('jury-start-' + width + '.png'), fullPage: true });
+    await button('Try the demo').click();
+    await expect(page).toHaveURL(/jury=wv-01&demo=fixture(&case=[^#]+)?#\/tech\/customers$/, { timeout: 60_000 });
+    const first = sandboxOf(page);
+    expect(first).toBeTruthy();
+    await page.screenshot({ path: info.outputPath('jury-customers-' + width + '.png'), fullPage: true });
+    await button('Add customer').click();
+    await page.getByLabel('Customer name').fill('Ari Sample');
+    await button('Save customer').click();
+    await button('Add device').click();
+    await page.getByRole('radio', { name: /WV-7/ }).click();
+    await expect(page.getByText('Velqorvex WV-7', { exact: true })).toBeVisible();
+    await page.getByLabel('Serial number (optional)').fill('WV7-25-04417');
+    await button('Save device').click();
+    await page.getByRole('link', { name: 'Capture', exact: true }).click();
+    await button('Choose customer device').click();
+    await page.getByRole('button', { name: /Ari Sample.*WV7-25-04417/ }).click();
+    const sample = page.getByRole('button', { name: /Does not drain, E21, water left in the drum/ }).first();
+    await expect(sample).toBeVisible();
+    await page.screenshot({ path: info.outputPath('jury-sample-' + width + '.png'), fullPage: true, animations: 'disabled' });
+    await sample.click();
+    await expect(page.getByText(/New customer, washing machine does not drain/)).toBeVisible();
+    await page.screenshot({ path: info.outputPath('jury-capture-' + width + '.png'), fullPage: true });
+    await page.getByRole('link', { name: 'Fill card manually' }).click();
+    await expect(page.getByText('WV-7 · WV7-25-04417', { exact: true })).toBeVisible();
+    await page.goto(page.url().replace(/#.*$/, '#/'));
+    await button('Reset demo').click();
+    await expect(page).toHaveURL(/#\/tech\/customers$/, { timeout: 60_000 });
+    expect(sandboxOf(page)).not.toBe(first);
+    await page.context().close();
+  });
+}

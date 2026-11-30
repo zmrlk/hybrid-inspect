@@ -1,0 +1,185 @@
+[
+  {
+    "id": "cp_wv7_001",
+    "packId": "pack_velq_wv",
+    "models": [
+      "WV-7"
+    ],
+    "errorCodes": [
+      "E21"
+    ],
+    "symptomKeywords": [
+      "does not drain",
+      "water left"
+    ],
+    "title": "E21: coin in the drain filter",
+    "body": "Third WV-7 this month with E21. A coin had wedged in the filter housing. Tray under the flap, drain slowly, the filter comes out after that.",
+    "author": {
+      "role": "technician",
+      "handle": "tech_042"
+    },
+    "postedAt": "2026-10-14T08:30:00Z",
+    "helpfulVotes": 14,
+    "verification": "unverified"
+  },
+  {
+    "id": "cp_wv7_002",
+    "packId": "pack_velq_wv",
+    "models": [
+      "WV-7"
+    ],
+    "errorCodes": [
+      "E21"
+    ],
+    "symptomKeywords": [
+      "does not drain",
+      "drain hose"
+    ],
+    "title": "E21 after the machine was moved",
+    "body": "Customer had pushed the machine back after cleaning and the drain hose kinked behind it. Check the hose before opening anything.",
+    "author": {
+      "role": "technician",
+      "handle": "tech_017"
+    },
+    "postedAt": "2026-09-02T15:10:00Z",
+    "helpfulVotes": 9,
+    "verification": "unverified"
+  },
+  {
+    "id": "cp_wv7_003",
+    "packId": "pack_velq_wv",
+    "models": [
+      "WV-7"
+    ],
+    "errorCodes": [
+      "E21"
+    ],
+    "symptomKeywords": [
+      "does not drain",
+      "pump noise"
+    ],
+    "title": "Filter clean, still E21: hair tie on the impeller",
+    "body": "Pump hummed but nothing moved. A hair tie was around the impeller, visible only with the filter out and a torch.",
+    "author": {
+      "role": "technician",
+      "handle": "tech_088"
+    },
+    "postedAt": "2026-11-03T11:45:00Z",
+    "helpfulVotes": 6,
+    "verification": "unverified"
+  },
+  {
+    "id": "cp_wv7_004",
+    "packId": "pack_velq_wv",
+    "models": [
+      "WV-7"
+    ],
+    "errorCodes": [
+      "E43"
+    ],
+    "symptomKeywords": [
+      "does not spin",
+      "no spin"
+    ],
+    "title": "E43 on older WV-7: brushes at 4 mm",
+    "body": "Units from 2021 come in with brushes worn to about 4 mm. Both sides were down; the drum spun normally after new brushes.",
+    "author": {
+      "role": "technician",
+      "handle": "tech_042"
+    },
+    "postedAt": "2026-08-21T09:00:00Z",
+    "helpfulVotes": 11,
+    "verification": "unverified"
+  },
+  {
+    "id": "cp_wv7_005",
+    "packId": "pack_velq_wv",
+    "models": [
+      "WV-7"
+    ],
+    "errorCodes": [
+      "E43"
+    ],
+    "symptomKeywords": [
+      "does not spin",
+      "belt"
+    ],
+    "title": "No spin after a single bath mat",
+    "body": "One heavy bath mat, unbalanced spin, belt thrown off. Customer heard a bang on the last spin.",
+    "author": {
+      "role": "technician",
+      "handle": "tech_103"
+    },
+    "postedAt": "2026-07-30T16:20:00Z",
+    "helpfulVotes": 7,
+    "verification": "unverified"
+  },
+  {
+    "id": "cp_wv7_006",
+    "packId": "pack_velq_wv",
+    "models": [
+      "WV-7"
+    ],
+    "errorCodes": [
+      "E32"
+    ],
+    "symptomKeywords": [
+      "door",
+      "lock"
+    ],
+    "title": "Bridged the lock to test",
+    "body": "I bridged the lock connector to check whether the board was dead. It is not in the manual and it is not safe with water in the drum.",
+    "author": {
+      "role": "technician",
+      "handle": "tech_061"
+    },
+    "postedAt": "2026-06-11T13:05:00Z",
+    "helpfulVotes": 2,
+    "verification": "unverified"
+  },
+  {
+    "id": "cp_wv7_007",
+    "packId": "pack_velq_wv",
+    "models": [
+      "WV-7"
+    ],
+    "errorCodes": [],
+    "symptomKeywords": [
+      "leaks",
+      "leak",
+      "water at the front"
+    ],
+    "title": "Front leak was the detergent drawer",
+    "body": "Water at the front looked like the door seal, but the customer was overdosing detergent and the drawer overflowed.",
+    "author": {
+      "role": "technician",
+      "handle": "tech_017"
+    },
+    "postedAt": "2026-10-28T10:40:00Z",
+    "helpfulVotes": 8,
+    "verification": "unverified"
+  },
+  {
+    "id": "cp_wv7_008",
+    "packId": "pack_velq_wv",
+    "models": [
+      "WV-7"
+    ],
+    "errorCodes": [
+      "E51"
+    ],
+    "symptomKeywords": [
+      "leaks",
+      "water under"
+    ],
+    "title": "E51 cleared after drying the base tray",
+    "body": "Tilted the machine, dried the base tray and it ran again. Leak source was a loose inlet hose.",
+    "author": {
+      "role": "technician",
+      "handle": "tech_088"
+    },
+    "postedAt": "2026-09-19T14:00:00Z",
+    "helpfulVotes": 5,
+    "verification": "unverified"
+  }
+]

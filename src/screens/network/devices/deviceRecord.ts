@@ -1,3 +1,4 @@
+import { strings as s } from './strings';
 /**
  * Device record for the network panel: one device of the viewer's network, its service history across
  * partners, the pack it belongs to and the warehouse parts that fit it. Built only from approved shared
@@ -32,22 +33,24 @@ export interface DeviceRecord {
 }
 
 const OUTCOMES: Record<VisitOutcome, { status: string; tone: Tone }> = {
-  fixed: { status: 'Fixed', tone: 'success' },
-  parts_needed: { status: 'Parts needed', tone: 'attention' },
-  escalated: { status: 'Escalated', tone: 'attention' },
-  not_covered_quoted: { status: 'Quoted', tone: 'attention' },
-  customer_action: { status: 'Customer action', tone: 'attention' },
-  no_access: { status: 'No access', tone: 'attention' },
+  fixed: { get status() { return s.fixed; }, tone: 'success' },
+  parts_needed: { get status() { return s.partsNeeded; }, tone: 'attention' },
+  escalated: { get status() { return s.escalated; }, tone: 'attention' },
+  not_covered_quoted: { get status() { return s.quoted; }, tone: 'attention' },
+  customer_action: { get status() { return s.customerAction; }, tone: 'attention' },
+  no_access: { get status() { return s.noAccess; }, tone: 'attention' },
 };
 
-const ENTRY_KINDS = { commissioning: 'Commissioned', service: 'Service', repair: 'Repair' } as const;
+const shipmentLabels = {
+  requested: 'shipmentRequested', shipped: 'shipmentShipped', delivered: 'shipmentDelivered', cancelled: 'shipmentCancelled',
+} as const;
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const entryLabels = { commissioning: 'entryCommissioned', service: 'entryService', repair: 'entryRepair' } as const;
 
 /** `02 Feb 2026` from the calendar day of `iso`; browsers differ on `Sep`/`Sept`, so months are fixed here. */
 export function day(iso: string): string {
   const [y, m, d] = iso.slice(0, 10).split('-');
-  return `${d} ${MONTHS[Number(m) - 1]} ${y}`;
+  return s.calendarDay(d, Number(m), y);
 }
 
 /** Devices of one network whose serial number contains `query`, ignoring case and spaces. */
@@ -99,6 +102,7 @@ export async function loadDeviceRecord(repo: Repository, viewer: HistoryViewer, 
   // deviceChronology keeps completed visits only; an approved case of a visit still under way is shown too.
   const wholeNetwork = viewer.permissions.includes('case.read_network');
   const open = cases.flatMap((c) => {
+    if (!c.visitId || !c.workOrderId) return [];
     const visit = visitById.get(c.visitId);
     if (!c.decision || c.deviceId !== device.id || !visit || visit.status === 'completed' || visit.status === 'cancelled'
       || visit.workOrderId !== c.workOrderId || !ordersById.has(c.workOrderId)
@@ -113,20 +117,28 @@ export async function loadDeviceRecord(repo: Repository, viewer: HistoryViewer, 
   const visitRows = shown.map(({ visit, at }): HistoryRow => {
     const c = caseByVisit.get(visit.id);
     const result = c?.decision?.kind === 'stop' ? { status: 'STOP', tone: 'danger' as const }
-      : visit.outcome ? OUTCOMES[visit.outcome] : { status: 'Open', tone: 'attention' as const };
+      : visit.outcome ? OUTCOMES[visit.outcome] : { get status() { return s.openStatus; }, tone: 'attention' as const };
     const symptom = c?.payload.card.symptom ?? ordersById.get(visit.workOrderId)!.reportedSymptom;
-    const parts = [
-      ...visit.partsUsed.map((p) => `${p.partNumber} used`),
-      ...shipments.filter((s) => s.caseId === c?.id && s.status !== 'cancelled').map((s) => `${s.partNumber} ${s.status}`),
-    ];
+    const relatedShipments = shipments.filter((shipment) => shipment.caseId === c?.id && shipment.status !== 'cancelled');
     return {
-      id: visit.id, at, who: partners.get(visit.technicianId) ?? 'Partner', ...result,
-      text: [symptom, c?.payload.card.workDone, parts.join(', ')].filter(Boolean).join('. ') + '.',
+      id: visit.id, at, tone: result.tone,
+      get who() { return partners.get(visit.technicianId) ?? s.partnerFallback; },
+      get status() { return result.status; },
+      get text() {
+        const parts = [
+          ...visit.partsUsed.map((p) => s.partUsed(p.partNumber)),
+          ...relatedShipments.map((shipment) => `${shipment.partNumber} ${s[shipmentLabels[shipment.status]]}`),
+        ];
+        return [symptom, c?.payload.card.workDone, parts.join(', ')].filter(Boolean).join('. ') + '.';
+      },
       caseId: c?.id ?? null, caseLabel: c ? caseCode(c) : null,
     };
   });
   const entryRows = events.filter((e) => e.visitId === null && e.kind !== 'visit' && e.kind !== 'decision').map((e): HistoryRow => ({
-    id: e.ref, at: e.at, who: ENTRY_KINDS[e.kind as keyof typeof ENTRY_KINDS], status: 'OK', tone: 'neutral', text: '', caseId: null, caseLabel: null,
+    id: e.ref, at: e.at,
+    get who() { return s[entryLabels[e.kind as keyof typeof entryLabels]]; },
+    get status() { return s.entryOk; },
+    tone: 'neutral', text: '', caseId: null, caseLabel: null,
   }));
   const history = [...visitRows, ...entryRows].sort((a, b) => b.at.localeCompare(a.at) || a.id.localeCompare(b.id));
 

@@ -7,7 +7,7 @@ const technicianId = 'tech_01';
 const fixture = { origin: 'demo_fixture', ms: 0, bytesSent: 0 } as const;
 const missing = ['nameplate_photo', 'commissioning_record'] as const;
 
-function byId<T extends { id: string }>(records: readonly T[], id: string): T {
+function byId<T extends { id: string }>(records: readonly T[], id: string | null): T {
   const record = records.find(item => item.id === id);
   if (!record) throw new Error('Missing walkthrough template: ' + id);
   return record;
@@ -37,6 +37,7 @@ function dayVisit(source: Visit, record: SharedCase, time: string, status: Visit
 }
 
 function draftClaim(template: WarrantyClaim, c: SharedCase, at: string): WarrantyClaim {
+  if (!c.workOrderId) throw new Error('Missing walkthrough work order');
   const claim: WarrantyClaim = {
     ...structuredClone(template), id: c.claimId!, workOrderId: c.workOrderId, deviceId: c.deviceId,
     technicianId, caseIds: [c.id], status: 'draft', decision: null, check: null,
@@ -130,6 +131,8 @@ export function applyWalkthrough(seed: DemoSeed, day: Date): void {
   seed.partShipments = [];
   byId(seed.companies!, 'co_tech_01').name = 'Rivera Service';
   const technician = byId(seed.technicians!, technicianId);
+  technician.authorizations.push({ manufacturer: 'Velqorvex', family: 'washing_machine', level: 'installer',
+    validUntil: '2027-12-31', grantedBy: 'net_admin_01' });
   technician.displayName = 'Sam Rivera';
   const expiry = new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate() + 14));
   technician.certifications = technician.certifications.map(certification => certification.kind === 'f_gas'

@@ -1,3 +1,4 @@
+import { pendingExport, scopeOf, watchExports } from '../../../lib/drafts/approvedExports';
 import { useApp } from '../../../app/context.svelte';
 import type { ConnectionStatus } from '../../../data/firestore/repository';
 import type { SharedCase } from '../../../domain';
@@ -29,9 +30,25 @@ export function useAssignedCase() {
     current = undefined;
     const technicianId = app.technicianId;
     if (!technicianId) { current = null; return; }
-    return app.repo.subscribe('cases', { id: app.activeCaseId, technicianId }, records => {
-      current = records[0] ?? null;
-    });
+    const repo = app.repo;
+    const scope = scopeOf(app);
+    const id = app.activeCaseId;
+    let active = true;
+    let stop: (() => void) | undefined;
+    const refresh = async () => {
+      const entry = await pendingExport(scope, id).catch(() => undefined);
+      if (!active) return;
+      if (entry) {
+        stop?.();
+        stop = undefined;
+        current = entry.sharedCase;
+      } else {
+        stop ??= repo.subscribe('cases', { id, technicianId }, records => { current = records[0] ?? null; });
+      }
+    };
+    const off = watchExports(scope, refresh);
+    void refresh();
+    return () => { active = false; off(); stop?.(); };
   });
   return {
     app, get current() { return current; }, get unavailable() { return !!(status?.released || status?.error); },

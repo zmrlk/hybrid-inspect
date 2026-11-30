@@ -1,7 +1,8 @@
 import { CaseImageSpec, checkCaseImage, parse, type CaseImage } from '../../domain';
+import { type AssignmentLocks, visitAssignments } from './visitAssignments';
 import { walkthroughImage } from './seed/images';
 import {
-  COLLECTIONS, checkApproval, keyOf, matches, planCloseVisit,
+  COLLECTIONS, scheduledOrder, checkApproval, keyOf, matches, planCloseVisit,
   type CollectionName, type DemoSeed, type DocOf, type Repository, type Unsubscribe, type Where,
 } from '../repository';
 
@@ -36,12 +37,15 @@ const isCollection = (c: unknown): c is CollectionName => typeof c === 'string' 
  * ponytail: last write wins per document and the late-tab handshake is not ordered against writes
  * made in the same instant; the Firestore adapter replaces this for anything beyond a demo.
  */
-export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): MemoryRepository {
+export function createMemoryRepository(
+  demoId: string, seed: DemoSeed = {}, locks: AssignmentLocks | null = globalThis.navigator?.locks ?? null,
+): MemoryRepository {
   const store: Store = new Map(Object.keys(COLLECTIONS).map((c) => [c as CollectionName, new Map()]));
   const listeners = new Set<Listener>();
   /** Masked images by case id, kept beside the cases as Firestore keeps them in `cases/{id}/image/main`. */
   let images = new Map<string, CaseImage>();
   const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(`redactbay-demo:${demoId}`);
+  const assignments = channel && locks ? visitAssignments(demoId, locks) : null;
   let adoptedPeerState = false;
   let lastChange: string | null = null;
   const syncListeners = new Set<(at: string | null) => void>();
@@ -178,6 +182,22 @@ export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): Mem
       const image = images.get(caseId);
       return image ? { ...image, jpeg: new Uint8Array(image.jpeg) } : null;
     },
+    async scheduleVisit(expected, visit, creating) {
+      const clean = validate('visits', visit);
+      const assign = (reserve?: () => void) => {
+        const current = store.get('workOrders')!.get(expected.id) as DocOf<'workOrders'> | undefined;
+        const last = current?.visitIds.at(-1);
+        const previous = last && store.get('visits')!.get(last) as DocOf<'visits'> | undefined;
+        const order = scheduledOrder(expected, current ?? null, clean, previous || null, creating);
+        reserve?.();
+        write('visits', clean);
+        write('workOrders', order);
+      };
+      if (assignments) await assignments.commit(expected.id, clean.sequence, assign);
+      // Without Web Locks the synchronous check and write protect assignments within this tab.
+      else assign();
+    },
+
     async closeVisit(req) {
       // Plans and writes with no await in between, so no other write of this tab can interleave.
       const visit = store.get('visits')!.get(req.visitId) as DocOf<'visits'> | undefined ?? null;
@@ -200,6 +220,7 @@ export function createMemoryRepository(demoId: string, seed: DemoSeed = {}): Mem
       return () => void syncListeners.delete(onChange);
     },
     close() {
+      assignments?.close();
       channel?.close();
     },
   };

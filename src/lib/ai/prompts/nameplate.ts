@@ -90,11 +90,11 @@ export async function readNameplate(image: Blob): Promise<AiRun<NameplateRead> &
   const model = onDeviceModel(NAMEPLATE_SCHEMA);
   const small = await downscale(image);
   const [measures, part] = await Promise.all([measurePhoto(small), blobToPart(small)]);
-  const { text } = await generateOnDevice(model, [part, { type: 'text', text: NAMEPLATE_PROMPT }]);
+  const { text, origin } = await generateOnDevice(model, [part, { type: 'text', text: NAMEPLATE_PROMPT }]);
   const data = parseNameplate(text);
   const measured = measuredPhotoCheck(measures);
   if (measured !== 'OK') for (const key of TEXT_FIELDS) data[key] = null;
-  return { data, origin: 'on_device', ms: Math.round(performance.now() - started), measured };
+  return { data, origin, ms: Math.round(performance.now() - started), measured };
 }
 
 /** Why the photo cannot be used as is; an empty list means the read can go to pack matching. */

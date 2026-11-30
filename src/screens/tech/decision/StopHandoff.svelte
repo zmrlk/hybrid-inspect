@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { s } from './strings';
+  import { warrantyLabel } from './presentation';
   import type { Repository } from '../../../data/repository';
   import type { SharedCase } from '../../../domain';
   import { SharedCase as pumpCases } from '../../../../contracts/examples/case-3-industrial-pump-stop.json';
@@ -15,11 +17,11 @@
     && record.deviceId === pump.deviceId && record.payload.imageSha256 === pump.payload.imageSha256
     && !record.payload.imageStored);
   const recipient = $derived.by(() => {
-    if (!manufacturer) return 'Service network';
+    if (!manufacturer) return s.networkRecipient;
     const model = record.payload.device.model;
     const equipment = record.payload.card.equipment?.trim() ?? '';
     const brand = model && equipment.endsWith(' ' + model) ? equipment.slice(0, -model.length).trimEnd() : '';
-    return (brand && manufacturer.startsWith(brand + ' ') ? brand : manufacturer) + ' Warranty Desk';
+    return s.warrantyDesk(brand && manufacturer.startsWith(brand + ' ') ? brand : manufacturer);
   });
   let thumbnail = $state('');
   let size = $state('');
@@ -42,23 +44,23 @@
       if (url) URL.revokeObjectURL(url);
     };
   });
-  const status = $derived(record.decision?.warranty.status.replaceAll('_', ' ').toLowerCase());
+  const status = $derived(record.decision ? warrantyLabel(record.decision.warranty.status) : undefined);
   const preview = $derived(thumbnail || (demoPreview ? '/demo/images/case-10.png' : ''));
   const caption = $derived([
-    thumbnail ? (record.payload.maskCount ? 'Masked JPEG' : 'Approved JPEG') : demoPreview ? 'Approved export' : '',
+    thumbnail ? (record.payload.maskCount ? s.maskedImage : s.approvedImage) : demoPreview ? s.approvedExport : '',
     size || (demoPreview ? Math.round(record.privacyStats.bytesSent / 1000) + ' KB' : ''),
     record.payload.device.serialNumber ?? record.payload.card.serialNumber,
   ].filter(Boolean).join(' · '));
 </script>
 
-<Card label="Approved export">
-  <div class="recipient"><strong>To: {recipient}</strong>
-    {#if !connected}<Badge tone="attention">Offline</Badge>
-    {:else if status}<Badge>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge>{/if}
+<Card label={s.approvedExport}>
+  <div class="recipient"><strong>{s.recipient(recipient)}</strong>
+    {#if !connected}<Badge tone="attention">{s.offline}</Badge>
+    {:else if status}<Badge>{status}</Badge>{/if}
   </div>
   {#if caption}
     <div class="export">
-      {#if preview}<Thumbnail compact src={preview} alt="Approved export" />{/if}
+      {#if preview}<Thumbnail compact src={preview} alt={s.approvedExport} />{/if}
       <Text variant="caption" tone="muted"><NumberSafeText text={caption} /></Text>
     </div>
   {/if}

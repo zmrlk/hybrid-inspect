@@ -48,7 +48,7 @@
   .block { width: 100%; }
   .primary { background: var(--rb-action); color: var(--rb-on-action); }
   .primary:active { background: var(--rb-ink-muted); }
-  .secondary { background: var(--rb-action-soft); color: var(--rb-ink); }
+  .secondary { background: var(--rb-action-soft); color: var(--rb-ink); box-shadow: inset 0 0 0 1px var(--rb-control-line); }
   .secondary:active { background: var(--rb-line); }
   .destructive { background: var(--rb-stop-bg); color: var(--rb-stop); box-shadow: inset 0 0 0 1px var(--rb-stop); }
   .destructive:active { background: var(--rb-action-soft); }
@@ -62,6 +62,7 @@
   .quiet:active, .caption:active { background: var(--rb-surface-strong); }
   @media (max-width: 760px) { .quiet, .caption { min-width: var(--rb-hit); min-height: var(--rb-hit); } }
   .rb-btn:disabled { background: var(--rb-disabled); color: var(--rb-on-disabled); box-shadow: none; cursor: not-allowed; }
+  .link:disabled { background: none; }
   .rb-btn:focus-visible { outline: 2px solid var(--rb-focus); outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) {
     .secondary:hover:not(:disabled) { background: var(--rb-surface-strong); }

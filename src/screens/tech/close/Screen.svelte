@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { strings as s } from './strings';
   import { useApp } from '../../../app/context.svelte';
   import { Banner, Button } from '../../../ui';
   import { createVisitLoader } from './flow.svelte';
@@ -10,19 +11,19 @@
 
 {#key loader.result}
   {#await loader.result}
-    <h1>Close visit</h1>
-    <p role="status">Loading visit…</p>
+    <h1>{s.closeVisit}</h1>
+    <p role="status">{s.loading}</p>
   {:then data}
     {#if data}
       <VisitForm {data} repo={app.repo} session={app.session} drafts={app.drafts} />
     {:else}
-      <h1>Close visit</h1>
-      <Banner kind="attention" title="No approved case for this visit">Open an assigned case and approve its service card to continue.</Banner>
-      <Button href="#/tech/today" size="touch">View visits</Button>
+      <h1>{s.closeVisit}</h1>
+      <Banner kind="attention" title={s.missingCase}>{s.approveHint}</Banner>
+      <Button href="#/tech/today" size="touch">{s.viewVisits}</Button>
     {/if}
   {:catch}
-    <h1>Close visit</h1>
-    <Banner kind="stop" title="Could not load this visit">Check your connection and try again.</Banner>
-    <Button onclick={loader.retry} size="touch">Try again</Button>
+    <h1>{s.closeVisit}</h1>
+    <Banner kind="stop" title={s.loadError}>{s.connectionHint}</Banner>
+    <Button onclick={loader.retry} size="touch">{s.retry}</Button>
   {/await}
 {/key}

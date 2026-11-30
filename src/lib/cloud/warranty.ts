@@ -36,7 +36,7 @@ the service card and the photo. Rules:
 
 /** Splits the text export of the PDF (`=== Page N ===` headers) into page texts, page 1 first. */
 export function splitPages(text: string): string[] {
-  return text.split(/^=== Page \d+ ===$/m).slice(1).map((p) => p.trim());
+  return text.split(/^=== Page \d+ ===$/m).slice(1).map((p) => p.replace(/^[\p{Z}\t\r\n]+|[\p{Z}\t\r\n]+$/gu, ''));
 }
 
 /** Fetches the synthetic warranty PDF and its text export from `public/demo/`. */
@@ -113,7 +113,7 @@ export async function resolveWarrantyInCloud(
   if (response.inferenceSource !== 'in_cloud') {
     throw new InvalidModelOutputError(`expected in_cloud inference, got ${response.inferenceSource}`, response.inferenceSource);
   }
-  return { data: validateVerdict(parseWarrantyVerdict(response.text()), doc.pages), origin: 'in_cloud', ms };
+  return { data: validateVerdict(parseWarrantyVerdict(response.text()), doc.pages), origin: response.inferenceSource, ms };
 }
 
 /**

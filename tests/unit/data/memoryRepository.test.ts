@@ -1,15 +1,36 @@
+import { BroadcastChannel } from 'node:worker_threads';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DomainValidationError, type Message, type WarrantyClaim } from '../../../src/domain';
 import { createMemoryRepository, type MemoryRepository } from '../../../src/data/memory/memoryRepository';
+import type { AssignmentLocks } from '../../../src/data/memory/visitAssignments';
 import { buildExampleSeed } from '../../../src/data/memory/seed';
 
 const open: MemoryRepository[] = [];
-const tab = (demoId: string, seed = buildExampleSeed()) => {
-  const repo = createMemoryRepository(demoId, seed);
+const tab = (demoId: string, seed = buildExampleSeed(), locks?: AssignmentLocks | null) => {
+  const repo = createMemoryRepository(demoId, seed, locks);
   open.push(repo);
   return repo;
 };
 afterEach(() => open.splice(0).forEach((r) => r.close()));
+
+// Membership locks are always shared. Journal requests for the demo run in FIFO order.
+function assignmentLocks(): AssignmentLocks {
+  const members = new Set<{ name: string }>();
+  let tail = Promise.resolve();
+  return {
+    async query() { return { held: [...members] }; },
+    request(name, taskOrOptions, sharedTask?: () => void | Promise<void>) {
+      if (typeof taskOrOptions === 'function') {
+        const done = tail.then(taskOrOptions);
+        tail = done.catch(() => {});
+        return done;
+      }
+      const member = { name };
+      members.add(member);
+      return Promise.resolve().then(sharedTask!).finally(() => members.delete(member));
+    },
+  };
+}
 
 const tick = () => new Promise((r) => setTimeout(r, 20));
 
@@ -19,11 +40,11 @@ const message = (id: string, caseId: string): Message => ({
 });
 
 describe('demo seed', () => {
-  it('has 5 technicians, 12 visits and 3 device families, all valid', async () => {
+  it('has 5 technicians, 12 visits and 4 device families, all valid', async () => {
     const repo = tab('seed');
     expect(await repo.list('technicians')).toHaveLength(5);
     expect(await repo.list('visits')).toHaveLength(12);
-    expect(new Set((await repo.list('devices')).map((d) => d.family)).size).toBe(3);
+    expect(new Set((await repo.list('devices')).map((d) => d.family)).size).toBe(4);
     expect(await repo.list('visits', { technicianId: 'tech_05' })).toHaveLength(2);
   });
 
@@ -39,6 +60,42 @@ describe('demo seed', () => {
 });
 
 describe('memory repository', () => {
+  it.each(['single tab without Web Locks', 'two tabs with a shared lock'])('commits only one concurrent assignment: %s', async mode => {
+    const locks = mode === 'single tab without Web Locks' ? null : assignmentLocks();
+    vi.stubGlobal('BroadcastChannel', BroadcastChannel);
+    try {
+      const seed = buildExampleSeed();
+      const order = { ...seed.workOrders![0], id: 'wo_parallel', status: 'open' as const, visitIds: [], assignedTechnicianId: null };
+      seed.workOrders!.push(order);
+      const demo = crypto.randomUUID();
+      const a = tab(demo, seed, locks);
+      const b = locks ? tab(demo, seed, locks) : a;
+      await a.put('messages', message('msg_ready', 'case_hp_0001'));
+      await vi.waitFor(async () => expect(await b.get('messages', 'msg_ready')).not.toBeNull());
+      const visit = { ...seed.visits![0], workOrderId: order.id, sequence: 1, status: 'planned' as const, caseIds: [] };
+      const results = await Promise.allSettled([
+        a.scheduleVisit(order, { ...visit, id: 'visit_a', technicianId: 'tech_01' }, false),
+        b.scheduleVisit(order, { ...visit, id: 'visit_b', technicianId: 'tech_02' }, false),
+      ]);
+      expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+      expect(results.find(r => r.status === 'rejected')).toMatchObject({ reason: new Error('The work order has changed.') });
+      const winner = results[0].status === 'fulfilled' ? 'visit_a' : 'visit_b';
+      for (const repo of [a, b]) {
+        await vi.waitFor(async () => {
+          expect((await repo.list('visits', { workOrderId: order.id })).map(v => v.id)).toEqual([winner]);
+          expect((await repo.get('workOrders', order.id))?.visitIds).toEqual([winner]);
+        });
+      }
+      a.close();
+      b.close();
+      const reopened = tab(demo, seed, locks);
+      await reopened.scheduleVisit(order, { ...visit, id: 'visit_fresh' }, false);
+      expect((await reopened.get('workOrders', order.id))?.visitIds).toEqual(['visit_fresh']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('network answer reaches the technician tab for the same case', async () => {
     const technician = tab('demo-a');
     const network = tab('demo-a');

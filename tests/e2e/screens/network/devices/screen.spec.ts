@@ -24,8 +24,8 @@ for (const width of [1440, 390]) {
   test(`device record shows two partners newest first and opens the source case at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(base + '?case=C-2291#/network/case');
-    await page.getByRole('link', { name: 'History →' }).click();
-    await expect(page).toHaveURL(/#\/network\/devices$/);
+    await page.getByRole('link', { name: 'Device history →' }).click();
+    await expect(page).toHaveURL(/#\/network\/devices\?from=case$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Halvorn Industrial Pumps HX-850');
     await expect(history(page)).toHaveCount(3);
     await expect(history(page).nth(0)).toContainText(/\d{2} \w{3} \d{4} · Rivera Service/);

@@ -2,18 +2,13 @@
 
 RedactBay is a Chrome web app for field service technicians. The technician photographs a device, its nameplate or damage and adds a short note. Gemini Nano runs on the device through Firebase AI Logic (`ONLY_ON_DEVICE`) to check the photo, detect personal data and draft a service card, so the raw photo never leaves the browser. Only after the user masks personal data and approves the card does the cloud model (`ONLY_IN_CLOUD`) resolve warranty coverage, parts and repair steps against a synthetic warranty PDF.
 
-## Directory ownership
+## Who changes what
 
-| Track | Owner | Directories |
-|---|---|---|
-| A: contract, local model, privacy | Claude (thread A) | `src/lib/contracts*.ts`, `src/lib/ai/**`, `src/lib/gateway/**`, `src/lib/privacy/**`, `src/dev/**`, `tests/unit/ai/**`, `tests/e2e/**`; owns `package.json`, lockfile, `vite.config.ts`, `tsconfig*.json` |
-| B: Firebase and cloud | Claude (thread B) | `src/lib/firebase/**`, `src/lib/cloud/**`, `firebase.json`, `.firebaserc`, `firestore.rules`, `firestore.indexes.json`, `remoteconfig.template.json`, `scripts/seed/**`, `tests/rules/**` |
-| C: product UI | Claude (thread C) | `src/App.svelte`, `src/main.ts`, `src/features/**`, `src/lib/components/**`, `src/app.css` |
-| D: data, masking, offline, copy | Codex | `scripts/demo/**`, `public/demo/**`, `src/lib/redaction/**`, `src/lib/drafts/**`, `public/sw.js`, `docs/**` (except `docs/STANDARD-KODU.md`), `README.md` |
+Executor threads run on Codex. The program coordinator assigns each executor its directories in the executor's Jira issue (program epic MOJE-114); that assignment is the executor's track.
 
-A file outside your track may only get a one-line wiring change, explained in the PR. A new dependency goes through track A (comment in its Jira issue).
-
-The shared contract is `src/lib/contracts.ts`. Changing a name or shape requires a `[KONTRAKT]` comment in Jira epic MOJE-114 first.
+- A file outside the assigned directories may only get a one-line wiring change, explained in the PR.
+- The shared contract (`src/lib/contracts*.ts`, record shapes in `src/domain/records.ts`) and `firestore.rules` change only after a `[KONTRAKT]` comment in MOJE-114 that the coordinator approved.
+- A new dependency, `package.json`, the lockfile, `vite.config.ts` and `tsconfig*.json` change only with the coordinator's approval in the Jira issue.
 
 ## Rules
 

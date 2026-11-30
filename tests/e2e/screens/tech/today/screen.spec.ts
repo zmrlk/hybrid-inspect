@@ -88,13 +88,29 @@ for (const width of [390, 1440]) {
     await expect(sheet(page).getByText('Annual service due')).toBeVisible();
     await expect(sync).toHaveText(/30 Nov.*07:00/);
 
-    const maps = sheet(page).getByRole('link', { name: /^Open in Maps: 20 Example Lane/ });
-    await context.route('https://www.google.com/maps/**', (route) => route.fulfill({ body: '' }));
-    const opened = page.waitForEvent('popup');
+    const maps = sheet(page).getByRole('button', { name: /^Open in Maps: 20 Example Lane/ });
+    const address = '20 Example Lane, 00-001, Sampleton';
+    const destinations: string[] = [];
+    await context.route('https://www.google.com/maps/**', route => {
+      destinations.push(new URL(route.request().url()).searchParams.get('query') ?? '');
+      return route.fulfill({ body: '' });
+    });
+    const consent = page.getByRole('dialog', { name: 'Open in Google Maps?' });
     await maps.click();
+    await expect(consent).toContainText('goes to Google Maps');
+    await expect(consent).toContainText(address);
+    await consent.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(animation => animation.finished)));
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/maps-${width}.png` });
+    await consent.getByRole('button', { name: 'Cancel' }).click();
+    await expect(consent).toBeHidden();
+    expect(context.pages()).toHaveLength(1);
+    expect(destinations).toEqual([]);
+    const opened = context.waitForEvent('page');
+    await maps.click();
+    await consent.getByRole('button', { name: 'Open in Google Maps' }).click();
     const map = await opened;
     await map.waitForLoadState();
-    expect(new URL(map.url()).searchParams.get('query')).toBe('20 Example Lane, 00-001, Sampleton');
+    expect(destinations).toEqual([address]);
     await map.close();
     await sheet(page).getByRole('button', { name: 'Close' }).click();
 

@@ -10,18 +10,13 @@ const tabs = implementedTitles('tech', ['today', 'customers', 'capture', 'messag
 const caseId = 'field-visit-303';
 const note = 'The circulation pump stops after a long defrost cycle.';
 
-test('Messages counts incoming unread replies and remembers when the technician reads a case', async ({ page }) => {
+test('Messages shows no badge for the seeded demo reply; new replies are counted in path.spec', async ({ page }) => {
   await page.goto('/?case=C-2284#/tech/today');
   const messages = page.getByRole('navigation', { name: 'Technician' }).getByRole('link', { name: /^Messages/ });
-  await expect(messages).toHaveAccessibleName('Messages 1 unread');
-  await expect(messages.getByText('1', { exact: true })).toBeVisible();
+  await expect(messages).toHaveAccessibleName('Messages');
   await messages.click();
   await expect(page.getByRole('list', { name: 'Conversation' })).toContainText('Procedure FA-104 confirmed');
   await expect(messages).toHaveText('Messages');
-  await page.goto('/?case=C-2284#/tech/today');
-  await page.reload();
-  await expect(messages).toHaveText('Messages');
-  await expect(messages).toHaveAccessibleName('Messages');
 });
 let server: ViteDevServer;
 let origin: string;
@@ -79,13 +74,13 @@ test('each tab opens a fresh case offline and the previous device draft stays sa
   for (const tab of tabs) {
     const link = navigation.getByRole('link', { name: new RegExp('^' + tab) });
     await link.click();
-    await expect(selected).toHaveAccessibleName(new RegExp('^' + (tab === 'Capture' ? 'Today' : tab)));
+    await expect(selected).toHaveAccessibleName(new RegExp('^' + tab));
     await capture.click();
     await expect(page).toHaveURL(/\?case=[0-9a-f-]{36}#\/tech\/capture$/);
     const id = new URL(page.url()).searchParams.get('case')!;
     expect(ids.has(id)).toBe(false);
     ids.add(id);
-    await expect(selected).toHaveAccessibleName('Today');
+    await expect(selected).toHaveAccessibleName('Capture');
     await expect(capture).toHaveCSS('outline-style', 'none');
     await openNote();
     await expect(field).toBeEnabled();
@@ -100,13 +95,13 @@ test('each tab opens a fresh case offline and the previous device draft stays sa
 });
 
 for (const width of [390, 1440]) {
-  test(`case steps select Today and Capture shows keyboard focus at ${width}px`, async ({ page }) => {
+  test(`capture steps select Capture and Capture shows keyboard focus at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await page.goto('/?case=C-2284#/tech/decision');
     const nav = page.getByRole('navigation', { name: 'Technician' });
     const selected = nav.locator('a[aria-current="page"]');
     const capture = nav.getByRole('link', { name: 'Capture' });
-    await expect(selected).toHaveAccessibleName('Today');
+    await expect(selected).toHaveAccessibleName('Capture');
     await expect(capture).toHaveCSS('outline-style', 'none');
     await page.screenshot({ path: `test-results/case-navigation-${width}.png` });
     await nav.getByRole('link', { name: 'Customers' }).focus();
@@ -115,7 +110,7 @@ for (const width of [390, 1440]) {
     await expect(capture).toHaveCSS('outline-style', 'solid');
     await nav.getByRole('link', { name: 'Today' }).click();
     await capture.click();
-    await expect(selected).toHaveAccessibleName('Today');
+    await expect(selected).toHaveAccessibleName('Capture');
     await expect(capture).toHaveCSS('outline-style', 'none');
   });
 }

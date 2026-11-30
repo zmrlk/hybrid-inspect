@@ -62,7 +62,7 @@
   .caption { font: var(--rb-t-caption); color: var(--rb-ink-muted); }
   input, textarea, .measure {
     width: 100%; min-height: var(--rb-hit); padding: var(--rb-s-2) var(--rb-s-3);
-    border: 1px solid var(--rb-line); border-radius: var(--rb-r-sm);
+    border: 1px solid var(--rb-control-line); border-radius: var(--rb-r-sm);
     background: var(--rb-surface); color: var(--rb-ink); font: var(--rb-t-lead);
     appearance: none;
   }
@@ -85,7 +85,7 @@
   .invalid input, .invalid textarea { border-color: var(--rb-stop); }
   .inline {
     align-items: center; padding-inline: var(--rb-s-3);
-    border: 1px solid var(--rb-line); border-radius: var(--rb-r-nav); background: var(--rb-bg);
+    border: 1px solid var(--rb-control-line); border-radius: var(--rb-r-nav); background: var(--rb-surface);
   }
   .inline .entry { gap: var(--rb-s-1); min-height: var(--rb-hit); padding-block: var(--rb-s-2); }
   .inline.with-trailing { padding-block: var(--rb-s-2); row-gap: var(--rb-s-1); }

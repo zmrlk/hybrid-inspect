@@ -148,6 +148,55 @@
       "packId": "pack_brevaro_duo",
       "packVersion": "1",
       "rules": []
+    },
+    {
+      "packId": "pack_velq_wv",
+      "packVersion": "1",
+      "rules": [
+        {
+          "id": "stop_wv7_water_live",
+          "packId": "pack_velq_wv",
+          "title": "Water near live parts",
+          "when": {
+            "symptomKeywords": [
+              "tingle",
+              "electric shock",
+              "rcd tripped",
+              "near the socket",
+              "sparks"
+            ],
+            "errorCodes": [
+              "E51"
+            ],
+            "severityAtLeast": null
+          },
+          "message": "Do not touch the machine. Switch off the circuit at the breaker and stop work.",
+          "decision": "stop",
+          "source": {
+            "pdfPage": 6,
+            "quote": "Water near the socket, a tingle from the cabinet or a tripped RCD: do not touch the machine, switch off the circuit at the breaker and stop work."
+          }
+        },
+        {
+          "id": "stop_wv7_bearing",
+          "packId": "pack_velq_wv",
+          "title": "Worn drum bearing",
+          "when": {
+            "symptomKeywords": [
+              "grinding",
+              "drum play"
+            ],
+            "errorCodes": [],
+            "severityAtLeast": null
+          },
+          "message": "Do not open the tub. File a warranty claim with the nameplate photo.",
+          "decision": "file_warranty_claim",
+          "source": {
+            "pdfPage": 16,
+            "quote": "Grinding from the drum or play in the drum shaft means a worn bearing: do not open the tub, file a warranty claim."
+          }
+        }
+      ]
     }
   ]
 }

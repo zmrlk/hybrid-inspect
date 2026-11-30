@@ -2,6 +2,7 @@
   import type { ServiceCard } from '../../../lib/contracts';
   import { SEVERITIES } from '../../../lib/contracts';
   import { Banner, Button, Field, SegmentedControl, Sheet } from '../../../ui';
+  import { strings as s } from './strings';
 
   let { card, open = $bindable(), saving, error, onsave }: {
     card: ServiceCard; open: boolean; saving: boolean; error: string;
@@ -9,15 +10,16 @@
   } = $props();
 
   const fields = [
-    ['equipment', 'Model'], ['serialNumber', 'Serial number'], ['symptom', 'Symptom'],
-    ['workDone', 'Work done'], ['nextStep', 'Next step'],
+    ['equipment', 'fieldModel'], ['serialNumber', 'fieldSerial'], ['symptom', 'fieldSymptom'],
+    ['workDone', 'fieldWorkDone'], ['nextStep', 'fieldNextStep'],
   ] as const;
   let values = $state({ equipment: '', serialNumber: '', symptom: '', workDone: '', nextStep: '' });
   type Level = NonNullable<ServiceCard['severity']> | 'NONE';
-  const levels: { value: Level; label: string }[] = [
-    { value: 'NONE', label: 'Unspecified' },
-    ...SEVERITIES.map(level => ({ value: level, label: level[0] + level.slice(1).toLowerCase() })),
-  ];
+  const severityKeys = { LOW: 'severityLow', MEDIUM: 'severityMedium', HIGH: 'severityHigh', CRITICAL: 'severityCritical' } as const;
+  const levels: { value: Level; label: string }[] = $derived([
+    { value: 'NONE', label: s.severityNone },
+    ...SEVERITIES.map(level => ({ value: level, label: s[severityKeys[level]] })),
+  ]);
   let severity = $state<Level>('NONE');
   $effect(() => {
     if (open) {
@@ -33,13 +35,13 @@
   }
 </script>
 
-<Sheet title="Edit service card" bind:open>
+<Sheet title={s.editCard} bind:open>
   {#each fields as [key, label]}
-    <Field {label} bind:value={values[key]} disabled={saving} mono={key === 'serialNumber'} multiline={key === 'symptom' || key === 'workDone' || key === 'nextStep'} />
+    <Field label={s[label]} bind:value={values[key]} disabled={saving} mono={key === 'serialNumber'} multiline={key === 'symptom' || key === 'workDone' || key === 'nextStep'} />
   {/each}
-  <SegmentedControl label="Severity" options={levels} bind:value={severity} />
+  <SegmentedControl label={s.severity} options={levels} bind:value={severity} />
   {#snippet footer()}
     {#if error}<Banner kind="stop" title={error} />{/if}
-    <Button variant="primary" size="touch" disabled={saving} onclick={submit}>{saving ? 'Saving…' : 'Save card on this device'}</Button>
+    <Button variant="primary" size="touch" disabled={saving} onclick={submit}>{saving ? s.saving : s.saveCard}</Button>
   {/snippet}
 </Sheet>

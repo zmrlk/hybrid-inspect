@@ -4,7 +4,7 @@
  * technician and to the network partner check. Dates are ISO days, `validUntil` is inclusive.
  */
 import {
-  eligibilityGaps,
+  eligibilityGaps, matchingAuthorizations,
   type Authorization, type AuthorizationLevel, type Certification, type DeviceFamily,
   type FieldAction, type QualificationKind, type Technician,
 } from '../../domain';
@@ -46,7 +46,7 @@ function covers(auth: Authorization, need: AuthorizationLevel): boolean {
 
 function authorizationRefusal(auths: readonly Authorization[], action: EligibilityAction, day: string): Refusal | null {
   const { manufacturer, family } = action.filterBy;
-  const matching = auths.filter((a) => a.manufacturer === manufacturer && a.family === family);
+  const matching = matchingAuthorizations(auths, manufacturer, family);
   if (matching.length === 0) return { code: 'authorization_missing', manufacturer, family };
   const valid = matching.filter((a) => validOn(a.validUntil, day));
   if (valid.length === 0) return { code: 'authorization_expired', manufacturer, family, validUntil: latest(matching.map((a) => a.validUntil)) };

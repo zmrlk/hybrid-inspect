@@ -1,3 +1,4 @@
+import { strings as s, gateMessage } from './strings';
 import {
   CASE_IMAGE_MAX_BYTES, CASE_IMAGE_MAX_SIDE, SiteContactSpec, checkCaseImage, parse, toSharedCase,
   type ActiveCaseDraft, type CaseImage, type SharedCase, type SiteContact,
@@ -6,7 +7,7 @@ import { downscale } from '../../../lib/ai/local';
 import type { AiRun, LocalReview } from '../../../lib/contracts';
 import { materialHash } from '../../../lib/drafts/activeCaseDraft';
 import { canEscalate, recheckMaskedExport, reviewWithoutModel } from '../../../lib/privacy/decide';
-import { buildApprovedPayload, findContactData, maskCount, maskForCloud, resizedExport } from '../../../lib/privacy/payload';
+import { buildApprovedPayload, contactKinds, maskCount, maskForCloud, resizedExport } from '../../../lib/privacy/payload';
 
 async function sha256(bytes: BufferSource): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
@@ -39,6 +40,7 @@ async function finalImage(masked: Blob) {
   return { image, ...size };
 }
 
+export class MaskReviewError extends Error {}
 export class PrivateNoteError extends Error {}
 
 /**
@@ -48,40 +50,46 @@ export class PrivateNoteError extends Error {}
  */
 export async function preparePreview(
   draft: ActiveCaseDraft, deviceModel: string, review?: (image: Blob, note: string) => Promise<AiRun<LocalReview>>,
-  confirmedWithoutModel = false,
+  confirmedWithoutModel = false, customerNames: readonly string[] = [], decision: SharedCase['decision'] = null,
+  deviceId = draft.deviceId,
 ) {
   if (!draft.rawPhoto || !draft.maskedExport || draft.review?.photoCheck !== 'OK') {
-    throw new Error('Check the original photo and its masks before approval.');
+    throw new MaskReviewError(s.checkOriginal);
   }
-  const noteFindings = findContactData({ ...draft.card, symptom: draft.note }).filter(f => f.field === 'symptom');
-  if (noteFindings.length || draft.review.findings.some(f => f.cell === null)) {
-    throw new PrivateNoteError('Remove contact details from the capture note. Use the site section for contact information.');
+  // The original note stays local. A name in it may be retained when the exported card is clean.
+  if (contactKinds(draft.note).some(kind => kind !== 'name') || draft.review.findings.some(f => f.cell === null)) {
+    throw new PrivateNoteError(s.privateNote);
   }
-  if (!draft.workOrderId || !draft.visitId || !draft.deviceId) {
-    throw new Error('Select the visit and device for this case before approval.');
+  if (Boolean(draft.workOrderId) !== Boolean(draft.visitId) || !deviceId) {
+    throw new Error(s.selectDevice);
   }
   const masked = await maskForCloud(draft.rawPhoto, draft.masks);
   if (await sha256(await masked.arrayBuffer()) !== await sha256(await draft.maskedExport.arrayBuffer())) {
-    throw new Error('The photo or masks changed. Check the masked photo again.');
+    throw new MaskReviewError(s.maskChanged);
   }
   const { image, width, height } = await finalImage(masked);
   // The no-model path is only for a draft that no model has reviewed: a model's review must be followed by a
   // model re-check, not confirmed away.
   if (confirmedWithoutModel && draft.review.source !== 'code_only') {
-    throw new Error('A model reviewed this photo. Run the on-device check of the masked export again.');
+    throw new Error(s.repeatModelCheck);
   }
-  const approved = await buildApprovedPayload(draft.card, image, new Date(), confirmedWithoutModel ? 'technician_confirmed' : 'model_clean');
+  const names = draft.site?.contactName ? [...customerNames, draft.site.contactName] : customerNames;
+  const approved = await buildApprovedPayload(draft.card, image, new Date(), confirmedWithoutModel ? 'technician_confirmed' : 'model_clean', names);
   const recheck = await recheckMaskedExport(image, approved.card,
     confirmedWithoutModel ? reviewWithoutModel(draft.review.photoCheck, approved.card) : review);
   const gate = canEscalate(recheck, approved, { originalReview: draft.review, technicianConfirmed: confirmedWithoutModel });
-  if (!gate.allowed || !recheck.ok) throw new Error(gate.reasons.map(r => r.message).join(' '));
+  if (!gate.allowed || !recheck.ok) {
+    const message = gate.reasons.map(r => r.code === 'confirmation_after_model_review' ? s.repeatModelCheck : gateMessage(r.code)).join(' ');
+    if (gate.reasons.some(r => ['personal_data', 'not_confirmed', 'retake_photo'].includes(r.code))) throw new MaskReviewError(message);
+    throw new Error(message);
+  }
   const findingsByKind: SharedCase['privacyStats']['findingsByKind'] = {};
   for (const { kind } of draft.review.findings) findingsByKind[kind] = (findingsByKind[kind] ?? 0) + 1;
   return {
-    caseId: draft.id, visitId: draft.visitId, workOrderId: draft.workOrderId, deviceId: draft.deviceId,
-    deviceModel, approved, origin: recheck.run.origin, width, height, masks: maskCount(masked), findingsByKind,
+    caseId: draft.id, visitId: draft.visitId, workOrderId: draft.workOrderId, deviceId,
+    deviceModel, approved, decision, origin: recheck.run.origin, width, height, masks: maskCount(masked), findingsByKind,
     keptBytes: draft.rawPhoto.size + new TextEncoder().encode(draft.note).length,
-    site: draft.site && parse(SiteContactSpec, draft.site), revision: await draftRevision(draft),
+    site: draft.visitId && draft.site ? parse(SiteContactSpec, draft.site) : null, revision: await draftRevision(draft),
   };
 }
 
@@ -91,7 +99,7 @@ export async function previewVersion(preview: Preview, site: SiteContact | null,
   return (await textHash([
     preview.caseId, preview.visitId, preview.workOrderId, preview.deviceId, technicianId,
     preview.deviceModel, preview.approved.card, preview.approved.imageSha256, preview.approved.privacyCheck,
-    preview.masks, preview.width, preview.height, site, preview.findingsByKind, preview.keptBytes,
+    preview.decision, preview.masks, preview.width, preview.height, site, preview.findingsByKind, preview.keptBytes,
   ])).slice(0, 32);
 }
 
@@ -99,9 +107,10 @@ export async function previewVersion(preview: Preview, site: SiteContact | null,
 export async function caseForApproval(preview: Preview, site: SiteContact | null, technicianId: string, approvedAt: string) {
   const { approved, caseId: id, deviceId, visitId, workOrderId } = preview;
   const { card, imageSha256, privacyCheck } = approved;
+  if (!visitId && site) throw new Error(s.assignmentMismatch);
   const version = await previewVersion(preview, site, technicianId);
   const sharedCase = toSharedCase({
-    id, deviceId, visitId, workOrderId, technicianId, createdAt: new Date().toISOString(), decision: null, claimId: null,
+    id, deviceId, visitId, workOrderId, technicianId, createdAt: new Date().toISOString(), decision: preview.decision, claimId: null,
     payload: {
       card, version, imageSha256, privacyCheck, approvedAt, site, imageStored: true,
       maskCount: preview.masks, device: { model: preview.deviceModel, serialNumber: card.serialNumber },

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { strings as s } from './strings';
   import type { GridCell, MaskBox } from '../contracts';
   import { clampBox, suggestedMaskBox, toImageBox } from './geometry';
   import { applyMasks } from './mask';
@@ -35,14 +36,14 @@
         canvas.width = bitmap.width;
         canvas.height = bitmap.height;
         const context = canvas.getContext('2d');
-        if (!context) throw new Error('Preview unavailable');
+        if (!context) throw new Error(s.previewUnavailable);
         context.drawImage(bitmap, 0, 0);
         size = { width: bitmap.width, height: bitmap.height };
       } finally {
         bitmap.close();
       }
     }).catch(() => {
-      if (active) error = 'Could not display this image.';
+      if (active) error = s.displayFailed;
     });
     return () => {
       active = false;
@@ -97,7 +98,7 @@
       const result = await applyMasks(image, selection);
       if (version === revision) onapply(result, selection);
     } catch {
-      if (version === revision) error = 'Could not export the masked image. Please try again.';
+      if (version === revision) error = s.exportFailed;
     } finally {
       if (version === revision) busy = false;
     }
@@ -113,11 +114,11 @@
 
 <svelte:window onkeydown={(event) => { if (event.key === 'Escape' && drag) resetDrag(); }} />
 
-<p>Drag over personal data to mask it. Dashed areas are suggestions.</p>
-<div class="surface" role="group" aria-label="Image masking surface"
+<p>{s.dragHint}</p>
+<div class="surface" role="group" aria-label={s.surfaceLabel}
   onpointerdown={start} onpointermove={move} onpointerup={finish}
   onpointercancel={interrupted} onlostpointercapture={interrupted}>
-  <canvas bind:this={preview} aria-label="Photo to redact"></canvas>
+  <canvas bind:this={preview} aria-label={s.photoLabel}></canvas>
   {#if size}
     <svg viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true">
       {#each suggestedCells as cell}
@@ -135,11 +136,11 @@
 </div>
 {#if error}<p role="alert">{error}</p>{/if}
 <div class="actions">
-  <button type="button" disabled={busy || !!drag || !size || !suggestedCells.length} onclick={() => boxes = [...boxes, ...suggestedCells.map((c) => suggestedMaskBox(c, size!))]}>Mask suggested areas</button>
-  <button type="button" disabled={busy || !!drag || !boxes.length} onclick={() => boxes = boxes.slice(0, -1)}>Undo</button>
-  <button type="button" disabled={busy || !!drag || !boxes.length} onclick={() => boxes = []}>Clear</button>
-  <button type="button" disabled={busy || !!drag || !boxes.length} onclick={apply}>Apply mask</button>
-  <button type="button" onclick={cancel}>Cancel</button>
+  <button type="button" disabled={busy || !!drag || !size || !suggestedCells.length} onclick={() => boxes = [...boxes, ...suggestedCells.map((c) => suggestedMaskBox(c, size!))]}>{s.applySuggested}</button>
+  <button type="button" disabled={busy || !!drag || !boxes.length} onclick={() => boxes = boxes.slice(0, -1)}>{s.undo}</button>
+  <button type="button" disabled={busy || !!drag || !boxes.length} onclick={() => boxes = []}>{s.clear}</button>
+  <button type="button" disabled={busy || !!drag || !boxes.length} onclick={apply}>{s.apply}</button>
+  <button type="button" onclick={cancel}>{s.cancel}</button>
 </div>
 
 <style>

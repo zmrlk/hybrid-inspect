@@ -3,6 +3,7 @@
 Knowledge pack and five demo cases for a two-group espresso machine. Brevaro, the Duo 2, every serial
 number and the person named in case 05 are fictional. Regenerate everything with
 `python3 scripts/demo/espresso/generate.py` (Python 3, standard library only, byte-for-byte reproducible).
+The photographs in `images/` are generated images; see [../README.md](../README.md) for their origin. The generator renders illustrated placeholders that replace them; restore them with `git checkout -- public/demo/espresso/images`.
 
 | File | What it holds |
 |---|---|

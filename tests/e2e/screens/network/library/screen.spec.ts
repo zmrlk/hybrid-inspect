@@ -31,7 +31,8 @@ test('only the approved, cited draft reaches the field catalogue', async ({ page
   await asRole(page, /Knowledge engineer/);
   const tech = await context.newPage();
   const catalogue = await openProbe(tech);
-  await expect(catalogue).toHaveText(['FA-104', 'FA-208']);
+  const approved = ['FA-104', 'FA-208', 'FA-201', 'FA-202', 'FA-203', 'FA-204', 'FA-205', 'FA-206'];
+  await expect(catalogue).toHaveText(approved);
   await tech.getByRole('button', { name: 'Add drafts' }).click();
 
   await expect(page.getByRole('button', { name: 'Approve FA-109' })).toBeEnabled();
@@ -41,10 +42,10 @@ test('only the approved, cited draft reaches the field catalogue', async ({ page
 
   await page.getByRole('button', { name: /^FA-109 · / }).click();
   await page.getByRole('button', { name: 'Approve FA-109' }).click();
-  await expect(catalogue).toHaveText(['FA-104', 'FA-208', 'FA-109']);
+  await expect(catalogue).toHaveText([...approved, 'FA-109']);
 
   await page.getByRole('button', { name: 'Withdraw FA-109' }).click();
-  await expect(catalogue).toHaveText(['FA-104', 'FA-208']);
+  await expect(catalogue).toHaveText(approved);
   await expect(page.getByRole('button', { name: /^Approve / })).toHaveCount(0);
 });
 

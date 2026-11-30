@@ -43,12 +43,12 @@ it('sends the reason for a stop with its case and refuses another technician’s
 
 it('records an outcome only for the same open visit and a role that can capture', async () => {
   const { repo, session, record } = await setup();
-  const visit = (await repo.get('visits', record.visitId))!;
+  const visit = (await repo.get('visits', record.visitId!))!;
   expect(await recordVisitOutcome(repo, session, record, 'parts_needed')).toBe(false);
   await repo.put('visits', { ...visit, status: 'on_site', outcome: null, completedAt: null });
   expect(await recordVisitOutcome(repo, session, { ...record, workOrderId: 'other' }, 'parts_needed')).toBe(false);
   expect(await recordVisitOutcome(repo, session, record, 'parts_needed')).toBe(true);
   session.setRole('net_warehouse');
   expect(await recordVisitOutcome(repo, session, record, 'fixed')).toBe(false);
-  expect((await repo.get('visits', record.visitId))?.outcome).toBe('parts_needed');
+  expect((await repo.get('visits', record.visitId!))?.outcome).toBe('parts_needed');
 });

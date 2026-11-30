@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { strings as s, cellLabel } from './strings';
   import { GRID_CELLS, type GridCell, type MaskBox } from '../../../lib/contracts';
   import { cellToBox, clampBox, toImageBox } from '../../../lib/redaction/geometry';
-  import { Button, Disclosure, MaskOverlay, Photo } from '../../../ui';
+  import { Button, Disclosure, MaskOverlay, Photo, PositionGrid } from '../../../ui';
 
   let { image, boxes, hints, names = {}, disabled, onchange, onerror }: {
     image: Blob; boxes: MaskBox[]; hints: GridCell[]; names?: Partial<Record<GridCell, string>>; disabled: boolean;
@@ -26,7 +27,7 @@
       const b = cellToBox(c, size);
       return b.x === box.x && b.y === box.y && b.width === box.width && b.height === box.height;
     });
-    return (cell && names[cell]) || 'Mask';
+    return (cell && names[cell]) || s.mask;
   }
 
   function point(event: PointerEvent) {
@@ -71,10 +72,10 @@
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape') cancel(); }} />
 {#if source}
-  <Photo fit="contain" src={source} alt="Original with selected masks"
+  <Photo fit="contain" src={source} alt={s.originalAlt}
     onload={img => { size = { width: img.naturalWidth, height: img.naturalHeight }; }} {onerror}>
     {#if size.width}
-      <svg viewBox={'0 0 ' + size.width + ' ' + size.height} role="img" aria-label="Mask selection"
+      <svg viewBox={'0 0 ' + size.width + ' ' + size.height} role="img" aria-label={s.selectionLabel}
         onpointerdown={start} onpointermove={move} onpointerup={finish}
         onpointercancel={cancel} onlostpointercapture={cancel}>
         {#each hints as cell}<rect class="hint" {...cellToBox(cell, size)} />{/each}
@@ -87,14 +88,13 @@
 {/if}
 <div class="tools">
   {#if hints.length}
-    <Button size="touch" disabled={disabled || !size.width} onclick={() => addCells(hints)}>Mask suggested areas</Button>
+    <Button size="touch" disabled={disabled || !size.width} onclick={() => addCells(hints)}>{s.applySuggested}</Button>
   {/if}
-  <Button size="touch" disabled={disabled || !boxes.length} onclick={() => onchange(boxes.slice(0, -1))}>Undo last mask</Button>
+  <Button size="touch" disabled={disabled || !boxes.length} onclick={() => onchange(boxes.slice(0, -1))}>{s.undoLast}</Button>
 </div>
-<Disclosure label="Choose grid area">
-  <div class="grid" role="group" aria-label="Add a mask by location">
-    {#each GRID_CELLS as cell}<Button size="touch" disabled={disabled || !size.width} onclick={() => addCells([cell])}>{cell}</Button>{/each}
-  </div>
+<Disclosure label={s.chooseCell}>
+  <PositionGrid label={s.addByLocation} cells={GRID_CELLS.map(cell => ({ id: cell, label: cellLabel(cell) }))} disabled={disabled || !size.width}
+    onpick={id => addCells(GRID_CELLS.filter(cell => cell === id))} />
 </Disclosure>
 
 <style>
@@ -103,5 +103,4 @@
   /* Match the opaque pixels painted by applyMasks in both colour schemes. */
   .mask { fill: var(--rb-mask-paint); }
   .tools { display: flex; gap: var(--rb-s-2); flex-wrap: wrap; }
-  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rb-s-1); }
 </style>

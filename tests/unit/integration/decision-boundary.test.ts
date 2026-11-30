@@ -16,7 +16,7 @@ function caseInput(example: typeof heatPump | typeof espresso): DecisionInput {
     payload, image: null, pack: parse(DevicePackSpec, example.DevicePack[0]),
     actions: example.FieldAction.map((action) => parse(FieldActionSpec, action)),
     library: [entry], documents: [{ entry, pdf: null, pages: null }],
-    technician: parse(TechnicianSpec, example.Technician[0]), stock: [], now: payload.approvedAt,
+    technician: parse(TechnicianSpec, example.Technician[0]), stock: 'PartStock' in example ? example.PartStock as import('../../../src/domain').PartStock[] : [], now: payload.approvedAt,
   };
 }
 
@@ -61,16 +61,26 @@ describe('on-site decision delivered to the technician', () => {
     expect(sdk.cloudModel).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['an action from another pack', proposal({ fieldActionId: pump.actions[0].id }), 'belongs to pack'],
-    ['malformed JSON', '{"kind":"fix_on_site",', 'not a JSON object'],
-    ['an invented quote on a valid page', proposal({ citations: [{ ...citation, quote: 'This part lasts forever.' }] }), 'quote is not in'],
-  ])('withholds the recommendation for %s', async (_label, response, reason) => {
-    await expect(decideOnSite({ ...input, actions: [...input.actions, ...pump.actions] }, sdkReply(response)))
-      .rejects.toMatchObject({ name: 'DecisionRejectedError', reason: expect.stringContaining(reason) });
+  it('escalates when the proposed repair belongs to another pack', async () => {
+    const foreign = pump.actions[0];
+    const { decision } = await decideOnSite({ ...input, actions: [...input.actions, foreign] }, sdkReply(proposal({ fieldActionId: foreign.id })));
+    expect(decision).toMatchObject({ kind: 'escalate', steps: [], warranty: { status: 'NEEDS_REVIEW' } });
   });
 
-  it('refuses a verbatim quote from a listed manual for another model of the same manufacturer', async () => {
+  it('withholds the recommendation for malformed JSON', async () => {
+    const { decision } = await decideOnSite(input, sdkReply('{"kind":"fix_on_site",'));
+    expect(decision).toMatchObject({ kind: 'escalate', fieldActionId: null, warranty: { status: 'NEEDS_REVIEW' } });
+  });
+
+  it('drops an invented quote on a valid page and leaves the warranty with no citation after one retry', async () => {
+    const deps = sdkReply(proposal({ citations: [citation, { ...citation, quote: 'This part lasts forever.' }] }));
+    const { decision } = await decideOnSite(input, deps);
+    expect(decision.docAnswer.citations).toEqual([]);
+    expect(decision.warranty).toMatchObject({ status: 'NEEDS_REVIEW', quote: null });
+    expect(decision.warranty.reason.startsWith('No citation:')).toBe(true);
+  });
+
+  it('never shows a verbatim quote from a listed manual for another model of the same manufacturer', async () => {
     const other = {
       ...manual.entry, id: 'doc_duo1_manual', models: ['Duo 1'], title: 'Duo 1 service manual',
       url: 'https://manuals.example/duo1.pdf', pages: 1,
@@ -82,9 +92,9 @@ describe('on-site decision delivered to the technician', () => {
       documents: [...input.documents, { entry: other, pages: [otherQuote], pdf: null }],
     };
     const response = proposal({ citations: [{ docId: other.id, pdfPage: 1, quote: otherQuote }] });
-    await expect(decideOnSite(mixed, sdkReply(response))).rejects.toMatchObject({
-      name: 'DecisionRejectedError', reason: expect.stringContaining(other.id),
-    });
+    const { decision } = await decideOnSite(mixed, sdkReply(response));
+    expect(decision.docAnswer.citations.map((c) => c.docId)).not.toContain(other.id);
+    expect(decision.warranty.reason.startsWith('No citation:')).toBe(true);
   });
 
   it('delivers the approved action, its steps, library citation and SDK source', async () => {

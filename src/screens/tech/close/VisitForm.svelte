@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { strings as s } from './strings';
+  import { t } from '../../../lib/i18n/index.svelte';
   import { untrack } from 'svelte';
   import type { AppSession } from '../../../app/context.svelte';
   import type { Repository } from '../../../data/repository';
@@ -13,12 +15,12 @@
   const form = flow.form;
   let open = $state(false);
   let report = $state.raw<ReturnType<typeof flow.preview> | null>(null);
-  const locations: { value: FailedPart; label: string }[] = [
-    { value: 'unrecorded', label: 'Not recorded' }, { value: 'discarded', label: 'Discarded' }, { value: 'van', label: 'Kept in van' },
-    { value: 'site', label: 'Kept on site' }, { value: 'returned', label: 'Returned' },
-  ];
-  const steps: { label: string; state: StepState }[] = ['Arrive', 'Capture', 'Check', 'Leaves', 'Decision', 'Close']
-    .map((label, i) => ({ label, state: i < 5 ? 'done' : 'current' }));
+  const locations: { value: FailedPart; label: string }[] = $derived([
+    { value: 'unrecorded', label: s.partUnknown }, { value: 'discarded', label: s.partDiscarded }, { value: 'van', label: s.partVan },
+    { value: 'site', label: s.partSite }, { value: 'returned', label: s.partReturned },
+  ]);
+  const steps: { label: string; state: StepState }[] = $derived((['case.step.arrive', 'case.step.capture', 'case.step.check', 'case.step.leaves', 'case.step.decision', 'case.step.close'] as const)
+    .map((key, i) => ({ label: t(key), state: i < 5 ? 'done' : 'current' })));
 
   const shared = $derived(flow.data.shared);
   const time = $derived(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
@@ -27,21 +29,21 @@
   const chosen = $derived(flow.completed ? flow.data.visit.outcome : form.outcome);
 
   function failedPartNote(text: string, evidence: string | null) {
-    return evidence === 'failed_part_kept' && flow.claim?.evidence.failed_part_kept.note === 'Failed part discarded.' ? 'Failed part discarded.' : text;
+    return evidence === 'failed_part_kept' && flow.claim?.evidence.failed_part_kept.note === 'Failed part discarded.' ? s.discardedNote : text;
   }
 </script>
 
-<article aria-label="Close visit">
+<article aria-label={s.closeVisit}>
   <header class="top">
-    <Button variant="link" size="touch" href="#/tech/decision" icon="back">Back</Button>
-    {#if flow.completed}<Badge tone="success">Closed</Badge>
-    {:else if flow.editable && form.outcome}<Badge tone="success">Ready</Badge>{/if}
+    <Button variant="link" size="touch" href="#/tech/decision" icon="back">{s.back}</Button>
+    {#if flow.completed}<Badge tone="success">{s.closed}</Badge>
+    {:else if flow.editable && form.outcome}<Badge tone="success">{s.ready}</Badge>{/if}
   </header>
 
   <CaseCard caseId={caseCode(shared)} {time} model={shared.payload.card.equipment ?? data.device.model}
     serial={flow.data.device.serialNumber} {steps} />
 
-  <div class="title"><Text as="h1" variant="title">{flow.completed ? 'Visit closed' : 'Close visit'}</Text></div>
+  <div class="title"><Text as="h1" variant="title">{flow.completed ? s.visitClosed : s.closeVisit}</Text></div>
 
   {#if flow.editable || flow.completed}
     {#each outcomes as outcome (outcome)}
@@ -49,13 +51,13 @@
         onchange={(checked) => flow.chooseOutcome(checked ? outcome : null)} />
     {/each}
   {:else}
-    <Banner kind="attention" title="This visit is not on site." />
+    <Banner kind="attention" title={s.notOnSite} />
   {/if}
 
   {#if flow.completed}
     {#each flow.data.visit.partsUsed as part}
       <Card padding="none"><ListRow title={part.partNumber}>
-        {#snippet trailing()}<Badge tone="success">{part.qty} from {part.from} · Restock</Badge>{/snippet}
+        {#snippet trailing()}<Badge tone="success">{s.usedStock(part.qty, s[part.from])}</Badge>{/snippet}
       </ListRow></Card>
     {/each}
   {:else if flow.editable}
@@ -64,59 +66,59 @@
       <Card padding="none"><ListRow title={part.name + ' (' + part.partNumber + ')'} onclick={part.qty > 0 && !flow.busy
         ? () => { form.quantities[part.id] = used ? 0 : 1; } : undefined}>
         {#snippet trailing()}
-          {#if used}<Badge tone="success">{used} from van · Restock</Badge>
-          {:else if part.qty}<Badge>{part.qty} in van</Badge>
-          {:else}<Badge tone="attention">0 in van · Order</Badge>{/if}
+          {#if used}<Badge tone="success">{s.usedStock(used, s.van)}</Badge>
+          {:else if part.qty}<Badge>{s.vanStock(part.qty)}</Badge>
+          {:else}<Badge tone="attention">{s.orderStock}</Badge>{/if}
         {/snippet}
       </ListRow></Card>
     {/each}
   {/if}
   {#each flow.data.deliveries as shipment (shipment.id)}
-    <Card padding="none"><ListRow title={shipment.partNumber + ' × ' + shipment.qty + ' · ' + shipment.status} /></Card>
+    <Card padding="none"><ListRow title={shipment.partNumber + ' × ' + shipment.qty + ' · ' + (shipment.status === 'requested' ? s.requested : s.shipped)} /></Card>
   {/each}
 
-  <Card padding="none"><ListRow title="Customer PDF" onclick={() => { report = flow.preview(); open = true; }}>
-    {#snippet trailing()}<Badge tone="solid">Stays on phone</Badge>{/snippet}
+  <Card padding="none"><ListRow title={s.customerPdf} onclick={() => { report = flow.preview(); open = true; }}>
+    {#snippet trailing()}<Badge tone="solid">{s.localOnly}</Badge>{/snippet}
   </ListRow></Card>
 
   {#if flow.editable && !flow.data.claim && shared.decision?.kind === 'file_warranty_claim'}
-    <CheckItem label="Prepare a claim draft" checked={form.withClaim} disabled={flow.busy} onchange={(checked) => { form.withClaim = checked; }} />
+    <CheckItem label={s.prepareClaim} checked={form.withClaim} disabled={flow.busy} onchange={(checked) => { form.withClaim = checked; }} />
   {/if}
   {#if flow.showDisposition}
-    <SegmentedControl label="Removed part" options={locations} bind:value={form.disposition} />
+    <SegmentedControl label={s.removedPart} options={locations} bind:value={form.disposition} />
     {#if ['van', 'site', 'returned'].includes(form.disposition)}
-      <Field label="Retained part number" bind:value={form.partNumber} disabled={flow.busy} mono />
+      <Field label={s.partNumber} bind:value={form.partNumber} disabled={flow.busy} mono />
     {/if}
   {/if}
   {#if flow.claim}
-    <Card label="Warranty claim">
-      <div class="pair"><strong>Warranty claim</strong><Badge tone={flow.claim.status === 'submitted' ? 'success' : 'neutral'}>{flow.claim.status}</Badge></div>
+    <Card label={s.claimTitle}>
+      <div class="pair"><strong>{s.claimTitle}</strong><Badge tone={flow.claim.status === 'submitted' ? 'success' : 'neutral'}>{s[flow.claim.status === 'needs_info' ? 'needsInfo' : flow.claim.status]}</Badge></div>
       {#if flow.gaps.length}<ul>{#each flow.gaps as gap}<li>{failedPartNote(gap.text, gap.evidence)}</li>{/each}</ul>{/if}
     </Card>
-    {#if flow.canSend && !form.editingEvidence}<Button variant="link" onclick={flow.editEvidence}>Edit removed part</Button>{/if}
-  {:else if flow.completed}<Text as="p" variant="body" tone="muted">No claim attached.</Text>{/if}
+    {#if flow.canSend && !form.editingEvidence}<Button variant="link" onclick={flow.editEvidence}>{s.editPart}</Button>{/if}
+  {:else if flow.completed}<Text as="p" variant="body" tone="muted">{s.noClaim}</Text>{/if}
 
   {#if flow.error}<Banner kind="stop" title={flow.error} />{/if}
 
   {#if flow.editable}
-    <Button variant="primary" size="touch" block onclick={flow.save} disabled={flow.busy}>Close visit</Button>
+    <Button variant="primary" size="touch" block onclick={flow.save} disabled={flow.busy}>{s.closeVisit}</Button>
   {:else if form.editingEvidence}
-    <Button variant="primary" size="touch" block onclick={flow.saveEvidence} disabled={flow.busy}>Save evidence</Button>
+    <Button variant="primary" size="touch" block onclick={flow.saveEvidence} disabled={flow.busy}>{s.saveEvidence}</Button>
   {:else if flow.canSend}
     {#if flow.gaps.length}
-      <CheckItem label="Send this claim with the listed evidence missing" checked={form.consent} disabled={flow.busy}
+      <CheckItem label={s.sendConsent} checked={form.consent} disabled={flow.busy}
         onchange={(checked) => { form.consent = checked; }} />
     {/if}
-    <Button variant="primary" size="touch" block onclick={flow.submit} disabled={flow.busy || !flow.canSubmit}>Send warranty claim</Button>
+    <Button variant="primary" size="touch" block onclick={flow.submit} disabled={flow.busy || !flow.canSubmit}>{s.sendClaim}</Button>
   {/if}
 </article>
 
-<Sheet bind:open title="Customer report">
-  {#if report}{#await report}<p role="status">Preparing report…</p>{:then result}
+<Sheet bind:open title={s.reportTitle}>
+  {#if report}{#await report}<p role="status">{s.reportLoading}</p>{:then result}
     <Badge origin={result.origin} /><p>{result.summary}</p>
     {#each result.technical.parts as part}<p>{part.qty} × {part.name} · {part.partNumber}</p>{/each}
     {#each [result.contact.name, result.contact.address, result.contact.phone, result.contact.email].filter(Boolean) as detail}<p>{detail}</p>{/each}
-  {:catch}<Banner kind="stop" title="Could not prepare the report." />{/await}{/if}
+  {:catch}<Banner kind="stop" title={s.reportError} />{/await}{/if}
 </Sheet>
 
 <style>

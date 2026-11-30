@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { implementedTitles, screens } from './routeCatalog';
 
+const entryHeadings: Record<string, string> = { '/network/case': 'Case unavailable', '/tech/job': 'Jobs' };
 const roleFor = { tech: 'Owner technician', network: 'Administrator', public: null } as const;
 
 test('every catalog screen opens at its address', async ({ page }) => {
@@ -22,7 +23,7 @@ test('every catalog screen opens at its address', async ({ page }) => {
     }
     for (const screen of screens.filter((s) => s.side === side)) {
       await page.evaluate((p) => { location.hash = `#${p}`; }, screen.path);
-      const name = screen.path === '/network/case' ? 'Case unavailable' : screen.title;
+      const name = entryHeadings[screen.path] ?? screen.title;
       // Screens built on the prototype carry no page heading; their root landmark has the screen name.
       const anchor = page.getByRole('heading', { level: 1, name, exact: true })
         .or(page.getByRole('main').getByRole('region', { name, exact: true }))

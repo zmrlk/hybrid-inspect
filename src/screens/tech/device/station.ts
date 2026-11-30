@@ -1,3 +1,4 @@
+import { strings as s } from './strings';
 /**
  * Pure view helpers of the device station (laptop, L1–L5). They only format what the device
  * profile, the import and the control results already hold; limits are enforced in
@@ -12,11 +13,11 @@ import { certificateLabel } from '../profile/presentation';
 export type Tone = 'neutral' | 'success' | 'attention' | 'danger';
 
 export const STEPS = [
-  { path: '/tech/device', label: '1 · Read', icon: 'plug' },
-  { path: '/tech/device/sanitize', label: '2 · Sanitize', icon: 'shield' },
-  { path: '/tech/device/diagnose', label: '3 · Diagnosis', icon: 'doc' },
-  { path: '/tech/device/write', label: '4 · Simulator', icon: 'chip' },
-  { path: '/tech/device/verify', label: '5 · Before / After', icon: 'check' },
+  { path: '/tech/device', get label() { return s.readStep; }, icon: 'plug' },
+  { path: '/tech/device/sanitize', get label() { return s.sanitizeStep; }, icon: 'shield' },
+  { path: '/tech/device/diagnose', get label() { return s.diagnoseStep; }, icon: 'doc' },
+  { path: '/tech/device/write', get label() { return s.writeStep; }, icon: 'chip' },
+  { path: '/tech/device/verify', get label() { return s.compareStep; }, icon: 'check' },
 ] as const;
 
 export type StepPath = (typeof STEPS)[number]['path'];
@@ -42,7 +43,7 @@ export function interlocks(proposal: Proposal, profile: DeviceProfile, current: 
     const unit = unitOf(profile, c.reading);
     const met = value !== undefined &&
       (c.op === 'eq' ? value === c.value : c.op === 'lt' ? Number(value) < Number(c.value) : Number(value) > Number(c.value));
-    const reading = c.op === 'eq' ? (met ? 'Safe' : 'Blocked') : `${withUnit(profile, c.reading, value)}${met ? '' : ' · Blocked'}`;
+    const reading = c.op === 'eq' ? (met ? s.safe : s.blocked) : `${withUnit(profile, c.reading, value)}${met ? '' : ` · ${s.blocked}`}`;
     return { label: `${short(c.reading)} ${OPS[c.op]} ${c.value}${unit ? ` ${unit}` : ''}`, status: reading, met };
   });
 }
@@ -57,11 +58,11 @@ export interface ComparisonRow extends Record<string, unknown> {
 const decimals = (v: string) => v.split('.')[1]?.length ?? 0;
 
 function status(key: string, before: string | undefined, after: string | undefined, unit: string | null): [string, Tone] {
-  if (key === 'fault.active') return after === 'none' ? ['Cleared', 'success'] : ['Active', 'danger'];
-  if (key === 'state.mode') return after === 'heating' ? ['Running', 'success'] : [after ?? '—', 'neutral'];
+  if (key === 'fault.active') return after === 'none' ? [s.cleared, 'success'] : [s.active, 'danger'];
+  if (key === 'state.mode') return after === 'heating' ? [s.running, 'success'] : [after ?? '—', 'neutral'];
   const delta = Number(after) - Number(before);
   if (before === undefined || after === undefined || !Number.isFinite(delta)) return ['—', 'neutral'];
-  if (delta === 0) return ['Unchanged', 'attention'];
+  if (delta === 0) return [s.unchanged, 'attention'];
   const shown = Math.abs(delta).toFixed(Math.max(decimals(before), decimals(after)));
   return [`${delta > 0 ? '+' : '−'}${shown}${unit ? ` ${unit}` : ''}`, 'success'];
 }
@@ -81,23 +82,31 @@ export function verdict(profile: DeviceProfile, before: Record<string, string>, 
   const fault = before['fault.active'];
   const cleared = fault !== 'none' && after['fault.active'] === 'none';
   const dt = 'sensor.evaporator_delta_k';
-  const title = `${fault} ${cleared ? 'cleared' : 'still active'} · ΔT ${withUnit(profile, dt, before[dt])} → ${withUnit(profile, dt, after[dt])}`;
+  const title = `${s.faultState(fault, cleared)} · ΔT ${withUnit(profile, dt, before[dt])} → ${withUnit(profile, dt, after[dt])}`;
   return { cleared, title };
 }
 
 export const KIND_LABELS = {
-  fix_on_site: 'Fix on site', file_warranty_claim: 'File claim', escalate: 'Escalate',
-  collect_evidence: 'Collect evidence', stop: 'Stop',
+  get fix_on_site() { return s.fixOnSite; }, get file_warranty_claim() { return s.claim; }, get escalate() { return s.escalate; },
+  get collect_evidence() { return s.collectEvidence; }, get stop() { return s.stopAction; },
 } as const;
 
 /** `NOT_COVERED` → `Not covered`. */
-export const warrantyLabel = (status: string) => status.charAt(0) + status.slice(1).toLowerCase().replaceAll('_', ' ');
+export function warrantyLabel(status: string): string {
+  switch (status) {
+    case 'COVERED': return s.covered;
+    case 'NOT_COVERED': return s.notCovered;
+    case 'NEEDS_REVIEW': return s.needsReview;
+    case 'INSUFFICIENT_EVIDENCE': return s.insufficientEvidence;
+    default: return status.charAt(0) + status.slice(1).toLowerCase().replaceAll('_', ' ');
+  }
+}
 
 /** What happened to one site-data line of the export on the laptop. */
 export function removalLabel(reasons: readonly string[]): [string, Tone] {
-  if (reasons.includes('note_withheld')) return ['Withheld', 'attention'];
-  if (reasons.includes('note_fragment')) return ['Trimmed', 'attention'];
-  return reasons.length ? ['Stripped', 'success'] : ['Kept', 'danger'];
+  if (reasons.includes('note_withheld')) return [s.withheld, 'attention'];
+  if (reasons.includes('note_fragment')) return [s.trimmed, 'attention'];
+  return reasons.length ? [s.stripped, 'success'] : [s.kept, 'danger'];
 }
 
 const DT = 'sensor.evaporator_delta_k';
@@ -124,7 +133,7 @@ export function diagnosisReason(
   const also = [read['fault.active'], read['sensor.fan_rpm'] && withUnit(profile, 'sensor.fan_rpm', read['sensor.fan_rpm'])]
     .filter((x): x is string => !!x && x !== 'none');
   const meaning = /(points to [^.]+)/.exec(profile.readings.find((r) => r.key === DT)?.description ?? '')?.[1];
-  return `ΔT ${withUnit(profile, DT, read[DT])} (${exceeded})${also.length ? ` with ${also.join(' and ')}` : ''}${meaning ? ` ${meaning}` : ''}.`;
+  return `ΔT ${withUnit(profile, DT, read[DT])} (${exceeded})${also.length ? s.associatedReadings(also[0], also[1]) : ''}${meaning ? ` ${meaning}` : ''}.`;
 }
 
 export interface ActionStep { label: string; state: 'done' | 'current' | 'todo'; safety: boolean }
@@ -150,16 +159,16 @@ export function qualificationBadge(
 ): { text: string; met: boolean } {
   const parts = required.map((kind) => {
     const valid = certifications.find((c) => c.kind === kind && (c.validUntil === null || c.validUntil >= today));
-    return valid ? certificateLabel(valid) : `No valid ${certificateLabel({ kind, grade: null })}`;
+    return { met: !!valid, label: valid ? certificateLabel(valid) : s.missingQualification(certificateLabel({ kind, grade: null })) };
   });
-  const met = parts.every((p) => !p.startsWith('No valid'));
-  return { text: [...parts, ...(required.includes('f_gas') ? [] : ['No F-gas'])].join(' · '), met };
+  const met = parts.every((p) => p.met);
+  return { text: [...parts.map(p => p.label), ...(required.includes('f_gas') ? [] : [s.noFGas])].join(' · '), met };
 }
 
 /** Short screen labels of the read-only key prefixes; the reason stays in the profile data. */
 const PREFIX_LABELS: Record<string, string> = {
-  'identify.': 'Factory serial & model', 'counter.': 'Hours & dry-run evidence', 'safety.': 'Cut-out thresholds',
-  'refrigerant.': 'F-gas loop', 'config.': 'Customer Wi-Fi & GPS',
+  get 'identify.'() { return s.identityPrefix; }, get 'counter.'() { return s.counterPrefix; }, get 'safety.'() { return s.safetyPrefix; },
+  get 'refrigerant.'() { return s.refrigerantPrefix; }, get 'config.'() { return s.configPrefix; },
 };
 
 export const prefixLabel = (f: { prefix: string; why: string }) => PREFIX_LABELS[f.prefix] ?? f.why;

@@ -1,0 +1,21 @@
+{
+  "currency": "EUR",
+  "note": "Synthetic price list of a one-person service business. Fictional items and prices.",
+  "items": [
+    { "id": "fee_callout", "label": "Call-out fee", "unitEur": 45, "family": "any" },
+    { "id": "labour_hour", "label": "Labour, per hour", "unitEur": 60, "family": "any" },
+    { "id": "diagnostics", "label": "Diagnostics", "unitEur": 35, "family": "any" },
+    { "id": "hp_water_filter", "label": "Heat pump water filter", "unitEur": 28, "family": "heat_pump" },
+    { "id": "hp_temp_sensor", "label": "Heat pump flow temperature sensor", "unitEur": 54, "family": "heat_pump" },
+    { "id": "hp_fan_capacitor", "label": "Heat pump fan capacitor", "unitEur": 22, "family": "heat_pump" },
+    { "id": "hp_refill", "label": "Heating circuit pressure refill", "unitEur": 40, "family": "heat_pump" },
+    { "id": "es_group_gasket", "label": "Espresso group gasket", "unitEur": 12, "family": "espresso_machine" },
+    { "id": "es_vibration_pump", "label": "Espresso vibration pump", "unitEur": 68, "family": "espresso_machine" },
+    { "id": "es_descale", "label": "Descaling service", "unitEur": 30, "family": "espresso_machine" },
+    { "id": "hx_seal_850", "label": "Halvorn HX-850 mechanical seal kit", "unitEur": 108, "family": "industrial_pump" },
+    { "id": "hx_bearing_850", "label": "Halvorn HX-850 bearing kit", "unitEur": 81, "family": "industrial_pump" },
+    { "id": "wm_drain_pump", "label": "Washing machine drain pump", "unitEur": 49, "family": "washing_machine" },
+    { "id": "wm_door_seal", "label": "Washing machine door seal", "unitEur": 39, "family": "washing_machine" },
+    { "id": "wm_carbon_brushes", "label": "Washing machine motor carbon brushes", "unitEur": 25, "family": "washing_machine" }
+  ]
+}

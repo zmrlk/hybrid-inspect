@@ -1,3 +1,4 @@
+import { strings as s } from './strings';
 import { evidenceNotes, checkClaim } from '../../../ai/claim-check/check';
 import { buildVisitReport, reportContact, technicalPart } from '../../../ai/visit-report/report';
 import type { DraftStore } from '../../../lib/drafts/activeCaseDraft';
@@ -5,14 +6,14 @@ import { EVIDENCE_KINDS, type EvidenceKind, type RoleId, type Visit, type VisitO
 import type { Repository } from '../../../data/repository';
 
 export const outcomeLabels: Record<VisitOutcome, string> = {
-  fixed: 'Fixed on first visit', parts_needed: 'Parts needed · Second visit', escalated: 'Escalated to support',
-  not_covered_quoted: 'Not covered · Paid quote', customer_action: 'Customer action needed', no_access: 'No access to device',
+  get fixed() { return s.outcomeFixed; }, get parts_needed() { return s.outcomeParts; }, get escalated() { return s.outcomeEscalated; },
+  get not_covered_quoted() { return s.outcomeQuote; }, get customer_action() { return s.outcomeCustomer; }, get no_access() { return s.outcomeNoAccess; },
 };
 
 /** Resolve the approved case and only records belonging to its technician and work order. */
 export async function loadVisit(repo: Repository, caseId: string, technicianId: string | null, networkId: string) {
   const shared = await repo.get('cases', caseId);
-  if (!shared || !technicianId || shared.technicianId !== technicianId) return null;
+  if (!shared?.visitId || !shared.workOrderId || !technicianId || shared.technicianId !== technicianId) return null;
   const [visit, order, device, van, deliveries] = await Promise.all([
     repo.get('visits', shared.visitId), repo.get('workOrders', shared.workOrderId), repo.get('devices', shared.deviceId),
     repo.list('partStock', { ownerId: technicianId, location: 'van', networkId }),

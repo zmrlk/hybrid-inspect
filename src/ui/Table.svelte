@@ -8,6 +8,7 @@
   inside its own box, never the page.
 -->
 <script lang="ts" generics="Row extends Record<string, unknown>">
+  import { t } from '../lib/i18n/index.svelte';
   import type { Snippet } from 'svelte';
   import NumberSafeText from './NumberSafeText.svelte';
 
@@ -25,7 +26,7 @@
     empty?: string;
   };
 
-  let { caption, columns, rows, rowKey, selected, cell, compact = false, hideCaption = false, onselect, empty = 'Nothing here yet.' }: Props = $props();
+  let { caption, columns, rows, rowKey, selected, cell, compact = false, hideCaption = false, onselect, empty }: Props = $props();
 </script>
 
 <!-- A table wider than the screen scrolls in this box; it takes focus so keyboard users can scroll it (WCAG 2.1.1). -->
@@ -46,7 +47,7 @@
           {/each}
         </tr>
       {:else}
-        <tr><td class="empty" colspan={columns.length}>{empty}</td></tr>
+        <tr><td class="empty" colspan={columns.length}>{empty ?? t('ui.table.empty')}</td></tr>
       {/each}
     </tbody>
   </table>

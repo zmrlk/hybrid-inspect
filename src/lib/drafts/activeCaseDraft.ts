@@ -14,6 +14,7 @@ interface StoredDraft {
   /** Hash of {@link ApprovedMaterial}; any change to it drops the approval. */
   material: string;
   approvedMaterial: string | null;
+  approvalId?: string;
 }
 
 export class DraftStoreError extends Error {
@@ -85,9 +86,9 @@ export interface DraftStore {
    * Rejects with `DraftStoreError` so the screen can show that the draft is not saved.
    */
   save(draft: ActiveCaseDraft): Promise<SaveResult>;
-  /** Records consent for the material as it is stored now. */
-  approve(id: string): Promise<void>;
-  isApproved(id: string): Promise<boolean>;
+  /** With a receipt, rejects if the stored material changed since the preview was prepared. */
+  approve(id: string, receipt?: { draft: ActiveCaseDraft; id: string }): Promise<void>;
+  isApproved(id: string, approvalId?: string): Promise<boolean>;
   remove(id: string): Promise<void>;
   /**
    * Removes the draft only if it is still the version given: same {@link ApprovedMaterial} and same `updatedAt`
@@ -182,17 +183,20 @@ export async function openDraftStore(factory: IDBFactory = indexedDB, name = DB_
       let approvalRevoked = false;
       await update(draft.id, (previous) => {
         approvalRevoked = !!previous?.approvedMaterial && previous.approvedMaterial !== material;
-        return { ...record, approvedMaterial: approvalRevoked ? null : previous?.approvedMaterial ?? null };
+        return { ...record, approvalId: approvalRevoked ? undefined : previous?.approvalId, approvedMaterial: approvalRevoked ? null : previous?.approvedMaterial ?? null };
       }, 'The draft could not be saved on this device.');
       return { approvalRevoked };
     }),
-    approve: (id) => serial(() => update(id, (stored) => {
-      if (!stored) throw new DraftStoreError(`No draft ${id} to approve.`);
-      return { ...stored, approvedMaterial: stored.material };
-    }, 'The approval could not be saved on this device.').then(() => undefined)),
-    async isApproved(id) {
+    approve: (id, receipt) => serial(async () => {
+      const expected = receipt && await materialHash(receipt.draft);
+      await update(id, stored => {
+        if (!stored || (expected && stored.material !== expected)) throw new DraftStoreError('The draft changed before approval.');
+        return { ...stored, approvedMaterial: stored.material, approvalId: receipt?.id };
+      }, 'The approval could not be saved on this device.');
+    }),
+    async isApproved(id, approvalId) {
       const stored = await read(id);
-      return !!stored && stored.approvedMaterial === stored.material;
+      return !!stored && stored.approvedMaterial === stored.material && (!approvalId || stored.approvalId === approvalId);
     },
     remove: (id) => serial(() => update(id, () => 'delete', 'The draft could not be removed from this device.').then(() => undefined)),
     removeIfUnchanged: (draft) => serial(async () => {

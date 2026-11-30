@@ -56,12 +56,21 @@ describe('buildApprovedPayload', () => {
     await rejected(buildApprovedPayload({ ...card, severity: 'URGENT' }, await maskForCloud(raw, []), now), 'invalid_card');
   });
 
+  it('checks known local names even after manual confirmation and allows a technical card', async () => {
+    const image = await maskForCloud(raw, [{ x: 0, y: 0, width: 1, height: 1 }]);
+    const names = ['Łucja Zorza'];
+    const build = (symptom: string) => buildApprovedPayload({ ...card, symptom }, image, now, 'technician_confirmed', names);
+    await expect(build('Contact łucja zorza.')).rejects.toMatchObject({ reason: 'contact_data', findings: [{ field: 'symptom', kind: 'name' }] });
+    await expect(build('Pressure 6 bar')).resolves.toMatchObject({ card: { symptom: 'Pressure 6 bar' } });
+  });
+
   it.each([
     ['symptom', 'phone', 'Customer asks for a call on +48 512 345 678'],
     ['workDone', 'phone', 'Call the owner at 555-0142 before the visit'],
     ['nextStep', 'phone', 'Ring 555.0142 on arrival'],
     ['workDone', 'email', 'Sent report to tech.contact@example.test'],
     ['nextStep', 'address', 'Return to 42 Harbour Road next week'],
+    ['symptom', 'name', 'Leak at group head 2. Mira Kestrel from the cafe asked to be called back.'],
     ['nextStep', 'address', 'Deliver to ul. Przyk\u0142adowa 5'],
     ['symptom', 'address', 'Site at 00-950 Warszawa'],
   ])('blocks a %s with a %s', async (field, kind, text) => {

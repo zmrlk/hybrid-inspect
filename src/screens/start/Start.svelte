@@ -1,26 +1,17 @@
 <script lang="ts">
+  import { t } from '../../lib/i18n/index.svelte';
+  import { demoFailure, strings as s } from './strings';
+  import { isJury, juryScenarioId } from './jury';
   import { useApp } from '../../app/context.svelte';
-  import { PROTOTYPE_CASE_CODES } from '../../data/memory/seed/prototype';
   import type { LocalModelStatus } from '../../lib/contracts';
   import { localStatus } from '../../lib/ai/local';
-  import type { SharedCase } from '../../domain';
   import type { DemoClient } from '../../data/demo-session/join';
-  import { Badge, Banner, Button, Card, Field, Highlight, Icon, ListRow, Text } from '../../ui';
+  import { Badge, Banner, Button, Card, Field, Highlight, Icon, Text } from '../../ui';
 
   const app = useApp();
-  const DEMO_CASES: readonly string[] = Object.values(PROTOTYPE_CASE_CODES);
 
   let model = $state<LocalModelStatus | null>(null);
   $effect(() => { void localStatus().then((status) => { model = status; }); });
-
-  let cases = $state.raw<SharedCase[] | null>(null);
-  $effect(() => {
-    const technicianId = app.technicianId;
-    if (!technicianId) { cases = []; return; }
-    return app.repo.subscribe('cases', { technicianId }, (records) => {
-      cases = DEMO_CASES.flatMap((id) => records.filter((c) => c.id === id));
-    });
-  });
 
   // Each entry opens in the first role of that side the member holds; without one the link only navigates.
   function enter(side: 'technician' | 'network') {
@@ -57,6 +48,18 @@
     }
   }
 
+  const jury = isJury();
+
+  // The juror starts where a technician starts at a new customer: Add customer, then Add device.
+  const startJury = () => run(async (client) => {
+    const { seedDemoSession, resetDemoSession } = await import('../../data/demo-session/seed');
+    const sandbox = owner ? await resetDemoSession(client, app.session.demoId) : await seedDemoSession(client);
+    const url = new URL(location.href);
+    url.search = new URLSearchParams({ sandbox, jury: juryScenarioId, demo: 'fixture' }).toString();
+    url.hash = '/tech/customers';
+    location.assign(url.href);
+  });
+
   const startShared = () => run(async (client) => {
     const { seedDemoSession } = await import('../../data/demo-session/seed');
     openSandbox(await seedDemoSession(client), '/network/queue');
@@ -87,20 +90,6 @@
     });
   };
 
-  function caseHref(id: string) {
-    const url = new URL(location.href);
-    url.searchParams.set('case', id);
-    url.hash = '/tech/decision';
-    return url.href;
-  }
-
-  function openCase(event: MouseEvent, id: string) {
-    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    enter('technician');
-    app.openCase(id);
-    location.hash = '/tech/decision';
-  }
 </script>
 
 <div class="start">
@@ -108,64 +97,52 @@
     <Text as="h1" variant="body"><strong>RedactBay</strong></Text>
     {#if model}
       <Badge tone={model === 'available' ? 'success' : 'neutral'}>
-        <Icon name="chip" size={16} />{model === 'available' ? 'On device AI ready' : 'Manual mode'}
+        <Icon name="chip" size={16} />{model === 'available' ? s.aiReady : s.manualMode}
       </Badge>
     {/if}
   </header>
 
   <div class="intro">
-    <Text as="h2" variant="hero">Keep the customer <Highlight>on the device</Highlight>. Send the network a complete case.</Text>
-    <Text as="p" variant="body" tone="muted">On-device AI masks personal data on photos, voice notes, and USB logs before cloud Gemini cites the manual page or files a 5/5 warranty claim.</Text>
+    <Text as="h2" variant="hero">{s.heroLead}<Highlight>{s.heroHighlight}</Highlight>{s.heroEnd}</Text>
+    <Text as="p" variant="body" tone="muted">{s.intro}</Text>
     <div class="entries">
       {#if !shared}
-        <Button variant="primary" size="touch" disabled={busy} onclick={startShared}>Open side-by-side demo</Button>
+        <Button variant="primary" size="touch" disabled={busy} onclick={startJury}>{s.tryDemo}</Button>
+        <Button size="touch" disabled={busy} onclick={startShared}>{s.launchDemo}</Button>
       {:else if owner}
-        <Button variant="primary" size="touch" disabled={busy} onclick={pair}>Pair second device (10-min join code)</Button>
+        <Button variant="primary" size="touch" disabled={busy} onclick={pair}>{s.pairDevice}</Button>
       {/if}
-      <Button size="touch" href="#/tech/today" onclick={() => enter('technician')}>Technician · Phone 390</Button>
-      <Button size="touch" href="#/network/queue" onclick={() => enter('network')}>Service Network · 1440</Button>
+      <Button size="touch" href="#/tech/today" onclick={() => enter('technician')}>{s.technicianEntry}</Button>
+      <Button size="touch" href="#/network/queue" onclick={() => enter('network')}>{s.networkEntry}</Button>
+      <Button variant="link" size="touch" href="#/how">{t('route./how')}</Button>
     </div>
     {#if pairCode}<Text as="p" variant="title" mono>{pairCode}</Text>{/if}
     {#if !shared}
       <form class="join" onsubmit={join}>
-        <Field label="Join code" bind:value={joinCode} mono inline disabled={busy} />
-        <Button type="submit" size="touch" disabled={busy || !joinCode.trim()}>Join</Button>
+        <Field label={s.joinCode} bind:value={joinCode} mono inline disabled={busy} />
+        <Button type="submit" size="touch" disabled={busy || !joinCode.trim()}>{s.joinSession}</Button>
       </form>
     {:else if owner}
-      <div><Button variant="link" disabled={busy} onclick={reset}>Reset demo</Button></div>
+      <div><Button variant="link" disabled={busy} onclick={jury ? startJury : reset}>{s.resetDemo}</Button></div>
     {/if}
-    {#if failure}<Banner kind="attention" title="Shared demo unavailable">{failure}</Banner>{/if}
+    {#if failure}<Banner kind="attention" title={s.sharedFailure}>{demoFailure(failure)}</Banner>{/if}
   </div>
-
-  {#if cases?.length}
-    <Card padding="none" label="Demo cases">
-      {#each cases as c (c.id)}
-        <ListRow title="{c.id} · {c.payload.card.equipment}" meta={c.payload.card.symptom ?? undefined}
-          href={caseHref(c.id)} onclick={(event) => openCase(event, c.id)}>
-          {#snippet trailing()}
-            {#if c.decision?.kind === 'stop'}<Badge tone="danger">STOP</Badge>
-            {:else if c.decision?.kind === 'fix_on_site'}<Badge tone="success">Fix on site</Badge>{/if}
-          {/snippet}
-        </ListRow>
-      {/each}
-    </Card>
-  {/if}
 
   <div class="steps">
     <Card tone="dark">
-      <Text variant="caption">1 · On device (0 B)</Text>
-      <strong>Mask PII locally</strong>
-      <p>Reads serials, masks faces and phone notes, strips Wi-Fi keys from logs.</p>
+      <Text variant="caption">{s.localStep}</Text>
+      <strong>{s.maskTitle}</strong>
+      <p>{s.maskHint}</p>
     </Card>
     <Card>
-      <Text variant="eyebrow">2 · What leaves</Text>
-      <strong>Approve export</strong>
-      <p>Clear receipt of what stays on the device vs. the masked JPEG and 6-field card.</p>
+      <Text variant="eyebrow">{s.exportStep}</Text>
+      <strong>{s.approveExport}</strong>
+      <p>{s.exportHint}</p>
     </Card>
     <Card>
-      <Text variant="eyebrow">3 · Cloud decision</Text>
-      <strong>Cited fix or STOP</strong>
-      <p>Cites the exact PDF manual page for repair or sends a 5/5 warranty claim.</p>
+      <Text variant="eyebrow">{s.cloudStep}</Text>
+      <strong>{s.decisionTitle}</strong>
+      <p>{s.decisionHint}</p>
     </Card>
   </div>
 </div>

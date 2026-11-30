@@ -1,8 +1,10 @@
+import { watchDecisionDay } from './day.svelte';
+import { s } from './strings';
 import type { AppSession } from '../../../app/context.svelte';
 import type { Repository } from '../../../data/repository';
 import type { SharedCase, ServiceDecision, StopRule, VisitOutcome } from '../../../domain';
 import { requestDecisionReview, recordVisitOutcome } from './actions';
-import { headings, reviewAction } from './review';
+import { decisionHeadings, reviewAction } from './review';
 import { watchRecord } from './record.svelte';
 
 export interface DecisionInput {
@@ -37,33 +39,21 @@ export function useDecision(input: () => DecisionInput) {
       stopRules = rules.filter(rule => ids.includes(rule.id));
     });
   });
-  let day = $state(new Date().toISOString().slice(0, 10));
-  $effect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    const refresh = () => {
-      clearTimeout(timer);
-      const now = new Date();
-      day = now.toISOString().slice(0, 10);
-      timer = setTimeout(refresh, now.setUTCHours(24, 0, 0, 0) - Date.now() + 1);
-    };
-    refresh();
-    document.addEventListener('visibilitychange', refresh);
-    return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', refresh); };
-  });
+  const day = watchDecisionDay();
 
-  const issue = $derived(reviewAction(decision, device.current, pack.current, action.current, tech.current, manual.current, day));
+  const issue = $derived(reviewAction(decision, device.current, pack.current, action.current, tech.current, manual.current, day.current, s));
   const repair = $derived(decision.kind === 'fix_on_site' && decision.stopRuleIds.length === 0);
   const halted = $derived(decision.kind === 'stop' || decision.stopRuleIds.length > 0);
   const kind = $derived(decision.kind === 'fix_on_site' && !repair ? 'stop' : decision.kind);
   const loading = $derived(device.loading || tech.loading || pack.loading || action.loading || manual.loading);
-  const inspectionTitle = $derived(repair && issue && !loading ? 'Review before repair' : headings[kind]);
+  const inspectionTitle = $derived(repair && issue && !loading ? s.reviewBeforeRepair : decisionHeadings(s)[kind]);
   const safety = $derived([...new Set([...(action.current?.safety ?? []), ...decision.safetyFirst])]);
   let checked = $state<string[]>([]);
   let confirmed = $state(false);
   let completedSteps = $state(0);
   $effect(() => {
     // A changed safety condition requires a new acknowledgement, even for the same case.
-    void [decision, action.current, device.current, pack.current, tech.current, manual.current, connected, day];
+    void [decision, action.current, device.current, pack.current, tech.current, manual.current, connected, day.current];
     checked = [];
     confirmed = false;
     completedSteps = 0;
@@ -83,16 +73,16 @@ export function useDecision(input: () => DecisionInput) {
   const assignedVisit = $derived(visit.current?.technicianId === record.technicianId
     && visit.current.workOrderId === record.workOrderId ? visit.current : null);
   let saving = $state(false);
-  let feedback = $state('');
+  let feedback = $state<'outcomeSaved' | 'visitClosed' | 'saveFailed' | null>(null);
   async function saveOutcome(outcome: VisitOutcome) {
     if (!assignedVisit || assignedVisit.status !== 'on_site' || !session.can('case.capture') || saving) return false;
     saving = true;
     try {
       const saved = await recordVisitOutcome(repository, session, record, outcome);
-      feedback = saved ? 'Visit outcome saved.' : 'This visit is no longer open.';
+      feedback = saved ? 'outcomeSaved' : 'visitClosed';
       return saved;
     } catch {
-      feedback = 'The outcome could not be saved. Try again.';
+      feedback = 'saveFailed';
       return false;
     } finally { saving = false; }
   }
@@ -122,6 +112,6 @@ export function useDecision(input: () => DecisionInput) {
     get completedSteps() { return completedSteps; }, checkStep,
     askNetwork, get requestState() { return requestState; }, get canAsk() { return connected && session.can('message.send'); },
     get visit() { return assignedVisit; }, get canSave() { return assignedVisit?.status === 'on_site' && session.can('case.capture'); },
-    saveOutcome, get saving() { return saving; }, get feedback() { return feedback; },
+    saveOutcome, get saving() { return saving; }, get feedback() { return feedback ? s[feedback] : ''; },
   };
 }

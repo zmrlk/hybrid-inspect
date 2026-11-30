@@ -12,6 +12,7 @@ test('probe page without an on-device model reports it and never calls the cloud
   await expect(page.locator('#api')).toHaveText('missing');
   await expect(page.locator('#availability')).toHaveText('unavailable');
   await page.getByRole('button', { name: 'Run image probe' }).click();
+  await page.locator('#result:is([data-state="ok"], [data-state="error"])').waitFor({ state: 'attached' });
   await expect(page.locator('#result')).toHaveAttribute('data-state', 'error');
   await expect(page.locator('#result')).toContainText('OnDeviceUnavailableError');
   expect(cloudCalls).toEqual([]);

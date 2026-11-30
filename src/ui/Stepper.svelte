@@ -6,6 +6,7 @@
   marks the current one for assistive technology.
 -->
 <script lang="ts">
+  import { t } from '../lib/i18n/index.svelte';
   import type { StepState } from './types';
 
   type Props = {
@@ -17,14 +18,14 @@
     labels?: boolean;
   };
 
-  let { steps, tone = 'light', stop = false, label = 'Case progress' }: Props = $props();
+  let { steps, tone = 'light', stop = false, label }: Props = $props();
 </script>
 
-<ol class="stepper {tone}" class:stop aria-label={label}>
+<ol class="stepper {tone}" class:stop aria-label={label ?? t('ui.stepper.label')}>
   {#each steps as step (step.label)}
     <li class={step.state} aria-current={step.state === 'current' ? 'step' : undefined}>
       <span class="dot" aria-hidden="true"></span>
-      <span class="name">{#if step.href}<a href={step.href}>{step.label}</a>{:else}{step.label}{/if}<span class="visually-hidden">{step.state === 'done' ? ', done' : ''}</span></span>
+      <span class="name">{#if step.href}<a href={step.href}>{step.label}</a>{:else}{step.label}{/if}<span class="visually-hidden">{step.state === 'done' ? t('ui.stepper.done') : ''}</span></span>
     </li>
   {/each}
 </ol>

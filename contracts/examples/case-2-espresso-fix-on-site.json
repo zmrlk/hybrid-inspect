@@ -272,8 +272,8 @@
         "warranty": {
           "status": "COVERED",
           "reason": "Gasket replacement is a listed partner task.",
-          "pdfPage": 2,
-          "quote": "Group gaskets are wear parts and may be replaced by an authorized partner.",
+          "pdfPage": 4,
+          "quote": "Replacing a group gasket with BRV-GSK-58 does not void the warranty.",
           "parts": [
             {
               "partNumber": "BRV-GSK-58",

@@ -1,3 +1,4 @@
+import { strings as s } from './strings';
 import type { AppContext, AppSession } from '../../../app/context.svelte';
 import type { DocOf, Repository } from '../../../data/repository';
 import type { SharedCase, VisitOutcome } from '../../../domain';
@@ -98,19 +99,19 @@ export function createVisitFlow(data: VisitData, repo: Repository, session: AppS
     try {
       await action();
       const next = await loadVisit(repo, current.shared.id, session.membership.technicianId, session.membership.networkId);
-      if (!next) throw new Error('The visit is no longer available.');
+      if (!next) throw new Error(s.visitUnavailable);
       current = next;
       form.consent = false;
       form.editingEvidence = false;
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Could not confirm the save. Try again.';
+      error = cause instanceof Error ? cause.message : s.saveError;
       form.consent = false;
     } finally { busy = false; }
   }
 
   function validatePart() {
     if (showDisposition && ['van', 'site', 'returned'].includes(form.disposition) && !form.partNumber.trim())
-      throw new Error('Enter the number of the retained part.');
+      throw new Error(s.partNumberRequired);
   }
 
   return {
@@ -126,9 +127,9 @@ export function createVisitFlow(data: VisitData, repo: Repository, session: AppS
     },
     preview: () => localReport(current, completed ? current.visit : { outcome: form.outcome, partsUsed: lines }, drafts),
     save: () => write(async () => {
-      if (!editable) throw new Error('This visit is not on site.');
+      if (!editable) throw new Error(s.notOnSite);
       const outcome = form.outcome;
-      if (!outcome) throw new Error('Choose the visit outcome before saving.');
+      if (!outcome) throw new Error(s.outcomeRequired);
       validatePart();
       const draft = form.withClaim && !current.claim && claim ? await assessedDraft(current, claim) : null;
       await completeVisit(repo, current, outcome, lines, draft);
@@ -141,12 +142,12 @@ export function createVisitFlow(data: VisitData, repo: Repository, session: AppS
       form.consent = false;
     },
     saveEvidence: () => write(async () => {
-      if (!canSend || !form.editingEvidence || !claim) throw new Error('This draft cannot be edited.');
+      if (!canSend || !form.editingEvidence || !claim) throw new Error(s.editUnavailable);
       validatePart();
       await saveDraftEvidence(repo, current, session, await assessedDraft(current, claim));
     }),
     submit: () => write(async () => {
-      if (!canSubmit) throw new Error('Review the claim and confirm any missing evidence before sending.');
+      if (!canSubmit) throw new Error(s.reviewRequired);
       await sendClaim(repo, current, session, form.consent);
     }),
   };

@@ -9,12 +9,26 @@
       "pattern": "^[A-Za-z0-9_-]{1,64}$"
     },
     "visitId": {
-      "type": "string",
-      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "workOrderId": {
-      "type": "string",
-      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "deviceId": {
       "type": "string",
@@ -598,6 +612,9 @@
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?Z$",
               "format": "date-time"
+            },
+            "offline": {
+              "type": "boolean"
             }
           },
           "required": [

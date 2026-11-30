@@ -65,6 +65,9 @@ export function checkApproval({ sharedCase, audit, image }: CaseApproval): CaseA
   const c = parse(SharedCaseSpec, sharedCase, 'cases');
   const a = parse(AuditEventSpec, audit, 'audit');
   const img = image && parse(CaseImageSpec, image, 'image');
+  if (Boolean(c.visitId) !== Boolean(c.workOrderId) || (!c.visitId && c.payload.site !== null)) {
+    throw new Error('An independent case must omit both assignment references and the customer site.');
+  }
   const auditId = `${c.id}__approved`;
   if (a.id !== auditId || a.action !== 'payload.approved' || a.target.kind !== 'case' || a.target.id !== c.id) {
     throw new Error(`audit entry must be ${auditId} for payload.approved of case ${c.id}`);
@@ -73,6 +76,19 @@ export function checkApproval({ sharedCase, audit, image }: CaseApproval): CaseA
     throw new Error('image does not match the approved payload');
   }
   return { sharedCase: c, audit: a, image: img };
+}
+
+export function scheduledOrder(expected: WorkOrder, current: WorkOrder | null, visit: Visit, previous: Visit | null, creating: boolean): WorkOrder {
+  if (creating ? current !== null : !current || current.status !== expected.status ||
+    current.visitIds.length !== expected.visitIds.length || current.visitIds.some((id, i) => id !== expected.visitIds[i])) {
+    throw new Error('The work order has changed.');
+  }
+  const order = current ?? expected;
+  if (order.visitIds.length && (!previous || !['completed', 'cancelled'].includes(previous.status))) {
+    throw new Error('The current visit is still open.');
+  }
+  if (visit.sequence !== (previous?.sequence ?? 0) + 1 || visit.workOrderId !== order.id) throw new Error('Invalid visit sequence.');
+  return parse(WorkOrderSpec, { ...order, status: 'scheduled', assignedTechnicianId: visit.technicianId, visitIds: [...order.visitIds, visit.id] }, 'workOrders');
 }
 
 export interface CloseVisitRequest {
@@ -167,6 +183,7 @@ export interface Repository {
   get<C extends CollectionName>(collection: C, key: string): Promise<DocOf<C> | null>;
   list<C extends CollectionName>(collection: C, where?: Where<C>): Promise<DocOf<C>[]>;
   put<C extends CollectionName>(collection: C, doc: DocOf<C>): Promise<void>;
+  scheduleVisit(expected: WorkOrder, visit: Visit, creating: boolean): Promise<void>;
   remove(collection: CollectionName, key: string): Promise<void>;
   subscribe<C extends CollectionName>(collection: C, where: Where<C>, onChange: (docs: DocOf<C>[]) => void): Unsubscribe;
   subscribeDoc<C extends CollectionName>(collection: C, key: string, onChange: (doc: DocOf<C> | null) => void): Unsubscribe;

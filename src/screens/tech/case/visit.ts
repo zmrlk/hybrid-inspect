@@ -1,3 +1,4 @@
+import { strings as s } from './strings';
 import type { AppContext } from '../../../app/context.svelte';
 import type { ActiveCaseDraft, Device, SharedCase, Visit, WorkOrder } from '../../../domain';
 import { assertTransition } from '../../../domain';
@@ -18,11 +19,12 @@ function linked(record: Pick<ActiveCaseDraft, 'visitId' | 'workOrderId' | 'devic
 }
 
 /** Today uses the visit id until there is a case. Every link must resolve within the technician's assignment. */
-export async function readVisitCase(app: AppContext): Promise<VisitCase | null> {
+export async function readVisitCase(app: AppContext, loadedDraft?: ActiveCaseDraft | null): Promise<VisitCase | null> {
   const { repo, activeCaseId: id, technicianId } = app;
   if (!technicianId) return null;
   const [shared = null] = await repo.list('cases', { technicianId, id });
-  const draft = shared ? null : await app.drafts.load(id);
+  if (shared && !shared.visitId) return null;
+  const draft = loadedDraft === undefined ? (shared ? null : await app.drafts.load(id)) : loadedDraft;
   const visitId = shared?.visitId ?? draft?.visitId ?? id;
   const [visit] = await repo.list('visits', { technicianId, id: visitId });
   if (!visit) return null;
@@ -34,17 +36,28 @@ export async function readVisitCase(app: AppContext): Promise<VisitCase | null> 
   return { id, visit, order, device, shared, draft };
 }
 
-export const stages = ['Arrive', 'Capture', 'Check', 'Leaves', 'Decision', 'Close'];
+export const stages = ['case.step.arrive', 'case.step.capture', 'case.step.check', 'case.step.leaves', 'case.step.decision', 'case.step.close'] as const;
+
+type CopyKey = Extract<keyof typeof s, string>;
+
+function action(index: number, title: CopyKey, first: CopyKey, second: CopyKey, label: CopyKey, route: string) {
+  return {
+    index, route,
+    get title() { return s[title]; },
+    get items() { return [s[first], s[second]]; },
+    get label() { return s[label]; },
+  };
+}
 
 const actions = {
-  arrive: { index: 0, title: 'Confirm arrival', items: ['Match the serial number on the device.', 'Confirm the reported symptom with the site contact.'], label: 'Confirm arrival', route: '' },
-  capture: { index: 1, title: 'Capture the device', items: ['Photograph the device or its nameplate.', 'Add a short note about the reported fault.'], label: 'Open Capture', route: '#/tech/capture' },
-  retake: { index: 1, title: 'Retake the photo', items: ['Keep the device and nameplate in focus.', 'Replace the original photo before running the check again.'], label: 'Retake photo', route: '#/tech/capture' },
-  check: { index: 2, title: 'Check the photo', items: ['Check the photo quality and device details.', 'Review the local service card and any privacy findings.'], label: 'Open Check', route: '#/tech/check' },
-  mask: { index: 3, title: 'Prepare the export', items: ['Review personal details in the photo and note.', 'Mask the photo and check the resulting copy.'], label: 'Review masks', route: '#/tech/mask' },
-  approve: { index: 3, title: 'Approve the export', items: ['Review the masked photo and service card.', 'Approve the details you want to share.'], label: 'Review export', route: '#/tech/approve' },
-  decision: { index: 4, title: 'Review the service decision', items: ['Open the approved case.', 'Review the decision and its manufacturer sources.'], label: 'Open Decision', route: '#/tech/decision' },
-  close: { index: 5, title: 'Record the visit outcome', items: ['Review what was done during this visit.', 'Record the outcome and any follow-up.'], label: 'Open Close', route: '#/tech/close' },
+  arrive: action(0, 'confirmArrival', 'arrivalSerial', 'arrivalSymptom', 'confirmArrival', ''),
+  capture: action(1, 'captureTitle', 'capturePhoto', 'captureNote', 'openCapture', '#/tech/capture'),
+  retake: action(1, 'retakeTitle', 'retakeFocus', 'retakeReplace', 'retakePhoto', '#/tech/capture'),
+  check: action(2, 'checkTitle', 'checkDetails', 'checkPrivacy', 'openCheck', '#/tech/check'),
+  mask: action(3, 'maskTitle', 'maskReview', 'maskPhoto', 'reviewMasks', '#/tech/mask'),
+  approve: action(3, 'approveTitle', 'approveReview', 'approveDetails', 'reviewExport', '#/tech/approve'),
+  decision: action(4, 'decisionTitle', 'decisionCase', 'decisionSources', 'openDecision', '#/tech/decision'),
+  close: action(5, 'closeTitle', 'closeWork', 'closeOutcome', 'openClose', '#/tech/close'),
 };
 
 export function nextAction({ visit, order, shared, draft }: VisitCase) {
@@ -79,7 +92,7 @@ export async function continueVisit(app: AppContext, displayed: VisitCase) {
   const current = await readVisitCase(app);
   if (!current || app.activeCaseId !== displayed.id || app.repo !== repo || current.visit.id !== displayed.visit.id
       || current.order.id !== displayed.order.id || current.device.id !== displayed.device.id
-      || !app.session.can('case.capture')) throw new Error('Visit unavailable');
+      || !app.session.can('case.capture')) throw new Error(s.visitUnavailable);
   const action = nextAction(current);
   if (!action || action !== nextAction(displayed)) return '';
   if (action === actions.arrive) {

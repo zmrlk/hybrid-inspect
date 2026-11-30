@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { strings as s } from './strings';
   import { useApp } from '../../../app/context.svelte';
   import type { Device } from '../../../domain';
   import { Avatar, Badge, Button, Card, Field, ListRow, NumberSafeText, Text } from '../../../ui';
@@ -12,14 +13,30 @@
   });
 
   let deviceId = $state<string | null>(null);
-  let record = $state<DeviceRecord | null>(null);
+  let record = $state.raw<DeviceRecord | null>(null);
   let status = $state<'loading' | 'ready' | 'unavailable' | 'search'>('loading');
   let query = $state('');
   let results = $state<Device[]>([]);
 
+  // Only the case's Device history link opens the case device; the menu entry opens the search.
+  const caseLinked = () => new URLSearchParams(location.hash.split('?')[1] ?? '').get('from') === 'case';
+  let fromCase = $state(caseLinked());
+  $effect(() => {
+    const sync = () => { fromCase = caseLinked(); };
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  });
+
   $effect(() => {
     let current = true;
-    void deviceOfCase(app.repo, app.activeCaseId).then(id => {
+    if (!fromCase) {
+      const url = new URL(location.href);
+      if (url.searchParams.has('case')) {
+        url.searchParams.delete('case');
+        history.replaceState(history.state, '', url);
+      }
+    }
+    void (fromCase ? deviceOfCase(app.repo, app.activeCaseId) : Promise.resolve(null)).then(id => {
       if (!current) return;
       deviceId = id;
       if (!id) status = 'search';
@@ -72,41 +89,41 @@
 </script>
 
 {#if status === 'loading'}
-  <Text as="p" variant="body"><span role="status">Opening device…</span></Text>
+  <Text as="p" variant="body"><span role="status">{s.opening}</span></Text>
 {:else if status === 'ready' && record}
   {@const { device, pack, history, stock } = record}
   {@const name = [pack?.manufacturer, device.model].filter(Boolean).join(' ')}
   {@const serialMatch = device.serialOnWarrantyCard === null ? null : device.serialOnWarrantyCard === device.serialNumber}
   <header class="top">
     <div class="title">
-      <Button variant="link" icon="back" onclick={search}>Devices</Button>
+      <Button variant="link" icon="back" onclick={search}>{s.devicesTitle}</Button>
       <Text as="h1" variant="title">{name}</Text>
       <Badge tone="neutral" mono>{device.serialNumber}</Badge>
     </div>
-    {#if canCreate}<Button variant="primary" href="#/network/dispatch">New work order</Button>{/if}
+    {#if canCreate}<Button variant="primary" href={`#/network/dispatch?device=${encodeURIComponent(device.id)}`}>{s.createOrder}</Button>{/if}
   </header>
 
   <div class="columns">
-    <Card label="Device">
+    <Card label={s.deviceTitle}>
       <div class="stack">
-        <Text as="h2" variant="eyebrow">Device</Text>
-        <Text as="p" variant="body"><Text variant="body" tone="muted">Model:</Text> <strong>{name}</strong></Text>
-        <Text as="p" variant="body"><Text variant="body" tone="muted">Serial:</Text> <Text variant="body" mono>{device.serialNumber}</Text>
-          {#if serialMatch === true}<Badge tone="success">Match</Badge>
-          {:else if serialMatch === false}<Badge tone="attention">Card: {device.serialOnWarrantyCard}</Badge>{/if}</Text>
-        {#if device.commissionedAt}<Text as="p" variant="body"><Text variant="body" tone="muted">Commissioned:</Text> {day(device.commissionedAt)}</Text>{/if}
-        <Text as="p" variant="body"><Text variant="body" tone="muted">Warranty:</Text> {device.warrantyUntil ? day(device.warrantyUntil) : 'None'}</Text>
-        <Text as="p" variant="body"><Text variant="body" tone="muted">Owner PII:</Text> <Badge tone="neutral">On partner phone</Badge></Text>
+        <Text as="h2" variant="eyebrow">{s.deviceTitle}</Text>
+        <Text as="p" variant="body"><Text variant="body" tone="muted">{s.modelLabel}</Text> <strong>{name}</strong></Text>
+        <Text as="p" variant="body"><Text variant="body" tone="muted">{s.serialLabel}</Text> <Text variant="body" mono>{device.serialNumber}</Text>
+          {#if serialMatch === true}<Badge tone="success">{s.serialMatch}</Badge>
+          {:else if serialMatch === false}<Badge tone="attention">{s.cardSerial(device.serialOnWarrantyCard!)}</Badge>{/if}</Text>
+        {#if device.commissionedAt}<Text as="p" variant="body"><Text variant="body" tone="muted">{s.commissionedLabel}</Text> {day(device.commissionedAt)}</Text>{/if}
+        <Text as="p" variant="body"><Text variant="body" tone="muted">{s.warrantyLabel}</Text> {device.warrantyUntil ? day(device.warrantyUntil) : s.noWarranty}</Text>
+        <Text as="p" variant="body"><Text variant="body" tone="muted">{s.ownerPrivacy}</Text> <Badge tone="neutral">{s.onPhone}</Badge></Text>
       </div>
     </Card>
 
-    <Card label="Service history">
+    <Card label={s.historyTitle}>
       <div class="stack">
-        <Text as="h2" variant="eyebrow">Service history ({history.length} {history.length === 1 ? 'visit' : 'visits'})</Text>
+        <Text as="h2" variant="eyebrow">{s.historyCount(history.length)}</Text>
         {#if history.length === 0}
-          <Text as="p" variant="body" tone="muted">No service history</Text>
+          <Text as="p" variant="body" tone="muted">{s.emptyHistory}</Text>
         {:else}
-          <ol class="stack" aria-label="Service history">
+          <ol class="stack" aria-label={s.historyTitle}>
             {#each history as row, i (row.id)}
               <li class="entry">
                 <Avatar initials={String(i + 1)} emphasis={i === 0} />
@@ -130,21 +147,21 @@
       </div>
     </Card>
 
-    <Card label="Pack and stock">
+    <Card label={s.packAndStock}>
       <div class="stack">
         {#if pack}
           <Card tone="inset">
             <div class="stack">
-              <Text as="h2" variant="eyebrow">Pack</Text>
-              <Text as="p" variant="body"><strong>{pack.manufacturer} Pack v{pack.version}</strong></Text>
-              <span class="start"><Button variant="link" href="#/network/library">Open Library →</Button></span>
+              <Text as="h2" variant="eyebrow">{s.packTitle}</Text>
+              <Text as="p" variant="body"><strong>{s.packVersion(pack.manufacturer, pack.version)}</strong></Text>
+              <span class="start"><Button variant="link" href="#/network/library">{s.openLibrary}</Button></span>
             </div>
           </Card>
         {/if}
         {#if canStock}<Card tone="inset">
           <div class="stack">
-            <Text as="h2" variant="eyebrow">Warehouse stock</Text>
-            {#if stock.length === 0}<Text as="p" variant="caption" tone="muted">None in warehouse</Text>{/if}
+            <Text as="h2" variant="eyebrow">{s.stockTitle}</Text>
+            {#if stock.length === 0}<Text as="p" variant="caption" tone="muted">{s.emptyStock}</Text>{/if}
             {#each stock as line (line.id)}
               <ListRow compact trailingStrong title="{line.partNumber} {line.name}">
                 {#snippet trailing()}{line.qty}{/snippet}
@@ -157,16 +174,16 @@
   </div>
 {:else}
   <header class="top">
-    <Text as="h1" variant="title">Devices</Text>
+    <Text as="h1" variant="title">{s.devicesTitle}</Text>
   </header>
   <div class="search stack">
-    {#if status === 'unavailable'}<Text as="p" variant="body"><span role="status">Device unavailable</span></Text>{/if}
-    <Field search label="Search serial number" placeholder="Search serial number" bind:value={query} />
+    {#if status === 'unavailable'}<Text as="p" variant="body"><span role="status">{s.unavailable}</span></Text>{/if}
+    <Field search label={s.serialSearch} placeholder={s.serialSearch} bind:value={query} />
     {#if query.trim() && results.length === 0}
-      <Text as="p" variant="body" tone="muted"><span role="status">No device with this serial number</span></Text>
+      <Text as="p" variant="body" tone="muted"><span role="status">{s.noResults}</span></Text>
     {/if}
     {#if results.length > 0}
-      <ul class="stack" aria-label="Devices found">
+      <ul class="stack" aria-label={s.resultsTitle}>
         {#each results as d (d.id)}
           <li><ListRow title={d.model} meta={d.serialNumber} onclick={() => { deviceId = d.id; }} /></li>
         {/each}

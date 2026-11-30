@@ -3,27 +3,12 @@
  * Run: `firebase emulators:exec --only auth,firestore --project carnet-c6be0 "npx playwright test screens/network/_shell/firestore.spec.ts"`.
  * Without the emulators the file is skipped; it never reaches the real project.
  */
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
+import { firestoreDevice, hasFirestoreEmulators } from '../../../firestoreDevice';
 import { walkthroughRecords } from './walkthrough';
 
-const authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
-const firestoreHost = process.env.FIRESTORE_EMULATOR_HOST;
-const LOOPBACK = new Set(['localhost', '127.0.0.1']);
-
-test.skip(!(authHost && firestoreHost), 'Run inside `firebase emulators:exec --only auth,firestore`.');
-
-async function device(browser: Browser): Promise<Page> {
-  const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
-  await context.addInitScript(([auth, firestore]) => {
-    // Debug mode keeps App Check from loading reCAPTCHA; the emulators ignore App Check.
-    Object.assign(globalThis, {
-      __FIREBASE_DEFAULTS__: { emulatorHosts: { auth, firestore } }, FIREBASE_APPCHECK_DEBUG_TOKEN: 'emulator-only',
-    });
-  }, [authHost!, firestoreHost!].map((host) => host.replace('127.0.0.1', 'localhost')));
-  await context.route((url) => !LOOPBACK.has(url.hostname), (route) => route.abort());
-  return context.newPage();
-}
+test.skip(!hasFirestoreEmulators, 'Run inside `firebase emulators:exec --only auth,firestore`.');
 
 test('the sandbox owner sees rail counts read through the Firestore rules', async ({ browser }, info) => {
   test.setTimeout(120_000);
@@ -34,7 +19,7 @@ test('the sandbox owner sees rail counts read through the Firestore rules', asyn
   const devices = seed.devices!.filter(d => d.networkId === networkId).length;
   const library = seed.docLibrary!.filter(d => d.networkId === networkId && d.status === 'verified').length;
 
-  const page = await device(browser);
+  const page = await firestoreDevice(browser);
   const errors: string[] = [];
   page.on('console', (m) => { if (/permission-denied|insufficient permissions/i.test(m.text())) errors.push(m.text()); });
   await page.goto('/');

@@ -5,16 +5,20 @@
   technician confirms each interlock, and compare the readings before and after.
 -->
 <script lang="ts">
+  import { strings as s } from './strings';
   import { formatDuration } from '../../../lib/components/aiSource';
   import type { ScreenRoute } from '../../../app/router';
-  import type { SharedCase } from '../../../domain';
+  import type { ServiceDecision, SharedCase } from '../../../domain';
   import { caseCode } from '../../../lib/format/caseCode';
+  import { t } from '../../../lib/i18n/index.svelte';
   import {
     Badge, Banner, Button, Card, CheckItem, EmptyState, CitationCard, Redacted, SideNav, Table, Text, VerdictCard, type IconName, type NavItem,
   } from '../../../ui';
   import { useAssignedCase } from '../decision/case.svelte';
+  import { refusalReasons } from '../../../rules/qualifications/eligible';
   import { watchRecord } from '../decision/record.svelte';
-  import { localDay } from '../profile/presentation';
+  import { readStoredView } from '../approve/decision';
+  import { watchDecisionDay } from '../decision/day.svelte';
   import { approve, connect, DEMO_EXPORT, diagnoseLive, prepareWrite, sanitize, service, station, write } from './session.svelte';
   import {
     actionSteps, comparison, diagnosisReason, interlocks, KIND_LABELS, prefixLabel, qualificationBadge, removalLabel, STEPS, thresholdLabel,
@@ -46,31 +50,48 @@
   const go = (path: StepPath) => { location.hash = path; };
   const nav: NavItem[] = $derived([
     ...STEPS.map(s => ({ href: '#' + s.path, label: s.label, icon: s.icon as IconName, current: s.path === step })),
-    { href: '#/tech/today', label: 'Phone 390', icon: 'camera' },
-    { href: '#/network/queue', label: 'Network 1440', icon: 'box' },
+    { href: '#/tech/today', label: s.phoneNav, icon: 'camera' },
+    { href: '#/network/queue', label: s.networkNav, icon: 'box' },
   ]);
 
   const identify = $derived(station.imported?.identify);
   const plate = $derived(record?.payload.device.serialNumber ?? null);
   const code = $derived(record ? caseCode(record as SharedCase) : '');
-  // A live cloud diagnosis of the approved card replaces the decision stored on the case, badge included.
-  const decision = $derived(station.diagnosis
-    ? { ...station.diagnosis, kind: station.diagnosis.nextStep }
-    : record?.decision ?? null);
+  let stored = $state.raw<ServiceDecision | null>(null);
+  $effect(() => {
+    stored = null;
+    const shared = record;
+    const currentOrder = order.current;
+    let active = true;
+    if (shared?.decision && currentOrder) void readStoredView(app.repo, shared, shared.decision, currentOrder).then(view => {
+      if (active) stored = view.decision;
+    }).catch(() => {});
+    return () => { active = false; };
+  });
+  const live = $derived(station.diagnosisCaseId === record?.id ? station.diagnosis : null);
+  const decision = $derived(stored && stored.kind !== 'stop' && !stored.stopRuleIds.length && live
+    ? { ...live, kind: live.nextStep } : stored);
   const action = watchRecord(repo, 'fieldActions', () => decision?.fieldActionId ?? null);
-  const manual = watchRecord(repo, 'docLibrary', () => action.current?.source.docId ?? station.diagnosis?.citation.docId ?? null);
+  const manual = watchRecord(repo, 'docLibrary', () => action.current?.source.docId ?? station.diagnosis?.citation?.docId ?? null);
   const profile = $derived(station.profile);
   const value = (key: string) => station.imported?.readings.find(r => r.key === key)?.value;
 
+  const order = watchRecord(repo, 'workOrders', () => record?.workOrderId ?? null);
+  const day = watchDecisionDay();
+  const repairAllowed = $derived(decision?.kind === 'fix_on_site' && !decision.stopRuleIds.length
+    && action.current?.status === 'approved' && !!action.current.approvedBy
+    && decision.steps.length === action.current.steps.length && decision.steps.every((step, i) => step === action.current?.steps[i])
+    && order.current && pack.current && action.current && tech.current
+    && !refusalReasons(tech.current, action.current, day.current).length);
   const dtLimit = $derived(action.current?.thresholds?.find(t => t.reading === 'sensor.evaporator_delta_k'));
   const resetLimit = $derived(profile?.settings.find(s => s.key === 'fault.reset')?.conditions.find(c => c.reading === 'sensor.hp_bar'));
   const tiles = $derived(profile ? [
-    { label: 'Fault', value: value('fault.active') ?? '—', caption: '> 30 bar' },
-    { label: 'Evaporator ΔT', value: withUnit(profile, 'sensor.evaporator_delta_k', value('sensor.evaporator_delta_k')), caption: dtLimit ? `Limit ${thresholdLabel(dtLimit)}` : '' },
-    { label: 'High pressure', value: withUnit(profile, 'sensor.hp_bar', value('sensor.hp_bar')), caption: resetLimit ? `Reset < ${resetLimit.value} bar` : '' },
-    { label: 'Fan speed', value: withUnit(profile, 'sensor.fan_rpm', value('sensor.fan_rpm')), caption: '550–800 rpm' },
-    { label: 'Compressor', value: withUnit(profile, 'counter.compressor_hours', value('counter.compressor_hours')), caption: `${withUnit(profile, 'counter.starts', value('counter.starts'))} starts` },
-    { label: 'Dry-run', value: `${value('counter.dry_run_minutes') ?? '—'} min`, caption: value('counter.dry_run_minutes') === '0' ? 'OK' : 'Check' },
+    { label: s.fault, value: value('fault.active') ?? '—', caption: '> 30 bar' },
+    { label: s.evaporator, value: withUnit(profile, 'sensor.evaporator_delta_k', value('sensor.evaporator_delta_k')), caption: dtLimit ? s.threshold(thresholdLabel(dtLimit)) : '' },
+    { label: s.pressure, value: withUnit(profile, 'sensor.hp_bar', value('sensor.hp_bar')), caption: resetLimit ? s.resetLimit(resetLimit.value) : '' },
+    { label: s.fan, value: withUnit(profile, 'sensor.fan_rpm', value('sensor.fan_rpm')), caption: '550–800 rpm' },
+    { label: s.compressor, value: withUnit(profile, 'counter.compressor_hours', value('counter.compressor_hours')), caption: s.starts(withUnit(profile, 'counter.starts', value('counter.starts'))) },
+    { label: s.dryRun, value: `${value('counter.dry_run_minutes') ?? '—'} min`, caption: value('counter.dry_run_minutes') === '0' ? s.normalReading : s.checkValue },
   ] : []);
 
   const rawLines = $derived.by(() => {
@@ -79,14 +100,14 @@
     const shown = new Set(['identify.model', 'identify.serial', 'read.state.compressor', 'read.fault.active', 'read.sensor.hp_bar',
       'read.sensor.evaporator_delta_k', 'read.sensor.fan_rpm', 'read.counter.compressor_hours']);
     const lines = x.lines.filter(l => shown.has(l.split('=')[0]));
-    return [...lines, '', '# Private keys (stripped on laptop):', ...x.siteData.map(e => x.lines[e.line - 1])];
+    return [...lines, '', s.privateKeys, ...x.siteData.map(e => x.lines[e.line - 1])];
   });
 
   const stripped = $derived((station.imported?.siteData ?? []).map(e => {
     const [label, tone] = removalLabel((station.clean?.removals ?? []).filter(r => r.line === e.line).map(r => r.reason));
     return { line: e.line, key: `${e.section}.${e.key}`, width: Math.min(160, 8 * e.value.length), label, tone };
   }));
-  const onDevice = $derived(!!station.clean?.notes.some(n => n.origin === 'on_device'));
+  const noteOrigin = $derived(station.clean?.notes.find(note => note.origin)?.origin);
   const outgoing = $derived(station.card ? JSON.stringify({
     model: station.card.model, serial: station.card.serial,
     ...Object.fromEntries(station.card.readings.map(r => [r.key, r.value])),
@@ -97,15 +118,16 @@
   const work = $derived(station.effects.find(e => e.actionId === action.current?.id) ?? null);
   const serviced = $derived(!!work && station.serviced === work.actionId);
   const steps = $derived(action.current ? actionSteps(action.current, serviced, !!station.after) : []);
-  const qualification = $derived(action.current && tech.current
-    ? qualificationBadge(action.current.requiredQualifications, tech.current.certifications, localDay(new Date())) : null);
+  const qualificationAction = watchRecord(repo, 'fieldActions', () => decision?.fieldActionId ?? record?.decision?.fieldActionId ?? null);
+  const qualification = $derived(qualificationAction.current && tech.current
+    ? qualificationBadge(qualificationAction.current.requiredQualifications, tech.current.certifications, day.current) : null);
   const glyph = { done: '✓', current: '→', todo: '○' } as const;
 
   const checks = $derived(profile && station.proposals[0] && station.current
     ? interlocks(station.proposals[0], profile, station.current) : []);
   let confirmed = $state<string[]>([]);
   $effect(() => { void station.proposals; confirmed = []; });
-  const mayWrite = $derived(checks.length > 0 && (!work || serviced) && checks.every(c => c.met && confirmed.includes(c.label)) && !station.busy);
+  const mayWrite = $derived(repairAllowed && checks.length > 0 && (!work || serviced) && checks.every(c => c.met && confirmed.includes(c.label)) && !station.busy);
 
   const rows = $derived(profile && station.before && station.after ? comparison(profile, station.before, station.after) : []);
   const result = $derived(profile && station.before && station.after ? verdict(profile, station.before, station.after) : null);
@@ -116,23 +138,23 @@
       await diagnoseLive(app.repo, record, new URLSearchParams(location.search).get('demo') === 'fixture');
       go('/tech/device/diagnose');
     }
-    else if (step === '/tech/device/diagnose' && action.current && prepareWrite(action.current)) go('/tech/device/write');
+    else if (step === '/tech/device/diagnose' && repairAllowed && action.current && prepareWrite(action.current)) go('/tech/device/write');
     else if (step === '/tech/device/write' && record && app.technicianId && mayWrite) {
       const member = app.session.membership;
       const ctx = { networkId: member.networkId, actor: { uid: member.uid, roleIds: member.roleIds, technicianId: app.technicianId }, at: new Date().toISOString() };
       if (await write(app.repo, ctx, record.deviceId, app.technicianId)) go('/tech/device/verify');
     }
   }
-  const head: Record<StepPath, { title: string; button: string }> = {
-    '/tech/device': { title: 'Read & Identify', button: 'Sanitize log →' },
-    '/tech/device/sanitize': { title: 'Log Sanitization', button: 'Approve telemetry →' },
-    '/tech/device/diagnose': { title: 'Cloud Diagnosis', button: 'Open simulator →' },
-    '/tech/device/write': { title: 'Simulator Write', button: 'Write reset →' },
-    '/tech/device/verify': { title: 'Before / After', button: 'Attach & close →' },
-  };
+  const head: Record<StepPath, { title: string; button: string }> = $derived({
+    '/tech/device': { title: s.readTitle, button: s.sanitize },
+    '/tech/device/sanitize': { title: s.sanitizeTitle, button: s.approveTelemetry },
+    '/tech/device/diagnose': { title: s.diagnosisTitle, button: s.openSimulator },
+    '/tech/device/write': { title: s.writeTitle, button: s.writeReset },
+    '/tech/device/verify': { title: s.compareTitle, button: s.attachClose },
+  });
   const blocked = $derived(station.busy || (
     step === '/tech/device' ? !pack.current || !station.imported
-    : step === '/tech/device/diagnose' ? decision?.kind !== 'fix_on_site' || !action.current
+    : step === '/tech/device/diagnose' ? !repairAllowed
     : step === '/tech/device/write' ? !mayWrite
     : false));
 </script>
@@ -142,10 +164,10 @@
 {/snippet}
 
 <div class="station">
-  <SideNav brand="RedactBay Station" label="Device station steps" items={nav}>
+  <SideNav brand={s.brand} label={s.stationSteps} items={nav}>
     {#snippet footer()}
       <Text as="p" variant="caption">{tech.current?.displayName ?? ''}</Text>
-      <Text as="p" variant="caption" tone="muted">RB-HP-1 · Simulator</Text>
+      <Text as="p" variant="caption" tone="muted">{s.simulatorFooter}</Text>
     {/snippet}
   </SideNav>
 
@@ -154,16 +176,17 @@
       <div class="row">
         <Text as="h1" variant="title">{head[step].title}</Text>
         {#if identify}<Badge tone="neutral">{identify.model} · {identify.serial}</Badge>{/if}
-        {#if step === '/tech/device'}<Badge tone="neutral">Read-only import</Badge>
+        {#if step === '/tech/device'}<Badge tone="neutral">{s.readOnly}</Badge>
         {:else if step === '/tech/device/sanitize'}
-          {#if onDevice}<Badge origin="on_device" detail="0 B sent" />{:else}<Badge tone="neutral">Rules only · 0 B sent</Badge>{/if}
+          {#if noteOrigin}<Badge origin={noteOrigin} detail={s.bytesSent} />{:else}<Badge tone="neutral">{s.rulesOnly}</Badge>{/if}
         {:else if step === '/tech/device/diagnose' && decision}
           <Badge origin={decision.origin} detail={decision.origin === 'in_cloud' ? formatDuration(decision.ms) : undefined} />
-        {:else if step === '/tech/device/write'}<Badge tone="neutral">Simulator · RB-HP-1</Badge>
-        {:else if result}<Badge tone={result.cleared ? 'success' : 'attention'}>{result.cleared ? 'Verified' : 'Not verified'}</Badge>{/if}
+        {:else if step === '/tech/device/write'}<Badge tone="neutral">{s.simulatorBadge}</Badge>
+        {:else if result}<Badge tone={result.cleared ? 'success' : 'attention'}>{result.cleared ? s.verified : s.unverified}</Badge>{/if}
       </div>
       <div class="row">
         <Text variant="caption" tone="muted">{code}</Text>
+        <Button variant="link" size="touch" href="#/tech/docs" icon="doc">{t('route./tech/docs')}</Button>
         {#if step === '/tech/device/verify' && !missing}
           <Button variant="primary" href="#/tech/close">{head[step].button}</Button>
         {:else if !missing}
@@ -172,20 +195,20 @@
       </div>
     </header>
 
-    {#if station.error}<Banner kind="stop" title="The station stopped">{station.error}</Banner>{/if}
+    {#if station.error}<Banner kind="stop" title={s.stationStopped}>{station.error}</Banner>{/if}
 
     {#if missing}
-      <EmptyState title="Read the controller first.">
-        {#snippet action()}<Button variant="primary" href="#/tech/device">Read & Identify</Button>{/snippet}
+      <EmptyState title={s.readFirst}>
+        {#snippet action()}<Button variant="primary" href="#/tech/device">{s.readTitle}</Button>{/snippet}
       </EmptyState>
     {:else}
     <div class="split">
       {#if step === '/tech/device'}
-        <Card label="Controller readings">
+        <Card label={s.readings}>
           <div class="stack">
             <div class="between">
-              <Text variant="eyebrow">Controller readings</Text>
-              {#if identify && plate}{@render tag(plate === identify.serial ? 'success' : 'attention', plate === identify.serial ? 'S/N match' : 'S/N mismatch')}{/if}
+              <Text variant="eyebrow">{s.readings}</Text>
+              {#if identify && plate}{@render tag(plate === identify.serial ? 'success' : 'attention', plate === identify.serial ? s.serialMatch : s.serialMismatch)}{/if}
             </div>
             <div class="tiles">
               {#each tiles as t (t.label)}
@@ -198,17 +221,17 @@
             </div>
           </div>
         </Card>
-        <Card label="Raw file">
+        <Card label={s.rawFile}>
           <div class="stack">
-            <Text variant="eyebrow">Raw file · {station.imported?.source.kind === 'file' ? station.imported.source.name : DEMO_EXPORT} ({station.imported?.siteData.length ?? 0} private keys)</Text>
+            <Text variant="eyebrow">{s.rawHeading(station.imported?.source.kind === 'file' ? station.imported.source.name : DEMO_EXPORT, station.imported?.siteData.length ?? 0)}</Text>
             <Card tone="inset"><div class="pre"><Text variant="body" mono>{rawLines.join('\n')}</Text></div></Card>
           </div>
         </Card>
 
       {:else if step === '/tech/device/sanitize'}
-        <Card label="Stays on laptop">
+        <Card label={s.localData}>
           <div class="stack">
-            <Text variant="eyebrow">Stays on laptop ({stripped.length} keys stripped)</Text>
+            <Text variant="eyebrow">{s.localHeading(stripped.length)}</Text>
             <Card tone="inset">
               <div class="stack">
                 {#each stripped as s (s.line)}
@@ -221,45 +244,46 @@
             </Card>
           </div>
         </Card>
-        <Card label="Leaves to network">
+        <Card label={s.sharedData}>
           <div class="stack">
-            <Text variant="eyebrow">Leaves to network ({station.card?.readings.length ?? 0} readings)</Text>
+            <Text variant="eyebrow">{s.sharedHeading(station.card?.readings.length ?? 0)}</Text>
             <Card tone="inset"><div class="pre"><Text variant="body" mono>{outgoing}</Text></div></Card>
           </div>
         </Card>
 
       {:else if step === '/tech/device/diagnose' && decision}
-        <Card label="Diagnosis">
+        <Card label={s.diagnosis}>
           <div class="stack">
-            <VerdictCard tone={decision.kind === 'fix_on_site' ? 'success' : 'stop'}
-              label={[KIND_LABELS[decision.kind], action.current?.displayCode, warrantyLabel(decision.warranty.status)].filter(Boolean).join(' · ')}
-              title={action.current?.title ?? decision.summary} detail={reason ?? (action.current ? decision.summary : undefined)} />
+            <VerdictCard tone={repairAllowed ? 'success' : 'stop'}
+              label={[KIND_LABELS[decision.kind === 'fix_on_site' && !repairAllowed ? 'escalate' : decision.kind], action.current?.displayCode, warrantyLabel(decision.warranty.status)].filter(Boolean).join(' · ')}
+              title={decision.kind === 'fix_on_site' && !repairAllowed ? s.stationStopped : action.current?.title ?? decision.summary} detail={reason ?? (action.current ? decision.summary : undefined)} />
             {#if action.current}
-              <CitationCard title={manual.current?.title ?? 'Manual'} page={action.current.source.pdfPage ?? '—'}
+              <CitationCard title={manual.current?.title ?? s.manual} page={action.current.source.pdfPage ?? '—'}
                 quote={action.current.source.quote} href={action.current.source.pdfPage ? `${action.current.source.url}#page=${action.current.source.pdfPage}` : undefined} />
-            {:else if station.diagnosis}
+            {:else if station.diagnosis?.citation}
               {@const c = station.diagnosis.citation}
-              <CitationCard title={manual.current?.title ?? 'Manual'} page={c.pdfPage ?? '—'} quote={c.quote} href={c.pdfPage ? `${c.url}#page=${c.pdfPage}` : undefined} />
+              <CitationCard title={manual.current?.title ?? s.manual} page={c.pdfPage ?? '—'} quote={c.quote} href={c.pdfPage ? `${c.url}#page=${c.pdfPage}` : undefined} />
             {/if}
             {#if decision.warranty.quote}
-              <CitationCard title="Warranty terms" page="{decision.warranty.pdfPage ?? '—'} · {warrantyLabel(decision.warranty.status)}" quote={decision.warranty.quote} />
+              <CitationCard title={s.warrantyTerms} page="{decision.warranty.pdfPage ?? '—'} · {warrantyLabel(decision.warranty.status)}" quote={decision.warranty.quote} />
             {/if}
           </div>
         </Card>
-        {#if action.current}
-        <Card label="Steps">
+        {#if qualification && !qualification.met}{@render tag('danger', qualification.text)}{/if}
+        {#if action.current && repairAllowed}
+        <Card label={s.steps}>
             <Card tone="inset">
               <div class="stack">
                 <div class="between">
-                  <Text variant="eyebrow">Steps · {action.current.displayCode}</Text>
+                  <Text variant="eyebrow">{s.stepsHeading(action.current.displayCode ?? '')}</Text>
                   {#if qualification}{@render tag(qualification.met ? 'success' : 'danger', qualification.text)}{/if}
                 </div>
                 <ol class="steps">
-                  {#each steps as s, i (i)}
-                    <li class="row" aria-current={s.state === 'current' ? 'step' : undefined}>
-                      <Text variant="body" tone={s.state === 'done' ? 'success' : s.state === 'current' && s.safety ? 'attention' : s.state === 'todo' ? 'muted' : 'default'}>{glyph[s.state]}</Text>
-                      <Text variant="body"><strong>{i + 1}.</strong> {s.label}</Text>
-                      <span class="visually-hidden">{s.state === 'done' ? 'done' : s.state === 'current' ? 'current step' : 'waiting'}</span>
+                  {#each steps as item, i (i)}
+                    <li class="row" aria-current={item.state === 'current' ? 'step' : undefined}>
+                      <Text variant="body" tone={item.state === 'done' ? 'success' : item.state === 'current' && item.safety ? 'attention' : item.state === 'todo' ? 'muted' : 'default'}>{glyph[item.state]}</Text>
+                      <Text variant="body"><strong>{i + 1}.</strong> {item.label}</Text>
+                      <span class="visually-hidden">{item.state === 'done' ? s.stepDone : item.state === 'current' ? s.stepCurrent : s.stepWaiting}</span>
                     </li>
                   {/each}
                 </ol>
@@ -268,12 +292,12 @@
         </Card>
         {/if}
 
-      {:else if step === '/tech/device/write' && profile}
-        <Card label="Supervised write">
+      {:else if step === '/tech/device/write' && profile && repairAllowed}
+        <Card label={s.supervisedWrite}>
           <div class="stack">
             <Card tone="inset">
               <div class="stack">
-                <div class="between">{@render tag('success', 'SIMULATOR ONLY')}<Text variant="caption" mono>{action.current?.displayCode ?? ''}</Text></div>
+                <div class="between">{@render tag('success', s.simulatorOnly)}<Text variant="caption" mono>{action.current?.displayCode ?? ''}</Text></div>
                 <div class="pre"><Text variant="body" mono>{station.proposals.map(p => `write.${p.key} = ${p.value}`).join('\n')}</Text></div>
               </div>
             </Card>
@@ -281,16 +305,16 @@
               <CheckItem label={work.label} checked={serviced} disabled={serviced || !app.technicianId}
                 onchange={on => { if (on && app.technicianId) service(work, app.technicianId); }} />
             {/if}
-            <Text variant="eyebrow">Safety interlocks</Text>
+            <Text variant="eyebrow">{s.safety}</Text>
             {#each checks as c (c.label)}
               <CheckItem label="{c.label} ({c.status})" checked={confirmed.includes(c.label)} disabled={!c.met}
                 onchange={on => { confirmed = on ? [...confirmed, c.label] : confirmed.filter(x => x !== c.label); }} />
             {/each}
           </div>
         </Card>
-        <Card label="Read-only key prefixes">
+        <Card label={s.readOnlyPrefixes}>
           <div class="stack">
-            <Text variant="eyebrow">Read-only key prefixes</Text>
+            <Text variant="eyebrow">{s.readOnlyPrefixes}</Text>
             <Card tone="inset">
               <div class="stack">
                 {#each profile.forbiddenWrites as f (f.prefix)}<Text as="p" variant="caption">{f.prefix}* · {prefixLabel(f)}</Text>{/each}
@@ -300,24 +324,24 @@
         </Card>
 
       {:else if step === '/tech/device/verify' && result}
-        <Card label="Before and after">
+        <Card label={s.comparison}>
           <div class="stack">
             <VerdictCard tone={result.cleared ? 'success' : 'attention'} label="" title={result.title} />
-            <Table caption="Readings before and after the write" hideCaption compact rowKey="key" {rows}
-              columns={[{ key: 'key', label: 'Key' }, { key: 'before', label: 'Before', nowrap: true }, { key: 'after', label: 'After', nowrap: true }, { key: 'status', label: 'Status', nowrap: true }]}>
+            <Table caption={s.comparisonCaption} hideCaption compact rowKey="key" {rows}
+              columns={[{ key: 'key', label: s.keyColumn }, { key: 'before', label: s.beforeColumn, nowrap: true }, { key: 'after', label: s.afterColumn, nowrap: true }, { key: 'status', label: s.statusColumn, nowrap: true }]}>
               {#snippet cell(row, col)}
                 {#if col.key === 'status'}{@render tag(row.tone, row.status)}{:else}{row[col.key]}{/if}
               {/snippet}
             </Table>
           </div>
         </Card>
-        <Card label="Case receipt">
+        <Card label={s.receipt}>
           <div class="stack">
-            <Text variant="eyebrow">Case receipt</Text>
+            <Text variant="eyebrow">{s.receipt}</Text>
             <Card tone="inset">
               <div class="stack">
-                <Text as="p" variant="body" mono>Case {code} · {action.current?.displayCode ?? ''} {result.cleared ? 'verified' : 'not verified'}</Text>
-                <Text as="p" variant="body" mono>Personal data attached: 0 B</Text>
+                <Text as="p" variant="body" mono>{s.caseReceipt(code, action.current?.displayCode ?? '', result.cleared)}</Text>
+                <Text as="p" variant="body" mono>{s.privacyReceipt}</Text>
               </div>
             </Card>
           </div>

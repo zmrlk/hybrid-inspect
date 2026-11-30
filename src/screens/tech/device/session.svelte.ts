@@ -1,3 +1,4 @@
+import { strings as s } from './strings';
 /**
  * One station session shared by the five step routes, so moving between L1–L5 keeps the import,
  * the simulator and the write results. A reload starts again at step 1: nothing of the raw export
@@ -33,6 +34,7 @@ class Station {
   card = $state.raw<DiagnosticCard | null>(null);
   approved = $state(false);
   /** Cloud diagnosis of the approved card; null while the pack has no page text to verify quotes. */
+  diagnosisCaseId = $state<string | null>(null);
   diagnosis = $state.raw<LiveDiagnosis | null>(null);
   /** Action whose physical work the technician confirmed on the simulator. */
   serviced = $state<string | null>(null);
@@ -71,7 +73,7 @@ export function connect(fetchFn: typeof fetch = fetch) {
   return run(async () => {
     const get = async (name: string) => {
       const res = await fetchFn(`${BASE}${name}`);
-      if (!res.ok) throw new Error(`Cannot load ${name}.`);
+      if (!res.ok) throw new Error(s.loadFailed(name));
       return res.text();
     };
     const [profileText, text, serviceText] = await Promise.all([get('rb-hp-1.profile.json'), get(DEMO_EXPORT), get('rb-hp-1.service.json')]);
@@ -89,7 +91,7 @@ export function connect(fetchFn: typeof fetch = fetch) {
 export function sanitize(pack: DevicePack) {
   return run(async () => {
     const { imported, profile } = station;
-    if (!imported || !profile) throw new Error('Read the controller first.');
+    if (!imported || !profile) throw new Error(s.readFirst);
     const clean = await sanitizeExport(imported);
     station.clean = clean;
     station.card = buildDiagnosticCard(clean, profile, pack);
@@ -117,10 +119,12 @@ export function diagnoseLive(repo: Repository, record: SharedCase, fixture: bool
     if (!card || !station.approved || fixture) return;
     const input = await decisionInput(repo, record, null);
     if (!input.documents.some((d) => d.pdf && d.pages?.length)) return;
+    station.diagnosisCaseId = null;
     station.diagnosis = await runCloud(async () => {
       if (navigator.onLine) await ensureSignedIn();
       return diagnose(card, input);
     });
+    station.diagnosisCaseId = record.id;
   });
 }
 
@@ -160,7 +164,7 @@ export function prepareWrite(action: FieldAction) {
 export function write(repo: Repository, ctx: AuditContext, deviceId: string, by: string) {
   return run(async () => {
     const { simulator, proposals: list } = station;
-    if (!simulator || !list.length) throw new Error('Nothing to write.');
+    if (!simulator || !list.length) throw new Error(s.nothingToWrite);
     const results: ExecuteResult[] = [];
     for (const proposal of list) {
       const { result } = await executeAudited(repo, ctx, deviceId, simulator, proposal, { confirmed: true, by });

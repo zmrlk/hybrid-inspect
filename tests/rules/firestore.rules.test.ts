@@ -350,3 +350,55 @@ describe('parts', () => {
     await denied(setDoc(doc(ownerA, 'parts/HX-CMP-01'), { name: 'Compressor' }));
   });
 });
+
+describe('network dispatch', () => {
+  it('keeps network planning inside the sandbox and the technician schedule inside its assignment', async () => {
+    const demo = 'demo_dispatch';
+    const foreign = 'demo_dispatch_other';
+    await seed(ownerA, 'uid-owner-a', demo);
+    await seed(ownerB, 'uid-owner-b', foreign);
+    const coordinator = client('uid-dispatch-coordinator');
+    const technician = client('uid-dispatch-technician');
+    const root = (db: Firestore) => doc(db, 'demos', demo);
+    const site = 'net_aurel';
+    const members = [
+      { db: coordinator, uid: 'uid-dispatch-coordinator', role: 'net_coordinator', technicianId: null },
+      { db: technician, uid: 'uid-dispatch-technician', role: 'technician', technicianId: 'tech_01' },
+    ] as const;
+    for (const member of members) {
+      const code = member.role.toUpperCase();
+      await setDoc(doc(root(ownerA), 'joinCodes', code), {
+        roleIds: [member.role], technicianId: member.technicianId, expiresAt: inMs(300_000), createdBy: 'uid-owner-a',
+      });
+      await setDoc(doc(root(member.db), 'memberships', member.uid), membership(member.uid, [member.role], member.technicianId, code));
+    }
+
+    const order = { ...hp.WorkOrder[0], id: 'dispatch_order', status: 'open', assignedTechnicianId: null, visitIds: [] };
+    const visit = { ...hp.Visit[0], id: 'dispatch_visit', workOrderId: order.id, technicianId: 'tech_03', status: 'planned' };
+    await setDoc(doc(root(coordinator), 'workOrders', order.id), order);
+    await setDoc(doc(root(coordinator), 'visits', visit.id), visit);
+    await updateDoc(doc(root(coordinator), 'workOrders', order.id), {
+      status: 'scheduled', assignedTechnicianId: visit.technicianId, visitIds: [visit.id],
+    });
+    for (const [name, expected] of [['workOrders', order.id], ['devices', hp.Device[0].id], ['technicians', 'tech_03']] as const) {
+      const rows = await getDocs(query(collection(root(coordinator), name), where('networkId', '==', site)));
+      expect(rows.docs.map(d => d.id)).toContain(expected);
+    }
+    expect((await getDocs(collection(root(coordinator), 'visits'))).docs.map(d => d.id)).toContain(visit.id);
+    const own = await getDocs(query(collection(root(technician), 'visits'), where('technicianId', '==', 'tech_01')));
+    expect(own.docs.map(d => d.id)).toContain(hp.Visit[0].id);
+    expect(own.docs.every(d => d.data().technicianId === 'tech_01')).toBe(true);
+    expect((await getDoc(doc(root(technician), 'technicians', 'tech_03'))).exists()).toBe(true);
+    await denied(getDocs(collection(root(technician), 'visits')));
+    await denied(getDoc(doc(root(technician), 'visits', visit.id)));
+    await denied(getDoc(doc(root(technician), 'workOrders', order.id)));
+    await denied(updateDoc(doc(root(technician), 'workOrders', order.id), { assignedTechnicianId: 'tech_01' }));
+    await denied(setDoc(doc(root(technician), 'visits', 'another_visit'), { ...visit, id: 'another_visit' }));
+    for (const [name, id] of [['workOrders', order.id], ['visits', visit.id], ['technicians', 'tech_03'], ['devices', String(hp.Device[0].id)]]) {
+      await denied(getDoc(doc(root(ownerB), name, id)));
+      await denied(getDocs(collection(root(ownerB), name)));
+    }
+    await denied(setDoc(doc(root(ownerB), 'workOrders', order.id), order));
+    await denied(setDoc(doc(root(ownerB), 'visits', visit.id), visit));
+  });
+});

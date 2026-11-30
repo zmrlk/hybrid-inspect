@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { t } from '../lib/i18n/index.svelte';
   type Props = { caseId: string; model: string; href: string; label?: string };
   let { caseId, model, href, label }: Props = $props();
 </script>
 
 <a {href} aria-label={label}>
-  <span>Active · {caseId} · {model}</span>
-  <span class="resume">Resume →</span>
+  <span>{t('ui.activeCase.active', caseId, model)}</span>
+  <span class="resume">{t('ui.activeCase.resume')}</span>
 </a>
 
 <style>
