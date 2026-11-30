@@ -29,6 +29,8 @@ Timing marks:
 
 The cut leaves 5 s of the 3:00 limit for the YouTube fade. The end card has no repository or demo address until both are public (`docs/evidence/name.md`). MOJE-124 adds them before publishing.
 
+The [WV-7 operator script](../../tests/e2e/screens/tech/path/ACCEPTANCE.md#film-and-operator-script) covers the take from Add customer through the network reply to Paid.
+
 ## Before recording
 
 - Record on the build that will be submitted. Write its SHA and date in the MOJE-216 recording log.

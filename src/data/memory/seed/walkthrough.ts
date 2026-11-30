@@ -131,6 +131,8 @@ export function applyWalkthrough(seed: DemoSeed, day: Date): void {
   seed.partShipments = [];
   byId(seed.companies!, 'co_tech_01').name = 'Rivera Service';
   const technician = byId(seed.technicians!, technicianId);
+  technician.authorizations.push({ manufacturer: 'Velqorvex', family: 'washing_machine', level: 'installer',
+    validUntil: '2027-12-31', grantedBy: 'net_admin_01' });
   technician.displayName = 'Sam Rivera';
   const expiry = new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate() + 14));
   technician.certifications = technician.certifications.map(certification => certification.kind === 'f_gas'
