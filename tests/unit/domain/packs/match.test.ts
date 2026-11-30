@@ -68,4 +68,22 @@ describe('matchPack', () => {
     expect(latestPacks([pump, v10, v2])).toEqual([v10]);
     expect(matchPack([pump, v2], { model: 'HX-850', serialNumber: 'HX850-26-0186' })).toMatchObject({ reason: 'unknown_model' });
   });
+  describe('model named inside free text', () => {
+    const washer: DevicePack = { ...espresso, id: 'pack_velqorvex_wv', models: ['WV-7'], serialPattern: '^WV7-\\d{2}-\\d{5}$' };
+    const halvorn: DevicePack = { ...pump, models: ['HX-450', 'HX-1200', 'HX-1200 Mk II'], serialPattern: null };
+    const packs = [heatPump, washer, halvorn];
+
+    it.each(['Velqorvex WV-7', 'WV-7 washer', 'wv7', 'WV 7 washer', 'Velqorvex-WV7'])('%s finds the WV-7 pack', (model) => {
+      expect(matchPack(packs, { model, serialNumber: null })).toEqual({ status: 'needs_input', reason: 'missing_serial', candidates: [washer] });
+      expect(matchPack(packs, { model, serialNumber: 'WV7-25-04417' })).toMatchObject({ status: 'matched', pack: washer, model: 'WV-7' });
+    });
+
+    it.each(['HX-4500', 'HX 45', 'WV-70', 'WV-7000 washer', 'XWV-7'])('%s is not a pack model', (model) => {
+      expect(matchPack(packs, { model, serialNumber: null })).toMatchObject({ reason: 'unknown_model' });
+    });
+
+    it('prefers the longest model in the text', () => {
+      expect(matchPack(packs, { model: 'Halvorn HX-1200 Mk II pump', serialNumber: 'HX1200-26-0001' })).toMatchObject({ model: 'HX-1200 Mk II' });
+    });
+  });
 });
