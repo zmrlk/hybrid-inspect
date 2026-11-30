@@ -122,3 +122,20 @@ describe('visit close: technician van stock', () => {
     expect((await getDoc(at(owner, 'partStock/s_repo'))).data()?.qty).toBe(1);
   });
 });
+
+it('commits one visit when two dispatchers assign the same open order', async () => {
+  const first = createFirestoreRepository(owner, DEMO, OWNER);
+  const second = createFirestoreRepository(client(OWNER), DEMO, OWNER);
+  repos.push(first, second);
+  const template = (await first.get('workOrders', String(hp.WorkOrder[0].id)))!;
+  const order = { ...template, id: 'wo_concurrent', status: 'open' as const, assignedTechnicianId: null, visitIds: [] };
+  await first.put('workOrders', order);
+  const attempts = [first, second].map((repo, index) => repo.scheduleVisit(order, {
+    ...openVisit('v_concurrent_' + index), status: 'planned', workOrderId: order.id, sequence: 1, technicianId: 'tech_0' + (index + 1),
+  }, false));
+  const results = await Promise.allSettled(attempts);
+  expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+  const visits = await first.list('visits', { workOrderId: order.id });
+  expect(visits).toHaveLength(1);
+  expect(await first.get('workOrders', order.id)).toMatchObject({ assignedTechnicianId: visits[0].technicianId, visitIds: [visits[0].id] });
+});

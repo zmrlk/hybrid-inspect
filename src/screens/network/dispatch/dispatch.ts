@@ -2,7 +2,7 @@ import { writable } from 'svelte/store';
 import type { AppContext } from '../../../app/context.svelte';
 import type { Unsubscribe } from '../../../data/repository';
 import {
-  assertTransition, type Device, type Permission, type SiteContact, type Technician, type Visit, type WorkOrder,
+  matchingAuthorizations, assertTransition, type DevicePack, type Device, type Permission, type SiteContact, type Technician, type Visit, type WorkOrder,
 } from '../../../domain';
 
 type Scope = Pick<AppContext, 'repo' | 'session'>;
@@ -21,6 +21,7 @@ export interface DispatchView {
   rows: OrderRow[];
   technicians: Technician[];
   devices: Device[];
+  packs: DevicePack[];
   /** Every visit of the network, for technician load. */
   visits: Visit[];
 }
@@ -54,9 +55,10 @@ export const nextSequence = (visits: readonly Visit[]) => Math.max(0, ...visits.
 export const canPlanVisit = (row: OrderRow) =>
   !['resolved', 'closed', 'cancelled'].includes(row.order.status) && (!row.last || row.last.status === 'completed' || row.last.status === 'cancelled');
 
-export function authorized(tech: Technician, device: Device | null, today: string): boolean {
-  if (!device) return false;
-  return tech.authorizations.some((a) => a.family === device.family && (!a.validUntil || a.validUntil >= today));
+export function authorized(tech: Technician, device: Device | null, today: string, packs: readonly DevicePack[]): boolean {
+  const pack = packs.find(p => p.id === device?.packId);
+  if (!device || !pack) return false;
+  return matchingAuthorizations(tech.authorizations, pack.manufacturer, device.family).some((a) => (!a.validUntil || a.validUntil >= today));
 }
 
 /** Planned or on-site visits of the technician on the calendar day of `at`. */
@@ -67,9 +69,9 @@ export function load(visits: readonly Visit[], technicianId: string, at: string)
 }
 
 /** Authorized technician with the fewest stops that day; null when nobody is authorized. */
-export function bestTechnician(technicians: readonly Technician[], visits: readonly Visit[], device: Device | null, at: string): string | null {
+export function bestTechnician(technicians: readonly Technician[], visits: readonly Visit[], device: Device | null, at: string, packs: readonly DevicePack[]): string | null {
   const today = new Date(at).toISOString().slice(0, 10);
-  const fit = technicians.filter((t) => authorized(t, device, today))
+  const fit = technicians.filter((t) => authorized(t, device, today, packs))
     .sort((a, b) => load(visits, a.id, at) - load(visits, b.id, at) || a.id.localeCompare(b.id));
   return fit[0]?.id ?? null;
 }
@@ -119,19 +121,20 @@ const newId = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll('-
 export function openDispatch(app: Scope) {
   const { repo, session } = app;
   const { networkId } = session.membership;
-  const parts = { orders: [] as WorkOrder[], visits: [] as Visit[], devices: [] as Device[], technicians: [] as Technician[] };
+  const parts = { packs: [] as DevicePack[], orders: [] as WorkOrder[], visits: [] as Visit[], devices: [] as Device[], technicians: [] as Technician[] };
   const loaded = new Set<string>();
-  const state = writable<DispatchView>({ ready: false, rows: [], technicians: [], devices: [], visits: [] });
+  const state = writable<DispatchView>({ ready: false, packs: [], rows: [], technicians: [], devices: [], visits: [] });
   const set = <K extends keyof typeof parts>(key: K, docs: (typeof parts)[K]) => {
     parts[key] = docs;
     loaded.add(key);
     state.set({
-      ready: loaded.size === 4, rows: buildRows(parts.orders, parts.visits, parts.devices, parts.technicians),
+      packs: parts.packs, ready: loaded.size === 5, rows: buildRows(parts.orders, parts.visits, parts.devices, parts.technicians),
       technicians: [...parts.technicians].sort((a, b) => a.displayName.localeCompare(b.displayName)),
       devices: parts.devices, visits: parts.visits,
     });
   };
   const off: Unsubscribe[] = [
+    repo.subscribe('devicePacks', {}, (docs) => set('packs', docs)),
     repo.subscribe('workOrders', { networkId }, (docs) => set('orders', docs)),
     repo.subscribe('visits', {}, (docs) => set('visits', docs)),
     repo.subscribe('devices', { networkId }, (docs) => set('devices', docs)),
@@ -146,12 +149,11 @@ export function openDispatch(app: Scope) {
     };
   }
 
-  /** Visit first, then the order that lists it: the technician never sees an order pointing at a missing visit. */
-  async function schedule(order: WorkOrder, technicianId: string, sequence: number, plannedStart: string) {
+  /** Commit the visit and the assignment together. */
+  async function schedule(order: WorkOrder, technicianId: string, sequence: number, plannedStart: string, creating = false) {
     const next = visit(order, technicianId, sequence, plannedStart);
     if (order.status !== 'scheduled') assertTransition('workOrder', order.status, 'scheduled', permissions());
-    await repo.put('visits', next);
-    await repo.put('workOrders', { ...order, status: 'scheduled', assignedTechnicianId: technicianId, visitIds: [...order.visitIds, next.id] });
+    await repo.scheduleVisit(order, next, creating);
   }
 
   return {
@@ -171,7 +173,7 @@ export function openDispatch(app: Scope) {
         await repo.put('workOrders', order);
         return order.id;
       }
-      await schedule(order, form.technicianId, 1, form.plannedStart);
+      await schedule(order, form.technicianId, 1, form.plannedStart, true);
       return order.id;
     },
     /** Assigns an unassigned order or plans the next visit after a completed or cancelled one. */

@@ -1,7 +1,9 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { join } from 'node:path';
 import { mkdir } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { createServer, type ViteDevServer } from 'vite';
+import type { CustomerDirectory } from '../../../../../src/screens/tech/customers/directory';
 import type { ActiveCaseDraft, CaseImage, SharedCase } from '../../../../../src/domain';
 
 let server: ViteDevServer;
@@ -24,11 +26,12 @@ const approve = (page: Page) => page.getByRole('button', { name: /^(Re-)?approve
 const version = (page: Page) => page.locator('article.approval').getAttribute('data-version');
 const shareSite = (page: Page) => page.getByText('Share site address', { exact: true }).click();
 
-async function seed(page: Page, options: { note?: string; id?: string; detached?: boolean; workDone?: string; serial?: string } = {}) {
+async function seed(page: Page, options: { note?: string; id?: string; detached?: boolean; workDone?: string; serial?: string; symptom?: string; manual?: boolean } = {}) {
   const { note = 'Synthetic local-only service observation', id = caseId, detached = false, workDone = 'Visual inspection', serial = 'AW9-25-1182' } = options;
-  const address = url + '?demo=fixture&case=' + id;
+  const manual = options.manual ?? false;
+  const address = url + (manual ? '?case=' : '?demo=fixture&case=') + id;
   if (page.url().split('#')[0] !== address) await page.goto(address);
-  await page.evaluate(async ({ id, equipment, symptom, note, detached, workDone, serial, contextModule, maskModule }) => {
+  await page.evaluate(async ({ id, equipment, symptom, note, detached, workDone, serial, manual, contextModule, maskModule }) => {
     const { useApp } = await import(contextModule);
     const { maskForCloud } = await import(maskModule);
     const rawPhoto = await (await fetch('/demo/heat-pump/images/hp-01.png')).blob();
@@ -40,7 +43,7 @@ async function seed(page: Page, options: { note?: string; id?: string; detached?
     const draft: ActiveCaseDraft = {
       id, visitId: detached ? null : 'visit_hp_0001', workOrderId: detached ? null : 'wo_hp_0001',
       deviceId: detached ? null : 'dev_hp_0001',
-      rawPhoto, maskedExport, masks, note, card, review: { photoCheck: 'OK', privacy: 'PERSONAL_DATA', card, findings: [
+      rawPhoto, maskedExport, masks, note, card, review: { source: manual ? 'code_only' : 'on_device', photoCheck: 'OK', privacy: 'PERSONAL_DATA', card, findings: [
         { kind: 'face', cell: 'top-right', description: 'Face in the window' },
         { kind: 'phone_number', cell: 'left', description: 'Phone on a note' },
       ] },
@@ -49,7 +52,7 @@ async function seed(page: Page, options: { note?: string; id?: string; detached?
     };
     await useApp().drafts.save(draft);
     location.hash = '#/tech/approve';
-  }, { id, equipment, symptom, note, detached, workDone, serial, contextModule, maskModule });
+  }, { id, equipment, symptom: options.symptom ?? symptom, note, detached, workDone, serial, manual, contextModule, maskModule });
 }
 
 const record = (page: Page, id = caseId): Promise<SharedCase | null> => page.evaluate(async ({ contextModule, caseId }) => {
@@ -212,6 +215,49 @@ test('a serial that differs from the device record can be replaced before approv
   await approve(page).click();
   await expect(page).toHaveURL(/#\/tech\/decision$/);
   expect((await record(page))?.payload.card.serialNumber).toBe(device.serialNumber);
+});
+
+test('manual mask confirmation cannot share a customer name copied into the symptom', async ({ page }) => {
+  const fixture = JSON.parse(readFileSync('public/demo/espresso/cases.json', 'utf8'))
+    .find((item: { id: string }) => item.id === 'espresso-05');
+  await page.addInitScript(() => Object.defineProperty(window, 'LanguageModel', { configurable: true, value: undefined }));
+  const sent: string[] = [];
+  page.on('request', request => {
+    if (request.postData()?.includes(fixture.expected.noteFindings[0].text)) sent.push(request.url());
+  });
+  await seed(page, { manual: true, symptom: fixture.note, note: fixture.note });
+  await page.getByRole('checkbox', { name: 'I checked the masked photo: the masks cover all personal data' }).check();
+  await expect(page.getByRole('alert')).toContainText('Remove customer names and contact details from the service card');
+  await expect(approve(page)).toHaveCount(0);
+  expect(await record(page)).toBeNull();
+  await expect(page.getByRole('link', { name: 'Edit service card' })).toHaveAttribute('href', '#/tech/check');
+  await seed(page, { manual: true, id: caseId + '_clean', symptom: fixture.expected.card.symptom, note: fixture.note });
+  await page.getByRole('checkbox', { name: 'I checked the masked photo: the masks cover all personal data' }).check();
+  await expect(approve(page)).toBeEnabled();
+  await page.route(/googleapis\.com/, route => route.abort());
+  await approve(page).click();
+  await expect.poll(() => record(page, caseId + '_clean')).toMatchObject({
+    payload: { privacyCheck: 'technician_confirmed', card: { symptom: fixture.expected.card.symptom } },
+  });
+  expect(JSON.stringify(await record(page, caseId + '_clean'))).not.toContain(fixture.expected.noteFindings[0].text);
+  expect(sent).toEqual([]);
+});
+
+test('checks a newly saved directory name again before storing the approved preview', async ({ page }) => {
+  const customer = 'Łucja Zorza';
+  await seed(page, { workDone: 'Checked pump for ' + customer });
+  await expect(approve(page)).toBeEnabled();
+  const directoryModule = '/src/screens/tech/customers/directory.ts';
+  await page.evaluate(async ({ contextModule, directoryModule, customer }) => {
+    const { useApp } = await import(contextModule);
+    const { updateDirectory } = await import(directoryModule);
+    await updateDirectory(useApp(), (directory: CustomerDirectory) =>
+      ({ ...directory, customers: [...directory.customers, { ...directory.customers[0], id: 'new_customer', name: customer }] }));
+  }, { contextModule, directoryModule, customer });
+  await approve(page).click();
+  await expect(page.getByRole('alert')).toContainText('Remove customer names');
+  await expect(approve(page)).toHaveCount(0);
+  expect(await record(page)).toBeNull();
 });
 
 for (const width of [1440, 390]) {

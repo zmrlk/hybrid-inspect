@@ -1,3 +1,4 @@
+import { privacyStrings } from '../../../lib/privacy/strings';
 import type { AppContext } from '../../../app/context.svelte';
 import type { Repository } from '../../../data/repository';
 import type { Customer, Device } from '../../../domain';
@@ -8,10 +9,10 @@ type DirectoryContext = Pick<AppContext, 'technicianId'> & {
   repo: Pick<Repository, 'get'>;
 };
 
-type DeviceSummary = Pick<Device, 'id' | 'model' | 'serialNumber' | 'warrantyUntil'>;
+type DeviceSummary = Pick<Device, 'id' | 'model' | 'serialNumber' | 'warrantyUntil'> & { manufacturer?: string; origin?: AiOrigin };
 
 export type JobKind = 'offer' | 'work_order';
-export type PaymentMethod = 'cash' | 'card' | 'transfer';
+export type PaymentMethod = 'cash' | 'card' | 'transfer' | 'free';
 
 /** One priced line; `unitEur` is copied from the price list when the line is added, never from a model. */
 export interface QuoteLine { itemId: string; label: string; qty: number; unitEur: number }
@@ -26,6 +27,7 @@ export interface Job {
   customerId: string;
   kind: JobKind;
   device: string;
+  deviceId?: string;
   fault: string;
   /** Local wall time `YYYY-MM-DDTHH:mm`, or null when not agreed yet. */
   scheduledAt: string | null;
@@ -100,20 +102,39 @@ async function openFiles(factory: IDBFactory): Promise<IDBDatabase> {
   return result(open);
 }
 
+function hasDemoCustomers({ session, technicianId }: DirectoryContext): boolean {
+  return session.demoId === 'local' && session.uid === 'local_owner' && technicianId === 'tech_01';
+}
+
+/** Privacy checks read names in the technician's local scope without fetching or initializing devices. */
+export async function localCustomerNames(app: DirectoryContext, factory: IDBFactory = indexedDB): Promise<string[]> {
+  if (!app.session.can('customer.local')) return [];
+  const key = scope(app);
+  try {
+    const db = await openFiles(factory);
+    try {
+      const cached: CustomerDirectory | undefined = await result(db.transaction('directories').objectStore('directories').get(key));
+      return (cached?.customers ?? (hasDemoCustomers(app) ? demoCustomers : [])).map(customer => customer.name);
+    } finally {
+      db.close();
+    }
+  } catch {
+    throw new Error(privacyStrings.directoryUnavailable);
+  }
+}
+
 /** Reads the device-only snapshot. On first use a local demo gets synthetic records, other scopes start empty. */
 export async function loadDirectory(
   app: DirectoryContext,
   factory: IDBFactory = indexedDB,
 ): Promise<CustomerDirectory> {
-  const { session, technicianId } = app;
   const key = scope(app);
-  const localDemo = session.demoId === 'local' && session.uid === 'local_owner' && technicianId === 'tech_01';
   const repo = app.repo;
   const db = await openFiles(factory);
   try {
     const cached: CustomerDirectory | undefined = await result(db.transaction('directories').objectStore('directories').get(key));
     if (cached !== undefined) return cached;
-    if (!localDemo) return { customers: [], devices: [] };
+    if (!hasDemoCustomers(app)) return { customers: [], devices: [] };
     const seed = await demoDirectory(repo);
     // Recheck in a write transaction in case another tab populated the directory during the device reads.
     return await new Promise<CustomerDirectory>((resolve, reject) => {

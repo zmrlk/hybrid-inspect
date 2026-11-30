@@ -41,6 +41,11 @@ test('a separately paired technician receives the network assignment on Today', 
   await expect(row).toContainText('Visit 1 · Planned');
   await expect(row).toContainText('Sam Rivera');
 
+  const openCase = network.getByRole('link', { name: /Open case/ }).first();
+  await expect(openCase).toHaveAttribute('href', new RegExp('sandbox=' + sandbox));
+  await openCase.click();
+  await expect(network).toHaveURL(url => url.hash === '#/network/case' && url.searchParams.get('sandbox') === sandbox);
+
   await tech.reload();
   const visit = tech.getByRole('list', { name: 'Visit schedule' }).locator('a[href*="case=visit_"]');
   await expect(visit).toHaveCount(1);
