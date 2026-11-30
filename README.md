@@ -176,4 +176,4 @@ The cloud times come from one automated run of `tests/e2e/integration/hosted.spe
 
 ## License
 
-Apache License 2.0, see [LICENSE](LICENSE). The bundled font under `public/fonts/allo/` is under the SIL Open Font License 1.1 ([LICENSES/OFL-1.1.txt](LICENSES/OFL-1.1.txt)). <!-- package.json:6 · REUSE.toml:3-7 -->
+Apache License 2.0, see [LICENSE](LICENSE). The bundled font under `public/fonts/allo/` is under the SIL Open Font License 1.1 ([LICENSES/OFL-1.1.txt](LICENSES/OFL-1.1.txt)). The demo photographs under `public/demo/` were generated for this project with an image generation model and are licensed under Apache-2.0 with the rest of the repository ([public/demo/README.md](public/demo/README.md)). <!-- package.json:6 · REUSE.toml:3-7 -->
