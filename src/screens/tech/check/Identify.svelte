@@ -19,7 +19,9 @@
     onsave: (card: ServiceCard, readOnDevice?: boolean) => Promise<void>; onedit: () => void;
   } = $props();
 
-  const pack = $derived(packForCard(matchPack(packs, { model: card.equipment, serialNumber: card.serialNumber })));
+  const match = $derived(matchPack(packs, { model: card.equipment, serialNumber: card.serialNumber }));
+  const pack = $derived(packForCard(match));
+  const unknownModel = $derived(!!card.equipment?.trim() && match.status === 'needs_input' && match.reason === 'unknown_model');
   const stopMessage = $derived.by(() => {
     if (catalogue?.conflictingModels.length) return docsStrings.modelConflict(catalogue.conflictingModels.join(' / '));
     if (!pack) return null;
@@ -137,7 +139,7 @@
         href={pageHref(stopCitation.url, stopCitation.pdfPage)} />
     {/if}
   {:else if !pack}
-    <ListRow compact title={s.noPack} />
+    <ListRow compact title={unknownModel ? s.unknownPack : s.noPack} />
   {:else if catalogue === undefined}
     <ListRow compact title={docsStrings.loading} />
   {:else if shown && !choosing}

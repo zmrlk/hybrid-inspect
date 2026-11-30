@@ -5,10 +5,18 @@
   import { readStoredView } from '../approve/decision';
   import { s } from './strings';
   import Decision from './Decision.svelte';
+  import { canonicalModel, latestPacks } from '../../../domain/packs/match';
 
   const state = useAssignedCase();
   const order = watchRecord(() => state.app.repo, 'workOrders', () => state.current?.workOrderId ?? null);
   const result = $derived(state.current?.decision ? readStoredView(state.app.repo, state.current, state.current.decision, order.current ?? undefined) : null);
+  // A case without a decision may simply have no manufacturer pack for its model; that is said, not hidden.
+  const unknownModel = $derived(state.current && !state.current.decision && !state.current.visitId
+    ? state.app.repo.list('devicePacks').then(packs => {
+      const model = state.current?.payload.device.model || state.current?.payload.card.equipment || '';
+      return !!model.trim() && !latestPacks(packs).some(pack => canonicalModel(pack, model) !== undefined);
+    }).catch(() => false)
+    : Promise.resolve(false));
 </script>
 
 <h1 class:visually-hidden={!!state.current?.decision && !state.unavailable}>{s.decision}</h1>
@@ -32,8 +40,16 @@
     {/key}
   {/key}
 {:else if state.current}
-  <p>{s.decisionPending}</p>
-  <Button variant="link" size="touch" href="#/tech/case">{s.backToCase}</Button>
+  {#await unknownModel then unknown}
+    {#if unknown}
+      <p>{s.pendingNetwork}</p>
+      <Button variant="link" size="touch" href="#/tech/docs">{s.openDocs}</Button>
+      <Button variant="link" size="touch" href="#/tech/messages">{s.openMessages}</Button>
+    {:else}
+      <p>{s.decisionPending}</p>
+      <Button variant="link" size="touch" href={state.current.visitId ? '#/tech/case' : '#/tech/messages'}>{state.current.visitId ? s.backToCase : s.openMessages}</Button>
+    {/if}
+  {/await}
 {:else}
   <p>{s.caseUnavailable}</p>
   <Button variant="link" size="touch" href="#/tech/today">{s.backToToday}</Button>

@@ -380,3 +380,52 @@ for (const [width, lang] of [[390, 'en'], [1440, 'en'], [390, 'pl']] as const) {
     await shot('device-card-serial');
   });
 }
+
+test('an appliance outside the demo packs reaches the network without a guessed repair at 390px', async ({ page }) => {
+  test.setTimeout(90_000);
+  await walk(page, 390, 'en');
+  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
+  await page.goto('/#/tech/customers');
+  await button('Add customer').click();
+  await page.getByLabel('Customer name').fill('Juror Sample');
+  await button('Use demo address').click();
+  await button('Save customer').click();
+  await button('Add device').click();
+  await expect(page.getByText(/^Not listed\? The demo has packs for the fictional brands above\./)).toBeVisible();
+  await expect(button('Save device')).toBeDisabled();
+  await button('Cancel').click();
+
+  await button('New job for this customer').click();
+  await page.getByRole('textbox', { name: 'Device' }).fill('Nordwash NW-500 washing machine');
+  await page.getByLabel('Reported fault').fill('F05 on the display, water stays in the drum');
+  await button('Save job').click();
+  await button('Take photo').click();
+  await page.locator('input[type=file]').first().setInputFiles('public/demo/washer/images/wv-01.png');
+  await page.getByRole('link', { name: 'Fill card manually' }).click();
+  await button('Fill card manually').click();
+  await page.getByLabel('Model', { exact: true }).fill('Nordwash NW-500');
+  await page.getByLabel('Serial number', { exact: true }).fill('NW5-24-0091');
+  await page.getByLabel('Symptom', { exact: true }).fill('F05 on the display, water stays in the drum');
+  await button('Save card on this device').click();
+  await expect(page.getByText(/^No manufacturer pack for this model yet, so there is no catalogue repair\./)).toBeVisible();
+  if (shots) await page.screenshot({ path: `${shots}/own-appliance-390-check.png`, fullPage: true });
+
+  await page.getByRole('link', { name: /^Review what leaves/ }).click();
+  const surface = page.getByRole('img', { name: 'Mask selection' });
+  await surface.scrollIntoViewIfNeeded();
+  const box = (await surface.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.05, box.y + box.height * 0.1);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.4, { steps: 4 });
+  await page.mouse.up();
+  await button('Check masked export').click();
+  await page.getByRole('link', { name: 'Continue to approval' }).or(button('Continue to approval')).first().click();
+  await page.getByRole('checkbox', { name: /^I checked the masked photo/ }).check({ force: true });
+  await button('Approve & send to network').click();
+  await expect(page).toHaveURL(/#\/tech\/messages/);
+  await page.evaluate(() => { location.hash = '#/tech/decision'; });
+  await expect(page.getByText(/^No manufacturer pack for this model yet — the network will review the case\./)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open Documentation' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open Messages' })).toBeVisible();
+  if (shots) await page.screenshot({ path: `${shots}/own-appliance-390-decision.png`, fullPage: true });
+});

@@ -24,6 +24,8 @@ Quickest: **Try the demo** on the start page opens a private sandbox on the tech
 
 The whole path is one Playwright test: `tests/e2e/screens/tech/customers/device.spec.ts`.
 
+**Your own appliance.** The demo ships manufacturer packs for fictional brands only (Tavmelby, Brevaro, Halvorn, Velqorvex). **Add device** lists only those models. For any other appliance, choose **New job for this customer** and type the device and fault, then take the photo as above. Check says that no manufacturer pack exists for the model, so no catalogue repair is offered; after **Approve & send to network** the decision screen says the network reviews the case, and the network can only **Escalate** or **Collect evidence**. No repair is shown without a quote from a verified manual. A network adds a new device by publishing a pack: its manual in the library, approved catalogue actions with page quotes and STOP rules (see `public/demo/washer/pack.json`). <!-- src/screens/tech/check/Identify.svelte · src/screens/tech/decision/Screen.svelte · src/screens/network/case/catalogReplies.ts -->
+
 **Sandbox.** **Open side-by-side demo** signs in anonymously and seeds a separate demo session in Firestore that expires after 7 days. The join code is valid for 10 minutes; **Reset demo** starts over. Firestore rules only allow members of a live session to read or write it. <!-- src/data/demo-session/seed.ts:94-106 · src/data/demo-session/join.ts:33-38 · firestore.rules:44-47 -->
 
 ## Run it locally
