@@ -143,6 +143,12 @@ for (const width of [390, 1440]) {
     await expect(page).toHaveURL(/#\/tech\/messages$/);
     const caseId = new URL(page.url()).searchParams.get('case')!;
     await shot('sent');
+    const plan = page.getByRole('list', { name: 'Own jobs today' });
+    await gotoHash('/tech/today');
+    await expect(plan.getByRole('listitem').filter({ hasText: 'WV-7' })).toContainText('Waiting for network');
+    await expect(plan).toContainText('Network reply pending');
+    await plan.scrollIntoViewIfNeeded();
+    await shot('today-waiting');
 
     await gotoHash('/');
     await link('Service Network · 1440').click();
@@ -193,6 +199,16 @@ for (const width of [390, 1440]) {
     await expectClearOfNavigation(page);
     if (shots) await page.screenshot({ path: `${shots}/en-${width}-repair-19-visit-history.png` });
     await shot('customer-history');
+    await gotoHash('/tech/today');
+    await expect(plan.getByRole('listitem').filter({ hasText: 'WV-7' })).toContainText('Paid');
+    await plan.scrollIntoViewIfNeeded();
+    await shot('today-paid');
+    await gotoHash('/tech/profile');
+    await page.getByRole('group', { name: 'Language' }).getByRole('radio', { name: 'PL' }).check({ force: true });
+    await gotoHash('/tech/today');
+    await expect(page.getByRole('list', { name: 'Moje zlecenia na dziś' })).toContainText('Opłacone');
+    await page.getByRole('list', { name: 'Moje zlecenia na dziś' }).scrollIntoViewIfNeeded();
+    await shot('today-paid-pl');
   });
 
   test(`the decision screen ends above the navigation at ${width}px`, async ({ page }) => {
@@ -298,5 +314,43 @@ for (const width of [390, 1440]) {
     await page.getByRole('link', { name: 'Start', exact: true }).click();
     await expect(page).toHaveURL(url => url.hash === '#/'
       && [...new URLSearchParams(search)].every(([key, value]) => url.searchParams.get(key) === value));
+  });
+}
+
+for (const [width, lang] of [[390, 'en'], [1440, 'en'], [390, 'pl']] as const) {
+  test(`a serial read from a second photo fills the case and the device card at ${width}px in ${lang}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    const shot = await walk(page, width, lang, 'serial');
+    const en = lang === 'en';
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+
+    await page.goto('/#/tech/customers');
+    await button(en ? 'Add customer' : 'Dodaj klienta').click();
+    await page.getByLabel(en ? 'Customer name' : 'Nazwa klienta').fill('Nora Vestergaard');
+    await button(en ? 'Save customer' : 'Zapisz klienta').click();
+    await button(en ? 'Add device' : 'Dodaj urządzenie').click();
+    await page.getByRole('radio', { name: /WV-7/ }).click();
+    await button(en ? 'Save device' : 'Zapisz urządzenie').click();
+    await expect(button(en ? 'Add serial from photo' : 'Dodaj numer ze zdjęcia')).toBeVisible();
+    await shot('device-without-serial');
+
+    await button(en ? 'Photograph fault' : 'Zrób zdjęcie awarii').click();
+    await page.getByRole('button', { name: en ? /Does not drain, E21/ : /E21/ }).first().click();
+    await page.getByRole('link', { name: en ? 'Fill card manually' : 'Wypełnij kartę ręcznie' }).click();
+    await expect(page.getByText(en ? 'Serial number · to add' : 'Numer seryjny · do uzupełnienia').first()).toBeVisible();
+    const demoPlate = button(en ? 'Demo: read a fictional nameplate photo' : 'Demo: odczytaj zdjęcie fikcyjnej tabliczki');
+    await demoPlate.scrollIntoViewIfNeeded();
+    await shot('case-serial-to-add');
+    await demoPlate.click();
+    await expect(page.getByText(en ? 'Serial WV7-25-04417 added.' : 'Dodano numer WV7-25-04417.', { exact: false })).toBeVisible();
+    await expect(page.getByText(en ? 'Demo fixture' : 'Dane demo', { exact: false }).first()).toBeVisible();
+    await expect(page.getByText('WV-7 · WV7-25-04417').first()).toBeVisible();
+    await shot('case-serial-added');
+
+    await page.getByRole('link', { name: en ? 'Customers' : 'Klienci' }).first().click();
+    await page.getByRole('button', { name: /Nora Vestergaard/ }).click();
+    await expect(page.getByText('Velqorvex · WV7-25-04417')).toBeVisible();
+    await expect(button(en ? 'Add serial from photo' : 'Dodaj numer ze zdjęcia')).toHaveCount(0);
+    await shot('device-card-serial');
   });
 }
