@@ -78,8 +78,8 @@
 
   {#if manualNotice}<p role="status">{manualNotice}</p>{/if}
 
-  {#if !props.connected || decision.origin === 'on_device' && !model.steps.length}
-    <p role="status">{props.connected ? s.offlineDecision : s.reconnect}</p>
+  {#if decision.offline || !props.connected}
+    <p role="status">{decision.offline ? s.offlineDecision : s.reconnect}</p>
   {/if}
 
   {#snippet citations(items = decision.docAnswer.citations)}

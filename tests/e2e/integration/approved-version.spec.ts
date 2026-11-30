@@ -102,7 +102,7 @@ async function seed(page: Page) {
   }, { caseId, contextModule, maskModule, rawNote, oldWork, symptom });
 }
 
-const approve = (page: Page) => page.getByRole('button', { name: /^(Re-)?approve export$/i });
+const approve = (page: Page) => page.getByRole('button', { name: /^(Re-)?approve & get decision$/i });
 
 test('AI request and shared case carry the same approved version; the old version and raw note never leave', async ({ page }) => {
   const { aiBodies, other } = await intercept(page);
@@ -111,18 +111,8 @@ test('AI request and shared case carry the same approved version; the old versio
   const before = await page.locator('article.approval').getAttribute('data-version');
 
   // The draft changes after the preview was shown: the old version must never be sent anywhere.
-  const send = page.getByRole('button', { name: 'Send export' });
-  await approve(page).click();
-  await expect(send).toBeEnabled();
   await page.getByLabel('Work done').fill(newWork);
-  await expect(send).toBeDisabled();
-  expect(aiBodies).toHaveLength(0);
   await approve(page).click();
-  await expect(send).toBeEnabled();
-  await page.getByText('Approved case data', { exact: true }).click();
-  const previewed: SharedCase = JSON.parse(await page.locator('.approval details pre').innerText());
-  expect(previewed.payload.card.workDone).toBe(newWork);
-  await send.click();
   // A live cloud decision reads the manufacturer PDFs and can take far longer than the default wait.
   await expect(page).toHaveURL(/#\/tech\/decision$/, { timeout: live ? 90_000 : 5_000 });
   if (live) {
@@ -143,7 +133,6 @@ test('AI request and shared case carry the same approved version; the old versio
     const { useApp } = await import(contextModule);
     return useApp().repo.get('cases', caseId);
   }, { contextModule, caseId });
-  expect(saved.payload).toEqual(previewed.payload);
   expect(saved.payload.version).not.toBe(before);
   expect(saved.payload.card.workDone).toBe(newWork);
   expect(saved.decision).toMatchObject({ origin: 'in_cloud', fieldActionId: 'fa_aw9_clean_hx' });

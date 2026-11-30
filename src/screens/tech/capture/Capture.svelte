@@ -20,9 +20,9 @@
   let draft = $state.raw<ActiveCaseDraft | null>(null);
   let header = $state.raw<CaseHeader | null>(null);
   let status = $state<'opening' | 'empty' | 'saving' | 'saved' | 'error'>('opening');
-  let revoked = $state(false);
   let mode = $state<CaptureMode>('nameplate');
   let noteOpen = $state(false);
+  let revoked = $state(false);
   let model = $state<LocalModelStatus | null>(null);
   let active = false;
   let editor: Awaited<ReturnType<typeof openCaptureDraft>>;

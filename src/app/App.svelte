@@ -2,6 +2,7 @@
   import { pathFromHash, routes } from './router';
   import { activeRole, can } from './session.svelte';
   import { roleLabel, routeTitle, t } from '../lib/i18n/index.svelte';
+  import ExportStatus from '../lib/drafts/ExportStatus.svelte';
   import TechShell from '../screens/tech/_shell/TechShell.svelte';
   import NetworkShell from '../screens/network/_shell/NetworkShell.svelte';
 
@@ -18,6 +19,7 @@
 </script>
 
 {#snippet screen()}
+  <ExportStatus visible={['/tech/capture', '/tech/check', '/tech/mask', '/tech/approve', '/tech/decision'].includes(path)} />
   {#if !route}
     <h1>{t('app.notFound')}</h1>
     <p><code>{path}</code> {t('app.notAScreen')} <a href="#/">{t('app.start')}</a></p>

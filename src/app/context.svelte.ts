@@ -8,6 +8,7 @@ import { expandAccess } from '../domain/access/roles';
 import { createMemoryRepository } from '../data/memory/memoryRepository';
 import { DEMO_SEED } from '../data/memory/seed';
 import type { DemoSeed, Repository } from '../data/repository';
+import { exportCount, exportScope } from '../lib/drafts/exportCount.svelte';
 import { openDraftStore, type DraftStore } from '../lib/drafts/activeCaseDraft';
 
 /** What a signed-in member brings when the app switches from the local sandbox to a Firestore sandbox. */
@@ -103,9 +104,8 @@ function lazyDrafts(open: Promise<DraftStore>): DraftStore {
   return {
     load: (id) => use((s) => s.load(id)),
     save: (draft) => use((s) => s.save(draft)),
-    approve: (id, receipt) => use((s) => s.approve(id, receipt)),
-    withdraw: (id, approvalId) => use((s) => s.withdraw(id, approvalId)),
-    isApproved: (id, approvalId) => use((s) => s.isApproved(id, approvalId)),
+    approve: (id) => use((s) => s.approve(id)),
+    isApproved: (id) => use((s) => s.isApproved(id)),
     remove: (id) => use((s) => s.remove(id)),
     removeIfUnchanged: (draft) => use((s) => s.removeIfUnchanged(draft)),
     countApproved: () => use((s) => s.countApproved()),
@@ -171,7 +171,10 @@ export function createAppContext(start: Sandbox, openStore: () => Promise<DraftS
       caseId = id;
     },
     get technicianId() { return sandbox.membership.technicianId; },
-    get pendingCaseCount() { return pending; },
+    get pendingCaseCount() {
+      const scope = exportScope(sandbox.demoId, sandbox.uid, sandbox.membership.technicianId);
+      return pending === null ? null : pending + (exportCount.get(scope) ?? 0);
+    },
     get lastConfirmedSync() { return synced; },
     drafts,
     connect(next) {

@@ -22,7 +22,7 @@ test.afterAll(async () => { await server?.close(); });
 const caseId = 'case_approval_test';
 const equipment = 'Tavmelby AW-9 outdoor heat pump · hydraulic distribution assembly for the north workshop';
 const symptom = 'During the morning inspection the pressure reading dropped after the circulation cycle.';
-const approve = (page: Page) => page.getByRole('button', { name: /^(Re-)?approve export$/i });
+const approve = (page: Page) => page.getByRole('button', { name: /^(Re-)?approve & get decision$/i });
 const version = (page: Page) => page.locator('article.approval').getAttribute('data-version');
 const shareSite = (page: Page) => page.getByText('Share site address', { exact: true }).click();
 
@@ -80,7 +80,7 @@ async function changeDraft(page: Page, change: 'card' | 'mask' | 'bytes' | 'site
 async function screenshot(page: Page, info: TestInfo, name: string, fullPage = true, bottom = false) {
   const dir = process.env.APPROVAL_EVIDENCE_DIR ?? info.outputDir;
   await mkdir(dir, { recursive: true });
-  const path = join(dir, name + '.png');
+  const path = join(dir, 'MOJE-299-ekran-20261128-' + name + '.png');
   await page.evaluate(end => window.scrollTo(0, end ? document.documentElement.scrollHeight : 0), bottom);
   await page.screenshot({ path, fullPage });
   await info.attach(name, { path, contentType: 'image/png' });
@@ -101,19 +101,12 @@ test('sends exactly the previewed card, separately selected site, version and JP
   await expect(approve(page)).toBeEnabled();
   const firstVersion = await version(page);
   expect(firstVersion).toMatch(/^[0-9a-f]{32}$/);
-  const send = page.getByRole('button', { name: 'Send export' });
-  await approve(page).click();
-  await expect(send).toBeEnabled();
   await shareSite(page);
-  await expect(send).toBeDisabled();
   await expect(page.getByRole('checkbox', { name: 'Share site address' })).toBeChecked();
   await expect.poll(() => version(page)).toMatch(/^[0-9a-f]{32}$/);
   expect(await version(page)).not.toBe(firstVersion);
   const siteVersion = await version(page);
-  await approve(page).click();
-  await expect(send).toBeEnabled();
   await page.getByLabel('Contact phone').fill('555-010-0200');
-  await expect(send).toBeDisabled();
   await expect.poll(() => version(page)).not.toBe(siteVersion);
   await expect.poll(() => version(page)).toMatch(/^[0-9a-f]{32}$/);
   const expectedVersion = await version(page);
@@ -123,7 +116,6 @@ test('sends exactly the previewed card, separately selected site, version and JP
   });
   await expect(page.getByRole('link', { name: 'Edit masks' }).getByTitle(hash, { exact: true })).toHaveAttribute('title', hash);
   await approve(page).click();
-  await page.getByRole('button', { name: 'Send export' }).click();
   await expect(page).toHaveURL(/#\/tech\/decision$/);
   const saved = await record(page);
   expect(saved?.payload).toMatchObject({
@@ -157,7 +149,6 @@ test('attaches a standalone capture to an assigned visit before sharing', async 
   await expect(approve(page)).toHaveCount(0);
   await page.getByRole('button', { name: /wo_0010/ }).click();
   await approve(page).click();
-  await page.getByRole('button', { name: 'Send export' }).click();
   // The card names an AW-9 while this visit's device is an HX-1200 Mk II, so repair waits for the network.
   await expect(page.getByRole('region', { name: 'Escalate to the service network' })).toBeVisible();
   expect(await record(page)).toMatchObject({ deviceId: 'dev_0010', visitId: 'visit_0010', workOrderId: 'wo_0010',
@@ -168,13 +159,12 @@ for (const change of ['card', 'mask', 'bytes', 'site'] as const) {
   test('rejects old approval after changing ' + change, async ({ page }) => {
     await seed(page);
     await expect(approve(page)).toBeEnabled();
-    await approve(page).click();
-    await expect(page.getByRole('button', { name: 'Send export' })).toBeEnabled();
     await changeDraft(page, change);
+    await approve(page).click();
     await expect(page.getByText('The draft changed.', { exact: false })).toBeVisible();
     expect(await record(page)).toBeNull();
     if (change === 'card' || change === 'site') {
-      await expect(page.getByRole('button', { name: 'Re-approve export' })).toBeEnabled();
+      await expect(page.getByRole('button', { name: 'Re-approve & get decision' })).toBeEnabled();
       await expect(page.getByText('Approval reset', { exact: true })).toBeVisible();
     } else {
       await expect(page.getByRole('alert')).toContainText('Check the masked photo again');
@@ -182,56 +172,9 @@ for (const change of ['card', 'mask', 'bytes', 'site'] as const) {
   });
 }
 
-for (const screen of ['capture', 'photo', 'check', 'job'] as const) {
-  test('withdraws the open export when the technician edits in ' + screen, async ({ page }) => {
-    await seed(page);
-    await approve(page).click();
-    const send = page.getByRole('button', { name: 'Send export' });
-    await expect(send).toBeEnabled();
-    const editor = await page.context().newPage();
-    await editor.goto(url + '?demo=fixture&case=' + caseId);
-    if (screen === 'job') {
-      await editor.evaluate(async ({ contextModule, caseId }) => {
-        const directoryModule = '/src/screens/tech/customers/directory.ts';
-        const jobsModule = '/src/screens/tech/job/jobs.ts';
-        const { updateDirectory } = await import(directoryModule);
-        const { createJob } = await import(jobsModule);
-        const { useApp } = await import(contextModule);
-        await updateDirectory(useApp(), (d: CustomerDirectory) => createJob(d, {
-          customerId: d.customers[0].id, kind: 'work_order', device: 'Synthetic pump', fault: '', scheduledAt: '',
-        }, { job: 'job_578', case: caseId }, new Date()));
-      }, { contextModule, caseId });
-    }
-    await editor.evaluate(screen => { location.hash = '#/tech/' + screen; }, screen === 'photo' ? 'capture' : screen);
-    if (screen === 'capture') {
-      await editor.getByText(/Synthetic local-only service observation/).click();
-      await editor.getByLabel('Field note').fill('Changed local observation');
-      await expect(editor.getByText('Photo or note changed. Approve the export again.')).toBeVisible();
-    } else if (screen === 'photo') {
-      const photo = editor.getByLabel('Choose device photo');
-      await expect(photo).toBeEnabled();
-      await photo.setInputFiles('public/demo/images/case-01.png');
-      await expect(editor.getByText('Photo or note changed. Approve the export again.')).toBeVisible();
-    } else if (screen === 'check') {
-      await editor.getByRole('region', { name: 'Check results' }).getByRole('button').click();
-      await editor.getByLabel('Serial number', { exact: true }).fill('AW9-25-1199');
-      await editor.getByRole('button', { name: 'Save card on this device' }).click();
-      await expect(editor.getByText(/Previous approval withdrawn/)).toBeVisible();
-    } else {
-      await expect(editor.getByText('Export approved')).toBeVisible();
-      await editor.getByLabel('Note text').fill('Local job note');
-      await expect(editor.getByText('Export needs approval')).toBeVisible();
-    }
-    await expect(page.getByText('Approval reset', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Send export', disabled: false })).toHaveCount(0);
-    expect(await record(page)).toBeNull();
-  });
-}
-
 test('a retry preserves the first approval and a later export cannot overwrite it', async ({ page }) => {
   await seed(page);
   await approve(page).click();
-  await page.getByRole('button', { name: 'Send export' }).click();
   await expect(page).toHaveURL(/#\/tech\/decision$/);
   const first = await record(page);
   const draftAfterSending = await page.evaluate(async ({ contextModule, caseId }) => {
@@ -246,13 +189,11 @@ test('a retry preserves the first approval and a later export cannot overwrite i
   };
   await reopen();
   await approve(page).click();
-  await page.getByRole('button', { name: 'Send export' }).click();
   await expect(page).toHaveURL(/#\/tech\/decision$/);
   expect(await record(page)).toEqual(first);
 
   await reopen('A later, different repair');
   await approve(page).click();
-  await page.getByRole('button', { name: 'Send export' }).click();
   await expect(page.getByRole('alert')).toContainText('A different version');
   expect(await record(page)).toEqual(first);
 });
@@ -272,9 +213,8 @@ test('a serial that differs from the device record can be replaced before approv
   const action = await approve(page).boundingBox();
   expect(lastField!.y + lastField!.height).toBeLessThanOrEqual(action!.y);
   await page.getByRole('button', { name: 'Use ' + device.serialNumber }).click();
-  await expect(page.getByRole('button', { name: 'Re-approve export' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Re-approve & get decision' })).toBeVisible();
   await approve(page).click();
-  await page.getByRole('button', { name: 'Send export' }).click();
   await expect(page).toHaveURL(/#\/tech\/decision$/);
   expect((await record(page))?.payload.card.serialNumber).toBe(device.serialNumber);
 });
@@ -288,7 +228,7 @@ test('manual mask confirmation cannot share a customer name copied into the symp
     if (request.postData()?.includes(fixture.expected.noteFindings[0].text)) sent.push(request.url());
   });
   await seed(page, { manual: true, symptom: fixture.note, note: fixture.note });
-  await page.getByRole('checkbox', { name: 'I checked the masked photo: the masks cover all personal data' }).click();
+  await page.getByRole('checkbox', { name: 'I checked the masked photo: the masks cover all personal data' }).check();
   await expect(page.getByRole('alert')).toContainText('Remove customer names and contact details from the service card');
   await expect(approve(page)).toHaveCount(0);
   expect(await record(page)).toBeNull();
@@ -298,7 +238,6 @@ test('manual mask confirmation cannot share a customer name copied into the symp
   await expect(approve(page)).toBeEnabled();
   await page.route(/googleapis\.com/, route => route.abort());
   await approve(page).click();
-  await page.getByRole('button', { name: 'Send export' }).click();
   await expect.poll(() => record(page, caseId + '_clean')).toMatchObject({
     payload: { privacyCheck: 'technician_confirmed', card: { symptom: fixture.expected.card.symptom } },
   });
@@ -318,9 +257,8 @@ test('checks a newly saved directory name again before storing the approved prev
       ({ ...directory, customers: [...directory.customers, { ...directory.customers[0], id: 'new_customer', name: customer }] }));
   }, { contextModule, directoryModule, customer });
   await approve(page).click();
-  await page.getByRole('button', { name: 'Send export' }).click();
   await expect(page.getByRole('alert')).toContainText('Remove customer names');
-  await expect(page.getByRole('button', { name: 'Send export' })).toHaveCount(0);
+  await expect(approve(page)).toHaveCount(0);
   expect(await record(page)).toBeNull();
 });
 
@@ -332,15 +270,8 @@ for (const width of [1440, 390]) {
     await approve(page).scrollIntoViewIfNeeded();
     await expect(approve(page)).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await approve(page).click();
-    await page.getByText('Approved case data', { exact: true }).click();
-    const approvedRecord = JSON.parse(await page.locator('.approval details pre').innerText());
-    expect(approvedRecord.payload.site).toBeNull();
-    expect(approvedRecord.payload.card.workDone).toBe('Visual inspection');
-    await expect(page.getByRole('button', { name: 'Send export' })).toBeEnabled();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await screenshot(page, info, 'approve-' + width);
-    await page.getByRole('button', { name: 'Send export' }).click();
+    await approve(page).click();
     await expect(page).toHaveURL(/#\/tech\/decision$/);
     expect((await record(page))?.payload.site).toBeNull();
 
