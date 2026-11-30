@@ -16,8 +16,8 @@ for (const width of [390, 1440]) {
     await page.getByLabel('Customer name').fill('Nora Vestergaard');
     await button('Save customer').click();
     await button('Add device').click();
-    await button('Use demo nameplate photo').click();
-    await expect(page.getByRole('radio', { name: /WV-7/ })).toBeChecked();
+    await button('Demo: use a fictional nameplate photo').click();
+    await expect(page.getByText('Velqorvex WV-7', { exact: true })).toBeVisible();
     await button('Save device').click();
     await expect(page.getByText('Velqorvex · WV7-25-04417')).toBeVisible();
 
