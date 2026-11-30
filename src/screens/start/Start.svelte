@@ -1,5 +1,6 @@
 <script lang="ts">
   import { demoFailure, strings as s } from './strings';
+  import { isJury, juryScenarioId } from './jury';
   import { useApp } from '../../app/context.svelte';
   import { PROTOTYPE_CASE_CODES } from '../../data/memory/seed/prototype';
   import type { LocalModelStatus } from '../../lib/contracts';
@@ -58,16 +59,15 @@
     }
   }
 
-  const jury = new URLSearchParams(location.search).has('jury');
+  const jury = isJury();
 
+  // The juror starts where a technician starts at a new customer: Add customer, then Add device.
   const startJury = () => run(async (client) => {
     const { seedDemoSession, resetDemoSession } = await import('../../data/demo-session/seed');
-    const { prepareJuryCase, juryScenarioId } = await import('./jury');
     const sandbox = owner ? await resetDemoSession(client, app.session.demoId) : await seedDemoSession(client);
-    const caseId = await prepareJuryCase(client, sandbox, app.drafts);
     const url = new URL(location.href);
-    url.search = new URLSearchParams({ sandbox, jury: juryScenarioId, case: caseId, demo: 'fixture' }).toString();
-    url.hash = '/tech/capture';
+    url.search = new URLSearchParams({ sandbox, jury: juryScenarioId, demo: 'fixture' }).toString();
+    url.hash = '/tech/customers';
     location.assign(url.href);
   });
 

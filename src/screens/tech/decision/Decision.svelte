@@ -12,6 +12,7 @@
   import StopEvidence from './StopEvidence.svelte';
   import Citation from './Citation.svelte';
   import { MANUAL_NOT_ATTACHED } from '../approve/decision';
+  import { isJury } from '../../start/jury';
 
   const props: DecisionInput & { ruleCitations?: Promise<DocCitation[]> } = $props();
   const model = useDecision(() => props);
@@ -64,7 +65,7 @@
 <article aria-label={s.decision}>
   <header class="top">
     <Button variant="link" size="touch" href="#/tech/approve" icon="back">{t('case.step.leaves')}</Button>
-    {#if new URLSearchParams(location.search).has('jury')}<Button variant="link" size="touch" href="#/">{t('app.start')}</Button>{/if}
+    {#if isJury()}<Button variant="link" size="touch" href="#/">{t('app.start')}</Button>{/if}
     <Badge origin={decision.origin} {detail} />
   </header>
   <CaseCard caseId={caseCode(props.record)} {time} model={equipment} {serial} steps={progress()} {tone} />

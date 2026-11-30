@@ -13,6 +13,7 @@
   import { openCaptureDraft, startDeviceCapture, type MaterialEdit } from './draft';
   import Photo, { type CaptureMode } from './Photo.svelte';
   import VoiceNote from './VoiceNote.svelte';
+  import { isJury, juryFaultSample } from '../../start/jury';
 
   let { caseId, store, repo }: { caseId: string; store: DraftStore; repo: Repository } = $props();
   let draft = $state.raw<ActiveCaseDraft | null>(null);
@@ -24,6 +25,8 @@
   let active = false;
   let editor: Awaited<ReturnType<typeof openCaptureDraft>>;
   let offline = $state(!navigator.onLine);
+  const jury = isJury();
+  let sampleFailed = $state(false);
   const modes: { value: CaptureMode; label: string }[] = $derived([
     { value: 'nameplate', label: s.plateMode }, { value: 'damage', label: s.damageMode }, { value: 'device', label: s.deviceMode },
   ]);
@@ -59,6 +62,11 @@
     } catch { if (active && draft === next) status = 'error'; }
   }
 
+  async function useSample() {
+    sampleFailed = false;
+    try { await save(await juryFaultSample()); } catch { sampleFailed = true; }
+  }
+
   function noteChanged(note: string) {
     if (draft && draft.note !== note) void save({ note });
   }
@@ -69,7 +77,7 @@
 <section class="capture" aria-label={t('case.step.capture')}>
   <div class="top">
     <Button variant="link" size="touch" icon="back" href="#/tech/today">{s.today}</Button>
-    {#if new URLSearchParams(location.search).has('jury')}<Button variant="link" size="touch" href="#/">{t('app.start')}</Button>{/if}
+    {#if jury}<Button variant="link" size="touch" href="#/">{t('app.start')}</Button>{/if}
     {#if model === 'unavailable'}
       <Badge tone="attention">{s.manualStatus}</Badge>
     {:else}
@@ -81,6 +89,10 @@
     <ChooseDevice onchoose={async device => { await startDeviceCapture(caseId, store, device); await open(); }} />
   {/if}
   {#if offline}<Banner kind="offline" title={s.offlineHint} />{/if}
+  {#if jury && draft?.deviceId && !draft.rawPhoto}
+    <Button size="touch" block icon="camera" onclick={useSample}>{s.useSample}</Button>
+    {#if sampleFailed}<Banner kind="attention" title={s.sampleError} />{/if}
+  {/if}
   <Photo photo={draft?.rawPhoto ?? null} disabled={!draft} {mode} {plate}
     onphoto={(rawPhoto) => { if (draft) void save({ rawPhoto }); }} />
   <SegmentedControl label={s.modeLabel} options={modes} bind:value={mode} />
