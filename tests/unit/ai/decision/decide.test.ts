@@ -32,7 +32,7 @@ const hpBase = (): DecisionInput => ({
   pack: case1.DevicePack[0] as DevicePack,
   actions: [hpAction],
   library: case1.DocLibraryEntry as DocLibraryEntry[],
-  documents: [{ entry: case1.DocLibraryEntry[0] as DocLibraryEntry, pdf: null, pages: null }],
+  documents: [{ entry: case1.DocLibraryEntry[0] as DocLibraryEntry, pdf: null, pages: splitPages(readFileSync('public/demo/heat-pump/aw9-service-manual.txt', 'utf8')) }],
   technician: case1.Technician[0] as Technician,
   stock: [],
   now: NOW,
@@ -392,10 +392,10 @@ describe('decideOnSite action source', () => {
     warranty: { status: 'NEEDS_REVIEW', reason: 'Not assessed.', docId: null, pdfPage: null, quote: null },
   });
 
-  it('the page of the approved action source comes from the page text', async () => {
+  it('a moved passage invalidates the approved action', async () => {
     const input = { ...hxBase(), documents: [{ ...hxBase().documents[0], pages: ['Cover page of the terms.', ...pages] }] };
-    const { decision } = await decideOnSite(input, deps([{ text: repair() }]));
-    expect(decision.docAnswer.citations[0]).toMatchObject({ quote: hxSealAction.source.quote, pdfPage: 2 });
+    const { decision } = await decideOnSite(input, deps([{ text: repair() }, { text: repair() }]));
+    expect(decision.steps).toEqual([]);
   });
 
   it('an action source whose quote is no longer in the document is not shown', async () => {
@@ -513,7 +513,7 @@ describe('decideOnSite warranty clause', () => {
       return { entry, pages: doc.pages, pdf: doc.pdf };
     });
     onTestFinished(() => { loader.mockRestore(); repo.close(); vi.useRealTimers(); });
-    return { repo, record: { ...example.SharedCase[0] as SharedCase, payload: input.payload } };
+    return { repo, record: { ...example.SharedCase[0] as SharedCase, decision: null, payload: input.payload } };
   }
 
   const pumpSpellings = [
@@ -899,7 +899,8 @@ describe('decideOnSite warranty clause', () => {
   // Every first answer and every retry take each value of each dimension; the invariants hold for every pair.
   const scenarios = [false, true].flatMap((offline) => [false, true].flatMap((unsafe) =>
     [false, true].map((actionSelected) => ({ offline, unsafe, actionSelected }))));
-  it.each(scenarios)('invariants hold offline=$offline unsafe=$unsafe actionSelected=$actionSelected', async ({ offline, unsafe, actionSelected }) => {
+  const batches = scenarios.flatMap(scenario => Array.from({ length: 16 }, (_, batch) => ({ ...scenario, batch })));
+  it.each(batches)('invariants hold offline=$offline unsafe=$unsafe actionSelected=$actionSelected batch=$batch', async ({ offline, unsafe, actionSelected, batch }) => {
     const offTopic = 'Pump curve table for HX-850 at 50 Hz nominal speed and flow.';
     const repeatedFragment = 'leaking mechanical seal';
     const printedClause = 'Warranty — the manufacturer’s  terms apply.';
@@ -932,7 +933,8 @@ describe('decideOnSite warranty clause', () => {
     const { repo, record } = storedContext(scenario);
     const rule = STOP_RULE_PACKS.find(pack => pack.packId === input.pack.id)!.rules.find(rule => rule.id === 'stop_dry_run')!;
     const problems: string[] = [];
-    for (const [i, first] of variants.entries()) {
+    for (let i = batch; i < variants.length; i += 16) {
+      const first = variants[i];
       const second = variants[(i * 97 + 13) % variants.length];
       const label = `${JSON.stringify(first)} then ${JSON.stringify(second)}`;
       const turns = [...turnsOf(first), ...turnsOf(second)];
@@ -1030,7 +1032,7 @@ describe('thresholds from the pack data', () => {
 
   it('a threshold whose quote is not on the manual page is not compared and does not block the decision', async () => {
     const input = { ...hpBase(), readings: [{ key: threshold.reading, value: 11.2, unit: 'K' }] };
-    input.documents = [{ ...input.documents[0], pages: [hpAction.source.quote] }];
+    input.documents = [{ ...input.documents[0], pages: [...Array(13).fill(''), hpAction.source.quote] }];
     const { decision } = await decideOnSite(input, fixHx());
     expect(decision.summary).toBe(`${hpAction.title}.`);
     expect(decision.steps).toEqual(hpAction.steps);

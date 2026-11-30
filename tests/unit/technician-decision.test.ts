@@ -1,5 +1,7 @@
+import { openApprovalSession } from '../../src/screens/tech/approve/session';
+import * as customerDirectory from '../../src/screens/tech/customers/directory';
 import { readFileSync } from 'node:fs';
-import { it, expect, onTestFinished } from 'vitest';
+import { it, expect, vi, onTestFinished } from 'vitest';
 import { buildExampleSeed } from '../../src/data/memory/seed/records';
 import { createMemoryRepository } from '../../src/data/memory/memoryRepository';
 import { requestDecision, readStoredView, decisionInput } from '../../src/screens/tech/approve/decision';
@@ -124,11 +126,70 @@ it('requires the network draft source page to exist before catalogue approval', 
   const action = seed.fieldActions![0];
   const sourceDoc = seed.docLibrary!.find((d) => d.id === action.source.docId)!;
   const firstPastEnd = sourceDoc.pages! + 1;
-  const result = approvalBlock(
+  const result = await approvalBlock(
     { ...action, status: 'ai_draft', approvedBy: null, source: { ...action.source, pdfPage: firstPastEnd } },
     seed.docLibrary!,
     seed.devicePacks!,
     sourceDoc.networkId,
   );
   expect(result).not.toBeNull();
+});
+
+it('saves a private observation as a STOP on approval and restores it after deleting the draft', async () => {
+  const { repo } = seedRepo();
+  const base = (await repo.get('cases', 'case_hp_0001'))!;
+  const sharedCase = { ...base, id: 'case_approval_test', decision: null,
+    payload: { ...base.payload, imageStored: true } };
+  const note = 'Safety switch bypass';
+  const draft = { ...sharedCase, note, card: sharedCase.payload.card };
+  const app = { repo, technicianId: base.technicianId, activeCaseId: sharedCase.id,
+    session: { uid: 'local_tech', can: (p: string) => p === 'case.capture',
+      membership: { uid: 'local_tech', networkId: 'net_aurel', technicianId: base.technicianId, roleIds: ['tech_owner'] } },
+    drafts: { load: async () => draft } };
+  vi.stubGlobal('indexedDB', {});
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  await openApprovalSession(app as never).save({ sharedCase, image: {
+    jpeg: new Uint8Array(readFileSync('src/data/memory/seed/images/C-2284.jpg')),
+    sha256: base.payload.imageSha256, width: 480, height: 320,
+  } });
+  const saved = (await repo.get('cases', sharedCase.id))!;
+  expect(saved.payload).toEqual(sharedCase.payload);
+  expect(saved.decision?.stopRuleIds).toContain('stop_aw9_safety_bypass');
+  const decision = await requestDecision(repo, saved, null, true);
+  expect((await readStoredView(repo, saved, decision)).decision).toMatchObject({ kind: 'stop', steps: [], stopRuleIds: ['stop_aw9_safety_bypass'] });
+});
+
+it('saves a review instead of refusing approval when conflicting models block repair without a STOP', async () => {
+  const { repo } = seedRepo();
+  const base = (await repo.get('cases', 'case_hp_0001'))!;
+  const sharedCase = { ...base, id: 'case_conflict_test', decision: null, payload: { ...base.payload, imageStored: true } };
+  const draft = { ...sharedCase, note: '', card: { ...sharedCase.payload.card, equipment: 'HX-850' } };
+  const app = { repo, technicianId: base.technicianId, activeCaseId: sharedCase.id,
+    session: { uid: 'local_tech', can: (p: string) => p === 'case.capture',
+      membership: { uid: 'local_tech', networkId: 'net_aurel', technicianId: base.technicianId, roleIds: ['tech_owner'] } },
+    drafts: { load: async () => draft } };
+  vi.stubGlobal('indexedDB', {});
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  await openApprovalSession(app as never).save({ sharedCase, image: {
+    jpeg: new Uint8Array(readFileSync('src/data/memory/seed/images/C-2284.jpg')),
+    sha256: base.payload.imageSha256, width: 480, height: 320,
+  } });
+  const saved = (await repo.get('cases', sharedCase.id))!;
+  expect(saved.decision).toMatchObject({ kind: 'escalate', fieldActionId: null, steps: [], stopRuleIds: [] });
+  const decision = await requestDecision(repo, saved, null, true);
+  expect(decision).toMatchObject({ fieldActionId: null, steps: [] });
+});
+
+it('checks both the registered appliance and the nameplate before proposing a repair', async () => {
+  const { repo } = seedRepo();
+  const local = { id: 'local_device_aw9', model: 'AW-9', serialNumber: 'AW9-25-1182' };
+  const card = { equipment: local.model, serialNumber: local.serialNumber, symptom: 'E51', severity: null };
+  const draft = { deviceId: local.id, card, review: { card: { ...card, equipment: 'WV-7' } } };
+  const directory = vi.spyOn(customerDirectory, 'loadDirectory').mockResolvedValue({ devices: [{ ...local, warrantyUntil: null }], customers: [] });
+  onTestFinished(() => directory.mockRestore());
+  const docs = await readCaseDocs({ repo, activeCaseId: 'case_plate', technicianId: 'tech_01',
+    session: { can: () => true, membership: { networkId: 'net_aurel' } }, drafts: { load: async () => draft } } as never, pages);
+  expect(docs?.conflictingModels).toEqual(['AW-9', 'WV-7']);
+  expect(docs?.stops.some(hit => hit.decision === 'stop')).toBe(true);
+  expect(docs?.actions).toEqual([]);
 });
