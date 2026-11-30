@@ -2,6 +2,7 @@
   import { strings as s, severityLabel } from './strings';
   import { onMount, untrack } from 'svelte';
   import { Badge, Banner, Button, Card, CaseCard, CheckItem, Divider, Field, Photo, Text, Thumbnail } from '../../../ui';
+  import { ownCaseContext } from './ownCase';
   import { localCustomerNames } from '../customers/directory';
   import { PayloadRejectedError, PAYLOAD_CARD_FIELDS } from '../../../lib/privacy/payload';
   import { useApp } from '../../../app/context.svelte';
@@ -31,7 +32,7 @@
   let orderContact = '';
   let draft = $state.raw<ActiveCaseDraft | null>(null);
   let preview = $state.raw<Preview | null>(null);
-  let device = $state.raw<Device | null>(null);
+  let device = $state.raw<Pick<Device, 'id' | 'model' | 'serialNumber'> | null>(null);
   let visit = $state.raw<Visit | null>(null);
   let visits = $state.raw<Visit[]>([]);
   let site = $state<SiteContact>(emptySite());
@@ -144,34 +145,42 @@
       edits = {};
       site = draft.site ? { ...draft.site } : emptySite();
       session = openApprovalSession(app);
-      if (!draft.visitId || !draft.workOrderId || !draft.deviceId) {
+      const own = await ownCaseContext(app, draft);
+      if (own) {
         visits = [];
-        if (draft.deviceId?.startsWith('local_device_')) throw new Error(s.localDeviceVisit);
-        const assigned = await session.repo.list('visits', { technicianId: session.technicianId });
-        const deviceId = draft.deviceId;
-        visits = deviceId ? (await Promise.all(assigned.map(async visit =>
-          (await session!.repo.get('workOrders', visit.workOrderId))?.deviceId === deviceId ? visit : null
-        ))).filter((visit): visit is Visit => visit !== null) : assigned;
-        if (!visits.length) throw new Error(s.noVisit);
-        return;
+        visit = null;
+        orderContact = '';
+        device = own.device;
+      } else {
+        if (!draft.visitId || !draft.workOrderId || !draft.deviceId) {
+          visits = [];
+          if (draft.deviceId?.startsWith('local_device_')) throw new Error(s.assignmentMismatch);
+          const assigned = await session.repo.list('visits', { technicianId: session.technicianId });
+          const deviceId = draft.deviceId;
+          visits = deviceId ? (await Promise.all(assigned.map(async visit =>
+            (await session!.repo.get('workOrders', visit.workOrderId))?.deviceId === deviceId ? visit : null
+          ))).filter((visit): visit is Visit => visit !== null) : assigned;
+          if (!visits.length) throw new Error(s.noVisit);
+          return;
+        }
+        visits = [];
+        const [found, order, record] = await Promise.all([
+          session.repo.get('visits', draft.visitId), session.repo.get('workOrders', draft.workOrderId),
+          session.repo.get('devices', draft.deviceId),
+        ]);
+        if (!record || !order || !found || found.technicianId !== session.technicianId || found.workOrderId !== order.id || order.deviceId !== record.id || record.networkId !== order.networkId) {
+          throw new Error(s.assignmentMismatch);
+        }
+        orderContact = order.site?.contactName ?? '';
+        visit = found;
+        device = record;
       }
-      visits = [];
-      const [found, order, record] = await Promise.all([
-        session.repo.get('visits', draft.visitId), session.repo.get('workOrders', draft.workOrderId),
-        session.repo.get('devices', draft.deviceId),
-      ]);
-      if (!record || !order || !found || found.technicianId !== session.technicianId || found.workOrderId !== order.id || order.deviceId !== record.id || record.networkId !== order.networkId) {
-        throw new Error(s.assignmentMismatch);
-      }
-      orderContact = order.site?.contactName ?? '';
-      visit = found;
-      device = record;
       withoutModel = !session.review && (await localStatus()) === 'unavailable';
       draft = await ensureMaskedExport(draft);
       if (confirmed && (!draft.maskedExport || await exportDigest(draft.maskedExport) !== confirmedExport)) confirmed = false;
       if (withoutModel && !confirmed) return;
-      const names = [...await localCustomerNames(app), orderContact];
-      preview = await preparePreview(draft, record.model, session.review, withoutModel && confirmed, names);
+      const names = [...await localCustomerNames(app), orderContact, ...(own?.contacts ?? [])];
+      preview = await preparePreview(draft, device.model, session.review, withoutModel && confirmed, names, own?.decision ?? null, device.id);
     } catch (e) {
       fixNote = e instanceof PrivateNoteError;
       fixCard = e instanceof PayloadRejectedError && e.reason === 'contact_data';
@@ -299,7 +308,9 @@
         if (!fresh || await draftRevision(fresh) !== current.revision) return 'changed';
         if (!await store.isApproved(id, receiptId)) return 'changed';
         if (!alive || consent !== data || version !== data.sharedCase.payload.version) return 'cancelled';
-        await session!.save(data, [orderContact, fresh.site?.contactName ?? '']);
+        const own = !fresh.visitId ? await ownCaseContext(app, fresh) : null;
+        if (!fresh.visitId && (!own || own.device.id !== current.deviceId || own.device.model !== current.deviceModel || JSON.stringify(own.decision) !== JSON.stringify(current.decision))) return 'changed';
+        await session!.save(data, [orderContact, fresh.site?.contactName ?? '', ...(own?.contacts ?? [])]);
         try {
           const removed = await store.removeIfUnchanged(fresh);
           notice = removed ? '' : s.newerDraft;
@@ -321,7 +332,8 @@
       if (fixCard) preview = null;
       error = e instanceof Error ? e.message : s.sendFailed;
     } finally { busy = false; }
-    if (approvedCase) await decide();
+    if (approvedCase && !approvedCase.record.visitId) location.hash = '#/tech/messages';
+    else if (approvedCase) await decide();
   }
 
   /** The gateway gets the approved case only; a failure leaves the shared case without a decision and offers a retry. */
@@ -445,8 +457,9 @@
             {/if}
           {/each}
           {#if card.severity}<div class="severity"><Text variant="caption" tone="muted">{s.severity}</Text><Text variant="caption"><strong>{severityLabel(card.severity)}</strong></Text></div>{/if}
-          <CheckItem label={s.shareAddress} detail={[site.addressLine, site.city].filter(Boolean).join(', ') || s.hidden} checked={include} disabled={busy} onchange={checked => { include = checked; reset = true; }} />
-          {#if include}<Site bind:site disabled={busy} />{/if}
+          {#if preview.decision}<Banner kind="attention" title={preview.decision.summary} />{/if}
+          {#if preview.visitId}<CheckItem label={s.shareAddress} detail={[site.addressLine, site.city].filter(Boolean).join(', ') || s.hidden} checked={include} disabled={busy} onchange={checked => { include = checked; reset = true; }} />
+          {#if include}<Site bind:site disabled={busy} />{/if}{/if}
         </div>
       </Card>
       {#if include && !siteValid}<span role="status"><Text variant="caption" tone="muted">{s.addressRequired}</Text></span>{/if}

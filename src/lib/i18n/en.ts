@@ -51,7 +51,7 @@ export const en = {
   'role.switcher': 'Demo role',
 
   'ai.source.on_device': 'On device',
-  'ai.source.in_cloud': 'Cloud',
+  'ai.source.in_cloud': 'In the cloud',
   'ai.source.manual': 'Manual',
   'ai.source.demo_fixture': 'Demo fixture',
   'ai.bytesSent': (amount: string) => `${amount} sent`,

@@ -48,7 +48,7 @@ export interface SanitizedExport {
 }
 
 /** Picks technical fragments of one note on the device; throws when on-device inference cannot be guaranteed. */
-export type NoteExtractor = (note: string) => Promise<{ fragments: string[]; ms: number; bytesOut: number }>;
+export type NoteExtractor = (note: string) => Promise<{ fragments: string[]; origin: 'on_device'; ms: number; bytesOut: number }>;
 
 const COORDINATES = /-?\d{1,3}\.\d{3,}\s*[,;]\s*-?\d{1,3}\.\d{3,}/g;
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
@@ -93,10 +93,10 @@ export const NOTE_PROMPT = [
 /** Default extractor: Gemini Nano through Firebase AI Logic in ONLY_ON_DEVICE mode. */
 export const extractNoteOnDevice: NoteExtractor = async (note) => {
   const model: GenerativeModel = onDeviceModel(NOTE_SCHEMA);
-  const { text, ms } = await generateOnDevice(model, [{ type: 'text', text: `${NOTE_PROMPT}\n${note}` }]);
+  const { text, ms, origin } = await generateOnDevice(model, [{ type: 'text', text: `${NOTE_PROMPT}\n${note}` }]);
   const value = (JSON.parse(text) as { technical?: unknown }).technical;
   if (!Array.isArray(value) || !value.every((f) => typeof f === 'string')) throw new Error('On-device answer has no fragment list.');
-  return { fragments: value, ms, bytesOut: bytes(text) };
+  return { fragments: value, origin, ms, bytesOut: bytes(text) };
 };
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
@@ -125,7 +125,7 @@ export async function sanitizeExport(x: ImportedExport, extract: NoteExtractor =
       if (kept.length === 0) removals.push({ line: e.line, reason: 'note_personal' });
       else if (kept.length < out.fragments.length) removals.push({ line: e.line, reason: 'note_fragment' });
       value = kept.length ? `${kept.join('; ')}.` : REMOVED;
-      Object.assign(run, { origin: 'on_device', ms: out.ms, bytesOut: out.bytesOut });
+      Object.assign(run, { origin: out.origin, ms: out.ms, bytesOut: out.bytesOut });
     } catch (err) {
       value = WITHHELD;
       removals.push({ line: e.line, reason: 'note_withheld' });

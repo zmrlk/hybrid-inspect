@@ -176,7 +176,7 @@ for (const width of [1440, 390]) {
     }
     await submit.click();
     await expect(page.getByRole('alert')).toHaveText(/Choose the visit outcome/);
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await submit.scrollIntoViewIfNeeded();
     await expect(submit).toBeInViewport({ ratio: 1 });
     // The fixed bottom navigation must not cover the primary action.
     expect(await submit.evaluate((b) => {
@@ -208,7 +208,7 @@ test('the demo heat pump case arrives from the decision as fixed at 390 px', asy
   await peer.evaluate(async () => {
     const repo = window.closeTestRepo;
     const demo = (await repo.get('cases', 'C-2284'))!;
-    await repo.put('visits', { ...(await repo.get('visits', demo.visitId))!, outcome: 'fixed' });
+    await repo.put('visits', { ...(await repo.get('visits', demo.visitId!))!, outcome: 'fixed' });
   });
   await page.goto('/?case=C-2284#/tech/close');
   await expect(page.getByRole('heading', { name: 'Close visit' })).toBeVisible();

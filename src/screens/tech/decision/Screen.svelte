@@ -24,7 +24,7 @@
       {:then view}
         {#if view}
           <Decision repository={state.app.repo} record={{ ...state.current, decision: view.decision }} decision={view.decision} ruleCitations={view.citations}
-            session={state.app.session} connected={state.connected} />
+            session={state.app.session} connected={state.connected} storedReason={state.current.decision.warranty?.reason} />
         {/if}
       {:catch}
         <p role="alert">{s.caseRulesUnavailable}</p>

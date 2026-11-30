@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PhotoUploadCount from '../../../ui/PhotoUploadCount.svelte';
   import { formatDuration } from '../../../lib/components/aiSource';
   import { onMount } from 'svelte';
   import { useApp } from '../../../app/context.svelte';
@@ -157,7 +158,7 @@
       if (!mounted) return;
       await persist(previous, { review: result.review, card: result.card });
       origin = result.origin;
-      runDetail = formatDuration(result.ms) + ' · ' + result.bytesSent + ' B';
+      runDetail = formatDuration(result.ms);
       plateCell = result.plateCell;
       nameplateNote = result.nameplateNote;
       errorCode = result.errorCode;
@@ -205,6 +206,10 @@
     <Button variant="link" size="touch" icon="back" href="#/tech/capture">{s.backToCapture}</Button>
     {#if origin}
       <Badge {origin} detail={runDetail} />
+    {:else if draft?.review?.source === 'on_device'}
+      <Badge origin={draft.review.source} />
+    {:else if draft?.review?.source === 'code_only' && !manualCard}
+      <Badge origin="manual" />
     {:else if draft?.review}
       <Badge tone="neutral">{s.savedReview}</Badge>
     {/if}
@@ -237,6 +242,7 @@
       <div class="side">
         {#if retake}
           <Banner kind="stop" title={quality ? qualityLabel[quality] : s.photoUnchecked}>{s.exportBlocked}</Banner>
+          <Button variant="primary" size="touch" block href="#/tech/capture">{s.retakePhoto}</Button>
         {:else if !photoUrl}
           <Banner kind="attention" title={s.noPhoto} />
         {:else if !draft.review && model === 'unavailable'}
@@ -269,8 +275,10 @@
               {:else}<Badge tone={match.status === 'matched' ? 'success' : 'attention'}>{match.status === 'matched' ? s.read : s.checkSerial}</Badge>{/if}
             {/snippet}
           </ListRow>
-          {#if rawSize}
+          {#if draft.rawPhoto}
+            {@const photo = draft.rawPhoto}
             <ListRow compact title={s.rawPhoto(rawSize)}>
+              {#snippet below()}<PhotoUploadCount {photo} />{/snippet}
               {#snippet trailing()}<Badge tone="solid">{s.onPhone}</Badge>{/snippet}
             </ListRow>
           {/if}
@@ -280,14 +288,16 @@
             onsave={(card, read) => saveCard(card, false, read)} onedit={edit} />
         {/if}
         {#if saved}<Banner kind="info" title={saved} />{/if}
-        {#if retake || !photoUrl}
-          <Button variant="primary" size="touch" block href="#/tech/capture">{retake ? s.retakePhoto : s.addPhoto}</Button>
-        {:else if draft.review}
+        {#if !retake}
+        {#if !photoUrl}
+          <Button variant="primary" size="touch" block href="#/tech/capture">{s.addPhoto}</Button>
+        {:else if draft.review && draft.card.equipment?.trim() && draft.card.symptom?.trim()}
           <Button variant="primary" size="touch" block disabled={!!busy} href="#/tech/mask">{s.reviewLeaves}</Button>
-        {:else if model === 'unavailable'}
+        {:else if draft.review || model === 'unavailable'}
           <Button variant="primary" size="touch" block disabled={!!busy} onclick={edit}>{s.fillManually}</Button>
         {:else}
           <Button variant="primary" size="touch" block disabled={!!busy} onclick={runCheck}>{s.checkPhoto}</Button>
+        {/if}
         {/if}
         <div class="links">
           {#if photoUrl && !retake}<Button variant="link" size="touch" href="#/tech/capture">{s.retakePhoto}</Button>{/if}

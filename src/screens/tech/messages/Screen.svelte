@@ -34,7 +34,7 @@
 
 <div class="screen">
   {#if inbox.selected}
-    <ActiveCaseBar caseId={caseCode(inbox.selected)} model={model(inbox.selected)} href="#/tech/case" />
+    <ActiveCaseBar caseId={caseCode(inbox.selected)} model={model(inbox.selected)} href={inbox.selected.visitId ? '#/tech/case' : '#/tech/job'} />
   {/if}
 
   <Text as="h1" variant="display">{s.title}</Text>
@@ -60,7 +60,7 @@
         <div class="thread">
           <div class="head">
             <Text variant="caption" tone="muted">{title(inbox.selected)}</Text>
-            {#if inbox.canCapture}
+            {#if inbox.canCapture && inbox.selected.visitId}
               <Button variant="link" href="#/tech/capture" icon="camera">{s.photo}</Button>
             {/if}
           </div>
@@ -70,7 +70,7 @@
             <ol aria-label={s.threadLabel}>
               {#each inbox.messages as message (message.id)}
                 <li>
-                  <Card tone="inset" accent={message.kind === 'info_request' ? 'info' : 'none'}>{sender(message)} ({clock.format(new Date(message.at))}): <NumberSafeText text={message.text} /></Card>
+                  <Card tone="inset" accent={message.kind === 'info_request' ? 'info' : 'none'}>{sender(message)} ({clock.format(new Date(message.at))}): <NumberSafeText text={message.text} /> {#if message.draftOrigin}<Badge origin={message.draftOrigin} />{/if}</Card>
                 </li>
               {/each}
             </ol>

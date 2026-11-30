@@ -14,6 +14,7 @@
   import Photo, { type CaptureMode } from './Photo.svelte';
   import VoiceNote from './VoiceNote.svelte';
   import { demoFile, demoPhotos, type DemoPhoto } from '../customers/demoPhotos';
+  import { isJury } from '../../start/jury';
 
   let { caseId, store, repo }: { caseId: string; store: DraftStore; repo: Repository } = $props();
   let draft = $state.raw<ActiveCaseDraft | null>(null);
@@ -26,6 +27,7 @@
   let active = false;
   let editor: Awaited<ReturnType<typeof openCaptureDraft>>;
   let offline = $state(!navigator.onLine);
+  const jury = isJury();
   const modes: { value: CaptureMode; label: string }[] = $derived([
     { value: 'nameplate', label: s.plateMode }, { value: 'damage', label: s.damageMode }, { value: 'device', label: s.deviceMode },
   ]);
@@ -96,6 +98,7 @@
     {:else}
       <Button variant="link" size="touch" icon="back" href="#/tech/today">{s.today}</Button>
     {/if}
+    {#if jury}<Button variant="link" size="touch" href="#/">{t('app.start')}</Button>{/if}
     {#if model === 'unavailable'}
       <Badge tone="attention">{s.manualStatus}</Badge>
     {:else}

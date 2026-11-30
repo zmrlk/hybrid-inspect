@@ -102,6 +102,7 @@ export async function loadDeviceRecord(repo: Repository, viewer: HistoryViewer, 
   // deviceChronology keeps completed visits only; an approved case of a visit still under way is shown too.
   const wholeNetwork = viewer.permissions.includes('case.read_network');
   const open = cases.flatMap((c) => {
+    if (!c.visitId || !c.workOrderId) return [];
     const visit = visitById.get(c.visitId);
     if (!c.decision || c.deviceId !== device.id || !visit || visit.status === 'completed' || visit.status === 'cancelled'
       || visit.workOrderId !== c.workOrderId || !ordersById.has(c.workOrderId)
