@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { emptySplit, splitNote, technicalCard } from '../../../../src/ai/backoffice/split';
+import { emptySplit, splitNote, technicalCard, withSplit } from '../../../../src/ai/backoffice/split';
 import type { BackofficeDeps } from '../../../../src/ai/backoffice/backoffice';
 
 const facts = { equipment: 'AW-9', symptom: 'E2', workDone: 'Replaced sensor', address: '12 Example Lane',
@@ -23,4 +23,13 @@ it('projects only the reviewed technical fields and refuses known private values
   for (const unsafe of [facts.address, facts.phone, facts.amount, facts.payment, 'Ana Sample', 'contact@example.invalid']) {
     expect(technicalCard({ ...facts, workDone: 'Called ' + unsafe }, ['Ana Sample'])).toBeNull();
   }
+});
+
+it('keeps the registered device, serial and chosen action when the split fills the card', () => {
+  const current = { equipment: 'WV-7', serialNumber: 'WV7-25-04417', symptom: 'E21', workDone: null,
+    nextStep: 'Empty the drum and clean the drain filter', severity: null };
+  const reviewed = { equipment: 'washer in the kitchen', symptom: 'Water left in the drum', workDone: 'Drained the drum',
+    serialNumber: null, nextStep: null, severity: null };
+  expect(withSplit(current, reviewed, true)).toEqual({ ...current, symptom: 'Water left in the drum', workDone: 'Drained the drum' });
+  expect(withSplit(current, { ...reviewed, symptom: null }, false)).toMatchObject({ equipment: 'washer in the kitchen', symptom: 'E21' });
 });

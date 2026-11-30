@@ -5,7 +5,7 @@
   import { updateJob } from '../../screens/tech/job/jobs';
   import type { Job } from '../../screens/tech/customers/directory';
   import type { JobStore } from '../../screens/tech/job/jobScreen.svelte';
-  import { emptySplit, privateKeys, splitNote, technicalCard, technicalKeys, type Split } from './split';
+  import { emptySplit, privateKeys, splitNote, technicalCard, technicalKeys, withSplit, type Split } from './split';
   import { s } from './splitStrings';
 
   type LocalJob = Job & { visitSplit?: { fields: Split; sourceNote: string; origin: 'on_device' | 'manual' } };
@@ -61,7 +61,7 @@
         if (!stored && initial.rawPhoto) throw new Error('The case was removed during review.');
         const draft = stored ?? initial;
         // Preserve the material of an existing photo review. Approval rechecks the edited card.
-        await app.drafts.save({ ...draft, site: null, card: reviewed,
+        await app.drafts.save({ ...draft, site: null, card: withSplit(draft.card, reviewed, Boolean(draft.deviceId)),
           note: draft.rawPhoto ? draft.note : technicalKeys.map(k => reviewed[k]).filter(Boolean).join('\n'),
           updatedAt: new Date().toISOString() });
         if (draft.maskedExport && draft.review && draft.visitId && draft.deviceId && draft.workOrderId) return '/tech/approve';
