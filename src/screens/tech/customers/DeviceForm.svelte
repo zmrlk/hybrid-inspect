@@ -106,6 +106,7 @@
     <OptionList label={s.pickModel} value={model}
       options={models.map(row => ({ value: row.model, title: row.model, detail: row.pack.manufacturer }))}
       onchange={value => { if (busy) return; model = value; origin = 'manual'; message = ''; changing = false; }} />
+    <Text as="p" variant="caption" tone="muted">{s.notListed}</Text>
   {/if}
 {/if}
 <Field label={s.serial} bind:value={serial} error={serialError} disabled={busy} />

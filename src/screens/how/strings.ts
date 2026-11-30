@@ -11,7 +11,7 @@ export const s = defineStrings({
     location: 'Look up an address', locationText: 'Optional: tap “Use my location” and allow location access to send rounded coordinates to Nominatim for a street address.',
     manual: 'Ask the manual', manualText: 'Detected contact details block a question before inference. For a whole-PDF question, cloud Gemini reads one verified manual and an answer is shown only when its quote is found on the cited page.',
     decision: 'See a case decision', decisionText: 'For a case linked to a network visit, cloud Gemini reads the approved card, masked photo and manufacturer documents and checks parts stock. It may only choose an action from the approved catalogue.',
-    stop: 'Inspect a decision', stopText: 'Catalogue actions, STOP rules and manual quotes are data in manufacturer packs. A matching STOP rule takes priority before the model runs. Code checks a proposed action against the device and verifies its quote on the manual page.',
+    stop: 'Inspect a decision', stopText: 'Catalogue actions, STOP rules and manual quotes are data in manufacturer packs. A matching STOP rule takes priority before the model runs. Code checks a proposed action against the device and verifies its quote on the manual page. The demo ships packs for fictional brands only. A device outside them still reaches the network, which escalates the case or asks for evidence; no repair is shown without a manual quote.',
     badge: 'Read the source badge', badgeText: 'Every AI result shows where it ran, On device or Cloud, as reported by Firebase AI Logic. Work done by hand shows Manual.',
   },
   pl: {
@@ -24,7 +24,7 @@ export const s = defineStrings({
     location: 'Sprawdź adres', locationText: 'Opcjonalnie: wybierz adres z lokalizacji i zezwól na jej odczyt. Przeglądarka wyśle zaokrąglone współrzędne do Nominatim, aby uzyskać adres.',
     manual: 'Zapytaj o instrukcję', manualText: 'Wykryte dane kontaktowe blokują pytanie przed wywołaniem modelu. Przy pytaniu do całego pliku PDF Gemini w chmurze czyta jedną zweryfikowaną instrukcję, a odpowiedź pojawia się tylko wtedy, gdy jej cytat znajduje się na wskazanej stronie.',
     decision: 'Zobacz decyzję w sprawie', decisionText: 'W sprawie powiązanej z wizytą sieci Gemini w chmurze czyta zatwierdzoną kartę, zamaskowane zdjęcie i dokumentację producenta oraz sprawdza stan części. Może wybrać tylko czynność z zatwierdzonego katalogu.',
-    stop: 'Sprawdź podstawę decyzji', stopText: 'Czynności z katalogu, reguły STOP i cytaty z instrukcji są danymi w pakietach producenta. Pasująca reguła STOP rozstrzyga sprawę przed wywołaniem modelu. Kod sprawdza, czy proponowana czynność pasuje do urządzenia, i weryfikuje jej cytat na stronie instrukcji.',
+    stop: 'Sprawdź podstawę decyzji', stopText: 'Czynności z katalogu, reguły STOP i cytaty z instrukcji są danymi w pakietach producenta. Pasująca reguła STOP rozstrzyga sprawę przed wywołaniem modelu. Kod sprawdza, czy proponowana czynność pasuje do urządzenia, i weryfikuje jej cytat na stronie instrukcji. Demo ma pakiety wyłącznie fikcyjnych marek. Urządzenie spoza nich i tak trafia do sieci, która eskaluje sprawę albo prosi o dowody; bez cytatu z instrukcji aplikacja nie pokazuje naprawy.',
     badge: 'Odczytaj plakietkę źródła', badgeText: 'Każdy wynik AI pokazuje, gdzie powstał: Na urządzeniu albo Chmura, według Firebase AI Logic. Praca ręczna ma plakietkę Ręcznie.',
   },
 });
