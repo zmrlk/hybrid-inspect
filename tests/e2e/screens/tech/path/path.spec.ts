@@ -114,6 +114,13 @@ for (const width of [390, 1440]) {
     await review.scrollIntoViewIfNeeded();
     await review.click();
     await page.getByText('Choose grid area', { exact: true }).click();
+    const grid = page.getByRole('group', { name: 'Add a mask by location' });
+    await grid.scrollIntoViewIfNeeded();
+    const heights = await grid.getByRole('button').evaluateAll(cells => cells.map(cell => cell.getBoundingClientRect().height));
+    expect(heights).toHaveLength(9);
+    expect(new Set(heights).size).toBe(1);
+    expect(heights[0]).toBeGreaterThanOrEqual(44);
+    await shot('mask-grid');
     await button('left').click();
     await button('Check masked export').click();
     await shot('mask');

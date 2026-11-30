@@ -49,3 +49,4 @@ export { default as ConfidenceBar } from './ConfidenceBar.svelte';
 export { default as OptionList } from './OptionList.svelte';
 export { default as ChangeSummary } from './ChangeSummary.svelte';
 export { default as CompareChart } from './CompareChart.svelte';
+export { default as PositionGrid } from './PositionGrid.svelte';

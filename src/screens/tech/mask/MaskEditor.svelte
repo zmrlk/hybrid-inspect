@@ -2,7 +2,7 @@
   import { strings as s, cellLabel } from './strings';
   import { GRID_CELLS, type GridCell, type MaskBox } from '../../../lib/contracts';
   import { cellToBox, clampBox, toImageBox } from '../../../lib/redaction/geometry';
-  import { Button, Disclosure, MaskOverlay, Photo } from '../../../ui';
+  import { Button, Disclosure, MaskOverlay, Photo, PositionGrid } from '../../../ui';
 
   let { image, boxes, hints, names = {}, disabled, onchange, onerror }: {
     image: Blob; boxes: MaskBox[]; hints: GridCell[]; names?: Partial<Record<GridCell, string>>; disabled: boolean;
@@ -93,9 +93,8 @@
   <Button size="touch" disabled={disabled || !boxes.length} onclick={() => onchange(boxes.slice(0, -1))}>{s.undoLast}</Button>
 </div>
 <Disclosure label={s.chooseCell}>
-  <div class="grid" role="group" aria-label={s.addByLocation}>
-    {#each GRID_CELLS as cell}<Button size="touch" disabled={disabled || !size.width} onclick={() => addCells([cell])}>{cellLabel(cell)}</Button>{/each}
-  </div>
+  <PositionGrid label={s.addByLocation} cells={GRID_CELLS.map(cell => ({ id: cell, label: cellLabel(cell) }))} disabled={disabled || !size.width}
+    onpick={id => addCells(GRID_CELLS.filter(cell => cell === id))} />
 </Disclosure>
 
 <style>
@@ -104,5 +103,4 @@
   /* Match the opaque pixels painted by applyMasks in both colour schemes. */
   .mask { fill: var(--rb-mask-paint); }
   .tools { display: flex; gap: var(--rb-s-2); flex-wrap: wrap; }
-  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rb-s-1); }
 </style>
