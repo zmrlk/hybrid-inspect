@@ -74,10 +74,12 @@
       {#if facts.fault}<ListRow title={facts.fault} />{/if}
     </Card>
 
-    <section>
-      <Text as="h2" variant="caption" tone="muted">{s.work}</Text>
-      {#if reply}<ReplyText text={reply.text} />{:else if facts.outcome}<Text as="p" variant="body">{facts.outcome}</Text>{/if}
-    </section>
+    {#if reply || facts.outcome}
+      <section>
+        <Text as="h2" variant="caption" tone="muted">{s.work}</Text>
+        {#if reply}<ReplyText text={reply.text} />{:else}<Text as="p" variant="body">{facts.outcome}</Text>{/if}
+      </section>
+    {/if}
 
     {#if job.quote.length}
       <Card padding="none" label={s.items}>

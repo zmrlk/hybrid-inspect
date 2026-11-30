@@ -15,7 +15,7 @@ export function replyOutcome(text: string): string {
 }
 
 export function templateSummary(facts: ReportFacts): string {
-  return [`${facts.device}: ${facts.fault}.`, facts.outcome && `${facts.outcome}.`, `${facts.payment}.`].filter(Boolean).join(' ');
+  return [facts.fault ? `${facts.device}: ${facts.fault}.` : `${facts.device}.`, facts.outcome && `${facts.outcome}.`, `${facts.payment}.`].filter(Boolean).join(' ');
 }
 
 /** Gemini Nano writes the summary on this device; without it, or on an invalid answer, the template is used. */

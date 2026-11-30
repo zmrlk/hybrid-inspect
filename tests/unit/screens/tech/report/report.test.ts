@@ -21,3 +21,7 @@ it('labels an on-device summary on_device and falls back to the template otherwi
     expect(await visitSummary(facts, deps)).toMatchObject({ origin: 'manual', data: templateSummary(facts) });
   }
 });
+
+it('leaves out an empty fault from the template', () => {
+  expect(templateSummary({ ...facts, fault: '', outcome: '' })).toBe('Velqorvex WV-7. Paid · Card · €45.00.');
+});

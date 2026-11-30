@@ -225,7 +225,6 @@ for (const width of [390, 1440]) {
     await gotoHash('/tech/payment');
     await button('Protokół wizyty').click();
     await expect(page.getByRole('article', { name: 'Protokół wizyty' })).toContainText('Podpis klienta');
-    await page.reload();
     await expect(page.getByRole('article', { name: 'Protokół wizyty' })).toContainText('Opłacone');
     await shot('visit-report-pl');
   });
