@@ -16,12 +16,19 @@ import { ensureSignedIn } from '../../../lib/firebase/auth';
 /** Opens the summary of a decision made while a pack manual could not be loaded; the decision screen shows it. */
 export const MANUAL_NOT_ATTACHED = 'Manual not attached';
 
-/** A document whose PDF or page text does not load is still listed, so only network-verified quotes are kept. */
+// While the browser is offline, the last text read from the same library entry stands in. Otherwise a
+// document that does not load is listed without pages, so no quote from it is accepted.
+const lastRead = new Map<string, PackDocument>();
+
 async function packDocument(entry: DocLibraryEntry): Promise<PackDocument> {
+  const key = JSON.stringify(entry);
   try {
-    return await loadDraftDocument(entry);
+    const document = await loadDraftDocument(entry);
+    lastRead.set(key, document);
+    return document;
   } catch {
-    return { entry, pdf: null, pages: null };
+    const offline = globalThis.navigator?.onLine === false;
+    return (offline && lastRead.get(key)) || { entry, pdf: null, pages: null };
   }
 }
 
