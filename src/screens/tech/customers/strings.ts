@@ -9,6 +9,9 @@ const en = {
   readingPlate: 'Reading the nameplate on this device…',
   platePhoto: 'Add nameplate photo',
   pickModel: 'Choose the device model',
+  plateNeedsModel: 'Reading a nameplate needs the on-device model, which this browser does not have. Choose the model and type the serial from the plate.',
+  demoPlate: 'Use demo nameplate photo',
+  demoUnavailable: 'The demo photo could not be opened.',
   serial: 'Serial number (optional)',
   saveDevice: 'Save device',
   deviceSaveFailed: 'Device could not be saved.',
@@ -54,6 +57,14 @@ const en = {
   newCase: 'New case',
   openFailed: 'Local customer files could not be opened.',
   tryAgain: 'Try again',
+  address: 'Address',
+  noAddress: 'No address recorded',
+  noPhone: 'No phone recorded',
+  email: 'Email',
+  noEmail: 'No email recorded',
+  warrantyUntil: (date: string) => `Warranty until ${date}`,
+  warrantyUnknown: 'Warranty date unavailable',
+  deviceUnavailable: 'Device details unavailable on this device',
 };
 
 const pl: Parameters<typeof defineStrings<typeof en>>[0]['pl'] = {
@@ -65,6 +76,9 @@ const pl: Parameters<typeof defineStrings<typeof en>>[0]['pl'] = {
   readingPlate: 'Odczytywanie tabliczki na tym urządzeniu…',
   platePhoto: 'Dodaj zdjęcie tabliczki',
   pickModel: 'Wybierz model urządzenia',
+  plateNeedsModel: 'Odczyt tabliczki wymaga modelu na urządzeniu, którego ta przeglądarka nie ma. Wybierz model i przepisz numer seryjny z tabliczki.',
+  demoPlate: 'Użyj zdjęcia demo tabliczki',
+  demoUnavailable: 'Nie udało się otworzyć zdjęcia demo.',
   serial: 'Numer seryjny (opcjonalnie)',
   saveDevice: 'Zapisz urządzenie',
   deviceSaveFailed: 'Nie udało się zapisać urządzenia.',
@@ -110,6 +124,14 @@ const pl: Parameters<typeof defineStrings<typeof en>>[0]['pl'] = {
   newCase: 'Nowa sprawa',
   openFailed: 'Nie udało się otworzyć lokalnej kartoteki klientów.',
   tryAgain: 'Spróbuj ponownie',
+  address: 'Adres',
+  noAddress: 'Brak zapisanego adresu',
+  noPhone: 'Brak zapisanego telefonu',
+  email: 'E-mail',
+  noEmail: 'Brak zapisanego e-maila',
+  warrantyUntil: (date: string) => `Gwarancja do ${date}`,
+  warrantyUnknown: 'Brak daty gwarancji',
+  deviceUnavailable: 'Szczegóły urządzenia niedostępne na tym urządzeniu',
 };
 
 export const strings = defineStrings({ en, pl });
