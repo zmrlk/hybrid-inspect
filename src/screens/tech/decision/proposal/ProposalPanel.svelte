@@ -36,7 +36,7 @@
   <div class="comparison">
     <div class="column">
       <Text as="h2" variant="eyebrow">{decision.origin === 'demo_fixture' ? copy.fixture : decision.origin === 'manual' ? copy.noModel : copy.proposed}</Text>
-      <Text as="p" variant="body">{decision.origin === 'manual' ? (stopped ? copy.stoppedFirst : copy.manual) : stopped ? copy.skipped : copy.unavailable}</Text>
+      <Text as="p" variant="body">{decision.origin === 'manual' ? (stopped ? copy.stoppedFirst : copy.manual) : stopped ? copy.skipped : reason ? copy.refused : copy.checked}</Text>
       {#if !stopped && actionName && kind === 'fix_on_site'}
         <Text as="p" variant="body">{copy.action} · {actionName}</Text>
       {/if}

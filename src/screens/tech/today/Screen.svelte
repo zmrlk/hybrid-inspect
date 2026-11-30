@@ -7,10 +7,16 @@
   import { strings as s } from './strings';
   import { createToday } from './today.svelte';
 
+  let mapsAddress = $state('');
+  let mapsOpen = $state(false);
   function openMaps(address: string | null) {
-    if (address && window.confirm(s.shareAddress(address))) {
-      window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address), '_blank', 'noopener,noreferrer');
-    }
+    if (!address) return;
+    mapsAddress = address;
+    mapsOpen = true;
+  }
+  function sendToMaps() {
+    mapsOpen = false;
+    window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(mapsAddress), '_blank', 'noopener,noreferrer');
   }
 
   const app = useApp();
@@ -127,6 +133,15 @@
     </div>
   {/each}
   {#snippet footer()}<Button size="touch" icon="refresh" onclick={today.refresh}>{s.refresh}</Button>{/snippet}
+</Sheet>
+
+<Sheet bind:open={mapsOpen} title={s.mapsTitle}>
+  <Text as="p" variant="body">{s.mapsBody}</Text>
+  <Text as="p" variant="bodyStrong">{mapsAddress}</Text>
+  {#snippet footer()}
+    <Button variant="primary" size="touch" onclick={sendToMaps}>{s.mapsSend}</Button>
+    <Button variant="link" size="touch" onclick={() => (mapsOpen = false)}>{s.mapsCancel}</Button>
+  {/snippet}
 </Sheet>
 
 <style>

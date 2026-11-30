@@ -95,16 +95,19 @@ for (const width of [390, 1440]) {
       destinations.push(new URL(route.request().url()).searchParams.get('query') ?? '');
       return route.fulfill({ body: '' });
     });
-    page.once('dialog', dialog => dialog.dismiss());
+    const consent = page.getByRole('dialog', { name: 'Open in Google Maps?' });
     await maps.click();
+    await expect(consent).toContainText('goes to Google Maps');
+    await expect(consent).toContainText(address);
+    await consent.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(animation => animation.finished)));
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/maps-${width}.png` });
+    await consent.getByRole('button', { name: 'Cancel' }).click();
+    await expect(consent).toBeHidden();
     expect(context.pages()).toHaveLength(1);
     expect(destinations).toEqual([]);
-    page.once('dialog', async dialog => {
-      expect(dialog.message()).toContain(address);
-      await dialog.accept();
-    });
     const opened = context.waitForEvent('page');
     await maps.click();
+    await consent.getByRole('button', { name: 'Open in Google Maps' }).click();
     const map = await opened;
     await map.waitForLoadState();
     expect(destinations).toEqual([address]);
