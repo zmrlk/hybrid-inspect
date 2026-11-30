@@ -9,6 +9,7 @@
   import { selection } from '../job/selection';
   import { s } from './strings';
   import { s as report } from '../report/strings';
+  import CustomerMessage from './CustomerMessage.svelte';
 
   const app = useApp();
   const store = createJobStore(app);
@@ -70,6 +71,7 @@
         <Button size="touch" onclick={() => open('#/tech/report?job=' + encodeURIComponent(job.id), () => { selection.job = job.id; })}>{report.open}</Button>
         <Button size="touch" variant="link" onclick={() => open('#/tech/job', () => { selection.job = job.id; })}>{s.backToJob}</Button>
       </div>
+      <CustomerMessage {job} {customer} />
     {:else}
       {#if method !== 'free'}<Field label={s.amount} bind:value={amount} type="text" mono error={error || undefined} />{/if}
       <SegmentedControl label={s.method} bind:value={method}

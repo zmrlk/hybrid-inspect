@@ -249,3 +249,31 @@ export function summarizeDay(facts: string[], deps: BackofficeDeps = {}): Promis
     return summary;
   }, () => facts.join(' '), deps);
 }
+
+// ---------------------------------------------------------------- message to the customer
+
+export const MESSAGE_MAX = 480;
+const MESSAGE_SCHEMA = { type: 'object', properties: { message: { type: 'string', maxLength: MESSAGE_MAX } }, required: ['message'] } as const;
+
+/**
+ * `facts` are sentences computed by code from the job, in the screen language; the model only rewrites
+ * them for the customer, and the code version is the fallback. Nothing is sent: the technician copies the
+ * text or opens their own messaging app.
+ */
+export function draftCustomerMessage(facts: string[], language: string, deps: BackofficeDeps = {}): Promise<BackofficeRun<string>> {
+  const source = facts.join('\n');
+  const prompt = [
+    `Write a short, friendly message from a field technician to their customer after a visit, in ${language}, at most four sentences.`,
+    'Say what was done, what was paid and what happens next. Use only these facts and their figures exactly.',
+    'Do not add repair instructions, prices, dates or promises that are not in the facts.',
+    DATA_ONLY,
+    `FACTS: """${source}"""`,
+    'Answer in JSON: {"message": "..."}',
+  ].join('\n');
+  return runBackoffice(MESSAGE_SCHEMA, prompt, (value) => {
+    const message = text(field(value, '$').message, '$.message', MESSAGE_MAX);
+    if (!message) throw new Error('$.message: empty');
+    assertNumbersFrom(message, source);
+    return message;
+  }, () => facts.join(' '), deps);
+}

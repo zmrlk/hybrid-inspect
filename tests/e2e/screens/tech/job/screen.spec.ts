@@ -96,6 +96,17 @@ for (const width of [390, 1440]) {
     await page.getByRole('button', { name: 'Mark paid' }).click();
     await expect(page.getByText('Paid · Card · €99.00')).toBeVisible();
     await page.screenshot({ path: info.outputPath(`03-paid-${width}.png`), fullPage: true });
+
+    // The customer message is written on this phone; nothing leaves it until the technician opens their own app.
+    const before = sent.length;
+    await page.getByRole('button', { name: 'Draft message to customer' }).click();
+    const message = page.getByLabel('Message text');
+    await expect(message).toHaveValue(/Hello Ana Sample, .*Payment received: €99\.00\. Next visit: \d{4}-\d{2}-\d{2} \(Check pressure after the sensor swap\)\./);
+    await expect(page.getByText('No on-device model: the message is assembled from this job.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open SMS' })).toHaveAttribute('href', /^sms:%2B00%20555%200199\?body=Hello%20Ana%20Sample/);
+    expect(sent.slice(before)).toEqual([]);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/customer-message-en-${width}.png`, fullPage: true });
+    await page.screenshot({ path: info.outputPath(`03b-message-${width}.png`), fullPage: true });
     await page.getByRole('button', { name: 'Customer history' }).click();
     await expect(page.getByText(/Tavmelby AW-9 heat pump · .*Paid · Card · €99.00/)).toBeVisible();
     await page.screenshot({ path: info.outputPath(`04-history-${width}.png`), fullPage: true });
@@ -131,4 +142,32 @@ test('denied location makes no lookup and the demo visit opens in one click with
   await expect(page.getByText(/14 Sample Street, Sampleton, Flat 3/)).toBeVisible();
   expect(sent.filter((r) => r.url.startsWith(NOMINATIM))).toEqual([]);
   expect(privateLeaks(sent)).toEqual([]);
+});
+
+test('the customer message reads in Polish and stays on the phone at 390px', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    delete (globalThis as { LanguageModel?: unknown }).LanguageModel;
+    localStorage.setItem('redactbay.locale', 'pl');
+  });
+  await page.goto('/#/tech/customers');
+  const sent = await watch(context, page);
+  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
+  await button('Dodaj klienta').click();
+  await page.getByLabel('Nazwa klienta').fill('Ana Sample');
+  await button('Użyj adresu demo').click();
+  await button('Zapisz klienta').click();
+  await button('Nowe zlecenie dla tego klienta').click();
+  await page.getByLabel('Urządzenie').fill('Velqorvex WV-7');
+  await page.getByLabel('Zgłoszona usterka').fill('E21, woda w bębnie.');
+  await button('Zapisz zlecenie').click();
+  await button('Dodaj pozycję').click();
+  await button(/Call-out fee/).click();
+  await button('Przyjmij płatność').click();
+  await button('Oznacz jako opłacone').click();
+  await button('Szkic wiadomości do klienta').click();
+  await expect(page.getByLabel('Treść wiadomości')).toHaveValue(/^Dzień dobry, Ana Sample, dziś wykonaliśmy serwis urządzenia Velqorvex WV-7: E21, woda w bębnie\. Otrzymana płatność: €45\.00\. Kolejna wizyta nie jest potrzebna\./);
+  await expect(page.getByText('Brak modelu na urządzeniu: wiadomość złożona z danych zlecenia.')).toBeVisible();
+  expect(sent).toEqual([]);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/customer-message-pl-390.png`, fullPage: true });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  type BackofficeDeps, CATALOG, assertNumbersFrom, draftNote, priceLines, quoteFromCatalog, suggestFollowUp, summarizeDay, validFollowUpDate,
+  type BackofficeDeps, CATALOG, assertNumbersFrom, draftCustomerMessage, draftNote, priceLines, quoteFromCatalog, suggestFollowUp, summarizeDay, validFollowUpDate,
 } from '../../../../src/ai/backoffice/backoffice';
 
 const local = (answer: unknown, inferenceSource = 'on_device') => {
@@ -61,6 +61,17 @@ describe('on-device back office', () => {
     const invented = await summarizeDay(facts, local({ summary: 'Two jobs unpaid, €300 owed.' }));
     expect(invented).toMatchObject({ origin: 'manual', data: facts.join(' ') });
     expect(() => assertNumbersFrom('E2 at 14:30', 'error E2 at 14:30')).not.toThrow();
+  });
+
+  it('drafts the customer message on device only with the job figures, otherwise sends back the code version', async () => {
+    const facts = ['Hello Nora,', 'today we serviced your WV-7: drain filter cleaned.', 'Payment received: €45.00.', 'Next visit: 2026-12-07 (check the pump).'];
+    const deps = local({ message: 'Hello Nora, the WV-7 drain filter is clean. We received €45.00. See you on 2026-12-07.' });
+    const run = await draftCustomerMessage(facts, 'English', deps);
+    expect(run).toMatchObject({ origin: 'on_device', error: null });
+    expect(JSON.stringify(deps.calls.mock.results[0].value.generateContent.mock.calls[0])).toContain('in English');
+    for (const fallback of [noModel, local({ message: 'We received €60.00.' }), local({ message: 'ok' }, 'in_cloud'), local({ message: '' })]) {
+      expect(await draftCustomerMessage(facts, 'Polish', fallback)).toMatchObject({ origin: 'manual', data: facts.join(' ') });
+    }
   });
 });
 
