@@ -22,6 +22,8 @@
   --rb-ink: #0a0a0a;
   --rb-ink-muted: #5c5c5c;
   --rb-line: #e5e5e5;
+  /* Border of a field or secondary button: at least 3:1 against the white card and the grey page (WCAG 1.4.11). */
+  --rb-control-line: #858585;
   --rb-line-subtle: #efefef;
   --rb-action: #0a0a0a;
   --rb-on-action: #ffffff;
@@ -118,6 +120,7 @@
     --rb-ink-muted: #a3a3a3;
     --rb-line-strong: #404040;
     --rb-line: #2e2e2e;
+    --rb-control-line: #757575;
     --rb-line-subtle: #222222;
     --rb-action: #f5f5f5;
     --rb-on-action: #0a0a0a;
