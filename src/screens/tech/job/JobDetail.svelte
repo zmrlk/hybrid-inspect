@@ -2,6 +2,7 @@
   import { s as deviceStrings } from '../customers/strings';
   import { startDeviceCapture } from '../capture/draft';
   import { untrack } from 'svelte';
+  import SplitNote from '../../../ai/backoffice/SplitNote.svelte';
   import { useApp } from '../../../app/context.svelte';
   import { CATALOG, draftNote, priceLines, quoteFromCatalog, suggestFollowUp, validFollowUpDate } from '../../../ai/backoffice/backoffice';
   import type { AiOrigin } from '../../../lib/contracts';
@@ -121,6 +122,7 @@
 <section>
   <div class="label"><Text as="h2" variant="caption" tone="muted">{s.note}</Text>{#if job.noteOrigin}<Badge origin={job.noteOrigin} />{/if}</div>
   <Field label={s.noteText} bind:value={note} multiline oninput={typeNote} />
+  <SplitNote {job} {note} {store} />
   <div class="row"><Button size="touch" icon="chip" disabled={!!busy} onclick={runNote}>{s.draftNote}</Button></div>
   {#if busy === 'note'}<p role="status">{s.working}</p>{:else if manual.note}<Banner kind="no-model" title={s.manual(manual.note)} />{/if}
 </section>
