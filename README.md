@@ -1,35 +1,86 @@
 # RedactBay
 
-RedactBay helps a field technician turn a private service photo into a documented next step. Gemini Nano checks the photo on the device through Firebase AI Logic. The technician masks personal details and approves a version for the service network. The decision model can propose a catalogue action. Code checks its eligibility and citations, and matching manufacturer STOP rules take priority.
+RedactBay connects a field technician with a manufacturer's service network. The technician photographs a device, its nameplate or its fault. Gemini Nano reads the photo on the technician's own device through Firebase AI Logic (`ONLY_ON_DEVICE`). The technician gets one next step with a quote from the manufacturer's manual, or a STOP. The service network gets an approved, masked case and replies from the same approved catalogue. The raw photo and the customer's details never leave the device.
 
-All brands, devices, people, phone numbers and documents in this repository are fictional demo data. <!-- public/demo/README.md:5 · public/demo/heat-pump/pack.json -->
+All brands, devices, people, phone numbers and documents in this repository are fictional demo data (the washer brand Velqorvex, the network Aurel, the customer Ari Sample). <!-- public/demo/README.md:5 · public/demo/washer/pack.json:1-20 -->
 
-## Try the demo
+Built for #BuildHybridAI 2026, category Web (Chrome). Licensed under Apache-2.0.
 
-Demo: **https://redactbay.web.app** The on-device path needs desktop Chrome with Gemini Nano.
+## Try the washer visit
 
-**Judge start.** The start page opens either side of the product and lists three demo cases, one per device family (heat pump, espresso machine, industrial pump). Each case opens its decision screen. <!-- src/screens/start/Start.svelte:125-126 · src/screens/start/Start.svelte:90-103,140-151 · src/data/memory/seed/prototype.ts:3-5 -->
+Demo: **https://redactbay.web.app** · Desktop Chrome. Gemini Nano is optional (see [Chrome with Gemini Nano](#chrome-with-gemini-nano)).
 
-| Entry on the start page | What it opens |
-|---|---|
-| **Technician · Phone 390** | The technician app: Today, Capture, Check, Mask, What leaves, Decision, Close visit. <!-- src/screens/start/Start.svelte:125 --> |
-| **Service Network · 1440** | The network app: Cases & claims queue, case, warranty claim, library, parts. <!-- src/screens/start/Start.svelte:126 --> |
-| **Open side-by-side demo** | A private sandbox (below) with both sides seeded and the network queue open. <!-- src/screens/start/Start.svelte:60-63 --> |
+Open the demo in two windows. In the first, choose **Open side-by-side demo**; it becomes the network desk. Return to its start screen, choose **Pair second device** and join from the second window with the code; that window is the technician. <!-- src/screens/start/Start.svelte:60-63,123,135 · src/data/demo-session/join.ts:33-38 -->
 
-**Sandbox.** **Open side-by-side demo** signs in anonymously and seeds a separate demo session in Firestore that expires after 7 days. The owner can pair a second device with a join code valid for 10 minutes (phone as technician, laptop as network) and use **Reset demo** to start over with fresh data. Firestore rules only allow members of a live session to read or write it. <!-- src/data/demo-session/seed.ts:94-106 · src/data/demo-session/join.ts:33-38 · src/screens/start/Start.svelte:123,135 · firestore.rules:44-47 -->
+| # | Step | Where in the app | What happens | Code |
+|---|---|---|---|---|
+| 1 | Add the customer | **Customers → Add customer**, **Use demo address** | Name and a fictional address are saved in the technician's local customer file. **Use my location** is optional and asks first. | <!-- src/screens/tech/customers/AddCustomer.svelte:15-31 · src/screens/tech/customers/location.ts:58 --> `src/screens/tech/customers/AddCustomer.svelte` |
+| 2 | Add the washer | **Add device → Add nameplate photo** with [`wv-01.png`](public/demo/washer/images/wv-01.png) | Gemini Nano reads manufacturer, model and serial on the device; the model is matched to a verified pack. A serial outside the model's pattern is flagged. Without Nano, choose **WV-7** and type `WV7-25-04417`. | <!-- src/screens/tech/customers/DeviceForm.svelte:30-49 · src/lib/ai/prompts/nameplate.ts:88-98 --> `src/screens/tech/customers/DeviceForm.svelte` |
+| 3 | Photograph the fault | **Capture → Choose customer device**, the same photo | Gemini Nano checks quality, finds the phone number in a 3×3 grid and drafts the card. Without Nano: **Fill card manually**, symptom `E21`. | <!-- src/screens/tech/capture/ChooseDevice.svelte:37 · src/screens/tech/check/PhotoCheck.svelte:113,153 --> `src/screens/tech/check/PhotoCheck.svelte` |
+| 4 | Next step or STOP | Check → fault card | E21 maps to **Empty the drum and clean the drain filter** with a quote from page 14. Without a code, Nano picks one action from the approved list. A STOP rule (try [`wv-03.png`](public/demo/washer/images/wv-03.png): E51, tingle, water near the socket) replaces every action. | <!-- src/screens/tech/check/Identify.svelte:21-31,43-60,124-125 · src/ai/identify/fault.ts:103-110 · public/demo/washer/pack.json:88,362 --> `src/screens/tech/check/Identify.svelte` |
+| 5 | Send to the network | **Review what leaves → Choose grid area → left → Check masked export → Continue to approval → Approve & send to network** | The mask is painted into a new JPEG and checked again. Only six card fields and the masked photo leave; the customer's name, address and phone stay. | <!-- src/screens/tech/approve/ownCase.ts:44-76 · src/lib/privacy/payload.ts:8 · src/lib/redaction/mask.ts:25 --> `src/screens/tech/approve/ownCase.ts` |
+| 6 | The network replies | Desk: queue → the WV-7 case → **Send reply →** | Replies are rebuilt from the current catalogue, each with manual title, page and quote. A matching STOP rule leaves STOP as the only reply. | <!-- src/screens/network/case/catalogReplies.ts:19-65 · src/screens/network/case/CatalogReply.svelte:11-49 --> `src/screens/network/case/catalogReplies.ts` |
+| 7 | The technician reads it | **Messages**, the job's **Network case** | *On-site repair · Empty the drum and clean the drain filter* with the WV-7 manual, page 14 and the quote. | <!-- src/screens/tech/job/JobDetail.svelte:22,113-117 --> `src/screens/tech/messages/` |
 
-**On-device model.** Desktop Chrome needs `chrome://flags/#prompt-api-multimodal-input` and `chrome://flags/#prompt-api` set to Enabled, then a restart (older Chrome: `#prompt-api-for-gemini-nano-multimodal-input`). Without Gemini Nano, the Check screen switches to manual mode: the technician fills in the card by hand, masks the photo, confirms that the masks cover all personal data, and **What leaves** shows "Checked without on-device model · confirmed by you" before the case goes to the cloud decision. <!-- src/screens/tech/check/PhotoCheck.svelte:197-198,235 · src/screens/tech/approve/preview.ts:44-73 · src/screens/tech/approve/Screen.svelte:359 · tests/e2e/integration/hosted.spec.ts:294 -->
+The whole path is one Playwright test: `tests/e2e/screens/tech/customers/device.spec.ts`.
 
-**Without a cloud model call.** Add `?demo=fixture` to the URL: the decision comes from a stand-in that calls no model and reads no documents, passes the same catalogue, citation and STOP checks and is labelled **Demo fixture**. Approving the case still saves it to the demo session. <!-- src/screens/tech/approve/session.ts:23,29-45 · src/screens/tech/approve/decision.ts:34-58,76-79 -->
+**Sandbox.** **Open side-by-side demo** signs in anonymously and seeds a separate demo session in Firestore that expires after 7 days. The join code is valid for 10 minutes; **Reset demo** starts over. Firestore rules only allow members of a live session to read or write it. <!-- src/data/demo-session/seed.ts:94-106 · src/data/demo-session/join.ts:33-38 · firestore.rules:44-47 -->
 
-### Try the washer case
+The start page also opens three more device families (heat pump, espresso machine, industrial pump), each with its decision screen. <!-- src/screens/start/Start.svelte:90-103,140-151 · src/data/memory/seed/prototype.ts:3-5 -->
 
-Follow the [operator script](tests/e2e/integration/golden-case/ACCEPTANCE.md#film-and-operator-script) with two browsers.
+## Run it locally
 
-1. On the network desk open **Open side-by-side demo**. Return to the start screen in that sandbox, choose **Pair second device**, and join from the technician browser with the code. For the deterministic rehearsal, keep the technician’s `sandbox` parameter and add `&demo=fixture` before the URL fragment. For live inference, pair a fresh sandbox and omit `demo=fixture`.
-2. On **Today**, add Ari Sample using **Use demo address**. Save a new WV-7 job for E21 with water left in the drum and add the €45 call-out fee. On the desk, create a work order for **WV7-25-04417**, enter the fictional site and fault, assign Sam Rivera and note the order number beside **Visit 1 · Planned**.
-3. On Ari’s job choose **Take photo**, use the [E21 sample](public/demo/washer/images/wv-01.png) and enter the fault note. Review the card, or fill in the model, serial and symptom manually. Mask the left grid cell containing the phone number, check the export, select the assigned visit by its order number and approve. The fixture shows FA-201 and page 14 with a **Demo fixture** label. On a live run, inspect the actual source and decision.
-4. At the desk open **Cases & claims → All**, find the washer by serial and send a reply. On Sam’s device open **Messages**, then return to Ari’s job on **Today**. Choose **Take payment → Card → Mark paid** and open **Customer history** to see **Paid · Card · €45.00**.
+Node 24 (as in CI). <!-- .github/workflows/ci.yml:13-15 -->
+
+```sh
+npm ci
+cp .env.example .env.local   # Firebase web config, reCAPTCHA Enterprise site key, VITE_ENABLE_ANON_AUTH
+npm run dev                  # Vite dev server
+```
+
+Without `VITE_FIREBASE_*` values the app runs on a placeholder config: everything on the device works, cloud calls fail with a clear error. <!-- src/lib/firebase/app.ts:4-26 · src/lib/firebase/app.ts:66-72 -->
+
+## Chrome with Gemini Nano
+
+1. Desktop Chrome (Gemini Nano is not available in Chrome on phones).
+2. Set `chrome://flags/#prompt-api` and `chrome://flags/#prompt-api-multimodal-input` to **Enabled** and restart Chrome. Older versions name the second flag `#prompt-api-for-gemini-nano-multimodal-input`.
+3. Open `chrome://on-device-internals` and wait until the model is downloaded. Chrome removes it when free disk space runs low.
+4. If the model still has to be prepared, RedactBay starts it from a tap on **Check**, because Chrome needs a user gesture for that.
+
+### Without Gemini Nano
+
+The same visit works by hand. Check switches to manual mode: the technician fills in the card, masks the photo and confirms that the masks cover all personal data. **What leaves** says "Checked without on-device model · confirmed by you". Every result made this way carries the badge **Manual**, never an AI badge. <!-- src/screens/tech/check/PhotoCheck.svelte:179-182 · src/screens/tech/approve/preview.ts:47-73 · src/screens/tech/approve/strings.ts:81 -->
+
+### Without paid Gemini
+
+The washer visit needs no paid Gemini tier. Reading the nameplate and the photo runs on Gemini Nano, free and local. Catalogue matching and STOP rules run in code. The network's reply is built from the catalogue. Optional cloud steps (**Ask the manual**, queue ranking, the visit-linked decision) use the Gemini Developer API through Firebase AI Logic on its free tier. `?demo=fixture` replaces the visit-linked cloud decision with a stand-in labelled **Demo fixture**. <!-- src/screens/tech/approve/ownCase.ts:57-75 · src/screens/tech/approve/session.ts:26-31 -->
+
+## Where the AI runs, and why
+
+| Mode | Used for | Why | Code |
+|---|---|---|---|
+| `ONLY_ON_DEVICE` | Nameplate read, photo check, personal-data finding, card draft, fault pick from the approved list, voice-note clean-up, masked-export re-check | The input is raw: a photo or note with other people's data. It must never reach a server, so the guard refuses to run without Chrome's `LanguageModel` API and rejects any answer whose `inferenceSource` is not on-device. | <!-- src/lib/ai/onDevice.ts:42-67 --> `src/lib/ai/onDevice.ts` |
+| `ONLY_IN_CLOUD` | **Ask the manual** (URL context over one verified PDF), warranty claim check, queue ranking retry | Needs whole PDFs, URL context or tools that Nano does not have. The input is approved: a question that passed a local contact-data check, or a shared case. | <!-- src/ai/ask-manual/answer.ts:88-98,102-106 · src/ai/claim-check/check.ts:159 · src/ai/queue-triage/triage.ts:146 --> |
+| `PREFER_ON_DEVICE` | Network queue ranking, reply drafts | Short text from approved cases; local when the desk's Chrome has Nano, cloud otherwise. The badge shows where it ran. | <!-- src/ai/queue-triage/triage.ts:141 · src/ai/reply-draft/reply.ts:223 --> |
+| `PREFER_IN_CLOUD` | Decision for a case linked to a network visit | Reads the manufacturer PDFs and calls `checkPartStock`; without a connection, Nano picks from the saved catalogue and the result says "Offline — confirm when connected". | <!-- src/ai/decision/decide.ts:329,618 --> |
+
+The model never writes repair instructions. It returns an action identifier from the approved catalogue; code checks the action, the device model, the quote on its page and the STOP rules, and takes steps, safety notes and parts from data. Every AI result shows a badge whose text comes only from the SDK's `inferenceSource`: **On device** or **Cloud**; otherwise **Manual** or **Demo fixture**. <!-- src/ui/Badge.svelte:4-5,29-30 · src/lib/i18n/en.ts:53-56 -->
+
+## Privacy: ActiveCaseDraft and SharedCase
+
+| | `ActiveCaseDraft` | `SharedCase` |
+|---|---|---|
+| Lives | IndexedDB on the technician's device | Firestore, readable by the network |
+| Holds | Raw photo, masks, note, local review and findings, card, link to the local customer and device | Six card fields (equipment, serial number, symptom, work done, next step, severity), the masked JPEG, its SHA-256, a version hash, approval time; site address and contact only when the technician ticks **Share site address** |
+| Created | When the technician starts a capture | Only by **Approve & send to network** |
+
+Any change to the card, photo or masks after approval revokes it. The customer's name, address and phone are checked against the card before sending and stay in the local customer file. <!-- src/domain/local.ts:12-28 · src/domain/records.ts:274 · src/lib/drafts/activeCaseDraft.ts:9,108 · src/lib/privacy/payload.ts:8,102,141,169 · src/screens/tech/approve/ownCase.ts:38-54 -->
+
+**Optional address lookup.** After **Use my location** and browser permission, the browser sends coordinates rounded to four decimal places to OpenStreetMap's Nominatim service and gets a suggested street address. The coordinates are not stored. **Use demo address** and typing skip the request. <!-- src/screens/tech/customers/location.ts:4,7,58 -->
+
+## App Check
+
+App Check with reCAPTCHA Enterprise protects every Firebase AI Logic cloud call. It starts on the first cloud call, so screens that stay on the device never load the reCAPTCHA script. The debug token is read only in development on `localhost` and is dropped from production builds. <!-- src/lib/firebase/app.ts:33-37,45-64,66-72 -->
 
 ## Hybrid architecture
 
@@ -58,11 +109,11 @@ flowchart LR
 
 | Step | What runs | Code |
 |---|---|---|
-| Decision | **Approve & get decision** sends the approved card and masked image, and nothing else from the draft; the site address and contact stay in the shared case and are not sent to the model. When the shared version already has a stored decision, that decision is returned without a new call. When the call or storing its result fails, the case stays without a decision and the next attempt calls the model again. | <!-- src/screens/tech/approve/decision.ts:66-87 · src/ai/decision/decide.ts:306-309 --> `src/screens/tech/approve/decision.ts` |
-| Model | Firebase AI Logic in `InferenceMode.PREFER_IN_CLOUD`, JSON schema, the manufacturer PDFs and the masked image inline, and a `checkPartStock` function; when an action in the catalogue lists parts, the first round forces that call. An answer whose `inferenceSource` is not `in_cloud` is discarded. | <!-- src/ai/decision/decide.ts:665-677 · src/ai/decision/decide.ts:295-329 · src/ai/decision/decide.ts:318-323 · src/ai/decision/decide.ts:126-130 --> `src/ai/decision/decide.ts` |
-| What the model may choose | A decision kind, an action id from the network's approved catalogue and citations. Steps, safety notes and parts come from data, never from the model. | <!-- src/ai/decision/decide.ts:1-7 · src/ai/decision/decide.ts:132-139 · src/ai/decision/decide.ts:392-407 --> |
-| Checks in code | Each quote is searched for in the cited PDF: when it is on another page, the page number is corrected to the page where it is; when the page text is not available, only a quote the network already verified is kept. A warranty position (`COVERED`, `NOT_COVERED` or `INSUFFICIENT_EVIDENCE`) needs a quote copied verbatim from the pack documentation, with its page, shown to the technician to judge: code checks that the quote has at least 20 characters and is in the page text, on a page with the whole word warranty, warranties, guarantee, guaranteed or coverage, and does not judge what it means; a document without page text does not count, even with a quote the network verified. A malformed or unconfirmed quote, or a warranty position without a confirmed clause, rejects the entire answer. An accepted correction replaces the first answer in full. Two rejected answers yield `NEEDS_REVIEW` with the reason "No citation". Code writes every decision summary. A model-proposed claim requires COVERED with a verified clause. An approved STOP rule can independently direct a claim. A malformed decision or ineligible repair action gets one correction. If the connection drops during a cloud correction, the on-device model supplies the remaining answer. A second invalid answer escalates for review. Displayed quotes preserve the source text. STOP is evaluated first, before inference, from the approved symptom, severity, available error codes and versioned device pack. Symptom phrases match from the start of a word. Reopening a case combines current matches with previously recorded rule IDs that still exist in that device pack version, so an unavailable fault code cannot erase a stop. The instruction, decision kind and citations always come from the pack. A matching rule supplies the exact instruction and bypasses the model. Only a matched rule’s own source can be cited, linked when its quote identifies one verified document on the stated page. Action, model and warranty citations are omitted online and offline. A proposed stop without a matching rule goes to network review. The technician's qualifications are checked; STOP rules from data replace the steps. | <!-- src/ai/decision/decide.ts:244,291,466,558,595 · src/ai/decision/stopView.ts:24 · src/rules/stop.ts:83 · src/screens/tech/approve/decision.ts:63 --> |
-| No connection | Gemini Nano picks from the saved catalogue only, without documents; the decision says "Offline — confirm when connected". | <!-- src/ai/decision/decide.ts:25 · src/ai/decision/decide.ts:354-364 · src/ai/decision/decide.ts:634-635 --> |
+| Decision | **Approve & get decision** sends the approved card and masked image, and nothing else from the draft; the site address and contact stay in the shared case and are not sent to the model. When the shared version already has a stored decision, that decision is returned without a new call. When the call or storing its result fails, the case stays without a decision and the next attempt calls the model again. | <!-- src/screens/tech/approve/decision.ts:66-87 · src/ai/decision/decide.ts:296-331 --> `src/screens/tech/approve/decision.ts` |
+| Model | Firebase AI Logic in `InferenceMode.PREFER_IN_CLOUD`, JSON schema, the manufacturer PDFs and the masked image inline, and a `checkPartStock` function; when an action in the catalogue lists parts, the first round forces that call. An answer whose `inferenceSource` is not `in_cloud` is discarded. | <!-- src/ai/decision/decide.ts:614-625 · src/ai/decision/decide.ts:296-331 · src/ai/decision/decide.ts:318-330 · src/ai/decision/decide.ts:131-135 --> `src/ai/decision/decide.ts` |
+| What the model may choose | A decision kind, an action id from the network's approved catalogue and citations. Steps, safety notes and parts come from data, never from the model. | <!-- src/ai/decision/decide.ts:1-7 · src/ai/decision/decide.ts:137-145 · src/ai/decision/decide.ts:371-433 --> |
+| Checks in code | Each quote is searched for in the cited PDF: when it is on another page, the page number is corrected to the page where it is; when the page text is not available, only a quote the network already verified is kept. A warranty position (`COVERED`, `NOT_COVERED` or `INSUFFICIENT_EVIDENCE`) needs a quote copied verbatim from the pack documentation, with its page, shown to the technician to judge: code checks that the quote has at least 20 characters and is in the page text, on a page with the whole word warranty, warranties, guarantee, guaranteed or coverage, and does not judge what it means; a document without page text does not count, even with a quote the network verified. A malformed or unconfirmed quote, or a warranty position without a confirmed clause, rejects the entire answer. An accepted correction replaces the first answer in full. Two rejected answers yield `NEEDS_REVIEW` with the reason "No citation". Code writes every decision summary. A model-proposed claim requires COVERED with a verified clause. An approved STOP rule can independently direct a claim. A malformed decision or ineligible repair action gets one correction. If the connection drops during a cloud correction, the on-device model supplies the remaining answer. A second invalid answer escalates for review. Displayed quotes preserve the source text. STOP is evaluated first, before inference, from the approved symptom, severity, available error codes and versioned device pack. Symptom phrases match from the start of a word. Reopening a case combines current matches with previously recorded rule IDs that still exist in that device pack version, so an unavailable fault code cannot erase a stop. The instruction, decision kind and citations always come from the pack. A matching rule supplies the exact instruction and bypasses the model. Only a matched rule’s own source can be cited, linked when its quote identifies one verified document on the stated page. Action, model and warranty citations are omitted online and offline. A proposed stop without a matching rule goes to network review. The technician's qualifications are checked; STOP rules from data replace the steps. | <!-- src/ai/decision/decide.ts:231,245,445,472 · src/ai/decision/stopView.ts:24 · src/rules/stop.ts:83 · src/screens/tech/approve/decision.ts:63 --> |
+| No connection | Gemini Nano picks from the saved catalogue only, without documents; the decision says "Offline — confirm when connected". | <!-- src/ai/decision/decide.ts:28 · src/ai/decision/decide.ts:353-370 · src/ai/decision/decide.ts:592 --> |
 | Network side | Queue triage and reply drafts use `PREFER_ON_DEVICE` with the SDK source shown; the warranty claim check reads the warranty PDF in `ONLY_IN_CLOUD`. All inputs are approved shared data. | <!-- src/ai/queue-triage/triage.ts:121-146 · src/ai/reply-draft/reply.ts:198-202 · src/ai/claim-check/check.ts:138-159 --> |
 
 ### What leaves the device and why
@@ -72,8 +123,6 @@ flowchart LR
 | Raw photo, its EXIF/GPS metadata, the raw note, voice audio, the raw device log, the private case draft | Six card fields (equipment, serial number, symptom, work done, next step, severity), the masked JPEG, its SHA-256, the version hash, mask count and approval time; the site address and site contact only when the technician ticks **Share site address** |
 
 <!-- src/lib/privacy/payload.ts:5 · src/screens/tech/approve/preview.ts:84-120 · src/screens/tech/approve/Screen.svelte:303-307,372-373 · src/screens/tech/approve/session.ts:29-45 -->
-
-**Optional address lookup.** After **Use my location** and browser permission, the browser sends coordinates rounded to four decimal places to OpenStreetMap’s Nominatim reverse-geocoding service. It returns a suggested street address. This request can happen before any case export. Coordinates are discarded. Manual entry and **Use demo address** skip the request. The private customer directory and payment history stay on the technician’s device. Sharing site fields with the service network is a separate choice at approval. <!-- src/screens/tech/customers/location.ts:46 · src/screens/tech/customers/AddCustomer.svelte:15 · src/screens/tech/job/jobs.ts:69 -->
 
 The network needs an identified device and a description of the fault to decide; it does not need a customer's face, badge or Wi-Fi password. The **What leaves** screen shows both columns before approval. <!-- src/screens/tech/approve/Screen.svelte:303-307 -->
 
@@ -93,24 +142,14 @@ The cloud times come from one automated run of `tests/e2e/integration/hosted.spe
 
 | Product | Use | Code |
 |---|---|---|
-| Firebase AI Logic | `ONLY_ON_DEVICE` (Gemini Nano), `PREFER_ON_DEVICE`, `PREFER_IN_CLOUD`, `ONLY_IN_CLOUD`, function calling, PDF input | <!-- src/lib/ai/onDevice.ts:47 · src/ai/queue-triage/triage.ts:141 · src/ai/decision/decide.ts:670 · src/ai/claim-check/check.ts:159 --> |
+| Firebase AI Logic | `ONLY_ON_DEVICE` (Gemini Nano), `PREFER_ON_DEVICE`, `PREFER_IN_CLOUD`, `ONLY_IN_CLOUD`, function calling, PDF input | <!-- src/lib/ai/onDevice.ts:47 · src/ai/queue-triage/triage.ts:141 · src/ai/decision/decide.ts:618 · src/ai/claim-check/check.ts:159 --> |
 | App Check | reCAPTCHA Enterprise, started on the first cloud call (`startAppCheck`), so screens that stay on the device never load the reCAPTCHA script; the debug token only in local dev on `localhost` and dropped from production builds | <!-- src/lib/firebase/app.ts:33-37 · src/lib/firebase/app.ts:45-64 · src/lib/firebase/app.ts:66-72 · src/lib/firebase/auth.ts:13 · src/lib/firebase/remote-config.ts:15 --> |
 | Authentication | Anonymous sign-in before cloud calls, when `VITE_ENABLE_ANON_AUTH=true` | <!-- src/lib/firebase/auth.ts:4-17 · package.json:15 --> |
 | Cloud Firestore | Demo sessions, shared cases, catalogue, library, parts stock; access by membership and permission. Approving a case and deciding a claim are accepted only with their audit event written in the same batch | <!-- firestore.rules:39-61 · firestore.rules:82-90 · firestore.rules:327 · firestore.rules:382 · src/screens/tech/approve/decision.ts:23-28 --> |
-| Remote Config | Cloud model name and a kill switch for sending approved cases to the cloud | <!-- remoteconfig.template.json:2-12 · src/lib/firebase/remote-config.ts:7-25 · src/ai/decision/decide.ts:681-686 --> |
+| Remote Config | Cloud model name and a kill switch for sending approved cases to the cloud | <!-- remoteconfig.template.json:2-12 · src/lib/firebase/remote-config.ts:7-25 · src/ai/decision/decide.ts:627-636 --> |
 | Hosting | Single-page app from `dist` | <!-- firebase.json:6-21 --> |
 
-## Build and test locally
-
-Node 24 (as in CI). <!-- .github/workflows/ci.yml:13-15 -->
-
-```sh
-npm ci
-cp .env.example .env.local   # Firebase web config, reCAPTCHA Enterprise site key, VITE_ENABLE_ANON_AUTH
-npm run dev                  # Vite dev server
-```
-
-Without `VITE_FIREBASE_*` values the app runs on a placeholder config: on-device features work, cloud calls fail with a clear error. <!-- src/lib/firebase/app.ts:4-26 · src/lib/firebase/app.ts:66-72 -->
+## Commands
 
 | Command | What it does |
 |---|---|

@@ -1,39 +1,77 @@
 # RedactBay
 
-RedactBay helps field technicians turn private photos, notes and device logs into a documented next step. Gemini Nano reads the evidence on the technician’s device. Once the technician approves a masked export, cloud AI can propose an action from the service network’s catalogue. Application code checks the proposal and supplies the instructions.
+**Tagline:** The technician photographs the washer. Gemini Nano reads it on the laptop. The network gets an approved, masked case with a quote from the manual.
 
-## The service visit
+**Category:** Web (Chrome) · Gemini Nano through Firebase AI Logic
 
-A washer has stopped with water in the drum. A photo shows the E21 fault code and a slip with a customer’s phone number. The service desk needs the first detail. Sending the original photo would give it both.
+**Demo:** https://redactbay.web.app · **Code:** https://github.com/zmrlk/hybrid-inspect (Apache-2.0) · **Video:** YouTube link added at submission
 
-On the technician’s laptop, Firebase AI Logic runs Gemini Nano in Chrome to check the image, identify personal data and draft the service card. For the fictional WV-7 washer, code matches E21 to an approved action. Page 14 of its manual tells the technician where to look for an obstruction. If the serial is unreadable, the technician can add it later from a second nameplate photo or type it in. Community reports are labelled unverified and have no role in selecting or validating the repair.
+All brands, devices, people, addresses and phone numbers in the demo are fictional. The washer brand Velqorvex and the service network Aurel do not exist.
 
-## How hybrid AI works
+## Inspiration
 
-| At the device | After approval |
-|---|---|
-| Raw evidence is handled with `ONLY_ON_DEVICE`. The technician reviews the card, masks personal details and checks the new JPEG. Without Nano, the technician can fill in the card and confirm the masks manually. | The shared case carries the approved card and masked image. The cloud decision uses `PREFER_IN_CLOUD` to consult manufacturer documents and, when needed, check parts stock. |
-| The technician can compare a likely fault with its manual page before sharing a case. | Code checks the action, qualifications and quoted source. Repair steps come from the approved catalogue. A matching manufacturer STOP rule supplies its own instruction before inference. |
+A field technician at a broken washing machine has two problems. They need the next step now, from the manufacturer's documentation, not from memory. And the photos they take are full of other people's data: a phone number on a slip of paper, a face in a mirror, a name on a parcel. Today those photos go to a chat group or a ticket system unchanged.
 
-## The customer’s address and payment
+Manufacturers' service networks want the opposite of a chat group. They want a complete case: which device, which serial number, which fault, what the technician already did, with evidence. They do not want the customer's phone number.
 
-**Use my location** is optional. After a tap and browser permission, the browser sends latitude and longitude rounded to four decimal places to OpenStreetMap’s Nominatim service to suggest a street address. This lookup happens independently of case approval. The app discards the coordinates. Typing an address or choosing **Use demo address** skips the lookup.
+Gemini Nano in Chrome lets us do the private part on the technician's own device and send only an approved version to the network.
 
-The technician records a payment method and amount in the local customer history. Recording payment moves no money. On **What leaves**, the technician can separately include site details in the case for the service network. The decision model receives neither the site address nor the site contact.
+## What it does
 
-## Try it as a judge
+RedactBay follows one service visit from start to finish.
 
-Open the [Chrome demo](https://redactbay.web.app) in two browsers.
+1. **Add the customer.** The technician types the customer's name. **Use my location** can suggest a street address after a tap and browser permission. The demo uses a fictional address.
+2. **Add the device.** The technician photographs the washer's nameplate. Gemini Nano reads the manufacturer, model and serial number on the device (`ONLY_ON_DEVICE`). The model is matched against the manufacturer packs the network has verified. A serial that does not fit the model's pattern is flagged, and the technician can type or correct it at any time.
+3. **Photograph the fault.** In Capture the technician picks the customer's device and photographs the display with the E21 code. Gemini Nano checks photo quality and finds personal data in a 3×3 grid. It drafts a service card on the device.
+4. **Get the next step with a quote, or STOP.** The E21 code is matched to an approved catalogue action: *Empty the drum and clean the drain filter*. The action carries a quote from page 14 of the WV-7 service manual. When the code is not on the screen, Gemini Nano picks one action from the approved list for this model. It cannot write repair steps of its own. A manufacturer STOP rule overrides everything. Water near the socket, a tingle from the cabinet or error E51 shows *Do not touch the machine. Switch off the circuit at the breaker and stop work.*, quoted from page 6.
+5. **Send the case to the network.** The technician masks the phone number. The app paints the mask into a new JPEG without EXIF or GPS data and checks the masked image again on the device. **What leaves** lists six card fields and the masked photo. The customer's name, address and phone stay on the device. Only after **Approve & send to network** does a shared case exist.
+6. **The network replies.** The service desk opens the case in its queue. The replies on offer are built from the current catalogue, each with its manual quote and page. If a STOP rule matches the case, STOP is the only reply. The desk sends one reply.
+7. **The technician sees the reply** in Messages and on the job: *On-site repair · Empty the drum and clean the drain filter*, with the manual title, page and quote.
 
-1. On the network desk open **Open side-by-side demo**. Return to the start screen in that sandbox, choose **Pair second device**, and join from the technician browser with the code. For the deterministic rehearsal, keep the technician’s `sandbox` parameter and add `&demo=fixture` before the URL fragment. For live inference, pair a fresh sandbox and omit `demo=fixture`.
-2. On **Today**, add Ari Sample using **Use demo address**. Save a new WV-7 job for E21 with water left in the drum and add the €45 call-out fee. On the desk, create a work order for **WV7-25-04417**, enter the fictional site and fault, assign Sam Rivera and note the order number beside **Visit 1 · Planned**.
-3. On Ari’s job choose **Take photo**, use the [E21 sample](https://redactbay.web.app/demo/washer/images/wv-01.png) and enter the fault note. Review the card, or fill in the model, serial and symptom manually. Mask the left grid cell containing the phone number, check the export, select the assigned visit by its order number and approve. The fixture shows FA-201 and page 14 with a **Demo fixture** label. On a live run, inspect the actual source and decision.
-4. At the desk open **Cases & claims → All**, find the washer by serial and send a reply. On Sam’s device open **Messages**, then return to Ari’s job on **Today**. Choose **Take payment → Card → Mark paid** and open **Customer history** to see **Paid · Card · €45.00**.
+Every AI result has a source badge. Its text comes only from the Firebase AI Logic `inferenceSource`: **On device** or **Cloud**. Work done by hand shows **Manual**.
+
+## How we built it
+
+- **Svelte 5, TypeScript and Vite.** The same web app serves the technician phone and laptop and the network desk.
+- **Firebase AI Logic (Web SDK 13.4.0), on the device.** All raw material goes through one guard, `onDeviceModel()`. It builds the model with `InferenceMode.ONLY_ON_DEVICE` and passes the JSON schema in `promptOptions.responseConstraint`. It refuses to run when Chrome has no `LanguageModel` API, and it rejects any answer whose `inferenceSource` is not on-device. The SDK would otherwise send an `ONLY_ON_DEVICE` request to the cloud when the Chrome adapter is missing. This guard is the core of our privacy promise.
+- **Firebase AI Logic, in the cloud.** The cloud only gets text or data the technician approved. **Ask the manual** sends a question that passed a local contact-data check, with `ONLY_IN_CLOUD` and URL context over one verified manual PDF. An answer is shown only when its quote is found on the cited page. The network queue ranks cases with `PREFER_ON_DEVICE` and retries with `ONLY_IN_CLOUD`. The visit-linked decision uses `PREFER_IN_CLOUD` with the manufacturer PDFs and a parts-stock function call.
+- **Rules as data.** Catalogue actions, STOP rules, quotes and page numbers live in device packs (JSON), not in code or prompts. Code checks every action against the pack, the model, the quote and the STOP rules. A STOP rule beats any model answer.
+- **Privacy by construction.** `ActiveCaseDraft` (raw photo, masks, note, findings, customer link) lives only in the browser's IndexedDB on the technician's device. `SharedCase` is built from an allow-list of six card fields plus the masked JPEG, its SHA-256 and a version hash. Any change to the card, photo or masks revokes the approval.
+- **Firebase.** App Check with reCAPTCHA Enterprise starts on the first cloud call, so purely local screens never load it. The debug token exists only in local development on `localhost`. Anonymous Authentication, Firestore with membership rules for shared cases and replies, Remote Config with the cloud model name and a kill switch, and Hosting.
+
+## Challenges we ran into
+
+- **On-device mode that is really on-device.** Without the Chrome adapter, the SDK silently answered an `ONLY_ON_DEVICE` request from the cloud. We now check the adapter and `inferenceSource` on every call and fail loudly.
+- **Small model, safety-critical domain.** Gemini Nano is good at reading a nameplate and choosing from a short list. It must not invent a repair. We turned every decision into a choice from approved catalogue identifiers, and code verifies the quote on the manual page.
+- **Masking that holds.** A blurred rectangle in the UI is not enough. The mask is painted into new JPEG bytes, metadata is dropped, and the masked export is checked again before anything can be approved.
+- **Honest badges.** Measuring and labelling where each answer actually ran meant giving up a nicer-looking demo whenever Nano was not available.
+
+## Accomplishments that we're proud of
+
+- The raw photo, the customer's name and the phone number never leave the technician's device on this path. The network still gets everything it needs to reply.
+- A STOP rule from the manufacturer reaches both screens: the technician sees it before acting, and the network cannot offer a repair against it.
+- The core visit works without any paid Gemini tier. Nano is free and local, the rules run in code, and the network reply comes from the catalogue. Without Nano, the same path runs by hand and says **Manual**.
+
+## What we learned
+
+- Hybrid inference is a privacy architecture, not only a cost trick. Choosing where each step runs decided what our data model looks like.
+- The best job for a small local model is reading and choosing, with code checking the answer against data.
+- Field service is document work. A quote with a page number builds more trust than a fluent paragraph.
+
+## What's next
+
+- A device agent for the laptop that reads controller logs over Web Serial, inspired by Anthropic's Model Hardware Standard (not an implementation of it). A first reader for a fictional heat-pump log is in the repo.
+- iOS with Apple Foundation Models through Firebase AI Logic, for the photo step on the phone.
+- Warranty claims and parts ordering from the same approved case, and manufacturer packs maintained by the network's knowledge engineers.
 
 ## Built during the contest
 
-We built the Chrome technician and network workflows, synthetic equipment packs, masking and approval flow, and catalogue checks during the contest. The web app uses Svelte, TypeScript, Vite, Firebase AI Logic, App Check, anonymous Authentication, Firestore, Remote Config and Hosting. The project uses open-source dependencies and a bundled OFL font. The application code is licensed under Apache-2.0.
+The repository was created on 27 November 2026, inside the contest period. We wrote all of it during the contest: the technician and network apps, the device packs and synthetic manuals, masking and approval, rules and tests. We used open-source libraries (listed below), a bundled OFL font and AI coding assistants.
 
-## Limits
+## Built with
 
-The washer materials are synthetic. The start-page shortcuts cover a heat pump, an espresso machine and an industrial pump. Live on-device inference requires a compatible desktop Chrome with Nano available. Inspect the displayed source on each run. A decision labelled **Demo fixture** uses a stand-in. The privacy check assists the technician, who reviews the actual export before sharing it.
+Svelte · TypeScript · Vite · Firebase AI Logic (Gemini Nano in Chrome, Gemini Developer API) · Firebase App Check (reCAPTCHA Enterprise) · Firebase Authentication · Cloud Firestore · Firebase Remote Config · Firebase Hosting · Chrome Prompt API · Vitest · Playwright · OpenStreetMap Nominatim (optional address lookup)
+
+## Try it
+
+Two browser windows, no account needed. Steps and Chrome flags are in the [README](../../README.md#try-the-washer-visit).
