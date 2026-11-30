@@ -102,6 +102,7 @@
                 {#snippet trailing()}{device.warrantyUntil ? s.warrantyUntil(device.warrantyUntil) : s.warrantyUnknown}{/snippet}
               </ListRow>
               <Button variant="link" size="touch" icon="camera" onclick={() => captureDevice(device, customer.id)}>{s.faultPhoto}</Button>
+              {#if !device.serialNumber}<Button variant="link" size="touch" icon="camera" onclick={() => editing = device}>{s.serialFromPhoto}</Button>{/if}
             {:else}
               <ListRow title={id} meta={s.deviceUnavailable} />
             {/if}
