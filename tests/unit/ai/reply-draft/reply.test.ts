@@ -9,6 +9,7 @@ import { InvalidModelOutputError } from '../../../../src/lib/contracts.validate'
 
 const example = JSON.parse(readFileSync('contracts/examples/case-1-heat-pump-fix-on-site.json', 'utf8'));
 const sharedCase: SharedCase = example.SharedCase[0];
+const contactNames = [example.WorkOrder[0].site.contactName];
 const CASE = sharedCase.id;
 
 const techMessage: Message = {
@@ -17,19 +18,19 @@ const techMessage: Message = {
   at: '2026-11-28T09:10:00Z', kind: 'text',
 };
 
-const input = (over: Partial<ReplyDraftInput> = {}): ReplyDraftInput => ({ sharedCase, messages: [techMessage], ...over });
+const input = (over: Partial<ReplyDraftInput> = {}): ReplyDraftInput => ({ sharedCase, contactNames, messages: [techMessage], ...over });
 
 const model = (text: string, inferenceSource: unknown = 'on_device') => ({
   generateContent: vi.fn(async () => ({ response: { text: () => text, inferenceSource } })),
 }) as never;
 
-const REPLY = 'Do not replace the fan motor yet. Check that the fan turns freely and clear E-HP once more.';
+const REPLY = sharedCase.decision!.steps.join('\n');
 
 function ctx(over: Partial<SendContext> = {}): SendContext & { saved: Message[] } {
   const saved: Message[] = [];
   let n = 0;
   return {
-    caseId: CASE, from: { role: 'net_support', id: 'net_support_01' },
+    contactNames, caseId: CASE, from: { role: 'net_support', id: 'net_support_01' },
     newId: () => `msg_reply_${++n}`, now: () => '2026-11-28T09:15:00Z',
     save: async (m) => { saved.push(m); },
     saved, ...over,
@@ -37,6 +38,11 @@ function ctx(over: Partial<SendContext> = {}): SendContext & { saved: Message[] 
 }
 
 describe('draftReply', () => {
+  it('rejects a model instruction outside the approved procedure in the draft', async () => {
+    const draft = await draftReply(input(), model(JSON.stringify({ reply: 'Apply the purple training label.' })));
+    expect(draft).toMatchObject({ text: '', draftOrigin: 'manual' });
+  });
+
   it('returns an on-device draft pinned to the case, with no bytes sent', async () => {
     const m = model(JSON.stringify({ reply: REPLY }));
     const draft = await draftReply(input(), m);
@@ -86,18 +92,18 @@ describe('parseReply', () => {
 
 describe('checkReply', () => {
   it('passes a plain technical reply', () => {
-    expect(checkReply(REPLY)).toEqual([]);
+    expect(checkReply(REPLY, contactNames)).toEqual([]);
   });
 
   it('requires a fix for a phone number, e-mail or street address', () => {
-    expect(checkReply('Call me on +48 600 100 200 if it fails.').map((i) => i.code)).toEqual(['contact_data']);
-    expect(checkReply('Write to support@halvorn.example with the log.')[0].kinds).toEqual(['email']);
-    expect(checkReply('Bring the part to 12 Birch Lane tomorrow.')[0].kinds).toEqual(['address']);
+    expect(checkReply('Call me on +48 600 100 200 if it fails.', contactNames).map((i) => i.code)).toEqual(['contact_data']);
+    expect(checkReply('Write to support@halvorn.example with the log.', contactNames)[0].kinds).toEqual(['email']);
+    expect(checkReply('Bring the part to 12 Birch Lane tomorrow.', contactNames)[0].kinds).toEqual(['address']);
   });
 
   it('blocks an empty or overlong reply', () => {
-    expect(checkReply('   ').map((i) => i.code)).toEqual(['empty']);
-    expect(checkReply('a'.repeat(1201)).map((i) => i.code)).toEqual(['too_long']);
+    expect(checkReply('   ', contactNames).map((i) => i.code)).toEqual(['empty']);
+    expect(checkReply('a'.repeat(1201), contactNames).map((i) => i.code)).toEqual(['too_long']);
   });
 });
 

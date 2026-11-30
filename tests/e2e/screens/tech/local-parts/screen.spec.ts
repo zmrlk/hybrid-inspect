@@ -1,41 +1,49 @@
 import { expect, test } from '@playwright/test';
 
+const shots = process.env.SHOTS;
+test.use({ serviceWorkers: 'block' });
+
 for (const width of [390, 1440]) {
-  test('nearby parts on a demo visit at ' + width, async ({ page }, info) => {
+  test(`demo shop offers follow the allowed washer action at ${width}px`, async ({ page }) => {
+    test.setTimeout(90_000);
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-    await page.goto('/#/tech/today');
-    await page.getByRole('button', { name: 'Load demo visit' }).click();
-    const panel = page.getByRole('region', { name: 'Nearby parts · demo shops' });
-    await panel.getByLabel('Part number').fill('AW9-TS-01');
-    await expect(panel.getByText('Unverified')).toHaveCount(3);
-    await panel.getByText('Availability', { exact: true }).click();
-    await expect(panel.getByText('Zolqemvix · demo')).toBeVisible();
-    await panel.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await page.screenshot({ path: info.outputPath('shops-' + width + '.png') });
-    const bounds = await panel.boundingBox();
-    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width + 1);
-    await panel.getByRole('button', { name: 'Record order' }).first().click();
-    await expect(panel.getByText(/Ordered · AW9-TS-01 · Zolqemvix · demo/)).toBeVisible();
-    await page.getByRole('button', { name: 'Take payment' }).click();
-    await page.getByText('Free visit', { exact: true }).click();
-    await page.getByRole('button', { name: 'Mark paid' }).click();
-    await page.getByRole('button', { name: 'Customer history' }).click();
-    await expect(page.getByText(/AW9-TS-01 · Zolqemvix · demo/)).toBeVisible();
+    await page.addInitScript(() => Reflect.deleteProperty(globalThis, 'LanguageModel'));
+    const requests: string[] = [];
+    page.on('request', request => requests.push(request.url()));
+    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
+
+    await page.goto('/#/tech/customers');
+    await button('Add customer').click();
+    await page.getByLabel('Customer name').fill('Nora Vestergaard');
+    await button('Use demo address').click();
+    await button('Save customer').click();
+    await button('Add device').click();
+    await button('Demo: use a fictional nameplate photo').click();
+    await button('Save device').click();
+    await button('Photograph fault').click();
+    await page.getByRole('button', { name: /Does not drain, E21/ }).click();
+    await page.getByRole('link', { name: 'Fill card manually' }).click();
+
+    const offers = page.getByRole('region', { name: 'Nearby parts · demo shops' });
+    await page.getByRole('radio', { name: /Empty the drum and clean the drain filter/ }).check();
+    await expect(page.getByText('p. 14', { exact: true })).toBeVisible();
+    await expect(offers).toHaveCount(0);
+
+    await button('Pick another fault').click();
+    await page.getByRole('radio', { name: /Replace drain pump/ }).click();
+    await expect(offers.getByText('Part needed · WV7-DP-01 · in stock at 2 demo shops nearby')).toBeVisible();
+    await expect(offers.getByText('Unverified')).toHaveCount(3);
+    await expect(offers.getByText('Zolqemvix · demo')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await offers.scrollIntoViewIfNeeded();
+    if (shots) await page.screenshot({ path: `${shots}/offers-${width}.png`, fullPage: true });
+
+    await page.getByText(/WV-7 · WV7-25-04417/).first().click();
+    await page.getByLabel('Symptom').fill('Leak under the machine near the socket, tingle from the cabinet, E51');
+    await button('Save card on this device').click();
+    await expect(page.getByText('Do not touch the machine. Switch off the circuit at the breaker and stop work.')).toBeVisible();
+    await expect(offers).toHaveCount(0);
+    if (shots) await page.screenshot({ path: `${shots}/offers-stop-${width}.png`, fullPage: true });
+    expect(requests.filter(url => /shop|nominatim/i.test(url) && !url.includes('/demo/'))).toEqual([]);
   });
 }
-
-test('the confirmed washer repair opens offers without retyping the part', async ({ page }) => {
-  await page.addInitScript(() => Object.defineProperty(window, 'LanguageModel', { value: undefined }));
-  await page.goto('/#/tech/today');
-  await page.getByRole('button', { name: 'Load demo visit' }).click();
-  await page.getByRole('button', { name: 'Take photo' }).click();
-  await page.getByLabel('Choose device photo').setInputFiles('public/demo/washer/images/wv-01.png');
-  await page.getByRole('link', { name: 'Fill card manually' }).click();
-  await page.getByRole('radio', { name: /WV-7/ }).check();
-  const fault = page.getByRole('region', { name: 'Likely fault' });
-  await fault.getByRole('radio', { name: /Replace drain pump/ }).check();
-  await expect(fault.getByText('Manual', { exact: true })).toBeVisible();
-  await page.evaluate(() => { location.hash = '#/tech/job'; });
-  await expect(page.getByLabel('Part number')).toHaveValue('WV7-DP-01');
-  await expect(page.getByText('Unverified')).toHaveCount(3);
-});

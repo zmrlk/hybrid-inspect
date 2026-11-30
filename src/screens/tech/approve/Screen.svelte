@@ -1,8 +1,9 @@
 <script lang="ts">
   import { strings as s, severityLabel } from './strings';
-  import { onMount, untrack } from 'svelte';
-  import { Badge, Banner, Button, Card, CaseCard, CheckItem, Divider, Field, Photo, Text } from '../../../ui';
-  import { PAYLOAD_CARD_FIELDS } from '../../../lib/privacy/payload';
+  import { onMount } from 'svelte';
+  import { Badge, Banner, Button, Card, CaseCard, CheckItem, Divider, Field, Photo, Text, Thumbnail } from '../../../ui';
+  import { localCustomerNames } from '../customers/directory';
+  import { PayloadRejectedError, PAYLOAD_CARD_FIELDS } from '../../../lib/privacy/payload';
   import { useApp } from '../../../app/context.svelte';
   import type { ActiveCaseDraft, Device, SharedCase, SiteContact, Visit } from '../../../domain';
   import type { ServiceCard } from '../../../lib/contracts';
@@ -27,6 +28,7 @@
   const store = app.drafts;
   let session = $state.raw<ApprovalSession>();
   let id = '';
+  let orderContact = '';
   let draft = $state.raw<ActiveCaseDraft | null>(null);
   let preview = $state.raw<Preview | null>(null);
   let device = $state.raw<Device | null>(null);
@@ -35,8 +37,7 @@
   let site = $state<SiteContact>(emptySite());
   let include = $state(false);
   let edits = $state<Partial<Record<TextField, string>>>({});
-  let consent = $state.raw<Awaited<ReturnType<typeof caseForApproval>> | null>(null);
-  let receiptId = '';
+  let consent = $state.raw<{ version: string; at: string } | null>(null);
   let version = $state('');
   let imageUrl = $state('');
   let busy = $state(true);
@@ -48,6 +49,7 @@
   let error = $state('');
   let notice = $state('');
   let fixNote = $state(false);
+  let fixCard = $state(false);
   let fixMasks = $state(false);
   // No on-device model: code checks the export and the technician confirms the masks before the preview.
   let withoutModel = $state(false);
@@ -95,7 +97,7 @@
     const current = preview;
     const selected = selectedSite;
     let active = true;
-    untrack(withdrawConsent);
+    consent = null;
     version = '';
     if (current && siteValid) {
       previewVersion(current, selected, session!.technicianId).then(v => { if (active) version = v; })
@@ -133,6 +135,7 @@
     preview = null;
     error = '';
     fixNote = false;
+    fixCard = false;
     fixMasks = false;
     try {
       if (!id || !(draft = await store.load(id))) throw new Error(s.openCase);
@@ -141,7 +144,13 @@
       site = draft.site ? { ...draft.site } : emptySite();
       session = openApprovalSession(app);
       if (!draft.visitId || !draft.workOrderId || !draft.deviceId) {
-        visits = await session.repo.list('visits', { technicianId: session.technicianId });
+        visits = [];
+        if (draft.deviceId?.startsWith('local_device_')) throw new Error(s.localDeviceVisit);
+        const assigned = await session.repo.list('visits', { technicianId: session.technicianId });
+        const deviceId = draft.deviceId;
+        visits = deviceId ? (await Promise.all(assigned.map(async visit =>
+          (await session!.repo.get('workOrders', visit.workOrderId))?.deviceId === deviceId ? visit : null
+        ))).filter((visit): visit is Visit => visit !== null) : assigned;
         if (!visits.length) throw new Error(s.noVisit);
         return;
       }
@@ -153,21 +162,21 @@
       if (!record || !order || !found || found.technicianId !== session.technicianId || found.workOrderId !== order.id || order.deviceId !== record.id || record.networkId !== order.networkId) {
         throw new Error(s.assignmentMismatch);
       }
+      orderContact = order.site?.contactName ?? '';
       visit = found;
       device = record;
       withoutModel = !session.review && (await localStatus()) === 'unavailable';
       draft = await ensureMaskedExport(draft);
       if (confirmed && (!draft.maskedExport || await exportDigest(draft.maskedExport) !== confirmedExport)) confirmed = false;
       if (withoutModel && !confirmed) return;
-      preview = await preparePreview(draft, record.model, session.review, withoutModel && confirmed);
+      const names = [...await localCustomerNames(app), orderContact];
+      preview = await preparePreview(draft, record.model, session.review, withoutModel && confirmed, names);
     } catch (e) {
       fixNote = e instanceof PrivateNoteError;
+      fixCard = e instanceof PayloadRejectedError && e.reason === 'contact_data';
       error = e instanceof Error ? e.message : s.checkFailed;
       if (e instanceof MaskReviewError) fixMasks = true;
-    } finally {
-      busy = false;
-      if (preview) void observeDraft();
-    }
+    } finally { busy = false; }
   }
 
   async function selectVisit(choice: Visit) {
@@ -179,6 +188,7 @@
       await navigator.locks.request('capture:' + id, async () => {
         const fresh = await store.load(id);
         if (!fresh) throw new Error(s.draftUnavailable);
+        if (fresh.deviceId && fresh.deviceId !== order.deviceId) throw new Error(s.assignmentMismatch);
         await store.save({ ...fresh, visitId: choice.id, workOrderId: order.id, deviceId: order.deviceId, updatedAt: new Date().toISOString() });
       });
       await refresh();
@@ -215,77 +225,30 @@
 
   async function approve() {
     if (busy) return;
-    if (dirty) {
-      try {
-        if (!(await applyEdits())) return;
-      } catch {
-        busy = false;
-        error = s.verifyFailed;
-        return;
-      }
-    }
+    if (dirty && !(await applyEdits())) return;
     const current = preview;
     if (!current || !siteValid) return;
-    busy = true;
-    const selected = selectedSite;
-    try {
-      const approved = await caseForApproval(current, selected, session!.technicianId, new Date().toISOString());
-      const fresh = await store.load(id);
-      if (!fresh || await draftRevision(fresh) !== current.revision) {
-        await changedDraft();
-      } else if (alive && preview === current && selectedSite === selected && !dirty) {
-        const token = crypto.randomUUID();
-        await store.approve(id, { draft: fresh, id: token });
-        if (!alive || preview !== current || selectedSite !== selected || dirty) {
-          await store.withdraw(id, token);
-          return;
-        }
-        receiptId = token;
-        version = approved.sharedCase.payload.version;
-        consent = approved;
-      }
-    } catch {
-      error = s.verifyFailed;
-    } finally { busy = false; }
-  }
-
-  async function changedDraft() {
-    reset = true;
-    notice = s.draftChanged;
-    await refresh();
-  }
-
-  async function checkRevision() {
-    const current = preview;
-    if (!current || sent) return;
-    const fresh = await store.load(id);
-    const revision = fresh && await draftRevision(fresh);
-    const accepted = consent;
-    const revoked = accepted && !await store.isApproved(id, receiptId);
-    if (alive && !busy && !sent && current === preview && (revision !== current.revision || (revoked && consent === accepted))) await changedDraft();
-  }
-
-  async function observeDraft() {
-    try { await checkRevision(); }
-    catch {
-      withdrawConsent();
-      error = s.verifyFailed;
-    }
+    const exact = await previewVersion(current, selectedSite, session!.technicianId);
+    if (preview !== current) return;
+    version = exact;
+    consent = { version: exact, at: new Date().toISOString() };
+    await send();
   }
 
   async function send() {
     const current = preview;
-    const data = consent;
-    if (busy || dirty || !id || !current || !data || data.sharedCase.payload.version !== version) return;
+    const accepted = consent;
+    if (busy || !id || !current || !accepted || accepted.version !== version) return;
     busy = true;
     error = '';
+    const selected = selectedSite;
     try {
+      const data = await caseForApproval(current, selected, session!.technicianId, accepted.at);
       const outcome = await navigator.locks.request('capture:' + id, async () => {
         const fresh = await store.load(current.caseId);
         if (!fresh || await draftRevision(fresh) !== current.revision) return 'changed';
-        if (!await store.isApproved(id, receiptId)) return 'changed';
-        if (!alive || consent !== data || version !== data.sharedCase.payload.version) return 'cancelled';
-        await session!.save(data);
+        if (!alive || consent !== accepted || version !== data.sharedCase.payload.version) return 'cancelled';
+        await session!.save(data, [orderContact, fresh.site?.contactName ?? '']);
         try {
           const removed = await store.removeIfUnchanged(fresh);
           notice = removed ? '' : s.newerDraft;
@@ -302,7 +265,9 @@
         reset = true;
       }
     } catch (e) {
-      withdrawConsent();
+      consent = null;
+      fixCard = e instanceof PayloadRejectedError && e.reason === 'contact_data';
+      if (fixCard) preview = null;
       error = e instanceof Error ? e.message : s.sendFailed;
     } finally { busy = false; }
     if (approvedCase) await decide();
@@ -322,13 +287,7 @@
     } finally { deciding = false; }
   }
 
-  function withdrawConsent() {
-    if (consent) void store.withdraw(id, receiptId).catch(() => { error = s.verifyFailed; });
-    consent = null;
-  }
-
   function edit(key: TextField, text: string) {
-    withdrawConsent();
     edits = { ...edits, [key]: text };
     reset = true;
   }
@@ -336,8 +295,7 @@
   onMount(() => {
     id = app.activeCaseId;
     void refresh();
-    const unsubscribe = store.subscribe(() => { void observeDraft(); });
-    return () => { alive = false; unsubscribe(); };
+    return () => { alive = false; };
   });
 </script>
 
@@ -349,9 +307,9 @@
 <article class="approval" data-version={version}>
   <div class="top">
     <Button href="#/tech/check" variant="link" icon="back">{s.check}</Button>
-    <span role="status">{#if sent || consent}<Badge tone="success">{s.approved}</Badge>
+    {#if sent}<Badge tone="success">{s.approved}</Badge>
     {:else if reset}<Badge tone="attention">{s.resetApproval}</Badge>
-    {:else}<Badge tone="neutral">{s.ready}</Badge>{/if}</span>
+    {:else}<Badge tone="neutral">{s.ready}</Badge>{/if}
   </div>
   <h1 class="visually-hidden">{s.exportTitle}</h1>
 
@@ -376,8 +334,9 @@
       <Banner kind="stop" title={error} />
       <div class="return-actions">
         {#if fixNote}<Button href="#/tech/capture" size="touch">{s.editCapture}</Button>{/if}
+        {#if fixCard}<Button href="#/tech/check" size="touch">{s.editCard}</Button>{/if}
         {#if fixMasks}<Button href="#/tech/mask" size="touch">{s.editMasks}</Button>{/if}
-        {#if !fixNote && draft}<Button size="touch" variant="link" onclick={refresh}>{s.retry}</Button>{/if}
+        {#if !fixNote && !fixCard && draft}<Button size="touch" variant="link" onclick={refresh}>{s.retry}</Button>{/if}
       </div>
     {/if}
     {#if busy && !preview}<span role="status"><Text variant="caption" tone="muted">{s.checking}</Text></span>{/if}
@@ -412,8 +371,8 @@
         </div>
         <Divider>{s.sharedSize(size(preview.approved.image.size))}</Divider>
         <div class="zone">
-          {#if imageUrl}<Photo fit="contain" src={imageUrl} alt={s.exportAlt} />{/if}
           <Button variant="content" size="touch" href="#/tech/mask" aria-label={s.editMasks}>
+            <Thumbnail src={imageUrl} alt={s.exportAlt} />
             <span class="what"><Text as="strong" variant="bodyStrong">{s.maskedCount(masks(preview.masks))}</Text>
               {#if preview.approved.privacyCheck === 'technician_confirmed'}<Text variant="caption" tone="muted">{s.confirmedHint}</Text>{/if}
               <span title={preview.approved.imageSha256}><Text variant="caption" tone="muted" mono>{short(preview.approved.imageSha256)}</Text></span>
@@ -433,12 +392,10 @@
         </div>
       </Card>
       {#if include && !siteValid}<span role="status"><Text variant="caption" tone="muted">{s.addressRequired}</Text></span>{/if}
-      {#if consent}<details><summary>{s.sharedRecord}</summary><pre>{JSON.stringify(consent.sharedCase, null, 2)}</pre></details>{/if}
       <div class="action">
-        <Button variant="primary" size="touch" block disabled={busy || Boolean(consent) || (!dirty && !version) || !siteValid} onclick={approve}>
-          {reset ? s.reapprove : s.approve}
+        <Button variant="primary" size="touch" block disabled={busy || (!dirty && !version) || !siteValid} onclick={approve}>
+          {busy && preview ? s.sending : reset ? s.reapprove : s.approve}
         </Button>
-        <Button variant="primary" size="touch" block disabled={busy || !consent} onclick={send}>{s.send}</Button>
       </div>
     {/if}
   {/if}

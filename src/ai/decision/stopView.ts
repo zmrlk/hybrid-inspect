@@ -1,7 +1,8 @@
+import { caseGate } from './caseGate';
 import type { DocCitation, DocLibraryEntry, ServiceDecision } from '../../domain';
 import { hasForbiddenText, pageSpans } from '../../domain/text';
 import { docsForModel, type DocTarget } from '../../domain/docs/library';
-import { evaluateStopRules, STOP_RULE_PACKS, type StopInput, type StopRulePack } from '../../rules/stop';
+import { STOP_RULE_PACKS, type StopVerdict, type StopInput, type StopRulePack } from '../../rules/stop';
 import type { PackDocument } from './decide';
 
 export const OFFLINE_NOTICE = 'Offline — confirm when connected';
@@ -46,9 +47,13 @@ function stopRuleCitations(rules: readonly { source: { pdfPage: number; quote: s
 export function stopView(
   context: DecisionContext, input: StopInput, documents: readonly PackDocument[], packs: readonly StopRulePack[] = STOP_RULE_PACKS,
 ): ServiceDecision | null {
-  const verdict = evaluateStopRules(input, null, packs, context.stopRuleIds);
+  const verdict = caseGate({ observations: [input], retained: context.stopRuleIds, rules: packs }).verdict;
+  return verdictView(context, input.symptom, verdict, documents);
+}
+
+export function verdictView(context: DecisionContext, symptom: string | null, verdict: StopVerdict, documents: readonly PackDocument[]) {
   if (!verdict.nextStep || !verdict.kind) return null;
-  return reviewView(context, input.symptom, verdict.nextStep, verdict.kind, verdict.stopRuleIds, stopRuleCitations(verdict.hits, documents));
+  return reviewView(context, symptom, verdict.nextStep, verdict.kind, verdict.stopRuleIds, stopRuleCitations(verdict.hits, documents));
 }
 
 export function reviewView(

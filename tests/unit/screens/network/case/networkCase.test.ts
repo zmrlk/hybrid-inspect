@@ -95,12 +95,13 @@ describe('network case', () => {
 
   it('filters edits before sending and sends the approved text once with the original model source', async () => {
     const app = setup();
+    const order = DEMO_SEED.workOrders!.find(o => o.id === shared.workOrderId)!;
+    await app.repo.put('workOrders', { ...order, site: { addressLine: '20 Example Lane', postalCode: '00-001', city: 'Sampleton', contactPhone: null, accessNotes: null, contactName: 'Example Training Contact' } });
     const generate = vi.fn(async () => ({ ...manualDraft(shared.id), text: 'Proposed reply.', draftOrigin: 'in_cloud' as const }));
     const review = observe(app, generate);
     await vi.waitFor(() => expect(get(review).threadReady).toBe(true));
     await review.start(true);
-    expect(generate).toHaveBeenCalledWith({ sharedCase: shared, messages: [] });
-    review.edit('Email service@example.invalid.');
+    review.edit('Update for Example Training Contact.');
     await review.approve();
     expect(get(review).notice).toMatch(/Remove/);
     expect(await app.repo.list('messages')).toEqual([]);

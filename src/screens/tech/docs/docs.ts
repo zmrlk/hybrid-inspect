@@ -1,14 +1,18 @@
+import { documentEvidence } from '../../../ai/decision/evidence';
 import type { AppContext } from '../../../app/context.svelte';
-import { docsForModel, docTarget, type DocTarget } from '../../../domain/docs/library';
+import { docsForModel, type DocTarget } from '../../../domain/docs/library';
 import type { DevicePack, DocLibraryEntry, FieldAction } from '../../../domain';
-import { evaluateStopRules, type StopHit } from '../../../rules/stop';
+import { UnknownPackVersionError, type StopHit } from '../../../rules/stop';
 import { cardStopInput, codesIn } from '../../../rules/cardStop';
 import { loadPageTexts } from '../../../ai/ask-manual/answer';
-import { packEvidence } from './evidence';
-import { readVisitCase, type VisitCase } from '../case/visit';
+import { caseGate } from '../../../ai/decision/caseGate';
+import type { VisitCase } from '../case/visit';
+import { readDocsContext } from './context';
 
 export interface CaseDocs {
-  visit: VisitCase;
+  visit: VisitCase | null;
+  contactNames: string[];
+  model: string;
   pack: DevicePack | null;
   target: DocTarget | null;
   symptom: string;
@@ -18,7 +22,8 @@ export interface CaseDocs {
   /** Web-search finds for the model that the network has not verified. */
   outside: DocLibraryEntry[];
   /** Stop rules of the pack that match the reported fault. */
-  stops: (Omit<StopHit, 'source'> & { citation: { docId: string; url: string; pdfPage: number; quote: string } | null })[];
+  stops: (Omit<StopHit, 'source'> & { citation: { docId: string; url: string; title: string; pdfPage: number; quote: string } | null })[];
+  conflictingModels: string[];
   repairBlocked: boolean;
   /** Readings to take for the actions that fit the fault, each with the manual page that sets the limit. */
   checks: { key: string; title: string; docId: string | null; url: string; source: { pdfPage: number; quote: string } }[];
@@ -41,36 +46,49 @@ export function faultChecks(actions: readonly FieldAction[], codes: readonly str
 }
 
 /** Documents, fault checks and catalog actions for the open case; null when there is no case. */
-export async function readCaseDocs(app: AppContext, loadPages = loadPageTexts): Promise<CaseDocs | null> {
-  const visit = await readVisitCase(app);
-  if (!visit) return null;
+export async function readCaseDocs(app: AppContext, loadPages = loadPageTexts, liveActions?: FieldAction[]): Promise<CaseDocs | null> {
+  const context = await readDocsContext(app);
+  if (!context) return null;
+  const { visit, contactNames, devices, networkId, symptom, observations } = context;
+  const { model, pack } = devices[0];
   const { repo } = app;
-  const { device, shared, order } = visit;
-  const card = shared?.payload.card ?? visit.draft?.card;
-  const symptom = card?.symptom ?? order.reportedSymptom;
-  const pack = await repo.get('devicePacks', device.packId);
-  if (!pack) return { visit, pack: null, target: null, symptom, errorCodes: [], library: [], outside: [], stops: [], repairBlocked: true, checks: [], actions: [] };
-
-  const target = docTarget(device, pack);
-  const [entries, approved] = await Promise.all([
-    repo.list('docLibrary', { networkId: device.networkId }),
-    // Firestore rules let a technician read approved actions only; an unfiltered query is refused as a whole.
-    repo.list('fieldActions', { packId: pack.id, status: 'approved' }),
-  ]);
-  const library = docsForModel(entries.filter(entry => pack.docIds.includes(entry.id)), target);
-  const outside = entries.filter((e) => e.source === 'web_search' && e.status === 'proposed'
-    && e.models.some((m) => norm(m) === norm(target.model)));
-  const input = cardStopInput(pack, { symptom, severity: card?.severity ?? null });
-  const verdict = evaluateStopRules(input, null, undefined, shared?.decision?.stopRuleIds);
-  const repairBlocked = verdict.kind !== null || shared?.decision?.kind === 'stop';
-  const evidence = await packEvidence(library, loadPages);
-  const stops = verdict.hits.map(({ source, ...hit }) => ({ ...hit, citation: evidence.citation(source) }));
-  const chosen = shared?.decision?.fieldActionId ?? null;
-  const actions = repairBlocked ? [] : approved.flatMap(evidence.verifyAction)
+  const decision = visit?.shared?.decision;
+  const retained = decision?.stopRuleIds ?? [];
+  const entries = await repo.list('docLibrary', { networkId });
+  const models = devices.map(device => device.model);
+  const target = pack ? { manufacturer: pack.manufacturer, networkId, model } : null;
+  const library = target && pack && devices.length === 1 ? docsForModel(entries.filter(entry => pack.docIds.includes(entry.id)), target) : [];
+  const documents = await Promise.all(entries.filter(entry => devices.some(device => device.pack?.docIds.includes(entry.id))
+    && entry.source === 'library' && entry.status === 'verified').map(async entry => ({
+      entry, pdf: null, pages: await loadPages(entry).catch(() => null),
+    })));
+  const inputs = devices.flatMap(device => device.pack ? observations.map(card => cardStopInput(device.pack!, card)) : []);
+  const approved = pack ? liveActions ?? await repo.list('fieldActions', { packId: pack.id, status: 'approved' }) : [];
+  const stock = approved.some(a => a.parts.length) ? await repo.list('partStock', { networkId }) : [];
+  const catalogue = pack && target ? { actions: approved, pack, stock, library, documents } : undefined;
+  let gate;
+  try {
+    gate = caseGate({ observations: inputs, models, retained, catalogue, target: target ?? undefined,
+      stopped: context.incomplete || decision?.kind === 'stop' || devices.some(d => !d.pack?.models.includes(d.model)) });
+  } catch (error) {
+    if (!(error instanceof UnknownPackVersionError)) throw error;
+    gate = caseGate({ observations: [], models, stopped: true });
+  }
+  const { conflictingModels, verdict } = gate;
+  const repairBlocked = gate.repairBlocked || retained.some(id => !verdict.stopRuleIds.includes(id));
+  const stops = verdict.hits.map(({ source, ...hit }) => {
+    const match = devices.find(device => device.pack && caseGate({ observations: [cardStopInput(device.pack, { symptom: null, severity: null })], retained: [hit.ruleId] }).verdict.hits.length);
+    const docs = match?.pack ? docsForModel(entries.filter(entry => match.pack!.docIds.includes(entry.id)), { model: match.model, manufacturer: match.pack.manufacturer, networkId }) : [];
+    return { ...hit, citation: documentEvidence(documents.filter(d => docs.includes(d.entry))).citation(source) };
+  });
+  const errorCodes = [...new Set([...symptomCodes(symptom), ...inputs.flatMap(input => input.errorCodes)])];
+  const outside = target ? entries.filter(e => e.source === 'web_search' && e.status === 'proposed'
+    && e.models.some(m => norm(m) === norm(target.model))) : [];
+  const chosen = decision?.fieldActionId ?? null;
+  const actions = repairBlocked ? [] : gate.actions.flatMap(documentEvidence(documents).verifyAction)
     .sort((a, b) => Number(b.id === chosen) - Number(a.id === chosen));
-  const errorCodes = [...new Set([...input.errorCodes, ...symptomCodes(symptom)])];
   const checks = faultChecks(actions, errorCodes, chosen);
-  return { visit, pack, target, symptom, errorCodes, library, outside, stops, repairBlocked, checks, actions };
+  return { visit, contactNames, model, pack, target: conflictingModels.length ? null : target, symptom, errorCodes, library, outside, stops, conflictingModels, repairBlocked, checks, actions };
 }
 
 /** Link to a document page; only web addresses and same-origin paths are linked. */

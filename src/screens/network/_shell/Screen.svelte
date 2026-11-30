@@ -30,7 +30,7 @@
   const sections = [...new Set([...icons.keys(), ...menuRoutes.keys()])]
     .map(path => menuRoutes.get(path))
     .filter(entry => entry !== undefined)
-    .filter(entry => entry.side === 'network' && !caseDetails.has(entry.path));
+    .filter(entry => entry.path === '/how' || (entry.side === 'network' && !caseDetails.has(entry.path)));
   const section = $derived(caseDetails.has(path) ? '/network/queue' : path);
   const route = $derived(routes.get(path));
   const networkRole = $derived(memberHere && session.role.side === 'network' && session.sides.includes('network'));

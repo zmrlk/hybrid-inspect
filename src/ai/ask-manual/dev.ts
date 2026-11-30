@@ -26,7 +26,7 @@ document.querySelector('#run')!.addEventListener('click', async () => {
   for (const [name, question, e] of CASES) {
     try {
       // The unreachable case has no page text either, so give it the real pages to reach the model.
-      const { docAnswer, rejected } = await askManual({ question, entry: e, target }, model, async () => {
+      const { docAnswer, rejected } = await askManual({ question, entry: e, target, customerNames: [] }, model, async () => {
         const res = await fetch('/demo/warranty-hx.txt');
         return splitPages(await res.text());
       });

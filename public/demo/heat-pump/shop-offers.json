@@ -1,35 +1,38 @@
-[
-  {
-    "shop": "Qevrulnax · demo",
-    "km": 1.4,
-    "stock": [
-      {"code": "AW9-FM-01", "pln": 745.0, "available": false},
-      {"code": "AW9-FB-01", "pln": 171.0, "available": false},
-      {"code": "AW9-TS-01", "pln": 76.6, "available": false},
-      {"code": "AW9-HC-01", "pln": 109.0, "available": false},
-      {"code": "AW9-PS-01", "pln": 257.0, "available": false}
-    ]
-  },
-  {
-    "shop": "Zolqemvix · demo",
-    "km": 3.2,
-    "stock": [
-      {"code": "AW9-FM-01", "pln": 748.0, "available": true},
-      {"code": "AW9-FB-01", "pln": 174.0, "available": true},
-      {"code": "AW9-TS-01", "pln": 79.6, "available": true},
-      {"code": "AW9-HC-01", "pln": 112.0, "available": true},
-      {"code": "AW9-PS-01", "pln": 260.0, "available": true}
-    ]
-  },
-  {
-    "shop": "Vuqenloryx · demo",
-    "km": 6.8,
-    "stock": [
-      {"code": "AW9-FM-01", "pln": 744.0, "available": true},
-      {"code": "AW9-FB-01", "pln": 170.0, "available": true},
-      {"code": "AW9-TS-01", "pln": 75.6, "available": true},
-      {"code": "AW9-HC-01", "pln": 108.0, "available": true},
-      {"code": "AW9-PS-01", "pln": 256.0, "available": true}
-    ]
-  }
-]
+{
+  "packId": "pack_aurel_aw",
+  "shops": [
+    {
+      "shop": "Qevrulnax · demo",
+      "km": 1.4,
+      "stock": [
+        {"code": "AW9-FM-01", "pln": 745.0, "available": false},
+        {"code": "AW9-FB-01", "pln": 171.0, "available": false},
+        {"code": "AW9-TS-01", "pln": 76.6, "available": false},
+        {"code": "AW9-HC-01", "pln": 109.0, "available": false},
+        {"code": "AW9-PS-01", "pln": 257.0, "available": false}
+      ]
+    },
+    {
+      "shop": "Zolqemvix · demo",
+      "km": 3.2,
+      "stock": [
+        {"code": "AW9-FM-01", "pln": 748.0, "available": true},
+        {"code": "AW9-FB-01", "pln": 174.0, "available": true},
+        {"code": "AW9-TS-01", "pln": 79.6, "available": true},
+        {"code": "AW9-HC-01", "pln": 112.0, "available": true},
+        {"code": "AW9-PS-01", "pln": 260.0, "available": true}
+      ]
+    },
+    {
+      "shop": "Vuqenloryx · demo",
+      "km": 6.8,
+      "stock": [
+        {"code": "AW9-FM-01", "pln": 744.0, "available": true},
+        {"code": "AW9-FB-01", "pln": 170.0, "available": true},
+        {"code": "AW9-TS-01", "pln": 75.6, "available": true},
+        {"code": "AW9-HC-01", "pln": 108.0, "available": true},
+        {"code": "AW9-PS-01", "pln": 256.0, "available": true}
+      ]
+    }
+  ]
+}

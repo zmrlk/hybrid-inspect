@@ -23,6 +23,12 @@ export type PackMatch =
 
 const normalize = (s: string): string => s.toUpperCase().replace(/[\s\-_./]/g, '');
 
+/** The spelling used on the pack's verified manuals for this recognized model. */
+export function canonicalModel(pack: DevicePack, model: string): string | undefined {
+  const key = normalize(model);
+  return pack.models.find(m => normalize(m) === key);
+}
+
 const newerVersion = (a: string, b: string): number => a.localeCompare(b, 'en', { numeric: true });
 
 /** Keeps only the newest version of each pack id. */
@@ -52,8 +58,7 @@ export function matchPack(packs: readonly DevicePack[], query: PackQuery): PackM
   const latest = latestPacks(packs).filter((p) => !query.family || p.family === query.family);
   if (!model) return { status: 'needs_input', reason: 'unknown_model', candidates: latest };
 
-  const key = normalize(model);
-  const byModel = latest.filter((p) => p.models.some((m) => normalize(m) === key));
+  const byModel = latest.filter(p => canonicalModel(p, model) !== undefined);
   if (byModel.length === 0) return { status: 'needs_input', reason: 'unknown_model', candidates: [] };
 
   const serial = query.serialNumber?.trim() || null;
@@ -65,7 +70,7 @@ export function matchPack(packs: readonly DevicePack[], query: PackQuery): PackM
 
   const pack = fitting[0];
   return {
-    status: 'matched', pack, model: pack.models.find((m) => normalize(m) === key) ?? model,
+    status: 'matched', pack, model: canonicalModel(pack, model) ?? model,
     source: manual ? 'manual' : 'nameplate',
   };
 }

@@ -1,3 +1,4 @@
+import { stopView } from '../decision/stopView';
 import {
   FunctionCallingMode, getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, InferenceSource,
   ObjectSchema, Schema, type Content, type GenerateContentRequest, type GenerativeModel,
@@ -62,7 +63,7 @@ export function approveDiagnosticCard(card: DiagnosticCard): void {
   approvals.set(card, new Date().toISOString());
 }
 
-type Context = Pick<DecisionInput, 'pack' | 'actions' | 'documents' | 'technician' | 'stock' | 'now'>;
+type Context = Pick<DecisionInput, 'pack' | 'actions' | 'documents' | 'technician' | 'stock' | 'now' | 'localStopIds'>;
 type CloudModel = Pick<GenerativeModel, 'generateContent'>;
 const READ_CARD = 'readApprovedDiagnosticCard';
 
@@ -120,6 +121,14 @@ export async function diagnose(card: DiagnosticCard, context: Context, cloudMode
     device: { model: card.model, serialNumber: card.serial },
   };
 
+  const retained = stopView({ origin: 'manual', ms: 0, bytesSent: 0, decidedAt: context.now,
+    stopRuleIds: context.localStopIds }, { packId: pack.id, packVersion: pack.version, symptom,
+    severity: null, errorCodes: [fault.value] }, documents);
+  if (retained && context.localStopIds?.length) return {
+    kind: 'stop' as const, nextStep: retained.kind, fieldActionId: null, summary: retained.summary,
+    steps: [], safetyFirst: [], reading: null, citation: retained.docAnswer.citations[0] ?? null,
+    warranty: retained.warranty, stopRuleIds: retained.stopRuleIds, origin: retained.origin, ms: 0, bytesSent: 0,
+  };
   const started = performance.now();
   const model = await cloudModel();
   let bytesSent = 0;
@@ -147,7 +156,7 @@ export async function diagnose(card: DiagnosticCard, context: Context, cloudMode
   const { decision } = await decideOnSite({
     pack, technician, actions: context.actions, documents, library: documents.map(d => d.entry),
     stock: context.stock.filter(s => s.networkId === technician.networkId), now: context.now,
-    payload, image: null, errorCodes: [fault.value],
+    localStopIds: context.localStopIds, payload, image: null, errorCodes: [fault.value],
     readings: card.readings.filter(r => r.key.startsWith('sensor.')).map(r => ({ key: r.key, value: Number(r.value), unit: r.unit })),
   }, {
     online: () => true, localModel: () => { throw new CloudError('network'); },
