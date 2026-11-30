@@ -31,5 +31,6 @@ it('keeps the registered device, serial and chosen action when the split fills t
   const reviewed = { equipment: 'washer in the kitchen', symptom: 'Water left in the drum', workDone: 'Drained the drum',
     serialNumber: null, nextStep: null, severity: null };
   expect(withSplit(current, reviewed, true)).toEqual({ ...current, symptom: 'Water left in the drum', workDone: 'Drained the drum' });
+  expect(withSplit({ ...current, equipment: null }, reviewed, true).equipment).toBe('washer in the kitchen');
   expect(withSplit(current, { ...reviewed, symptom: null }, false)).toMatchObject({ equipment: 'washer in the kitchen', symptom: 'E21' });
 });

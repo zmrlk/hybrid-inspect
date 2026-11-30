@@ -82,12 +82,12 @@
   {#each privateKeys as key}
     {#if job.visitSplit.fields[key]}<Text as="p" variant="body">{s[key]} · {job.visitSplit.fields[key]}</Text>{/if}
   {/each}
-  {#if job.visitSplit.sourceNote === note}<Button size="touch" onclick={reopen}>{s.reopen}</Button>{/if}
+  {#if job.visitSplit.sourceNote === note}<div><Button size="touch" onclick={reopen}>{s.reopen}</Button></div>{/if}
 {/if}
-<Button size="touch" icon="chip" disabled={busy || !note.trim()} onclick={start}>{s.split}</Button>
+<div><Button size="touch" icon="chip" disabled={busy || !note.trim()} onclick={start}>{s.split}</Button></div>
 {#if busy}<Text as="p" variant="body">{s.working}</Text>{/if}
 {#if source !== null && source === note}
-  <Badge {origin} />
+  <div><Badge {origin} /></div>
   {#if origin === 'manual'}<Text as="p" variant="body">{s.manual}</Text>{/if}
   <Text as="h3" variant="bodyStrong">{s.private}</Text>
   {#each privateKeys as key}
@@ -98,6 +98,6 @@
     <Field label={s[key]} bind:value={data[key]} disabled={busy} oninput={() => origin = 'manual'} />
   {/each}
   {#if !card}<Banner kind="stop" title={s.blocked} />{/if}
-  <Button size="touch" disabled={busy || !card || !technicalKeys.some(k => data[k].trim())} onclick={confirm}>{s.confirm}</Button>
+  <div><Button size="touch" disabled={busy || !card || !technicalKeys.some(k => data[k].trim())} onclick={confirm}>{s.confirm}</Button></div>
 {/if}
 {#if failed}<Banner kind="stop" title={s.failed} />{/if}

@@ -46,7 +46,7 @@ export function technicalCard(split: Split, privateValues: readonly string[]): S
 /** Overlays the reviewed fields on the draft card; a registered device keeps its model, serial and chosen action. */
 export function withSplit(current: ServiceCard, reviewed: ServiceCard, hasDevice: boolean): ServiceCard {
   return { ...current,
-    equipment: hasDevice ? current.equipment : reviewed.equipment ?? current.equipment,
+    equipment: (hasDevice ? current.equipment : null) ?? reviewed.equipment ?? current.equipment,
     symptom: reviewed.symptom ?? current.symptom,
     workDone: reviewed.workDone ?? current.workDone };
 }
