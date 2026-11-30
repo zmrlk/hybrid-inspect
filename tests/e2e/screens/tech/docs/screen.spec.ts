@@ -78,17 +78,19 @@ test('blocks a contact detail locally on both search buttons and sends the corre
   const sent = await fakeCloud(page, { found: true, pdfPage: 14, quote: QUOTE });
   await page.goto(docsUrl('C-2284'));
   const input = page.getByLabel('Your question');
-  await input.fill('Check E-HP for tech@example.invalid');
-  await expect(page.getByRole('alert')).toContainText('Question not sent');
-  await expect(page.getByRole('button', { name: 'Ask', exact: true })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Search the whole PDF in the cloud' })).toBeDisabled();
+  for (const contact of ['tech@example.invalid', 'Mira Kestrel', 'Mira Halden']) {
+    await input.fill('Check E-HP for ' + contact);
+    await expect(page.getByRole('alert')).toContainText('Question not sent');
+    await expect(page.getByRole('button', { name: 'Ask', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Search the whole PDF in the cloud' })).toBeDisabled();
+  }
   expect(sent).toEqual([]);
   await evidence(page, 'docs-private-question');
   await input.fill('What should I check for E-HP?');
   await page.getByRole('button', { name: 'Ask', exact: true }).click();
   await expect(page.locator('.answer blockquote')).toContainText(QUOTE);
   expect(sent).toHaveLength(1);
-  expect(sent[0]).not.toContain('tech@example.invalid');
+  expect(sent[0]).not.toMatch(/tech@example\.invalid|Mira Kestrel|Mira Halden/);
 });
 
 test('a missing PDF page text shows no inference badge and makes no SDK request', async ({ page }) => {

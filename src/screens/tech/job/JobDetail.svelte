@@ -1,5 +1,8 @@
 <script lang="ts">
+  import { s as deviceStrings } from '../customers/strings';
+  import { startDeviceCapture } from '../capture/draft';
   import { untrack } from 'svelte';
+  import SplitNote from '../../../ai/backoffice/SplitNote.svelte';
   import { useApp } from '../../../app/context.svelte';
   import { CATALOG, draftNote, priceLines, quoteFromCatalog, suggestFollowUp, validFollowUpDate } from '../../../ai/backoffice/backoffice';
   import type { AiOrigin } from '../../../lib/contracts';
@@ -22,6 +25,7 @@
   let picking = $state(false);
   let busy = $state<'' | 'note' | 'quote' | 'next'>('');
   let manual = $state<Record<string, string>>({});
+  let captureFailed = $state(false);
   let dateError = $state('');
   let noteTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -32,7 +36,12 @@
     noteTimer = setTimeout(() => change((j) => ({ ...j, note, noteOrigin: j.noteOrigin === 'on_device' && j.note !== note ? 'manual' : j.noteOrigin })), 400);
   }
 
-  function openCase(path: string) {
+  async function openCase(path: string) {
+    const device = store.directory?.devices.find(row => row.id === job.deviceId);
+    if (device) {
+      try { await startDeviceCapture(job.caseId, app.drafts, device); }
+      catch { captureFailed = true; return; }
+    }
     app.openCase(job.caseId);
     location.hash = path;
   }
@@ -103,6 +112,7 @@
         <p class="empty">{s.noPhoto}</p>
       {/if}
     </Card>
+    {#if captureFailed}<Banner kind="attention" title={deviceStrings.openFailed} />{/if}
     <div class="row">
       <Button size="touch" icon="camera" onclick={() => openCase('/tech/capture')}>{current?.rawPhoto ? s.openCheck : s.takePhoto}</Button>
     </div>
@@ -112,6 +122,7 @@
 <section>
   <div class="label"><Text as="h2" variant="caption" tone="muted">{s.note}</Text>{#if job.noteOrigin}<Badge origin={job.noteOrigin} />{/if}</div>
   <Field label={s.noteText} bind:value={note} multiline oninput={typeNote} />
+  <SplitNote {job} {note} {store} />
   <div class="row"><Button size="touch" icon="chip" disabled={!!busy} onclick={runNote}>{s.draftNote}</Button></div>
   {#if busy === 'note'}<p role="status">{s.working}</p>{:else if manual.note}<Banner kind="no-model" title={s.manual(manual.note)} />{/if}
 </section>

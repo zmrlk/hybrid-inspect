@@ -1,0 +1,144 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// Field path without a local model: customer, washer, fault photo, decision with a manual quote or STOP.
+// Screenshots go to SHOTS when set, so a reviewer can look at every step at both widths.
+const shots = process.env.SHOTS;
+test.use({ serviceWorkers: 'block' });
+
+async function walk(page: Page, width: number, lang: 'en' | 'pl') {
+  await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+  await page.addInitScript((locale) => {
+    Reflect.deleteProperty(globalThis, 'LanguageModel');
+    localStorage.setItem('redactbay.locale', locale);
+  }, lang);
+  await page.context().grantPermissions(['geolocation']);
+  await page.context().setGeolocation({ latitude: 50.0614, longitude: 19.9366 });
+  await page.route('https://nominatim.openstreetmap.org/**', (route) => route.fulfill({
+    json: { address: { road: 'Sample Street', house_number: '14', postcode: '00-001', city: 'Sampleton' } },
+  }));
+  let n = 0;
+  const shot = async (name: string) => {
+    if (shots) await page.screenshot({ path: `${shots}/${lang}-${width}-${String(++n).padStart(2, '0')}-${name}.png`, fullPage: true });
+  };
+  return shot;
+}
+
+/** Scrolls to the end and fails when screen content ends under the fixed bottom navigation. */
+async function expectClearOfNavigation(page: Page) {
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const overlap = await page.evaluate(() => {
+    const nav = document.querySelector('nav[aria-label]')?.getBoundingClientRect();
+    const content = document.querySelector('.content');
+    if (!nav || !content) return 'missing';
+    const bottoms = [...content.querySelectorAll('*')]
+      .filter((el) => (el as HTMLElement).offsetParent && !el.closest('nav'))
+      .map((el) => el.getBoundingClientRect().bottom);
+    return Math.max(...bottoms) - nav.top;
+  });
+  expect(overlap).not.toBe('missing');
+  expect(overlap as number).toBeLessThanOrEqual(0);
+}
+
+for (const width of [390, 1440]) {
+  test(`customer to decision without a local model at ${width}px`, async ({ page }) => {
+    test.setTimeout(90_000);
+    const shot = await walk(page, width, 'en');
+    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
+
+    await page.goto('/#/tech/customers');
+    await button('Add customer').click();
+    await page.getByLabel('Customer name').fill('Nora Vestergaard');
+    await button('Use my location').click();
+    await expect(page.getByLabel('Street address')).toHaveValue('Sample Street 14, 00-001 Sampleton');
+    await page.getByLabel('Flat or apartment').fill('12B');
+    await expect(page.getByRole('button', { name: 'New case' })).toHaveCount(0);
+    await shot('customer-form');
+    await button('Save customer').click();
+    await expect(page.getByText('Sample Street 14, 00-001 Sampleton, Flat 12B')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'New case' })).toHaveCount(0);
+    await shot('customer-saved');
+
+    await button('Add device').click();
+    await page.locator('input[type=file]').first().setInputFiles('public/demo/washer/images/wv-01.png');
+    await expect(page.getByText(/Reading a nameplate needs the on-device model/)).toBeVisible();
+    await shot('plate-without-model');
+    await button('Demo: use a fictional nameplate photo').click();
+    await expect(page.getByText('Velqorvex WV-7', { exact: true })).toBeVisible();
+    await expect(page.getByRole('radio')).toHaveCount(0);
+    await expect(button('Save device')).toBeInViewport();
+    await expect(page.getByLabel('Serial number (optional)')).toHaveValue('WV7-25-04417');
+    await expect(page.getByText('Demo fixture', { exact: false }).first()).toBeVisible();
+    await expect(button('Save device')).toBeEnabled();
+    await page.waitForTimeout(300);
+    await shot('device-from-demo-plate');
+    await button('Save device').click();
+    await expect(page.getByText('Velqorvex · WV7-25-04417')).toBeVisible();
+    await shot('device-saved');
+
+    await button('Photograph fault').click();
+    await expect(page.getByRole('button', { name: /Leak under the machine near the socket/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Customers' }).first()).toHaveAttribute('href', '#/tech/customers');
+    await shot('capture-demo-photos');
+    await page.getByRole('button', { name: /Does not drain, E21/ }).click();
+    await expect(page.getByText(/E21 on the display/)).toBeVisible();
+    await shot('capture-photo');
+
+    await page.getByRole('link', { name: 'Fill card manually' }).click();
+    await expect(page.getByText('Manual mode · No local model')).toBeVisible();
+    await page.getByRole('radio', { name: /Empty the drum and clean the drain filter/ }).check();
+    await expect(page.getByText(/E21: empty the drum through the emergency drain hose/)).toBeVisible();
+    await expect(page.getByText('p. 14', { exact: true })).toBeVisible();
+    await expectClearOfNavigation(page);
+    await shot('decision-quote');
+
+    await page.getByText(/WV-7 · WV7-25-04417/).first().click();
+    await page.getByLabel('Symptom').fill('Leak under the machine near the socket, tingle from the cabinet, E51');
+    await button('Save card on this device').click();
+    await expect(page.getByText('Do not touch the machine. Switch off the circuit at the breaker and stop work.')).toBeVisible();
+    await expect(page.getByText(/Water near the socket, a tingle from the cabinet/)).toBeVisible();
+    await expect(page.getByText('p. 6', { exact: true })).toBeVisible();
+    await expectClearOfNavigation(page);
+    await shot('decision-stop');
+  });
+
+  test(`the decision screen ends above the navigation at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.goto('/?case=C-2284#/tech/decision');
+    await expect(page.getByRole('navigation', { name: 'Technician' }).locator('[aria-current="page"]')).toHaveAccessibleName('Capture');
+    await expect(page.getByRole('status')).toHaveCount(0);
+    await expectClearOfNavigation(page);
+    if (shots) await page.screenshot({ path: `${shots}/en-${width}-10-decision-screen-end.png` });
+  });
+}
+
+test('the same path reads in Polish', async ({ page }) => {
+  test.setTimeout(90_000);
+  const shot = await walk(page, 390, 'pl');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await page.goto('/#/tech/customers');
+  await button('Dodaj klienta').click();
+  await page.getByLabel('Nazwa klienta').fill('Nora Vestergaard');
+  await button('Użyj adresu demo').click();
+  await button('Zapisz klienta').click();
+  await expect(page.getByText('Brak zapisanego e-maila')).toBeVisible();
+  await button('Dodaj urządzenie').click();
+  await button('Demo: użyj zdjęcia fikcyjnej tabliczki').click();
+  await button('Zapisz urządzenie').click();
+  await expect(page.getByText('Brak daty gwarancji')).toBeVisible();
+  await shot('customer-device');
+  await button('Zrób zdjęcie awarii').click();
+  await expect(page.getByLabel('Zdjęcia demo tego fikcyjnego urządzenia')).toBeVisible();
+  await shot('capture');
+  await page.getByRole('button', { name: /Does not drain, E21/ }).click();
+  await page.getByRole('link', { name: 'Wypełnij kartę ręcznie' }).click();
+  await shot('check');
+  await page.getByRole('radio', { name: /Empty the drum and clean the drain filter/ }).check();
+  await expect(page.getByText(/E21: empty the drum through the emergency drain hose/)).toBeVisible();
+  await shot('decision-quote');
+  await page.getByText(/WV-7 · WV7-25-04417/).first().click();
+  await page.getByLabel('Objaw').fill('Leak under the machine near the socket, E51');
+  await button('Zapisz kartę na tym urządzeniu').click();
+  await expect(page.getByText(/Water near the socket/)).toBeVisible();
+  await expect(page.getByText('s. 6', { exact: true })).toBeVisible();
+  await shot('decision-stop');
+});

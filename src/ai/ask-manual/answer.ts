@@ -2,7 +2,8 @@ import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, Schema, type
 import { sourceRejection, type DocTarget } from '../../domain/docs/library';
 import type { DocAnswer, DocLibraryEntry } from '../../domain/records';
 import { contactKinds, PayloadRejectedError } from '../../lib/privacy/payload';
-import { pageSpans } from '../../domain/text';
+import { quotedSentence } from './sentence';
+import { privacyStrings } from '../../lib/privacy/strings';
 import { splitPages } from '../../lib/cloud/warranty';
 
 export const DEFAULT_ASK_MODEL = 'gemini-3.5-flash-lite';
@@ -68,9 +69,9 @@ export function citedPassage(raw: Pick<RawAnswer, 'pdfPage' | 'quote'>, pages: r
   const { pdfPage, quote } = raw;
   if (pdfPage === null || quote === null || !quote.trim()) return { error: 'answer cites no page or quote' } as const;
   if (!Number.isInteger(pdfPage) || pdfPage < 1 || pdfPage > pages.length) return { error: `pdfPage ${pdfPage} is outside 1-${pages.length}` } as const;
-  const spans = pageSpans(pages[pdfPage - 1], quote);
-  if (spans.length !== 1) return { error: `quote is not on page ${pdfPage}` } as const;
-  return { pdfPage, quote: spans[0] } as const;
+  const sentence = quotedSentence(pages[pdfPage - 1], quote);
+  if (sentence === null) return { error: `quote is not on page ${pdfPage}` } as const;
+  return { pdfPage, quote: sentence } as const;
 }
 
 export function citationRejection(raw: RawAnswer, pages: readonly string[]): string | null {
@@ -98,16 +99,18 @@ export async function createAskModel(modelName = DEFAULT_ASK_MODEL): Promise<Gen
 }
 
 /** Check locally before either SDK route can send the free-form question. */
-export function checkedQuestion(question: string): string {
+export function checkedQuestion(question: string, customerNames?: readonly string[]): string {
   const q = question.trim();
   if (!q) throw new Error('question is empty');
-  if (contactKinds(q).length) throw new PayloadRejectedError('contact_data', 'The question contains contact details.');
+  if (contactKinds(q, customerNames).length) throw new PayloadRejectedError('contact_data', privacyStrings.privateQuestion);
   return q;
 }
 
 export interface AskManualInput {
   /** Question text the technician approved for the cloud; no photo, note or customer data. */
   question: string;
+  /** Device-only names for the privacy check, never included in the prompt. */
+  customerNames: readonly string[];
   entry: DocLibraryEntry;
   target: DocTarget;
 }
@@ -119,11 +122,11 @@ export interface AskManualInput {
  * no citation. An unverified or non-matching document is refused before any request.
  */
 export async function askManual(
-  { question, entry, target }: AskManualInput,
+  { question, customerNames, entry, target }: AskManualInput,
   model: Pick<GenerativeModel, 'generateContent'>,
   loadPages: PageLoader = loadPageTexts,
 ): Promise<AskManualResult> {
-  const q = checkedQuestion(question);
+  const q = checkedQuestion(question, customerNames);
   const base: DocAnswer = {
     question: q, answer: NOT_FOUND, citations: [], outsideLibrary: false, searchEntryPoint: null,
     webSearchQueries: [], urlsRead: [], origin: 'manual', ms: 0, bytesSent: 0,

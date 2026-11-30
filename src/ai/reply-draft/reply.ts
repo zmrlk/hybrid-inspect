@@ -1,6 +1,7 @@
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, Schema, type GenerativeModel, type LanguageModelCreateOptions } from 'firebase/ai';
 import { MessageSpec, parse, type Message, type RoleId, type SharedCase } from '../../domain';
 import { InvalidModelOutputError } from '../../lib/contracts.validate';
+import type { Repository } from '../../data/repository';
 import { findContactData, type ContactKind } from '../../lib/privacy/payload';
 
 export const REPLY_MAX_CHARS = 1200;
@@ -13,6 +14,7 @@ export interface ReplyDraftInput {
   sharedCase: SharedCase;
   /** Conversation of this case, oldest first. */
   messages: Message[];
+  contactNames: readonly string[];
 }
 
 export interface ReplyDraft {
@@ -77,7 +79,7 @@ export function replyPrompt({ sharedCase, messages }: ReplyDraftInput): string {
     },
   };
   const conversation = messages.map((m) => ({ from: m.from.role, kind: m.kind, text: m.text }));
-  return `${INSTRUCTIONS}\n\nCase:\n${JSON.stringify(caseData)}\n\nConversation:\n${JSON.stringify(conversation)}`;
+  return `${INSTRUCTIONS} Copy the complete verified steps verbatim, separated by newlines.\n\nCase:\n${JSON.stringify(caseData)}\n\nConversation:\n${JSON.stringify(conversation)}`;
 }
 
 /** @throws InvalidModelOutputError when the answer is not `{reply}` with usable text. */
@@ -93,15 +95,26 @@ export function parseReply(text: string): string {
   return reply.trim();
 }
 
+export function replyContacts(shared: SharedCase, orderSite: { contactName: string | null } | null): string[] {
+  return [shared.payload.site, orderSite].flatMap(site => site?.contactName ? [site.contactName] : []);
+}
+
+/** These names stay on-device and are used only for contact detection. */
+export async function caseContactNames(repo: Repository, shared: SharedCase | null): Promise<string[]> {
+  if (!shared) throw new Error('The case is unavailable.');
+  const order = await repo.get('workOrders', shared.workOrderId);
+  return replyContacts(shared, order?.site ?? null);
+}
+
 /** Problems that block sending; an empty list means the text may be sent. */
-export function checkReply(text: string): ReplyIssue[] {
+export function checkReply(text: string, contactNames: readonly string[]): ReplyIssue[] {
   const issues: ReplyIssue[] = [];
   const trimmed = text.trim();
   if (trimmed === '') issues.push({ code: 'empty', message: 'Write a reply before sending.' });
   if (trimmed.length > REPLY_MAX_CHARS) issues.push({ code: 'too_long', message: `Shorten the reply to ${REPLY_MAX_CHARS} characters.` });
   const kinds = [...new Set(findContactData({
     equipment: null, serialNumber: null, symptom: trimmed, workDone: null, nextStep: null, severity: null,
-  }).map((f) => f.kind))];
+  }, contactNames).map((f) => f.kind))];
   if (kinds.length > 0) {
     issues.push({ code: 'contact_data', kinds, message: `Remove the ${kinds.join(' and ')} from the reply; contact details go in the case fields.` });
   }
@@ -123,6 +136,12 @@ export async function draftReply(
   model: Pick<GenerativeModel, 'generateContent'> | null,
 ): Promise<ReplyDraft> {
   const caseId = input.sharedCase.id;
+  const contact = input.sharedCase.payload.site?.contactName;
+  const names = [...input.contactNames, ...(contact ? [contact] : [])];
+  if (input.sharedCase.decision?.kind === 'stop' || input.sharedCase.decision?.stopRuleIds.length)
+    return manualDraft(caseId, 'Work stopped. Contact network support.');
+  if (findContactData(input.sharedCase.payload.card, names).length || input.messages.some(message => checkReply(message.text, names).some(issue => issue.code === 'contact_data')))
+    return manualDraft(caseId, 'Remove contact details from the conversation.');
   const foreign = input.messages.find((m) => m.caseId !== caseId);
   if (foreign) return manualDraft(caseId, `Message ${foreign.id} belongs to case ${foreign.caseId}.`);
   if (model === null) return manualDraft(caseId, 'No model available.');
@@ -137,7 +156,12 @@ export async function draftReply(
     if (source !== 'on_device' && source !== 'in_cloud') {
       throw new InvalidModelOutputError(`unknown inference source ${String(source)}`, source);
     }
-    return { caseId, text: parseReply(response.text()), draftOrigin: source, ms, bytesSent: source === 'on_device' ? 0 : bytesSent, failure: null };
+    const text = parseReply(response.text());
+    const decision = input.sharedCase.decision;
+    const allowed = decision?.kind === 'fix_on_site' && decision.fieldActionId && decision.docAnswer.citations.length
+      ? decision.steps.join('\n') : '';
+    if (!allowed || text !== allowed) return manualDraft(caseId, 'The suggested reply must reproduce the verified procedure in full.');
+    return { caseId, text, draftOrigin: source, ms, bytesSent: source === 'on_device' ? 0 : bytesSent, failure: null };
   } catch (error) {
     return manualDraft(caseId, error instanceof Error ? error.message : String(error));
   }
@@ -158,6 +182,7 @@ export function cancelReply(session: ReplySession): void {
 }
 
 export interface SendContext {
+  contactNames: readonly string[];
   caseId: string;
   from: { role: RoleId; id: string };
   newId: () => string;
@@ -176,7 +201,7 @@ export async function sendReply(session: ReplySession, text: string, ctx: SendCo
   if (ctx.caseId !== session.draft.caseId) {
     throw new ReplyRejectedError('wrong_case', `The draft belongs to case ${session.draft.caseId}, not ${ctx.caseId}.`);
   }
-  const issues = checkReply(text);
+  const issues = checkReply(text, ctx.contactNames);
   if (issues.length > 0) throw new ReplyRejectedError(issues[0].code, issues.map((i) => i.message).join(' '), issues);
 
   const message = parse(MessageSpec, {

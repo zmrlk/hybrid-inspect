@@ -6,13 +6,17 @@ import { FixtureGateway } from '../../../lib/gateway/fixture';
 import type { caseForApproval } from './preview';
 import type { AppContext } from '../../../app/context.svelte';
 import type { Repository } from '../../../data/repository';
+import { assertCardPrivacy } from '../../../lib/privacy/payload';
+import { localCustomerNames } from '../customers/directory';
+import { readCaseDocs } from '../docs/docs';
+import { reviewView } from '../../../ai/decision/stopView';
 import { requestDecision } from './decision';
 
 export interface ApprovalSession {
   repo: Repository;
   technicianId: string;
   review?: (image: Blob, note: string) => Promise<AiRun<LocalReview>>;
-  save(data: Awaited<ReturnType<typeof caseForApproval>>): Promise<void>;
+  save(data: Awaited<ReturnType<typeof caseForApproval>>, caseNames?: readonly string[]): Promise<void>;
   /** One gateway call with the approved case and its masked image; `?demo=fixture` answers with a labelled stand-in. */
   decide(record: SharedCase, image: Blob): Promise<ServiceDecision>;
 }
@@ -27,7 +31,9 @@ export function openApprovalSession(app: AppContext): ApprovalSession {
     repo, technicianId,
     review: gateway && app.session.demoId === 'local' && app.session.uid === 'local_owner' ? gateway.reviewLocally.bind(gateway) : undefined,
     decide: (record, image) => requestDecision(repo, record, image, fixture),
-    async save({ sharedCase, image }) {
+    async save({ sharedCase, image }, caseNames = []) {
+      const names = await localCustomerNames(app);
+      assertCardPrivacy(sharedCase.payload.card, [...names, ...caseNames, sharedCase.payload.site?.contactName ?? '']);
       if (app.activeCaseId !== sharedCase.id || app.repo !== repo || app.technicianId !== technicianId || app.session.uid !== member.uid || !app.session.can('case.capture')) {
         throw new Error(s.sessionChanged);
       }
@@ -36,6 +42,15 @@ export function openApprovalSession(app: AppContext): ApprovalSession {
         actor: { uid: member.uid, roleIds: member.roleIds, technicianId }, at: sharedCase.payload.approvedAt,
       }, 'payload.approved', { kind: 'case', id: sharedCase.id }, null, sharedCase.payload.version);
       audit.id = sharedCase.id + '__approved';
+      // The private note never leaves the device, so a STOP or review it triggered is saved as the case decision.
+      const gate = await readCaseDocs(app);
+      if (gate?.repairBlocked) {
+        const stop = gate.stops.find(hit => hit.decision === 'stop') ?? gate.stops[0];
+        sharedCase = { ...sharedCase, decision: reviewView({
+          origin: 'manual', ms: 0, bytesSent: 0, decidedAt: sharedCase.payload.approvedAt,
+        }, sharedCase.payload.card.symptom, stop?.message ?? 'Ask the network to review this case.',
+        stop?.decision ?? 'escalate', gate.stops.map(hit => hit.ruleId)) };
+      }
       const created = await repo.approveCase({ sharedCase, audit, image });
       if (!created) {
         const saved = await repo.get('cases', sharedCase.id);

@@ -9,9 +9,11 @@
   import { localStatus } from '../../../lib/ai/local';
   import { Badge, Banner, Button, Card, CaseCard, Field, Icon, ListRow, SegmentedControl } from '../../../ui';
   import { caseHeader, type CaseHeader } from './caseHeader';
-  import { openCaptureDraft, type MaterialEdit } from './draft';
+  import ChooseDevice from './ChooseDevice.svelte';
+  import { openCaptureDraft, startDeviceCapture, type MaterialEdit } from './draft';
   import Photo, { type CaptureMode } from './Photo.svelte';
   import VoiceNote from './VoiceNote.svelte';
+  import { demoFile, demoPhotos, type DemoPhoto } from '../customers/demoPhotos';
 
   let { caseId, store, repo }: { caseId: string; store: DraftStore; repo: Repository } = $props();
   let draft = $state.raw<ActiveCaseDraft | null>(null);
@@ -26,6 +28,26 @@
   const modes: { value: CaptureMode; label: string }[] = $derived([
     { value: 'nameplate', label: s.plateMode }, { value: 'damage', label: s.damageMode }, { value: 'device', label: s.deviceMode },
   ]);
+  let demos = $state.raw<DemoPhoto[]>([]);
+  let demoError = $state(false);
+  $effect(() => {
+    const equipment = draft?.card.equipment;
+    demos = [];
+    if (!equipment || draft?.rawPhoto) return;
+    let stale = false;
+    demoPhotos().then(rows => {
+      if (!stale) demos = rows.filter(row => row.photoCheck === 'OK' && row.equipment.includes(equipment));
+    }, () => {});
+    return () => { stale = true; };
+  });
+
+  async function useDemo(demo: DemoPhoto) {
+    demoError = false;
+    try {
+      const rawPhoto = await demoFile(demo);
+      await save(draft?.note ? { rawPhoto } : { rawPhoto, note: demo.note });
+    } catch { demoError = true; }
+  }
   const plate = $derived(draft?.card.equipment && draft.card.serialNumber ? draft.card.equipment + ' · ' + draft.card.serialNumber : '');
 
   async function open() {
@@ -34,6 +56,7 @@
       editor = await openCaptureDraft(caseId, store);
       if (!active) return;
       draft = editor.draft;
+      if (draft.deviceId && !draft.workOrderId && !draft.visitId) mode = 'damage';
       status = draft.rawPhoto || draft.note ? 'saved' : 'empty';
       header = await caseHeader(repo, draft, 'Capture');
     } catch { if (active) status = 'error'; }
@@ -66,7 +89,11 @@
 
 <section class="capture" aria-label={t('case.step.capture')}>
   <div class="top">
-    <Button variant="link" size="touch" icon="back" href="#/tech/today">{s.today}</Button>
+    {#if draft?.deviceId?.startsWith('local_device_')}
+      <Button variant="link" size="touch" icon="back" href="#/tech/customers">{s.customers}</Button>
+    {:else}
+      <Button variant="link" size="touch" icon="back" href="#/tech/today">{s.today}</Button>
+    {/if}
     {#if model === 'unavailable'}
       <Badge tone="attention">{s.manualStatus}</Badge>
     {:else}
@@ -74,9 +101,23 @@
     {/if}
   </div>
   {#if header}<CaseCard {...header} />{/if}
+  {#if draft && !draft.deviceId && !draft.workOrderId && !draft.visitId && !draft.rawPhoto}
+    <ChooseDevice onchoose={async device => { await startDeviceCapture(caseId, store, device); await open(); }} />
+  {/if}
   {#if offline}<Banner kind="offline" title={s.offlineHint} />{/if}
   <Photo photo={draft?.rawPhoto ?? null} disabled={!draft} {mode} {plate}
     onphoto={(rawPhoto) => { if (draft) void save({ rawPhoto }); }} />
+  {#if demos.length && !draft?.rawPhoto}
+    <Card label={s.demoPhotos} padding="none">
+      {#each demos as demo (demo.id)}
+        <ListRow lines={2} title={demo.symptom} onclick={() => useDemo(demo)}>
+          {#snippet leading()}<Icon name="camera" size={16} />{/snippet}
+          {#snippet trailing()}<Badge origin="demo_fixture" />{/snippet}
+        </ListRow>
+      {/each}
+    </Card>
+  {/if}
+  {#if demoError}<Banner kind="attention" title={s.demoUnavailable} />{/if}
   <SegmentedControl label={s.modeLabel} options={modes} bind:value={mode} />
   {#snippet saveState()}
     {#if status !== 'error'}

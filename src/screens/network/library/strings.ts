@@ -4,6 +4,7 @@ export const strings = defineStrings({
   en: {
     gas: "Gas",
     energy: "Energy",
+    pageOutsidePack: "The cited page must exist in a document in this pack.",
     missingDoc: "The cited document is not in the library.",
     notDraft: (code: string, approved: boolean) => `${code} is ${approved ? 'already approved' : 'withdrawn'}`,
     noQuote: (code: string) => `${code} quotes no manual page`,
@@ -37,6 +38,7 @@ export const strings = defineStrings({
   pl: {
     gas: "Gazowe",
     energy: "Energetyczne",
+    pageOutsidePack: "Cytowana strona musi istnieć w dokumencie tego pakietu.",
     missingDoc: "Cytowanego dokumentu nie ma w bibliotece.",
     notDraft: (code, approved) => `${code}: ${approved ? 'już zatwierdzono' : 'wycofano'}`,
     noQuote: (code) => `Brak cytatu z instrukcji w ${code}`,

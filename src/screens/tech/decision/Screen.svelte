@@ -1,12 +1,14 @@
 <script lang="ts">
   import { Button } from '../../../ui';
+  import { watchRecord } from './record.svelte';
   import { useAssignedCase } from './case.svelte';
   import { readStoredView } from '../approve/decision';
   import { s } from './strings';
   import Decision from './Decision.svelte';
 
   const state = useAssignedCase();
-  const result = $derived(state.current?.decision ? readStoredView(state.app.repo, state.current, state.current.decision) : null);
+  const order = watchRecord(() => state.app.repo, 'workOrders', () => state.current?.workOrderId ?? null);
+  const result = $derived(state.current?.decision ? readStoredView(state.app.repo, state.current, state.current.decision, order.current ?? undefined) : null);
 </script>
 
 <h1 class:visually-hidden={!!state.current?.decision && !state.unavailable}>{s.decision}</h1>
@@ -16,7 +18,7 @@
   <p role="status">{s.loadingCases}</p>
 {:else if state.current?.decision}
   {#key state.app.repo}
-    {#key JSON.stringify([state.current.id, state.current.decision.decidedAt, state.current.decision.kind])}
+    {#key JSON.stringify([state.current.id, state.current.decision.decidedAt, state.current.decision.kind, state.connected])}
       {#await result}
         <p role="status">{s.checkingCaseRules}</p>
       {:then view}
