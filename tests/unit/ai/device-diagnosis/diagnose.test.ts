@@ -51,6 +51,15 @@ function cloud(options: { tool?: string; source?: string; line?: number; quote?:
 }
 
 describe('approved controller diagnosis', () => {
+  it('preserves the approved case STOP when later telemetry has a routine fault', async () => {
+    const card = buildDiagnosticCard(await clean(), profile, pack);
+    approveDiagnosticCard(card);
+    const model = cloud();
+    const result = await diagnose(card, { ...context, localStopIds: ['stop_aw9_safety_bypass'] }, model.factory);
+    expect(result).toMatchObject({ nextStep: 'stop', steps: [], stopRuleIds: ['stop_aw9_safety_bypass'] });
+    expect(model.factory).not.toHaveBeenCalled();
+  });
+
   it('keeps site data off the card and requires approval of the exact immutable preview', async () => {
     const sanitized = await clean();
     const card = buildDiagnosticCard(sanitized, profile, pack);

@@ -24,7 +24,7 @@ const model = (text: string, inferenceSource: unknown = 'on_device') => ({
   generateContent: vi.fn(async () => ({ response: { text: () => text, inferenceSource } })),
 }) as never;
 
-const REPLY = 'Do not replace the fan motor yet. Check that the fan turns freely and clear E-HP once more.';
+const REPLY = sharedCase.decision!.steps.join('\n');
 
 function ctx(over: Partial<SendContext> = {}): SendContext & { saved: Message[] } {
   const saved: Message[] = [];
@@ -38,6 +38,11 @@ function ctx(over: Partial<SendContext> = {}): SendContext & { saved: Message[] 
 }
 
 describe('draftReply', () => {
+  it('rejects a model instruction outside the approved procedure in the draft', async () => {
+    const draft = await draftReply(input(), model(JSON.stringify({ reply: 'Apply the purple training label.' })));
+    expect(draft).toMatchObject({ text: '', draftOrigin: 'manual' });
+  });
+
   it('returns an on-device draft pinned to the case, with no bytes sent', async () => {
     const m = model(JSON.stringify({ reply: REPLY }));
     const draft = await draftReply(input(), m);
