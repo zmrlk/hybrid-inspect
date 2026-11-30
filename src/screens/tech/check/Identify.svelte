@@ -10,6 +10,7 @@
   import { strings as s } from './strings';
   import { strings as docsStrings } from '../docs/strings';
   import { pageHref, type CaseDocs } from '../docs/docs';
+  import PartOffers from '../local-parts/PartOffers.svelte';
 
   let { card, packs, catalogue, photo, errorCode, model, busy, onsave, onedit }: {
     card: ServiceCard; packs: DevicePack[]; catalogue: CaseDocs | null | undefined; photo: Blob | null; errorCode: string | null;
@@ -130,6 +131,7 @@
     </ListRow>
     <CitationCard title={s.manual(pack.manufacturer, card.equipment ?? '')} page={shown.source.pdfPage ?? '–'} quote={shown.source.quote}
       href={pageHref(shown.source.url, shown.source.pdfPage)} />
+    <PartOffers action={shown} />
     <div class="links">
       {#if !chosen}<Button variant="secondary" size="touch" disabled={busy} onclick={() => useFault(shown)}>{s.confirmFault}</Button>{/if}
       <Button variant="link" size="touch" disabled={busy} onclick={() => { choosing = true; choice = shown.id; }}>{s.otherFault}</Button>
