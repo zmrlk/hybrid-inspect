@@ -1,7 +1,16 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryRepository } from '../../../../../src/data/memory/memoryRepository';
 import { buildExampleSeed } from '../../../../../src/data/memory/seed/records';
 import { readStoredView, requestDecision } from '../../../../../src/screens/tech/approve/decision';
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (!url.startsWith('/demo/')) throw new Error('External request');
+    return new Response(readFileSync('public' + url));
+  }));
+});
+afterEach(() => vi.unstubAllGlobals());
 
 const CASE_ID = 'case_hp_0001';
 
@@ -16,8 +25,6 @@ describe('decision after approval', () => {
   let repo: ReturnType<typeof setup>;
   beforeEach(() => {
     repo = setup();
-    // Any request from the fixture would be a network call the demo mode promises not to make.
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 404 })));
   });
   afterEach(() => { repo.close(); vi.unstubAllGlobals(); });
 
@@ -28,7 +35,7 @@ describe('decision after approval', () => {
     expect(decision.docAnswer.origin).toBe('demo_fixture');
     expect(decision.docAnswer.citations[0]?.docId).toBe('doc_aw9_manual');
     expect((await repo.get('cases', CASE_ID))?.decision).toEqual(decision);
-    expect(fetch).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalled();
   });
 
   it('stops a WV-7 on E51 alone on approval and when reopening an older repair', async () => {

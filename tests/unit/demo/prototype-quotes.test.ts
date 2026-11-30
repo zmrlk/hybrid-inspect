@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { DevicePack, DocLibraryEntry } from '../../../src/domain';
 import { sourceRejection } from '../../../src/domain/docs/library';
-import { packEvidence } from '../../../src/screens/tech/docs/evidence';
+import { packEvidence } from '../../../src/ai/decision/evidence';
 import { splitPages } from '../../../src/lib/cloud/warranty';
 
 // Citations shown by the accepted prototype (design/gemini, MOJE-230) on screens T05, T06, N02 and L03.

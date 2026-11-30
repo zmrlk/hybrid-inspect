@@ -10,7 +10,8 @@ test('a manually registered washer survives reload and starts its own fault case
   await page.getByLabel('Customer name').fill('Washer fixture');
   await button('Save customer').click();
   await button('Add device').click();
-  await page.getByRole('combobox').selectOption('WV-7');
+  await page.getByRole('radio', { name: /WV-7/ }).click();
+  await expect(page.getByText('Velqorvex WV-7', { exact: true })).toBeVisible();
   await button('Save device').click();
   await expect(page.getByRole('button', { name: /WV-7/ })).toBeVisible();
   await page.reload();
@@ -19,6 +20,7 @@ test('a manually registered washer survives reload and starts its own fault case
   const serial = page.getByLabel('Serial number (optional)');
   await serial.fill('WV7-OCR-ERROR');
   await expect(page.getByText(/This number does not match the model/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save device' })).toBeDisabled();
   await serial.fill('WV7-25-04417');
   await button('Save device').click();
   await expect(page.getByRole('button', { name: /WV7-25-04417/ })).toBeVisible();
