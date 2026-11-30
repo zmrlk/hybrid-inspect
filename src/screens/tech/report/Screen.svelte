@@ -55,6 +55,7 @@
 </script>
 
 {#if store.failed || (store.directory && !job)}
+  <Text as="h1" variant="display">{s.title}</Text>
   <EmptyState title={s.noJob} />
 {:else if !job || !facts}
   <p role="status">{s.loading}</p>
