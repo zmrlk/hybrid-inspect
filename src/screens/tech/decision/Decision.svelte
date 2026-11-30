@@ -11,10 +11,11 @@
   import StopHandoff from './StopHandoff.svelte';
   import StopEvidence from './StopEvidence.svelte';
   import Citation from './Citation.svelte';
+  import ProposalPanel from './proposal/ProposalPanel.svelte';
   import { MANUAL_NOT_ATTACHED } from '../approve/decision';
   import { isJury } from '../../start/jury';
 
-  const props: DecisionInput & { ruleCitations?: Promise<DocCitation[]> } = $props();
+  const props: DecisionInput & { ruleCitations?: Promise<DocCitation[]>; storedReason?: string } = $props();
   const model = useDecision(() => props);
   const decision = $derived(props.decision);
   const payload = $derived(props.record.payload);
@@ -187,6 +188,7 @@
   {#if model.halted && props.session.can('message.send')}
     <Button variant="link" size="touch" block href="#/tech/messages">{s.askNetwork}</Button>
   {/if}
+  <ProposalPanel {decision} storedReason={props.storedReason} action={model.action} stopRules={model.stopRules} manual={model.manual} />
 </article>
 
 <style>

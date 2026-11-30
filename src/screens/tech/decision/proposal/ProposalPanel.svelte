@@ -1,10 +1,20 @@
 <script lang="ts">
-  import type { ServiceDecision } from '../../../../domain';
+  import type { DocLibraryEntry, FieldAction, ServiceDecision, StopRule } from '../../../../domain';
   import { NO_CITATION } from '../../../../ai/decision/decide';
   import { Card, Text } from '../../../../ui';
   import { strings as copy } from './strings';
 
-  let { decision, storedReason }: { decision: ServiceDecision; storedReason?: string } = $props();
+  let { decision, storedReason, action = null, stopRules = [], manual = null }: {
+    decision: ServiceDecision; storedReason?: string; action?: FieldAction | null; stopRules?: readonly StopRule[];
+    manual?: DocLibraryEntry | null;
+  } = $props();
+  // Catalogue and rule records name what the code checked; their internal IDs never reach the screen.
+  const actionName = $derived(action?.id === decision.fieldActionId
+    ? [action.displayCode?.trim(), action.title].filter(Boolean).join(' · ') : null);
+  const ruleNames = $derived(decision.stopRuleIds.flatMap(id => {
+    const rule = stopRules.find(r => r.id === id);
+    return rule ? [rule.displayCode?.trim() || rule.title] : [];
+  }));
   const stopped = $derived(decision.kind === 'stop' || decision.stopRuleIds.length > 0);
   const covered = $derived(decision.warranty.status === 'COVERED' && decision.warranty.quote && decision.warranty.pdfPage);
   const kind = $derived(stopped ? 'stop' : decision.kind === 'file_warranty_claim' && !covered ? 'escalate' : decision.kind);
@@ -22,44 +32,41 @@
   }
 </script>
 
-<div class="panel">
-  <Card label={copy.title}>
-    <div class="comparison">
-      <div class="column">
-        <Text as="h2" variant="eyebrow">{decision.origin === 'demo_fixture' ? copy.fixture : decision.origin === 'manual' ? copy.noModel : copy.proposed}</Text>
-        <Text as="p" variant="body">{decision.origin === 'manual' ? (stopped ? copy.stoppedFirst : copy.manual) : stopped ? copy.skipped : copy.unavailable}</Text>
-        {#if !stopped && decision.fieldActionId && kind === 'fix_on_site'}
-          <Text as="p" variant="body">{copy.action} · {decision.fieldActionId}</Text>
-        {/if}
-        {#if !stopped && decision.warranty.quote && decision.warranty.status !== 'NEEDS_REVIEW'}
-          <Text as="p" variant="body">{copy.position} · {decision.warranty.status}</Text>
-        {/if}
-        {#if !stopped && reason}<Text as="p" variant="body">{copy.rejected} · {rejectionCause(reason)}</Text>{/if}
-      </div>
-      <div class="column">
-        <Text as="h2" variant="eyebrow">{copy.decided}</Text>
-        <Text as="p" variant="bodyStrong">{copy[kind]}</Text>
-        {#if stopped}
-          {#each decision.stopRuleIds as id}<Text as="p" variant="body">{copy.rule} · {id}</Text>{/each}
-        {:else}
-          <Text as="p" variant="body">{copy.warranty} · {decision.warranty.status}</Text>
-          {#if decision.warranty.quote && decision.warranty.pdfPage}
-            <Text as="p" variant="body">{copy.clause} · {copy.page(decision.warranty.pdfPage)}</Text>
-          {/if}
-          {#if decision.docAnswer.citations.some(c => c.docId && c.pdfPage)}
-            <Text variant="caption">{copy.pages}</Text>
-            {#each decision.docAnswer.citations as citation}
-              {#if citation.docId && citation.pdfPage}<Text as="p" variant="body">{citation.docId} · {copy.page(citation.pdfPage)}</Text>{/if}
-            {/each}
-          {/if}
-        {/if}
-      </div>
+<Card label={copy.title}>
+  <div class="comparison">
+    <div class="column">
+      <Text as="h2" variant="eyebrow">{decision.origin === 'demo_fixture' ? copy.fixture : decision.origin === 'manual' ? copy.noModel : copy.proposed}</Text>
+      <Text as="p" variant="body">{decision.origin === 'manual' ? (stopped ? copy.stoppedFirst : copy.manual) : stopped ? copy.skipped : copy.unavailable}</Text>
+      {#if !stopped && actionName && kind === 'fix_on_site'}
+        <Text as="p" variant="body">{copy.action} · {actionName}</Text>
+      {/if}
+      {#if !stopped && decision.warranty.quote && decision.warranty.status !== 'NEEDS_REVIEW'}
+        <Text as="p" variant="body">{copy.position} · {decision.warranty.status}</Text>
+      {/if}
+      {#if !stopped && reason}<Text as="p" variant="body">{copy.rejected} · {rejectionCause(reason)}</Text>{/if}
     </div>
-  </Card>
-</div>
+    <div class="column">
+      <Text as="h2" variant="eyebrow">{copy.decided}</Text>
+      <Text as="p" variant="bodyStrong">{copy[kind]}</Text>
+      {#if stopped}
+        {#each ruleNames as name}<Text as="p" variant="body">{copy.rule} · {name}</Text>{/each}
+      {:else}
+        <Text as="p" variant="body">{copy.warranty} · {decision.warranty.status}</Text>
+        {#if decision.warranty.quote && decision.warranty.pdfPage}
+          <Text as="p" variant="body">{copy.clause} · {copy.page(decision.warranty.pdfPage)}</Text>
+        {/if}
+        {#if decision.docAnswer.citations.some(c => c.docId && c.pdfPage)}
+          <Text variant="caption">{copy.pages}</Text>
+          {#each decision.docAnswer.citations as citation}
+            {#if citation.docId && citation.pdfPage}<Text as="p" variant="body">{citation.docId === manual?.id ? manual.title : copy.manualDoc} · {copy.page(citation.pdfPage)}</Text>{/if}
+          {/each}
+        {/if}
+      {/if}
+    </div>
+  </div>
+</Card>
 
 <style>
-  .panel { max-width: 40rem; margin: var(--rb-s-3) auto; }
   .comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--rb-s-4); overflow-wrap: anywhere; }
   .column { display: grid; align-content: start; gap: var(--rb-s-1); }
 </style>
