@@ -102,8 +102,8 @@
 {#if customer}
   <Card padding="none" label={s.customer}>
     <ListRow title={customer.name} meta={job.scheduledAt?.replace('T', ' ')} />
-    {#if customer.address}<ListRow title={customer.address} meta={s.address} />{/if}
-    {#if customer.phone}<ListRow title={customer.phone} meta={s.phone} />{/if}
+    {#if customer.address}<ListRow title={customer.address} label={s.address} />{/if}
+    {#if customer.phone}<ListRow title={customer.phone} label={s.phone} />{/if}
   </Card>
 {/if}
 {#if job.fault}<Text as="p" variant="body">{job.fault}</Text>{/if}

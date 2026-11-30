@@ -89,9 +89,9 @@
         <div class="back"><Button variant="link" icon="back" onclick={() => list.showList()}>{s.allCustomers}</Button></div>
         <Text as="h2" variant="title">{customer.name}</Text>
         <Card padding="none" label={s.contact}>
-          <ListRow title={customer.address ?? s.noAddress} meta={s.address} />
-          <ListRow title={customer.phone ?? s.noPhone} meta={s.phone} />
-          <ListRow title={customer.email ?? s.noEmail} meta={s.email} />
+          <ListRow title={customer.address ?? s.noAddress} label={s.address} />
+          <ListRow title={customer.phone ?? s.noPhone} label={s.phone} />
+          <ListRow title={customer.email ?? s.noEmail} label={s.email} />
         </Card>
         <Text as="h2" variant="caption" tone="muted">{s.devices}</Text>
         <Button size="touch" icon="plus" onclick={() => editing = 'new'}>{s.addDevice}</Button>
