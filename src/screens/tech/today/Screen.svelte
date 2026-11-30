@@ -22,6 +22,7 @@
   const app = useApp();
   const today = createToday(app);
   let details = $state(false);
+  let ownPlan = $state(false);
   let initials = $state('');
   const visits = $derived(today.visits?.map(visitView) ?? []);
   const current = $derived(visits.find((v) => v.row === today.nextVisit));
@@ -65,13 +66,13 @@
 <svelte:window onclick={followCase} onoffline={today.connectionChanged} ononline={today.connectionChanged} onfocus={today.refresh} />
 
 <div class="today">
-  <SearchHeader searchHref="#/tech/customers" profileHref="#/tech/profile" {initials} />
-  <header class="heading">
+  <div class="pre"><SearchHeader searchHref="#/tech/customers" profileHref="#/tech/profile" {initials} /></div>
+  <header class="heading pre">
     <Text as="h1" variant="display">{s.title}</Text>
     <Button variant="caption" size="touch" onclick={() => details = true} aria-haspopup="dialog" aria-label={s.syncStatusLabel(summary)}>{summary}</Button>
   </header>
   {#if today.pendingCount === null}
-    <Banner kind="attention" title={s.pendingUnavailable} />
+    <div class="pre"><Banner kind="attention" title={s.pendingUnavailable} /></div>
   {/if}
   {#if !today.technicianId}
     <EmptyState title={s.noTechnician} />
@@ -93,7 +94,7 @@
           </div>
         </Card>
       {/if}
-      {#if current}
+      {#if current && !ownPlan}
         <CaseCard caseId={current.caseId} time={current.time} model={current.row.sharedCase?.payload.card.equipment || current.title}
           serial={current.row.serialMismatch ? s.serialMismatchShort : current.serial ?? s.serialUnreadable}
           symptom={current.symptom} steps={current.steps}
@@ -114,7 +115,8 @@
       </Card>
     </div>
   {/if}
-  <BackOffice networkVisits={visits.length} onmaps={openMaps} />
+  <!-- With an own job today the technician's plan leads the screen; the network schedule follows. -->
+  <div class="office" class:lead={ownPlan}><BackOffice networkVisits={visits.length} onmaps={openMaps} bind:hasPlan={ownPlan} /></div>
 </div>
 
 <Sheet bind:open={details} title={s.visitSchedule}>
@@ -147,6 +149,9 @@
 <style>
   .today, .schedule { display: grid; align-content: start; min-width: 0; gap: var(--rb-s-3); }
   .today { max-width: 64ch; margin-inline: auto; }
+  .pre { order: -2; min-width: 0; }
+  .lead { order: -1; }
+  .office { min-width: 0; }
   .heading, .brief-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); }
   .retake { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-2); padding: var(--rb-s-1) var(--rb-s-4) var(--rb-s-1) var(--rb-s-5); }
   .brief-heading { margin-bottom: var(--rb-s-2); }

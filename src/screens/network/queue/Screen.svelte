@@ -233,7 +233,7 @@
               <Text variant="eyebrow">{selected.number ?? s.case} · {viewLabel(selected.state)}</Text>
               <Button variant="link" href={caseLink(selected.id)} onclick={event => openCase(app.openCase, event, selected.id)}>{s.openCase}</Button>
             </div>
-            <VerdictCard tone={selected.stop ? 'stop' : selected.fixed ? 'success' : 'attention'}
+            <VerdictCard tone={selected.stop ? 'stop' : selected.fixed ? 'success' : selected.urgent || selected.completeness === 'Incomplete' ? 'attention' : 'neutral'}
               label={viewLabel(selected.badge)} title={selected.model} code={selected.serial}
               detail={citation ? `${citation.pdfPage ? `${t('ui.citation.page', citation.pdfPage)}: ` : ''}“${citation.quote}”` : selected.summary} />
             <Card tone="inset">

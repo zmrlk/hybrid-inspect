@@ -22,7 +22,7 @@ describe('day plan from local jobs', () => {
   it('orders today in time, skips future jobs and shortens the address', () => {
     const plan = dayPlan(directory(), today, none);
     expect(plan.map((r) => r.job.id)).toEqual(['early', 'washer', 'late']);
-    expect(plan.map((r) => r.time)).toEqual(['08:30', null, '15:00']);
+    expect(plan.map((r) => r.time)).toEqual(['08:30', '09:00', '15:00']);
     expect(plan[0]).toMatchObject({ state: 'todo', place: 'Sample Street 14', reminders: [] });
   });
 

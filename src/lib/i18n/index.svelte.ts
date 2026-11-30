@@ -49,6 +49,14 @@ export function t<K extends MessageKey>(key: K, ...args: Args<K>): string {
   return render(dictionaries[state.locale][key], args);
 }
 
+/** One date format across the app: "30 Nov 2026" / "30 lis 2026". A plain `YYYY-MM-DD` is a calendar day, never shifted by time zone. */
+export function formatDate(value: string | Date): string {
+  const day = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const date = typeof value === 'string' ? new Date(day ? value + 'T00:00:00Z' : value) : value;
+  return new Intl.DateTimeFormat(state.locale === 'pl' ? 'pl-PL' : 'en-GB',
+    { day: 'numeric', month: 'short', year: 'numeric', ...(day && { timeZone: 'UTC' }) }).format(date);
+}
+
 /** Plural form in the current locale; see `plural.ts` for the categories. */
 export function tPlural(n: number, forms: { one: string; few?: string; many?: string; other: string }): string {
   return plural(n, forms, state.locale);

@@ -1,4 +1,4 @@
-import { locale } from '../../../lib/i18n/index.svelte';
+import { formatDate, locale } from '../../../lib/i18n/index.svelte';
 import { paymentText } from './strings';
 import type { Customer } from '../../../domain';
 import type { CustomerDirectory, Job, JobKind, PaymentMethod, QuoteLine } from '../customers/directory';
@@ -98,6 +98,11 @@ function recordVisit(directory: CustomerDirectory, id: string, now: Date): Custo
     customers: directory.customers.map((c) => c.id !== job.customerId ? c
       : { ...c, history: [entry, ...c.history.filter((h) => h.visitId !== job.id)] }),
   };
+}
+
+/** A local wall time `YYYY-MM-DDTHH:mm` in the shared date format, e.g. "30 Nov 2026 18:02". */
+export function scheduleText(wall: string | null): string | undefined {
+  return wall ? formatDate(wall.slice(0, 10)) + ' ' + wall.slice(11, 16) : undefined;
 }
 
 export function localDate(d: Date): string {

@@ -7,6 +7,7 @@
   import { caseMessages, technicianCases } from '../messages/inbox';
   import { createJobStore } from '../job/jobScreen.svelte';
   import { money, quoteTotal } from '../job/jobs';
+  import { formatDate } from '../../../lib/i18n/index.svelte';
   import { selection } from '../job/selection';
   import { paymentText } from '../job/strings';
   import { replyOutcome, templateSummary, visitSummary, type ReportFacts } from './report';
@@ -62,7 +63,7 @@
   <article class="report" aria-label={s.title}>
     <header>
       <Text as="h1" variant="display">{s.title}</Text>
-      <Text as="p" variant="caption" tone="muted">{job.payment.status === 'paid' ? job.payment.paidAt.slice(0, 10) : job.createdAt.slice(0, 10)}</Text>
+      <Text as="p" variant="caption" tone="muted">{formatDate(new Date(job.payment.status === 'paid' ? job.payment.paidAt : job.createdAt))}</Text>
     </header>
 
     {#if customer}

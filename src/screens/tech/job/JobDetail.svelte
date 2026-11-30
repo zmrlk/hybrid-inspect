@@ -11,7 +11,7 @@
   import type { AiOrigin } from '../../../lib/contracts';
   import { Badge, Banner, Button, Card, Field, ListRow, Sheet, StickyAction, Text } from '../../../ui';
   import type { Job } from '../customers/directory';
-  import { localDate, money, quoteTotal, updateJob } from './jobs';
+  import { localDate, money, quoteTotal, scheduleText, updateJob } from './jobs';
   import type { JobStore } from './jobScreen.svelte';
   import { selection } from './selection';
   import { paymentText, s } from './strings';
@@ -102,7 +102,7 @@
 </header>
 {#if customer}
   <Card padding="none" label={s.customer}>
-    <ListRow title={customer.name} meta={job.scheduledAt?.replace('T', ' ')} />
+    <ListRow title={customer.name} meta={scheduleText(job.scheduledAt)} />
     {#if customer.address}<ListRow title={customer.address} label={s.address} />{/if}
     {#if customer.phone}<ListRow title={customer.phone} label={s.phone} />{/if}
   </Card>

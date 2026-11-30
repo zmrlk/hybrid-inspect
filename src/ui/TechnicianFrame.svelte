@@ -15,7 +15,8 @@
   .frame { min-width: 0; min-height: 100dvh; background: var(--rb-bg); color: var(--rb-ink); font: var(--rb-t-body); }
   .content { max-width: 1280px; margin-inline: auto; padding: var(--rb-s-2) var(--rb-s-4) calc(var(--rb-nav-h) + var(--rb-s-5) + env(safe-area-inset-bottom)); }
   .dock { position: fixed; z-index: 100; inset: auto 0 0; padding-bottom: env(safe-area-inset-bottom); background: var(--rb-surface); }
-  .frame:not(.station, .embedded) { display: grid; height: 100dvh; grid-template-rows: minmax(0, 1fr) auto; }
+  /* Pinned to the window: scrolling a case into view moves the content, never the bar off the bottom edge. */
+  .frame:not(.station, .embedded) { position: fixed; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
   .frame:not(.station, .embedded) .content { width: 100%; box-sizing: border-box; overflow-y: auto; padding-bottom: var(--rb-s-5); }
   .frame:not(.station, .embedded) .dock { position: static; border-top: 1px solid var(--rb-line); }
   /* The band carries the divider across the window, so the narrower bar inside it does not draw a second, shorter one. */
