@@ -1,7 +1,8 @@
 <!--
   @component
   One row of a list: optional leading slot (time, thumbnail, avatar), title, meta line,
-  optional trailing slot. With `href` or `onclick` the whole row is the target and shows a
+  optional trailing slot. A field row passes `label` instead of `meta`: the quiet label then
+  reads above the value. With `href` or `onclick` the whole row is the target and shows a
   chevron. Long titles wrap; they are never cut.
 -->
 <script lang="ts">
@@ -12,6 +13,7 @@
 
   type Props = {
     title: string;
+    label?: string;
     compact?: boolean;
     lines?: 2;
     meta?: string;
@@ -24,7 +26,7 @@
     below?: Snippet;
   };
 
-  let { title, compact = false, lines, meta, image, trailingStrong = false, href, onclick, leading, trailing, below }: Props = $props();
+  let { title, label, compact = false, lines, meta, image, trailingStrong = false, href, onclick, leading, trailing, below }: Props = $props();
   const interactive = $derived(Boolean(href || onclick));
 </script>
 
@@ -32,6 +34,7 @@
   {#if image}<Thumbnail {...image} />{/if}
   {#if leading}<span class="lead">{@render leading()}</span>{/if}
   <span class="text">
+    {#if label}<span class="meta">{label}</span>{/if}
     <span class="title" class:preview={lines === 2 && !/\p{Number}/u.test(title)}><NumberSafeText text={title} /></span>
     {#if meta}<span class="meta" class:preview={lines === 2 && !/\p{Number}/u.test(meta)}><NumberSafeText text={meta} /></span>{/if}
     {#if below}<span class="below">{@render below()}</span>{/if}

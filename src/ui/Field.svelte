@@ -85,7 +85,7 @@
   .invalid input, .invalid textarea { border-color: var(--rb-stop); }
   .inline {
     align-items: center; padding-inline: var(--rb-s-3);
-    border: 1px solid var(--rb-line); border-radius: var(--rb-r-nav); background: var(--rb-bg);
+    border: 1px solid var(--rb-line); border-radius: var(--rb-r-nav); background: var(--rb-surface);
   }
   .inline .entry { gap: var(--rb-s-1); min-height: var(--rb-hit); padding-block: var(--rb-s-2); }
   .inline.with-trailing { padding-block: var(--rb-s-2); row-gap: var(--rb-s-1); }
