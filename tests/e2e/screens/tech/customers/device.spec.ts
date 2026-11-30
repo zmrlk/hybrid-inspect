@@ -10,7 +10,8 @@ test('a manually registered washer survives reload and starts its own fault case
   await page.getByLabel('Customer name').fill('Washer fixture');
   await button('Save customer').click();
   await button('Add device').click();
-  await page.getByRole('radio', { name: /WV-7/ }).check();
+  await page.getByRole('radio', { name: /WV-7/ }).click();
+  await expect(page.getByText('Velqorvex WV-7', { exact: true })).toBeVisible();
   await button('Save device').click();
   await expect(page.getByRole('button', { name: /WV-7/ })).toBeVisible();
   await page.reload();

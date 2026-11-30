@@ -89,7 +89,11 @@
 
 <section class="capture" aria-label={t('case.step.capture')}>
   <div class="top">
-    <Button variant="link" size="touch" icon="back" href="#/tech/today">{s.today}</Button>
+    {#if draft?.deviceId?.startsWith('local_device_')}
+      <Button variant="link" size="touch" icon="back" href="#/tech/customers">{s.customers}</Button>
+    {:else}
+      <Button variant="link" size="touch" icon="back" href="#/tech/today">{s.today}</Button>
+    {/if}
     {#if model === 'unavailable'}
       <Badge tone="attention">{s.manualStatus}</Badge>
     {:else}

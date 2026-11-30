@@ -100,13 +100,13 @@ test('each tab opens a fresh case offline and the previous device draft stays sa
 });
 
 for (const width of [390, 1440]) {
-  test(`case steps select Today and Capture shows keyboard focus at ${width}px`, async ({ page }) => {
+  test(`capture steps select Capture and Capture shows keyboard focus at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await page.goto('/?case=C-2284#/tech/decision');
     const nav = page.getByRole('navigation', { name: 'Technician' });
     const selected = nav.locator('a[aria-current="page"]');
     const capture = nav.getByRole('link', { name: 'Capture' });
-    await expect(selected).toHaveAccessibleName('Today');
+    await expect(selected).toHaveAccessibleName('Capture');
     await expect(capture).toHaveCSS('outline-style', 'none');
     await page.screenshot({ path: `test-results/case-navigation-${width}.png` });
     await nav.getByRole('link', { name: 'Customers' }).focus();

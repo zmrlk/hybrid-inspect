@@ -24,11 +24,11 @@ for (const width of [1440, 390]) {
     await page.getByRole('link', { name: /^Service network\b/i }).click();
     const menu = page.getByRole('navigation', { name: width === 390 ? 'Service network menu' : 'Service network', exact: true });
     if (width === 390) await page.getByRole('button', { name: 'Menu', exact: true }).click();
-    await expect(menu.getByRole('link')).toHaveText(sections.map(sectionText));
+    await expect(menu.getByRole('link')).toHaveText([...sections, 'How it works'].map(sectionText));
     await expect(menu.locator('a[aria-current="page"]')).toHaveText(sectionText('Cases & claims'));
     await expect(menu.getByRole('link').last()).toBeInViewport();
     await page.screenshot({ path: testInfo.outputPath('menu.png') });
-    const last = menu.getByRole('link').last();
+    const last = menu.locator('a[href^="#/network/"]').last();
     const destination = await last.getAttribute('href');
     await last.click();
     await expect(page).toHaveURL(url => url.hash === destination);
@@ -72,7 +72,7 @@ test('N04 rail follows the active network role and counts visible records', asyn
 
   await actAs(/^Knowledge engineer/);
   await expect(page.getByText('Access restricted', { exact: true })).toBeVisible();
-  await expect(menu.getByRole('link')).toHaveCount(1);
+  await expect(menu.getByRole('link')).toHaveText([sectionText('Library'), 'How it works']);
   await expect(link('library')).toHaveAccessibleName('Library ' + library);
   await expect(link('devices')).toHaveCount(0);
   await link('library').click();
@@ -88,13 +88,13 @@ test('the role switcher changes the rail after entering the network from the sta
   const menu = page.getByRole('navigation', { name: 'Service network', exact: true });
   const role = page.locator('summary').filter({ hasText: 'Role:' });
   await expect(role).toHaveText('Role: Administrator');
-  await expect(menu.getByRole('link')).toHaveText(sections.map(sectionText));
+  await expect(menu.getByRole('link')).toHaveText([...sections, 'How it works'].map(sectionText));
   for (const [name, titles] of [['Knowledge engineer', ['Library']], ['Coordinator', ['Cases & claims', 'Visits and technicians', 'Devices']], ['Administrator', sections]] as const) {
     await role.click();
     await page.getByRole('radio', { name: new RegExp('^' + name) }).check();
     await role.click();
     await expect(role).toHaveText('Role: ' + name);
-    await expect(menu.getByRole('link')).toHaveText(titles.map(sectionText));
+    await expect(menu.getByRole('link')).toHaveText([...titles, 'How it works'].map(sectionText));
   }
 });
 
@@ -129,7 +129,7 @@ test.describe('sandbox membership', () => {
     const identity = await sandboxIdentity(page);
     expect(identity).toEqual({ uid: 'uid_owner', demo: 'demo_jury_01', repo: 'demo_jury_01', caseId: 'case_heat_pump' });
     await page.getByRole('link', { name: /^Service network\b/i }).click();
-    await expect(page.getByRole('navigation', { name: 'Service network', exact: true }).getByRole('link')).toHaveText(sections.map(sectionText));
+    await expect(page.getByRole('navigation', { name: 'Service network', exact: true }).getByRole('link')).toHaveText([...sections, 'How it works'].map(sectionText));
     await page.getByText(/^Role: /).click();
     await expect(page.getByRole('group', { name: 'Demo role', exact: true }).getByRole('radio')).toHaveCount(2);
     await expect(page.getByRole('radio', { name: /^Administrator/ })).toBeChecked();
@@ -141,7 +141,7 @@ test.describe('sandbox membership', () => {
     await expect(page.getByRole('group', { name: 'Role', exact: true })).toHaveCount(0);
     await page.evaluate(() => { location.hash = '/'; });
     await page.getByRole('link', { name: /^Service network\b/i }).click();
-    await expect(page.getByRole('navigation', { name: 'Service network', exact: true }).getByRole('link')).toHaveText(sections.map(sectionText));
+    await expect(page.getByRole('navigation', { name: 'Service network', exact: true }).getByRole('link')).toHaveText([...sections, 'How it works'].map(sectionText));
     expect(new URL(page.url()).searchParams.get('case')).toBe('case_heat_pump');
     expect(await sandboxIdentity(page)).toEqual(identity);
   });

@@ -20,14 +20,11 @@ describe('technician shell', () => {
     expect(tabs.filter(tab => tab.current).map(tab => tab.label)).toEqual(['Profile']);
   });
 
-  it.each([
-    '/tech/case', '/tech/docs',
-    '/tech/decision', '/tech/close', '/tech/device',
-  ])('selects only Today on the case route %s', (path) => {
+  it.each(['/tech/case', '/tech/docs', '/tech/close', '/tech/device'])('selects only Today on the case route %s', (path) => {
     expect(shellState(app, routes, path).tabs.filter(tab => tab.current).map(tab => tab.label)).toEqual(['Today']);
   });
 
-  it.each(['/tech/mask', '/tech/capture', '/tech/check', '/tech/approve'])('selects Capture on %s', path => {
+  it.each(['/tech/capture', '/tech/check', '/tech/mask', '/tech/approve', '/tech/decision'])('selects only Capture on the capture step %s', (path) => {
     expect(shellState(app, routes, path).tabs.filter(tab => tab.current).map(tab => tab.label)).toEqual(['Capture']);
   });
 
