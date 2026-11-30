@@ -10,7 +10,7 @@ test('a manually registered washer survives reload and starts its own fault case
   await page.getByLabel('Customer name').fill('Washer fixture');
   await button('Save customer').click();
   await button('Add device').click();
-  await page.getByRole('combobox').selectOption('WV-7');
+  await page.getByRole('radio', { name: /WV-7/ }).check();
   await button('Save device').click();
   await expect(page.getByRole('button', { name: /WV-7/ })).toBeVisible();
   await page.reload();

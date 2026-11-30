@@ -86,9 +86,9 @@
         <div class="back"><Button variant="link" icon="back" onclick={() => list.showList()}>{s.allCustomers}</Button></div>
         <Text as="h2" variant="title">{customer.name}</Text>
         <Card padding="none" label={s.contact}>
-          <ListRow title={customer.address ?? 'No address recorded'} meta="Address" />
-          <ListRow title={customer.phone ?? 'No phone recorded'} meta="Phone" />
-          <ListRow title={customer.email ?? 'No email recorded'} meta="Email" />
+          <ListRow title={customer.address ?? s.noAddress} meta={s.address} />
+          <ListRow title={customer.phone ?? s.noPhone} meta={s.phone} />
+          <ListRow title={customer.email ?? s.noEmail} meta={s.email} />
         </Card>
         <Text as="h2" variant="caption" tone="muted">{s.devices}</Text>
         <Button size="touch" icon="plus" onclick={() => editing = 'new'}>{s.addDevice}</Button>
@@ -96,11 +96,11 @@
           {#each list.devices as { id, details: device } (id)}
             {#if device}
               <ListRow title={device.model} meta={[device.manufacturer, device.serialNumber].filter(Boolean).join(' · ')} onclick={() => editing = device}>
-                {#snippet trailing()}{device.warrantyUntil ? 'Warranty until ' + device.warrantyUntil : 'Warranty date unavailable'}{/snippet}
+                {#snippet trailing()}{device.warrantyUntil ? s.warrantyUntil(device.warrantyUntil) : s.warrantyUnknown}{/snippet}
               </ListRow>
               <Button variant="link" size="touch" icon="camera" onclick={() => captureDevice(device, customer.id)}>{s.faultPhoto}</Button>
             {:else}
-              <ListRow title={id} meta="Device details unavailable on this device" />
+              <ListRow title={id} meta={s.deviceUnavailable} />
             {/if}
           {:else}
             <p class="empty">{s.noDevices}</p>
@@ -144,7 +144,7 @@
       {@render addition()}
       <EmptyState title={s.noFiles} />
     {/if}
-    {#if !editing}<Button variant="primary" size="touch" block onclick={newCase}>{s.newCase}</Button>{/if}
+    {#if !customer && !adding}<Button variant="primary" size="touch" block onclick={newCase}>{s.newCase}</Button>{/if}
   {:catch}
     <Banner kind="stop" title={s.openFailed} />
     <Button size="touch" block onclick={() => screen.retry()}>{s.tryAgain}</Button>
