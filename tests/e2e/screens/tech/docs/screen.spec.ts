@@ -66,7 +66,7 @@ test('answers a short question with a verified quote and the real source badge',
   await page.getByRole('button', { name: 'Ask', exact: true }).click();
   await expect(page.locator('[aria-live=polite]').getByText(QUOTE, { exact: false })).toBeVisible();
   await expect(page.getByText('Replace the entire controller.')).toHaveCount(0);
-  await expect(page.getByText('Cloud', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('In the cloud', { exact: false }).first()).toBeVisible();
   await expect(page.getByRole('link', { name: /AW-9 service manual.*p\. 14/ }).first()).toHaveAttribute('href', /#page=14$/);
   expect(sent).toHaveLength(1);
   expect(sent[0]).toContain('=== Page 14 ===');

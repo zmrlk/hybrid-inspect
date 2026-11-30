@@ -86,6 +86,7 @@
       <Text as="h1" variant="title">{code} · {model}</Text>
       {#if serial}<Badge tone="neutral" mono>{serial}</Badge>{/if}
       {#if result}<Badge tone={result.tone}>{result.label}</Badge>{/if}
+      {#if shared.decision}<Badge origin={shared.decision.origin} />{/if}
     </div>
     {#if canSend && shared.visitId}
       <Button variant="primary" disabled={$review.reply !== 'editing' || !$review.text.trim()} onclick={() => review?.approve()}>{s.sendReply}</Button>
@@ -171,7 +172,7 @@
         {:else}
           <ol class="stack" aria-label={s.conversation}>
             {#each $review.messages as message (message.id)}
-              <li><Card tone="inset"><ReplyText sender="{message.from.id === shared.technicianId ? (tech ?? s.technicianTitle) : s.network} · {clock(message.at)}" text={message.text} plain={!message.from.role.startsWith('net_')} /></Card></li>
+              <li><Card tone="inset"><ReplyText sender="{message.from.id === shared.technicianId ? (tech ?? s.technicianTitle) : s.network} · {clock(message.at)}" text={message.text} plain={!message.from.role.startsWith('net_')} />{#if message.draftOrigin}<Badge origin={message.draftOrigin} />{/if}</Card></li>
             {/each}
           </ol>
         {/if}

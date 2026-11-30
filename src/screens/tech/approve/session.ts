@@ -6,6 +6,8 @@ import { FixtureGateway } from '../../../lib/gateway/fixture';
 import type { caseForApproval } from './preview';
 import type { AppContext } from '../../../app/context.svelte';
 import type { Repository } from '../../../data/repository';
+import { scopeOf } from '../../../lib/drafts/approvedExports';
+import { approveOffline } from '../../../lib/drafts/offlineDecision';
 import { assertCardPrivacy } from '../../../lib/privacy/payload';
 import { localCustomerNames } from '../customers/directory';
 import { readCaseDocs } from '../docs/docs';
@@ -27,10 +29,15 @@ export function openApprovalSession(app: AppContext): ApprovalSession {
   const member: Membership = app.session.membership;
   const fixture = new URLSearchParams(location.search).get('demo') === 'fixture';
   const gateway = fixture ? new FixtureGateway() : null;
+  let queued: SharedCase | undefined;
+  const scope = scopeOf(app);
   return {
     repo, technicianId,
     review: gateway && app.session.demoId === 'local' && app.session.uid === 'local_owner' ? gateway.reviewLocally.bind(gateway) : undefined,
-    decide: (record, image) => requestDecision(repo, record, image, fixture),
+    async decide(record, image) {
+      if (queued?.decision && queued.payload.version === record.payload.version) return queued.decision;
+      return requestDecision(repo, record, image, fixture);
+    },
     async save({ sharedCase, image }, caseNames = []) {
       const names = await localCustomerNames(app);
       assertCardPrivacy(sharedCase.payload.card, [...names, ...caseNames, sharedCase.payload.site?.contactName ?? '']);
@@ -47,9 +54,13 @@ export function openApprovalSession(app: AppContext): ApprovalSession {
       if (gate?.repairBlocked) {
         const stop = gate.stops.find(hit => hit.decision === 'stop') ?? gate.stops[0];
         sharedCase = { ...sharedCase, decision: reviewView({
-          origin: 'manual', ms: 0, bytesSent: 0, decidedAt: sharedCase.payload.approvedAt,
+          origin: 'manual', ms: 0, bytesSent: 0, decidedAt: sharedCase.payload.approvedAt, offline: !navigator.onLine,
         }, sharedCase.payload.card.symptom, stop?.message ?? 'Ask the network to review this case.',
         stop?.decision ?? 'escalate', gate.stops.map(hit => hit.ruleId)) };
+      }
+      if (!navigator.onLine) {
+        queued = await approveOffline(repo, scope, { sharedCase, audit, image });
+        return;
       }
       const created = await repo.approveCase({ sharedCase, audit, image });
       if (!created) {

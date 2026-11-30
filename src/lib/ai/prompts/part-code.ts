@@ -67,7 +67,7 @@ export async function readPartCode(image: Blob, approvedPartNumbers: readonly st
   const small = await downscale(image);
   const [metrics, part] = await Promise.all([measurePhoto(small), blobToPart(small)]);
   const measured = measuredPhotoCheck(metrics);
-  const { text } = await generateOnDevice(model, [part, { type: 'text', text: prompt }]);
+  const { text, origin } = await generateOnDevice(model, [part, { type: 'text', text: prompt }]);
   let reply: unknown;
   try {
     reply = JSON.parse(text);
@@ -86,7 +86,7 @@ export async function readPartCode(image: Blob, approvedPartNumbers: readonly st
     errorCode: readField(reply.errorCode, 'errorCode', measured),
     partNumber: ambiguous ? { status: 'uncertain', suggestion: null } : partReading,
   };
-  return { data, measured, origin: 'on_device', ms: Math.round(performance.now() - started) };
+  return { data, measured, origin, ms: Math.round(performance.now() - started) };
 }
 
 /** Takes the exact identifier checked by the technician, independently of the photo and model. */

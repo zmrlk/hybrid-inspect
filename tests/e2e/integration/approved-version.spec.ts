@@ -127,7 +127,7 @@ test('AI request and shared case carry the same approved version; the old versio
     expect(origin).toBe('in_cloud');
     return;
   }
-  await expect(page.getByText(/Cloud · (<0\.1|\d+\.\d) s · \d+ KB/)).toBeVisible();
+  await expect(page.getByText(/In the cloud · (<0\.1|\d+\.\d) s · \d+ KB/)).toBeVisible();
 
   const saved: SharedCase = await page.evaluate(async ({ contextModule, caseId }) => {
     const { useApp } = await import(contextModule);

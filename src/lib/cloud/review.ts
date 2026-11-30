@@ -2,6 +2,7 @@ import { GoogleAIBackend, InferenceMode, getAI, getGenerativeModel, type Generat
 import type { AiRun, LocalReview } from '../contracts';
 import { InvalidModelOutputError, parseLocalReview } from '../contracts.validate';
 import { LOCAL_REVIEW_SCHEMA, downscale } from '../ai/local';
+import { observePhotoRequests } from '../ai/photoRequests';
 import { blobToPart } from '../ai/onDevice';
 import { localReviewPrompt } from '../ai/prompts/local';
 import { maskSource } from '../privacy/payload';
@@ -72,16 +73,23 @@ export async function recheckInCloudWithConsent(
 }
 
 async function runCloudReview(image: Blob, prompt: string, model?: Pick<GenerativeModel, 'generateContent'>): Promise<AiRun<LocalReview>> {
-  const parts = [await blobToPart(await downscale(image)), { type: 'text' as const, text: prompt }];
+  const photo = await blobToPart(await downscale(image));
+  const parts = [photo, { type: 'text' as const, text: prompt }];
   const cloud = model ?? (await createCloudReviewModel());
   const request = { contents: [{ role: 'user' as const, parts }] };
-  // Same measure as jsonBytes in cloud/resilience.ts: UTF-8 size of the serialized body.
-  const bytesSent = new TextEncoder().encode(JSON.stringify(request)).length;
+  let bytesSent: number | undefined = 0;
+  const stopCounting = observePhotoRequests((images, bytes) => {
+    // A cloud review has one POST. Concurrent reviews of identical pixels cannot be attributed individually.
+    if (images.includes(photo.inlineData.data)) bytesSent = bytesSent === 0 ? bytes : undefined;
+  });
   const start = performance.now();
-  const { response } = await cloud.generateContent(request);
-  const ms = Math.round(performance.now() - start);
-  if (response.inferenceSource !== 'in_cloud') {
-    throw new InvalidModelOutputError(`expected in_cloud inference, got ${String(response.inferenceSource)}`, response.inferenceSource);
+  try {
+    const { response } = await cloud.generateContent(request);
+    if (response.inferenceSource !== 'in_cloud') {
+      throw new InvalidModelOutputError(`expected in_cloud inference, got ${String(response.inferenceSource)}`, response.inferenceSource);
+    }
+    return { data: parseLocalReview(response.text()), origin: response.inferenceSource, ms: Math.round(performance.now() - start), bytesSent };
+  } finally {
+    stopCounting();
   }
-  return { data: parseLocalReview(response.text()), origin: 'in_cloud', ms, bytesSent };
 }

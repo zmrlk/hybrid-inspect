@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
+import { sourceLabel } from '../../../../src/lib/components/aiSource';
 import { NOT_FOUND } from '../../../../src/ai/ask-manual/answer';
 import { askExcerpt, pickPages, type ExcerptInput } from '../../../../src/ai/ask-manual/excerpt';
 import type { DocLibraryEntry } from '../../../../src/domain/records';
@@ -33,6 +34,7 @@ describe('askExcerpt', () => {
   it('shows the answer with page and quote and the badge from inferenceSource', async () => {
     const m = model(ok);
     const { docAnswer, rejected } = await askExcerpt(input, m as never);
+    expect(sourceLabel(docAnswer.origin)).toBe('On device');
     expect(rejected).toBeNull();
     expect(docAnswer).toMatchObject({ answer: QUOTE, origin: 'on_device', bytesSent: 0,
       citations: [{ docId: entry.id, url: entry.url, source: 'library', pdfPage: 14, quote: QUOTE }] });
@@ -43,7 +45,7 @@ describe('askExcerpt', () => {
 
   it('counts bytes only when the cloud answered', async () => {
     const { docAnswer } = await askExcerpt(input, model(ok, 'in_cloud') as never);
-    expect(docAnswer.origin).toBe('in_cloud');
+    expect(sourceLabel(docAnswer.origin)).toBe('In the cloud');
     expect(docAnswer.bytesSent).toBeGreaterThan(0);
   });
 

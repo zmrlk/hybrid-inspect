@@ -16,7 +16,7 @@ const lineOf = (key: string) => before.split('\n').findIndex((l) => l.startsWith
 const NOTE = lineOf('note.installer');
 
 // A model that copies the whole note back as one fragment.
-const echo: NoteExtractor = async (note) => ({ fragments: [note], ms: 5, bytesOut: 10 });
+const echo: NoteExtractor = async (note) => ({ fragments: [note], origin: 'on_device', ms: 5, bytesOut: 10 });
 const EDGE_NOTE = 'note.installer=Call Jon Eskil on +47 41 22 33 44, gate code 4471. E-HP returned twice after defrost; flow pump sounded loud.';
 const edge = before.replace(/^note\.installer=.*$/m, EDGE_NOTE);
 
@@ -63,7 +63,7 @@ describe('sanitizeExport', () => {
     const s = await sanitizeExport(imported(edge), async () => ({
       fragments: ['E-HP returned twice after defrost', 'Replaced the compressor', 'Jon Eskil', 'gate code 4471', 'flow pump sounded loud.'],
       ms: 3,
-      bytesOut: 90,
+      origin: 'on_device', bytesOut: 90,
     }));
     expect(s.lines[NOTE - 1]).toBe('note.installer=E-HP returned twice after defrost; flow pump sounded loud.');
     expect(s.removals).toContainEqual({ line: NOTE, reason: 'note_fragment' });
@@ -72,7 +72,7 @@ describe('sanitizeExport', () => {
 
   it('gives the model only rule-cleaned text', async () => {
     const seen: string[] = [];
-    await sanitizeExport(imported(), async (n) => { seen.push(n); return { fragments: [], ms: 1, bytesOut: 2 }; });
+    await sanitizeExport(imported(), async (n) => { seen.push(n); return { fragments: [], origin: 'on_device', ms: 1, bytesOut: 2 }; });
     expect(seen).toHaveLength(1);
     expect(seen[0]).not.toContain('555-0142');
     expect(seen[0]).toContain(REMOVED);
@@ -123,7 +123,7 @@ describe('sanitizeExport', () => {
   it('cuts entry codes but keeps fault codes', async () => {
     const seen: string[] = [];
     const text = before.replace(/^note\.installer=.*$/m, 'note.installer=Fault code E-HP. Door code: 1234, alarm PIN 9876, keybox password is shed-77.');
-    await sanitizeExport(imported(text), async (n) => { seen.push(n); return { fragments: [], ms: 1, bytesOut: 2 }; });
+    await sanitizeExport(imported(text), async (n) => { seen.push(n); return { fragments: [], origin: 'on_device', ms: 1, bytesOut: 2 }; });
     expect(seen[0]).toContain('Fault code E-HP');
     expect(seen[0]).not.toMatch(/1234|9876|shed-77/);
   });

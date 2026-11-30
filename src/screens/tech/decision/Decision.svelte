@@ -11,9 +11,11 @@
   import StopHandoff from './StopHandoff.svelte';
   import StopEvidence from './StopEvidence.svelte';
   import Citation from './Citation.svelte';
+  import ProposalPanel from './proposal/ProposalPanel.svelte';
   import { MANUAL_NOT_ATTACHED } from '../approve/decision';
+  import { isJury } from '../../start/jury';
 
-  const props: DecisionInput & { ruleCitations?: Promise<DocCitation[]> } = $props();
+  const props: DecisionInput & { ruleCitations?: Promise<DocCitation[]>; storedReason?: string } = $props();
   const model = useDecision(() => props);
   const decision = $derived(props.decision);
   const payload = $derived(props.record.payload);
@@ -64,6 +66,7 @@
 <article aria-label={s.decision}>
   <header class="top">
     <Button variant="link" size="touch" href="#/tech/approve" icon="back">{t('case.step.leaves')}</Button>
+    {#if isJury()}<Button variant="link" size="touch" href="#/">{t('app.start')}</Button>{/if}
     <Badge origin={decision.origin} {detail} />
   </header>
   <CaseCard caseId={caseCode(props.record)} {time} model={equipment} {serial} steps={progress()} {tone} />
@@ -75,8 +78,8 @@
 
   {#if manualNotice}<p role="status">{manualNotice}</p>{/if}
 
-  {#if !props.connected || decision.origin === 'on_device' && !model.steps.length}
-    <p role="status">{props.connected ? s.offlineDecision : s.reconnect}</p>
+  {#if decision.offline || !props.connected}
+    <p role="status">{decision.offline ? s.offlineDecision : s.reconnect}</p>
   {/if}
 
   {#snippet citations(items = decision.docAnswer.citations)}
@@ -185,6 +188,7 @@
   {#if model.halted && props.session.can('message.send')}
     <Button variant="link" size="touch" block href="#/tech/messages">{s.askNetwork}</Button>
   {/if}
+  <ProposalPanel {decision} storedReason={props.storedReason} action={model.action} stopRules={model.stopRules} manual={model.manual} />
 </article>
 
 <style>

@@ -57,7 +57,7 @@ for (const width of [1440, 390]) {
     const action = page.getByRole('link', { name: 'Adjudicate C-9901' });
     await expect(action).toBeInViewport({ ratio: 1 });
     await expect(page.getByText('AI summary unavailable', { exact: true })).toBeVisible();
-    await expect(table).not.toContainText(/On device|Cloud/);
+    await expect(table).not.toContainText(/On device|In the cloud/);
     const link = table.getByRole('link', { name: new RegExp(longName) });
     await link.scrollIntoViewIfNeeded();
     await expect(link).toBeInViewport({ ratio: 1 });
