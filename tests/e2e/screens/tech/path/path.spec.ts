@@ -147,6 +147,12 @@ for (const width of [390, 1440]) {
     await expect(page.locator('.thread')).toContainText(answer);
     await expect(page.locator('.thread')).toContainText('Velqorvex WV-7 service manual');
     await shot('messages-reply');
+    const last = page.locator('.thread li').last();
+    await last.evaluate(el => el.scrollIntoView({ block: 'end' }));
+    const [box, nav] = await Promise.all([last.boundingBox(), page.getByRole('navigation', { name: 'Technician' }).boundingBox()]);
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(nav!.y);
+    await shot('messages-reply-end');
     await gotoHash('/tech/job');
     await expect(page.locator('main')).toContainText(answer);
     await shot('job-reply');

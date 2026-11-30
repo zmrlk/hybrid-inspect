@@ -1,5 +1,6 @@
 <script lang="ts">
   import CatalogReply from './CatalogReply.svelte';
+  import ReplyText from './ReplyText.svelte';
   import { useApp } from '../../../app/context.svelte';
   import { caseCode } from '../../../lib/format/caseCode';
   import { DEFAULT_ROLES } from '../../../domain';
@@ -170,7 +171,7 @@
         {:else}
           <ol class="stack" aria-label={s.conversation}>
             {#each $review.messages as message (message.id)}
-              <li><Card tone="inset"><Text as="p" variant="body">{message.from.id === shared.technicianId ? (tech ?? s.technicianTitle) : s.network} ({clock(message.at)}): <NumberSafeText text={message.text} /></Text></Card></li>
+              <li><Card tone="inset"><ReplyText sender="{message.from.id === shared.technicianId ? (tech ?? s.technicianTitle) : s.network} · {clock(message.at)}" text={message.text} /></Card></li>
             {/each}
           </ol>
         {/if}

@@ -1,3 +1,4 @@
+import { PAYLOAD_CARD_FIELDS } from '../../lib/privacy/payload';
 import { defineStrings } from '../../lib/i18n/index.svelte';
 
 const en = {
@@ -22,7 +23,7 @@ const en = {
   maskHint: "Reads serials, masks faces and phone notes, strips Wi-Fi keys from logs.",
   exportStep: "2 · What leaves",
   approveExport: "Approve export",
-  exportHint: "Clear receipt of what stays on the device vs. the masked JPEG and 6-field card.",
+  exportHint: `Clear receipt of what stays on the device vs. the masked JPEG and up to ${PAYLOAD_CARD_FIELDS.length} card fields.`,
   cloudStep: "3 · Cloud decision",
   decisionTitle: "Cited fix or STOP",
   decisionHint: "Cites the exact PDF manual page for repair or sends a 5/5 warranty claim.",
@@ -58,7 +59,7 @@ const pl = {
   maskHint: "Odczytuje numery seryjne, ukrywa twarze i dane w notatkach telefonicznych oraz usuwa hasła Wi-Fi z dzienników.",
   exportStep: "2 · Dane do wysłania",
   approveExport: "Zatwierdź wysyłkę",
-  exportHint: "Sprawdź, które dane zostają na urządzeniu. Do wysyłki trafiają zdjęcie JPEG po maskowaniu i karta z 6 polami.",
+  exportHint: `Sprawdź, które dane zostają na urządzeniu. Do wysyłki trafiają zdjęcie JPEG po maskowaniu i karta z najwyżej ${PAYLOAD_CARD_FIELDS.length} polami.`,
   cloudStep: "3 · Decyzja w chmurze",
   decisionTitle: "Naprawa według instrukcji lub STOP",
   decisionHint: "Wskazuje konkretną stronę instrukcji PDF z opisem naprawy lub wysyła kompletne zgłoszenie gwarancyjne (5/5).",
