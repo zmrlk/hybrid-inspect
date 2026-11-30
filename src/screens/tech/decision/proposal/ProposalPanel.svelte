@@ -29,10 +29,10 @@
         <Text as="h2" variant="eyebrow">{decision.origin === 'demo_fixture' ? copy.fixture : decision.origin === 'manual' ? copy.noModel : copy.proposed}</Text>
         <Text as="p" variant="body">{decision.origin === 'manual' ? (stopped ? copy.stoppedFirst : copy.manual) : stopped ? copy.skipped : copy.unavailable}</Text>
         {#if !stopped && decision.fieldActionId && kind === 'fix_on_site'}
-          <Text as="p" variant="body">{copy.action} · <Text mono variant="body">{decision.fieldActionId}</Text></Text>
+          <Text as="p" variant="body">{copy.action} · {decision.fieldActionId}</Text>
         {/if}
         {#if !stopped && decision.warranty.quote && decision.warranty.status !== 'NEEDS_REVIEW'}
-          <Text as="p" variant="body">{copy.position} · <Text mono variant="body">{decision.warranty.status}</Text></Text>
+          <Text as="p" variant="body">{copy.position} · {decision.warranty.status}</Text>
         {/if}
         {#if !stopped && reason}<Text as="p" variant="body">{copy.rejected} · {rejectionCause(reason)}</Text>{/if}
       </div>
@@ -40,16 +40,16 @@
         <Text as="h2" variant="eyebrow">{copy.decided}</Text>
         <Text as="p" variant="bodyStrong">{copy[kind]}</Text>
         {#if stopped}
-          {#each decision.stopRuleIds as id}<Text as="p" variant="body">{copy.rule} · <Text mono variant="body">{id}</Text></Text>{/each}
+          {#each decision.stopRuleIds as id}<Text as="p" variant="body">{copy.rule} · {id}</Text>{/each}
         {:else}
-          <Text as="p" variant="body">{copy.warranty} · <Text mono variant="body">{decision.warranty.status}</Text></Text>
+          <Text as="p" variant="body">{copy.warranty} · {decision.warranty.status}</Text>
           {#if decision.warranty.quote && decision.warranty.pdfPage}
             <Text as="p" variant="body">{copy.clause} · {copy.page(decision.warranty.pdfPage)}</Text>
           {/if}
           {#if decision.docAnswer.citations.some(c => c.docId && c.pdfPage)}
             <Text variant="caption">{copy.pages}</Text>
             {#each decision.docAnswer.citations as citation}
-              {#if citation.docId && citation.pdfPage}<Text as="p" variant="body"><Text mono variant="body">{citation.docId}</Text> · {copy.page(citation.pdfPage)}</Text>{/if}
+              {#if citation.docId && citation.pdfPage}<Text as="p" variant="body">{citation.docId} · {copy.page(citation.pdfPage)}</Text>{/if}
             {/each}
           {/if}
         {/if}
