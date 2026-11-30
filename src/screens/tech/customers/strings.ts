@@ -84,7 +84,7 @@ const pl: Parameters<typeof defineStrings<typeof en>>[0]['pl'] = {
   pickModel: 'Wybierz model urządzenia',
   plateNeedsModel: 'Odczyt tabliczki wymaga modelu na urządzeniu, którego ta przeglądarka nie ma. Wybierz model i przepisz numer seryjny z tabliczki.',
   notListed: 'Nie ma na liście? Wybierz Inny model i wpisz markę oraz model. Demo ma pakiety producentów tylko dla fikcyjnych marek powyżej, więc taką sprawę oceni sieć zamiast podać naprawę z katalogu.',
-  otherModel: 'Inny model', otherModelDetail: 'Spoza pakietów demo', otherBrand: 'Producent', otherName: 'Model',
+  otherModel: 'Inny model', otherModelDetail: 'Spoza pakietów demo', otherBrand: 'Producent', otherName: 'Nazwa modelu',
   demoPlate: 'Demo: użyj zdjęcia fikcyjnej tabliczki',
   model: 'Model urządzenia',
   changeModel: 'Zmień model',
