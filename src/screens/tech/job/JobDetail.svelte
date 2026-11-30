@@ -3,6 +3,7 @@
   import { startDeviceCapture } from '../capture/draft';
   import { technicianCases, caseMessages } from '../messages/inbox';
   import { strings as inbox } from '../messages/strings';
+  import ReplyText from '../../network/case/ReplyText.svelte';
   import { untrack } from 'svelte';
   import SplitNote from '../../../ai/backoffice/SplitNote.svelte';
   import { useApp } from '../../../app/context.svelte';
@@ -114,8 +115,8 @@
     <Card label={s.networkCase}>
       <Text as="h3" variant="bodyStrong">{s.networkCase}</Text>
       <ListRow title={submitted.payload.device.model ?? job.device} meta={submitted.payload.card.symptom ?? undefined} />
-      {#each replies as reply (reply.id)}<Text as="p" variant="body">{reply.text}</Text>{:else}<Text as="p" variant="caption">{s.awaitingNetwork}</Text>{/each}
-      <Button variant="link" onclick={() => { app.openCase(job.caseId); location.hash = '#/tech/messages'; }}>{inbox.title}</Button>
+      {#each replies as reply (reply.id)}<ReplyText text={reply.text} />{:else}<Text as="p" variant="caption">{s.awaitingNetwork}</Text>{/each}
+      <Button variant="secondary" size="touch" onclick={() => { app.openCase(job.caseId); location.hash = '#/tech/messages'; }}>{inbox.title}</Button>
     </Card>
   {:else}
   {#await draft then current}

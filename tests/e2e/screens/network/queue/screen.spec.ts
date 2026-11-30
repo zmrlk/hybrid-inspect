@@ -56,7 +56,7 @@ for (const width of [1440, 390]) {
     await expect(table.getByText('STOP', { exact: true })).toBeVisible();
     const action = page.getByRole('link', { name: 'Adjudicate C-9901' });
     await expect(action).toBeInViewport({ ratio: 1 });
-    await expect(page.getByText('AI summary unavailable', { exact: true })).toBeVisible();
+    await expect(page.getByText('AI summary unavailable', { exact: true })).toHaveCount(0);
     await expect(table).not.toContainText(/On device|In the cloud/);
     const link = table.getByRole('link', { name: new RegExp(longName) });
     await link.scrollIntoViewIfNeeded();
@@ -187,7 +187,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(table).toContainText('C-2290');
     await expect(table).toContainText('Unreadable');
     await expect(page.getByRole('link', { name: 'Adjudicate C-2291' })).toBeVisible();
-    await expect(page.getByText('AI summary unavailable', { exact: true })).toBeVisible();
+    await expect(page.getByText('AI summary unavailable', { exact: true })).toHaveCount(0);
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const file = `queue-${colorScheme}-1440.png`;
     await info.attach(file, { body: await page.screenshot({ path: info.outputPath(file) }), contentType: 'image/png' });
