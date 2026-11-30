@@ -6,6 +6,8 @@
   import { previewLine } from './inbox';
   import { useMessages } from './useMessages.svelte';
   import ReplyText from '../../network/case/ReplyText.svelte';
+  import { t } from '../../../lib/i18n/index.svelte';
+  import { isJury } from '../../start/jury';
 
   const inbox = useMessages();
   const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -38,6 +40,7 @@
     <ActiveCaseBar caseId={caseCode(inbox.selected)} model={model(inbox.selected)} href={inbox.selected.visitId ? '#/tech/case' : '#/tech/job'} />
   {/if}
 
+  {#if isJury()}<div><Button variant="link" size="touch" href="#/">{t('app.start')}</Button></div>{/if}
   <Text as="h1" variant="display">{s.title}</Text>
 
   {#if inbox.cases && !inbox.cases.length}

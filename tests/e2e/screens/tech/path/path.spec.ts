@@ -268,3 +268,35 @@ test('the network side and a decision read in Polish at 1440px', async ({ page }
   await expect(page.getByText('Sprawdzony status gwarancji · Objęte gwarancją')).toBeVisible();
   await shot('tech-decision');
 });
+
+for (const width of [390, 1440]) {
+  test(`Messages counts a new network reply until it is read and leads back to Start at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.route(/^https:\/\//, route => route.abort());
+    // The Start link only changes the hash, so every query parameter of the demo, `sandbox` included, stays.
+    const search = '?jury=wv-01&demo=fixture&probe=kept';
+    await page.goto('/' + search + '#/tech/messages');
+    const tab = page.getByRole('link', { name: /^Messages/ }).last();
+    await expect(page.getByText('C-2284 · AW-9', { exact: true })).toBeVisible();
+    const unread = async () => Number((await tab.getAttribute('aria-label'))?.match(/(\d+) unread/)?.[1] ?? 0);
+    const before = await unread();
+
+    await page.evaluate(() => {
+      const peer = new BroadcastChannel('redactbay-demo:local');
+      peer.postMessage({ t: 'put', c: 'messages', doc: { id: 'msg_network_reply_test', caseId: 'C-2284',
+        from: { role: 'net_admin', id: 'synthetic_dispatcher' }, text: 'Synthetic network reply.', draftOrigin: null,
+        at: new Date().toISOString(), kind: 'text' } });
+      peer.close();
+    });
+    await expect.poll(unread).toBe(before + 1);
+    await page.getByText('C-2284 · AW-9', { exact: true }).click();
+    await expect(page.getByText('Synthetic network reply.')).toBeVisible();
+    // Opening the thread reads every network message in it, the demo's earlier one included.
+    await expect.poll(unread).toBeLessThan(before);
+    if (shots) await page.screenshot({ path: `${shots}/messages-start-${width}.png`, fullPage: true });
+
+    await page.getByRole('link', { name: 'Start', exact: true }).click();
+    await expect(page).toHaveURL(url => url.hash === '#/'
+      && [...new URLSearchParams(search)].every(([key, value]) => url.searchParams.get(key) === value));
+  });
+}
