@@ -9,7 +9,7 @@
   import { Badge, Banner, Button, Card, Field, FilePicker, ListRow, OptionList, Text } from '../../../ui';
   import { demoFile, demoPhotos, type DemoPhoto } from './demoPhotos';
   import { updateDirectory } from './directory';
-  import { saveDevice, type LocalDevice } from './devices';
+  import { fillCaseSerial, saveDevice, type LocalDevice } from './devices';
   import { s } from './strings';
 
   let { customerId, customerName, device, ondone, oncancel }: {
@@ -72,10 +72,11 @@
     try {
       if (!selected) throw new Error();
       const manufacturer = selected.pack.manufacturer;
+      const id = device?.id ?? 'local_device_' + crypto.randomUUID();
       await updateDirectory(app, directory => saveDevice(directory, customerId, {
-        id: device?.id ?? 'local_device_' + crypto.randomUUID(), model, origin,
-        manufacturer, serialNumber: serial.trim(), warrantyUntil: device?.warrantyUntil ?? null,
+        id, model, origin, manufacturer, serialNumber: serial.trim(), warrantyUntil: device?.warrantyUntil ?? null,
       }));
+      if (device && !device.serialNumber && serial.trim()) await fillCaseSerial(app.drafts, app.activeCaseId, id, serial.trim());
       ondone();
     } catch { message = s.deviceSaveFailed; }
     finally { saving = false; }

@@ -1,16 +1,16 @@
 <script lang="ts">
-  import { paymentText } from '../job/strings';
   import { onMount } from 'svelte';
   import { useApp } from '../../../app/context.svelte';
   import { summarizeDay, type BackofficeRun } from '../../../ai/backoffice/backoffice';
   import { Badge, Banner, Button, Card, ListRow, ShortcutTiles, Text } from '../../../ui';
   import { loadDirectory, updateDirectory, type CustomerDirectory } from '../customers/directory';
-  import { dueFollowUps, loadDemoVisit, localDate, openJobs, unpaidJobs } from '../job/jobs';
+  import { loadDemoVisit, localDate, openJobs, unpaidJobs } from '../job/jobs';
   import { selection } from '../job/selection';
-  import { dayFacts } from './backoffice';
+  import { technicianCases } from '../messages/inbox';
+  import { dayFacts, dayPlan, type PlanRow, type Reminder } from './backoffice';
   import { s } from './strings';
 
-  let { networkVisits }: { networkVisits: number } = $props();
+  let { networkVisits, onmaps }: { networkVisits: number; onmaps: (address: string) => void } = $props();
   const app = useApp();
   let directory = $state.raw<CustomerDirectory | null>(null);
   let failed = $state(false);
@@ -22,8 +22,27 @@
 
   const open = $derived(directory ? openJobs(directory) : []);
   const unpaid = $derived(directory ? unpaidJobs(directory) : []);
-  const due = $derived(directory ? dueFollowUps(directory, today) : []);
   const name = (id: string) => directory?.customers.find((c) => c.id === id)?.name;
+
+  const cases = $derived(technicianCases(app.repo, app.technicianId));
+  const sent = $derived(new Set(($cases ?? []).map((c) => c.id)));
+  let replied = $state.raw<ReadonlySet<string>>(new Set());
+  $effect(() => {
+    const ids = (directory?.jobs ?? []).filter((j) => sent.has(j.caseId)).map((j) => j.caseId);
+    const answered = new Set<string>();
+    replied = new Set();
+    const stops = ids.map((caseId) => app.repo.subscribe('messages', { caseId }, (messages) => {
+      if (messages.some((m) => m.from.role.startsWith('net_'))) answered.add(caseId); else answered.delete(caseId);
+      replied = new Set(answered);
+    }));
+    return () => stops.forEach((stop) => stop());
+  });
+  const plan = $derived(directory ? dayPlan(directory, today, { sent, replied }) : []);
+  const tones = { todo: 'neutral', waiting: 'attention', replied: 'success', unpaid: 'danger', paid: 'success' } as const;
+  const label = (state: PlanRow['state']) => ({ todo: s.todo, waiting: s.waitingNetwork, replied: s.replied, unpaid: s.toPay, paid: s.paid })[state];
+  const remind = (r: Reminder) => r.kind === 'network' ? s.remindNetwork
+    : r.kind === 'unpaid' ? s.remindUnpaid(r.amount) : s.remindNext(r.tomorrow ? null : r.date, r.reason);
+  const openRow = (row: PlanRow) => go(row.state === 'unpaid' ? '#/tech/payment' : '#/tech/job', () => { selection.job = row.job.id; });
 
   function go(path: string, pick: () => void) {
     pick();
@@ -43,7 +62,7 @@
   async function summarize() {
     if (!directory || busy) return;
     busy = true;
-    summary = await summarizeDay(dayFacts(directory, today, networkVisits));
+    summary = await summarizeDay(dayFacts(directory, today, networkVisits, plan.filter((r) => r.state === 'waiting').map((r) => r.job)));
     busy = false;
   }
 </script>
@@ -59,24 +78,22 @@
     { label: s.loadDemo, icon: 'bolt', onclick: demo },
   ]} />
   {#if failed}<Banner kind="attention" title={s.loadFailed} />{/if}
-  {#if open.length || unpaid.length || due.length}
+  {#if plan.length}
     <Card padding="none">
-      {#each open as job (job.id)}
-        <ListRow title={job.device} meta={[name(job.customerId), job.scheduledAt?.slice(11)].filter(Boolean).join(' · ')}
-          onclick={() => go('#/tech/job', () => { selection.job = job.id; })}>
-          {#snippet trailing()}<Badge text={s.open} />{/snippet}
-        </ListRow>
-      {/each}
-      {#each unpaid as job (job.id)}
-        <ListRow title={job.device} meta={name(job.customerId)} onclick={() => go('#/tech/payment', () => { selection.job = job.id; })}>
-          {#snippet trailing()}<Badge tone="danger" text={paymentText(job)} />{/snippet}
-        </ListRow>
-      {/each}
-      {#each due as job (job.id)}
-        <ListRow title={job.device} meta={s.due(job.followUp!.date, job.followUp!.reason)} onclick={() => go('#/tech/job', () => { selection.job = job.id; })}>
-          {#snippet trailing()}<Badge tone="attention" text={job.followUp!.date} />{/snippet}
-        </ListRow>
-      {/each}
+      <ol class="plan" aria-label={s.dayPlan}>
+        {#each plan as row (row.job.id)}
+          <li>
+            <ListRow title={row.job.device} meta={[row.time ?? s.anyTime, name(row.job.customerId)].filter(Boolean).join(' · ')}
+              onclick={() => openRow(row)}>
+              {#snippet below()}{#each row.reminders as r, i (i)}<Badge tone={r.kind === 'unpaid' ? 'danger' : 'attention'} text={remind(r)} />{/each}{/snippet}
+              {#snippet trailing()}<Badge tone={tones[row.state]} text={label(row.state)} />{/snippet}
+            </ListRow>
+            {#if row.address && row.place}
+              <div class="place"><Button variant="link" size="touch" onclick={() => onmaps(row.address!)} aria-label={s.openPlace(row.place)}>{row.place}</Button></div>
+            {/if}
+          </li>
+        {/each}
+      </ol>
     </Card>
   {/if}
   <Card label={s.summary}>
@@ -91,4 +108,7 @@
   .office { display: grid; gap: var(--rb-s-3); min-width: 0; }
   .heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rb-s-2); }
   .row { display: flex; flex-wrap: wrap; gap: var(--rb-s-2); }
+  .plan { list-style: none; margin: 0; padding: 0; }
+  .plan > li + li { border-top: 1px solid var(--rb-line); }
+  .place { padding: 0 var(--rb-s-4) var(--rb-s-1); overflow-wrap: anywhere; }
 </style>

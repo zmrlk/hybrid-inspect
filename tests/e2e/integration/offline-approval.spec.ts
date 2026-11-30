@@ -89,7 +89,7 @@ for (const width of [390, 1440]) {
       await page.mouse.down();
       await page.mouse.move(box.x + box.width * x2, box.y + box.height * y2, { steps: 4 });
       await page.mouse.up();
-      await expect(page.getByText((i + 1) + ' mask(s)', { exact: true })).toBeVisible();
+      await expect(page.getByText((i + 1) + (i ? ' masks' : ' mask'), { exact: true })).toBeVisible();
     }
     await page.getByRole('button', { name: 'Check masked export' }).click();
     await page.getByRole('link', { name: 'Continue to approval' }).click();
