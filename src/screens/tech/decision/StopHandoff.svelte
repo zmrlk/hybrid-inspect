@@ -1,5 +1,6 @@
 <script lang="ts">
   import { s } from './strings';
+  import { warrantyLabel } from './presentation';
   import type { Repository } from '../../../data/repository';
   import type { SharedCase } from '../../../domain';
   import { SharedCase as pumpCases } from '../../../../contracts/examples/case-3-industrial-pump-stop.json';
@@ -43,7 +44,7 @@
       if (url) URL.revokeObjectURL(url);
     };
   });
-  const status = $derived(record.decision ? s.warrantyStatus(record.decision.warranty.status) : undefined);
+  const status = $derived(record.decision ? warrantyLabel(record.decision.warranty.status) : undefined);
   const preview = $derived(thumbnail || (demoPreview ? '/demo/images/case-10.png' : ''));
   const caption = $derived([
     thumbnail ? (record.payload.maskCount ? s.maskedImage : s.approvedImage) : demoPreview ? s.approvedExport : '',
