@@ -88,6 +88,13 @@ describe('triageCase', () => {
     expect(t.error).toContain('cloud down');
   });
 
+  it('takes urgency from the stop rules at once when the device has no local model', async () => {
+    const offline = models({ status: 'unavailable' });
+    expect(await triageCase(fixCase, offline)).toMatchObject({ state: 'manual', urgency: 'normal', urgencyFrom: 'rules', origin: 'manual' });
+    expect(await triageCase(stopCase, offline)).toMatchObject({ state: 'manual', urgency: 'urgent', urgencyFrom: 'stop_rule', origin: 'manual' });
+    expect(offline.calls).toEqual([]);
+  });
+
   it('reports an empty card without calling a model', async () => {
     const empty: SharedCase = {
       ...fixCase,

@@ -171,7 +171,7 @@
         {:else}
           <ol class="stack" aria-label={s.conversation}>
             {#each $review.messages as message (message.id)}
-              <li><Card tone="inset"><ReplyText sender="{message.from.id === shared.technicianId ? (tech ?? s.technicianTitle) : s.network} · {clock(message.at)}" text={message.text} /></Card></li>
+              <li><Card tone="inset"><ReplyText sender="{message.from.id === shared.technicianId ? (tech ?? s.technicianTitle) : s.network} · {clock(message.at)}" text={message.text} plain={!message.from.role.startsWith('net_')} /></Card></li>
             {/each}
           </ol>
         {/if}

@@ -71,7 +71,7 @@
             <ol aria-label={s.threadLabel}>
               {#each inbox.messages as message (message.id)}
                 <li>
-                  <Card tone="inset" accent={message.kind === 'info_request' ? 'info' : 'none'}><ReplyText sender="{sender(message)} · {clock.format(new Date(message.at))}" text={message.text} /></Card>
+                  <Card tone="inset" accent={message.kind === 'info_request' ? 'info' : 'none'}><ReplyText sender="{sender(message)} · {clock.format(new Date(message.at))}" text={message.text} plain={!message.from.role.startsWith('net_')} /></Card>
                 </li>
               {/each}
             </ol>
