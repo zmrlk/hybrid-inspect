@@ -25,31 +25,31 @@
 <div class="panel">
   <Card label={copy.title}>
     <div class="comparison">
-      <div>
+      <div class="column">
         <Text as="h2" variant="eyebrow">{decision.origin === 'demo_fixture' ? copy.fixture : decision.origin === 'manual' ? copy.noModel : copy.proposed}</Text>
-        <p>{decision.origin === 'manual' ? (stopped ? copy.stoppedFirst : copy.manual) : stopped ? copy.skipped : copy.unavailable}</p>
+        <Text as="p" variant="body">{decision.origin === 'manual' ? (stopped ? copy.stoppedFirst : copy.manual) : stopped ? copy.skipped : copy.unavailable}</Text>
         {#if !stopped && decision.fieldActionId && kind === 'fix_on_site'}
-          <p>{copy.action} · {decision.fieldActionId}</p>
+          <Text as="p" variant="body">{copy.action} · <Text mono variant="body">{decision.fieldActionId}</Text></Text>
         {/if}
         {#if !stopped && decision.warranty.quote && decision.warranty.status !== 'NEEDS_REVIEW'}
-          <p>{copy.position} · {decision.warranty.status}</p>
+          <Text as="p" variant="body">{copy.position} · <Text mono variant="body">{decision.warranty.status}</Text></Text>
         {/if}
-        {#if !stopped && reason}<p>{copy.rejected} · {rejectionCause(reason)}</p>{/if}
+        {#if !stopped && reason}<Text as="p" variant="body">{copy.rejected} · {rejectionCause(reason)}</Text>{/if}
       </div>
-      <div>
+      <div class="column">
         <Text as="h2" variant="eyebrow">{copy.decided}</Text>
-        <p><strong>{copy[kind]}</strong></p>
+        <Text as="p" variant="bodyStrong">{copy[kind]}</Text>
         {#if stopped}
-          {#each decision.stopRuleIds as id}<p>{copy.rule} · {id}</p>{/each}
+          {#each decision.stopRuleIds as id}<Text as="p" variant="body">{copy.rule} · <Text mono variant="body">{id}</Text></Text>{/each}
         {:else}
-          <p>{copy.warranty} · {decision.warranty.status}</p>
+          <Text as="p" variant="body">{copy.warranty} · <Text mono variant="body">{decision.warranty.status}</Text></Text>
           {#if decision.warranty.quote && decision.warranty.pdfPage}
-            <p>{copy.clause} · {copy.page(decision.warranty.pdfPage)}</p>
+            <Text as="p" variant="body">{copy.clause} · {copy.page(decision.warranty.pdfPage)}</Text>
           {/if}
           {#if decision.docAnswer.citations.some(c => c.docId && c.pdfPage)}
             <Text variant="caption">{copy.pages}</Text>
             {#each decision.docAnswer.citations as citation}
-              {#if citation.docId && citation.pdfPage}<p>{citation.docId} · {copy.page(citation.pdfPage)}</p>{/if}
+              {#if citation.docId && citation.pdfPage}<Text as="p" variant="body"><Text mono variant="body">{citation.docId}</Text> · {copy.page(citation.pdfPage)}</Text>{/if}
             {/each}
           {/if}
         {/if}
@@ -61,5 +61,5 @@
 <style>
   .panel { max-width: 40rem; margin: var(--rb-s-3) auto; }
   .comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--rb-s-4); overflow-wrap: anywhere; }
-  p { margin: var(--rb-s-1) 0 0; }
+  .column { display: grid; align-content: start; gap: var(--rb-s-1); }
 </style>
