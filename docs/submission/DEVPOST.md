@@ -76,7 +76,7 @@ Every AI result has a source badge. Its text comes only from the Firebase AI Log
 
 ## Built during the contest
 
-The repository was created on 27 November 2026, inside the contest period. We wrote all of it during the contest: the technician and network apps, the device packs and synthetic manuals, masking and approval, rules and tests. We used open-source libraries (listed below), a bundled OFL font and AI coding assistants.
+The repository was created on 27 November 2026, inside the contest period. We wrote all of it during the contest: the technician and network apps, the device packs and synthetic manuals, masking and approval, rules and tests. We used open-source libraries (listed below), a bundled OFL font, AI coding assistants and an image generation model for the 22 synthetic demo photographs.
 
 ## Built with
 
