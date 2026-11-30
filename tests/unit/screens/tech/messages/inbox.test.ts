@@ -120,7 +120,9 @@ it('counts network messages not opened on this device and clears them when the c
   const network = { from: { role: 'net_support', id: 'support' }, kind: 'text', draftOrigin: null } as const;
   const unread = await watchUnread('uid');
   const initial = unread.value;
-  expect(initial).toBeGreaterThan(0);
+  await repo.put('messages', { ...network, id: 'm_seeded', caseId, draftOrigin: 'demo_fixture', text: 'Seeded.', at: '2099-01-01T07:00:00Z' });
+  await settle();
+  expect(unread.value).toBe(initial);
   await repo.put('messages', { ...network, id: 'm_new', caseId, text: 'Send the reading.', at: '2099-01-01T08:00:00Z' });
   await repo.put('messages', { ...network, id: 'm_own', caseId, from: actor, text: 'Done.', at: '2099-01-01T08:01:00Z' });
   await repo.put('messages', { ...network, id: 'm_foreign', caseId: 'not_my_case', text: 'Other.', at: '2099-01-01T08:02:00Z' });
@@ -128,7 +130,7 @@ it('counts network messages not opened on this device and clears them when the c
   expect(unread.value).toBe(initial + 1);
   markCaseRead(repo, 'uid', caseId, await repo.list('messages', { caseId }));
   const afterOpen = unread.value;
-  expect(afterOpen).toBeLessThan(initial);
+  expect(afterOpen).toBeLessThan(initial + 1);
   const other = await watchUnread('other_uid');
   expect(other.value).toBe(initial + 1);
   const none = await watchUnread('uid', null);

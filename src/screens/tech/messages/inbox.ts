@@ -197,6 +197,8 @@ function marksFor(repo: Repository, uid: string) {
 }
 
 const fromNetwork = (message: Message) => message.from.role.startsWith('net_');
+/** Seeded demo replies are history, not news: the badge counts only replies sent in this sandbox. */
+const unreadCandidate = (message: Message) => fromNetwork(message) && message.draftOrigin !== 'demo_fixture';
 
 /** Opening a case marks its conversation as read on this device, up to the newest message shown. */
 export function markCaseRead(repo: Repository, uid: string, caseId: string, messages: Message[]) {
@@ -219,7 +221,7 @@ export function unreadMessageCount(repo: Repository, uid: string, technicianId: 
       let count = 0;
       for (const [caseId, messages] of byCase) {
         const seen = Date.parse(marks[caseId] ?? '') || -Infinity;
-        count += messages.filter((message) => fromNetwork(message) && Date.parse(message.at) > seen).length;
+        count += messages.filter((message) => unreadCandidate(message) && Date.parse(message.at) > seen).length;
       }
       set(count);
     };
