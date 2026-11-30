@@ -193,7 +193,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByText(/Paid · Card · €45\.00/).first()).toBeVisible();
     await shot('paid');
     await button('Draft message to customer').click();
-    await expect(page.getByLabel('Message text')).toHaveValue(/Payment received: €45\.00\./);
+    await expect(page.getByLabel('Message text')).toHaveValue(/today we serviced your WV-7: E21\. Payment received: €45\.00\./);
     await shot('customer-message');
     await button('Customer history').click();
     const visit = page.getByText(/^WV-7 · .*Empty the drum and clean the drain filter · Paid · Card · €45\.00$/);

@@ -1,4 +1,5 @@
-import { formatDate } from '../../../lib/i18n/index.svelte';
+import { formatDate, locale } from '../../../lib/i18n/index.svelte';
+import { paymentText } from './strings';
 import type { Customer } from '../../../domain';
 import type { CustomerDirectory, Job, JobKind, PaymentMethod, QuoteLine } from '../customers/directory';
 
@@ -62,8 +63,8 @@ export function quoteTotal(lines: QuoteLine[]): number {
   return lines.reduce((sum, l) => sum + Math.round(l.unitEur * 100) * l.qty, 0) / 100;
 }
 
-const eur = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' });
-export const money = (value: number) => eur.format(value);
+const eur = { en: new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }), pl: new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'EUR' }) };
+export const money = (value: number) => eur[locale()].format(value);
 
 /** Parses what the technician typed; `null` when it is not a usable amount. */
 export function parseAmount(text: string): number | null {
@@ -87,17 +88,10 @@ export function closeUnpaid(directory: CustomerDirectory, id: string, now: Date)
   return recordVisit(updateJob(directory, id, (job) => ({ ...job, closedAt: job.closedAt ?? now.toISOString() })), id, now);
 }
 
-export const methodLabels: Record<PaymentMethod, string> = { free: 'Free visit', cash: 'Cash', card: 'Card', transfer: 'Transfer' };
-
-export function paymentLabel(job: Job): string {
-  return job.payment.status === 'paid'
-    ? `Paid · ${methodLabels[job.payment.method]} · ${money(job.payment.amountEur)}`
-    : `Unpaid · ${money(quoteTotal(job.quote))}`;
-}
 
 function recordVisit(directory: CustomerDirectory, id: string, now: Date): CustomerDirectory {
   const job = jobsOf(directory).find((j) => j.id === id)!;
-  const summary = [job.device, job.note.trim().split('\n')[0] || job.fault, paymentLabel(job)].filter(Boolean).join(' · ');
+  const summary = [job.device, job.note.trim().split('\n')[0] || job.fault, paymentText(job)].filter(Boolean).join(' · ');
   const entry = { visitId: job.id, date: localDate(now), summary };
   return {
     ...directory,

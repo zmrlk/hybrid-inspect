@@ -3,8 +3,9 @@ import { localSandbox } from '../../../../../src/app/context.svelte';
 import { loadDirectory, updateDirectory, type CustomerDirectory } from '../../../../../src/screens/tech/customers/directory';
 import {
   DEMO_CUSTOMER_ID, addCustomer, addressLine, closeUnpaid, createJob, currentJob, dueFollowUps, loadDemoVisit, markPaid,
-  parseAmount, paymentLabel, quoteTotal, unpaidJobs, updateJob,
+  parseAmount, quoteTotal, unpaidJobs, updateJob,
 } from '../../../../../src/screens/tech/job/jobs';
+import { paymentText } from '../../../../../src/screens/tech/job/strings';
 import { dayFacts } from '../../../../../src/screens/tech/today/backoffice';
 import { fakeIndexedDb } from '../../../drafts/fakeIndexedDb';
 
@@ -45,7 +46,7 @@ describe('technician jobs on this device', () => {
     expect(unpaidJobs(d).map((j) => j.id)).toEqual(['j1']);
     d = markPaid(d, 'j1', 'card', 49.3, now);
     expect(unpaidJobs(d)).toEqual([]);
-    expect(paymentLabel(d.jobs![0])).toBe('Paid · Card · €49.30');
+    expect(paymentText(d.jobs![0])).toBe('Paid · Card · €49.30');
     expect(d.customers[0].history).toEqual([{ visitId: 'j1', date: '2026-11-29', summary: 'Washer WX-7 · Drain pump replaced · Paid · Card · €49.30' }]);
     expect(() => markPaid(d, 'j1', 'cash', -1, now)).toThrow('Enter the amount');
     expect(() => markPaid(d, 'missing', 'cash', 1, now)).toThrow('no longer');
