@@ -95,19 +95,14 @@ for (const width of [390, 1440]) {
     await page.getByRole('link', { name: 'Continue to approval' }).click();
     await page.getByRole('button', { name: /^wo_hp_0001 · / }).click();
     if (!withNano) await page.getByRole('checkbox', { name: /I checked the masked photo/ }).click();
-    const button = page.getByRole('button', { name: /^(Re-)?approve export$/i });
+    const button = page.getByRole('button', { name: /^(Re-)?approve & get decision$/i });
     await expect(button).toBeEnabled();
     const version = await page.locator('article.approval').getAttribute('data-version');
     const digest = await page.getByRole('img', { name: 'Masked JPEG for the service network' }).evaluate(async (img: HTMLImageElement) => {
       const bytes = await (await fetch(img.src)).arrayBuffer();
       return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('');
     });
-    const send = page.getByRole('button', { name: 'Send export' });
-    await expect(send).toBeDisabled();
     await button.click();
-    await expect(send).toBeEnabled();
-    expect(writes).toEqual([]);
-    await send.click();
     await expect(page.getByText('Offline decision', { exact: true })).toBeVisible();
     await expect(page.getByText(/Approved export waiting to send/)).toBeVisible();
     await page.screenshot({ path: info.outputPath('offline-' + width + '.png'), fullPage: true });

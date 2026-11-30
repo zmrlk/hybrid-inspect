@@ -205,7 +205,7 @@ export async function checkClaim(
     check: {
       complete, missing, suggestedStatus,
       clause: answer.pdfPage === null ? null : { pdfPage: answer.pdfPage, quote: answer.quote as string },
-      userActionOrExclusion: answer.userActionOrExclusion, origin: 'in_cloud', ms, bytesSent,
+      userActionOrExclusion: answer.userActionOrExclusion, origin: response.inferenceSource, ms, bytesSent,
     },
     notes,
   };

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
+import { sourceLabel } from '../../../../src/lib/components/aiSource';
 import { NOT_FOUND } from '../../../../src/ai/ask-manual/answer';
 import { askExcerpt, pickPages, type ExcerptInput } from '../../../../src/ai/ask-manual/excerpt';
 import type { DocLibraryEntry } from '../../../../src/domain/records';
@@ -8,6 +9,7 @@ import { splitPages } from '../../../../src/lib/cloud/warranty';
 const PAGES = splitPages(readFileSync('public/demo/heat-pump/aw9-service-manual.txt', 'utf8'));
 const entry = JSON.parse(readFileSync('public/demo/heat-pump/pack.json', 'utf8')).DocLibraryEntry[0] as DocLibraryEntry;
 const input: ExcerptInput = {
+  customerNames: [],
   question: 'What should I check for E-HP high pressure?', entry, pages: PAGES,
   target: { networkId: entry.networkId, manufacturer: entry.manufacturer, model: 'AW-9' },
 };
@@ -32,6 +34,7 @@ describe('askExcerpt', () => {
   it('shows the answer with page and quote and the badge from inferenceSource', async () => {
     const m = model(ok);
     const { docAnswer, rejected } = await askExcerpt(input, m as never);
+    expect(sourceLabel(docAnswer.origin)).toBe('On device');
     expect(rejected).toBeNull();
     expect(docAnswer).toMatchObject({ answer: QUOTE, origin: 'on_device', bytesSent: 0,
       citations: [{ docId: entry.id, url: entry.url, source: 'library', pdfPage: 14, quote: QUOTE }] });
@@ -42,7 +45,7 @@ describe('askExcerpt', () => {
 
   it('counts bytes only when the cloud answered', async () => {
     const { docAnswer } = await askExcerpt(input, model(ok, 'in_cloud') as never);
-    expect(docAnswer.origin).toBe('in_cloud');
+    expect(sourceLabel(docAnswer.origin)).toBe('In the cloud');
     expect(docAnswer.bytesSent).toBeGreaterThan(0);
   });
 
@@ -73,6 +76,12 @@ describe('askExcerpt', () => {
     const m = model(ok);
     const { rejected } = await askExcerpt({ ...input, question: 'zzqx wolframite' }, m as never);
     expect(rejected).toMatch(/no page/);
+    expect(m.generateContent).not.toHaveBeenCalled();
+  });
+
+  it('blocks a private question before the SDK can choose its cloud fallback', async () => {
+    const m = model(ok, 'in_cloud');
+    await expect(askExcerpt({ ...input, question: 'Check E-HP for tech@example.invalid' }, m as never)).rejects.toMatchObject({ reason: 'contact_data' });
     expect(m.generateContent).not.toHaveBeenCalled();
   });
 

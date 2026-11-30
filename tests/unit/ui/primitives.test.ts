@@ -85,7 +85,7 @@ describe('UI primitives', () => {
 
   it('names the AI source from the origin only', () => {
     expect(html(Badge, { origin: 'on_device', detail: '0 bytes sent' }).textContent).toContain('On device · 0 bytes sent');
-    expect(html(Badge, { origin: 'in_cloud' }).textContent?.trim()).toBe('Cloud');
+    expect(html(Badge, { origin: 'in_cloud' }).textContent?.trim()).toBe('In the cloud');
   });
 
   it('marks exactly the current step for assistive technology', () => {

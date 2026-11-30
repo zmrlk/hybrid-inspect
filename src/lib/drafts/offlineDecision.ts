@@ -5,10 +5,17 @@ import { decisionInput } from '../../screens/tech/approve/decision';
 import { localModelStatus, OnDeviceUnavailableError } from '../ai/onDevice';
 import { copy, queueExport } from './approvedExports';
 
-/** STOP rules run even on a device without Nano. Other cases need human review when the local model is unavailable. */
+/**
+ * A decision the approval gate already made (STOP or review) is queued as it is. Otherwise STOP rules run even
+ * on a device without Nano, and other cases need human review when the local model is unavailable.
+ */
 export async function approveOffline(repo: Repository, scope: string, approval: CaseApproval) {
   const { sharedCase } = approval;
-  const input = await decisionInput(repo, sharedCase, null, false);
+  if (sharedCase.decision) {
+    await queueExport(scope, approval);
+    return sharedCase;
+  }
+  const input = await decisionInput(repo, sharedCase, null);
   const available = await localModelStatus().catch(() => 'unavailable');
   const decision = await decideOnSite(input, {
     ...defaultDeps,

@@ -193,7 +193,7 @@ async function summarize(technical: TechnicalPart, contact: ReportContact, model
   try {
     const model = (models.onDevice ?? (() => onDeviceModel(SUMMARY_SCHEMA)))();
     const run = await generateOnDevice(model as GenerativeModel, parts);
-    return { summary: parseSummary(run.text), origin: 'on_device', ms: run.ms, bytesSent: 0, fallbackReason: null };
+    return { summary: parseSummary(run.text), origin: run.origin, ms: run.ms, bytesSent: 0, fallbackReason: null };
   } catch (e) {
     fallbackReason = reason(e);
   }
@@ -209,7 +209,7 @@ async function summarize(technical: TechnicalPart, contact: ReportContact, model
       if (response.inferenceSource !== 'in_cloud') {
         throw new InvalidModelOutputError(`expected in_cloud inference, got ${String(response.inferenceSource)}`, response.inferenceSource);
       }
-      return { summary: parseSummary(response.text()), origin: 'in_cloud', ms, bytesSent, fallbackReason: null };
+      return { summary: parseSummary(response.text()), origin: response.inferenceSource, ms, bytesSent, fallbackReason: null };
     } catch (e) {
       fallbackReason = `${fallbackReason}; ${reason(e)}`;
     }

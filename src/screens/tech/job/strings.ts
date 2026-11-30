@@ -4,8 +4,6 @@ import { money, quoteTotal } from './jobs';
 
 const en = {
   jobs: 'Jobs',
-  exportApproved: 'Export approved',
-  approvalNeeded: 'Export needs approval',
   newJob: 'New job',
   allJobs: 'All jobs',
   open: 'Open',
@@ -28,6 +26,8 @@ const en = {
   saveJob: 'Save job',
   cancel: 'Cancel',
   photo: 'Photo and check',
+  networkCase: 'Network case',
+  awaitingNetwork: 'Waiting for a network reply.',
   noPhoto: 'Photo not taken yet.',
   takePhoto: 'Take photo',
   openCheck: 'Open check',
@@ -69,8 +69,6 @@ const en = {
 
 const pl: Parameters<typeof defineStrings<typeof en>>[0]['pl'] = {
   jobs: 'Zlecenia',
-  exportApproved: 'Eksport zatwierdzony',
-  approvalNeeded: 'Eksport wymaga zatwierdzenia',
   newJob: 'Nowe zlecenie',
   allJobs: 'Wszystkie zlecenia',
   open: 'Otwarte',
@@ -93,6 +91,8 @@ const pl: Parameters<typeof defineStrings<typeof en>>[0]['pl'] = {
   saveJob: 'Zapisz zlecenie',
   cancel: 'Anuluj',
   photo: 'Zdjęcie i kontrola',
+  networkCase: 'Sprawa w sieci',
+  awaitingNetwork: 'Oczekuje na odpowiedź sieci.',
   noPhoto: 'Zdjęcie jeszcze nie zrobione.',
   takePhoto: 'Zrób zdjęcie',
   openCheck: 'Otwórz kontrolę',

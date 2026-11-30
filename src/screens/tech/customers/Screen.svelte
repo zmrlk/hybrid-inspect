@@ -3,13 +3,17 @@
   import { useApp } from '../../../app/context.svelte';
   import { caseCode } from '../../../lib/format/caseCode';
   import { ActiveCaseBar, Badge, Banner, Button, Card, EmptyState, Field, Icon, ListRow, Text } from '../../../ui';
-  import { addCustomer } from '../job/jobs';
+  import { addCustomer, createJob } from '../job/jobs';
   import { selection } from '../job/selection';
   import AddCustomer from './AddCustomer.svelte';
   import { createCustomerScreen } from './customerScreen.svelte';
   import { updateDirectory } from './directory';
   import { s } from './strings';
 
+  import { startDeviceCapture } from '../capture/draft';
+  import DeviceForm from './DeviceForm.svelte';
+  import type { LocalDevice } from './devices';
+  let editing = $state<LocalDevice | 'new' | null>(null);
   const app = useApp();
   const opened = selection.customer;
   selection.customer = null;
@@ -29,6 +33,19 @@
     selection.newJob = { customerId };
     selection.job = null;
     location.hash = '#/tech/job';
+  }
+
+  let captureError = $state(false);
+  async function captureDevice(device: LocalDevice, customerId: string) {
+    const id = crypto.randomUUID();
+    try {
+      await startDeviceCapture(id, app.drafts, device);
+      await updateDirectory(app, directory => createJob(directory, {
+        customerId, deviceId: device.id, device: device.model, kind: 'work_order', fault: '', scheduledAt: '',
+      }, { job: crypto.randomUUID(), case: id }, new Date()));
+      app.openCase(id);
+      location.hash = '#/tech/capture';
+    } catch { captureError = true; }
   }
 
   function newCase() {
@@ -62,47 +79,55 @@
   {:then list}
     {@const customer = list.customer}
     {#if customer}
-      <div class="back"><Button variant="link" icon="back" onclick={() => list.showList()}>{s.allCustomers}</Button></div>
-      <Text as="h2" variant="title">{customer.name}</Text>
-      <Card padding="none" label={s.contact}>
-        <ListRow title={customer.address ?? 'No address recorded'} meta="Address" />
-        <ListRow title={customer.phone ?? 'No phone recorded'} meta="Phone" />
-        <ListRow title={customer.email ?? 'No email recorded'} meta="Email" />
-      </Card>
-      <Text as="h2" variant="caption" tone="muted">{s.devices}</Text>
-      <Card padding="none">
-        {#each list.devices as { id, details: device } (id)}
-          {#if device}
-            <ListRow title={device.model} meta={device.serialNumber}>
-              {#snippet trailing()}{device.warrantyUntil ? 'Warranty until ' + device.warrantyUntil : 'Warranty date unavailable'}{/snippet}
+      {#if editing}
+        <DeviceForm customerId={customer.id} customerName={customer.name} device={editing === 'new' ? undefined : editing}
+          oncancel={() => editing = null} ondone={() => { editing = null; screen.retry(customer.id); }} />
+      {:else}
+        <div class="back"><Button variant="link" icon="back" onclick={() => list.showList()}>{s.allCustomers}</Button></div>
+        <Text as="h2" variant="title">{customer.name}</Text>
+        <Card padding="none" label={s.contact}>
+          <ListRow title={customer.address ?? s.noAddress} meta={s.address} />
+          <ListRow title={customer.phone ?? s.noPhone} meta={s.phone} />
+          <ListRow title={customer.email ?? s.noEmail} meta={s.email} />
+        </Card>
+        <Text as="h2" variant="caption" tone="muted">{s.devices}</Text>
+        <Button size="touch" icon="plus" onclick={() => editing = 'new'}>{s.addDevice}</Button>
+        <Card padding="none">
+          {#each list.devices as { id, details: device } (id)}
+            {#if device}
+              <ListRow title={device.model} meta={[device.manufacturer, device.serialNumber].filter(Boolean).join(' · ')} onclick={() => editing = device}>
+                {#snippet trailing()}{device.warrantyUntil ? s.warrantyUntil(device.warrantyUntil) : s.warrantyUnknown}{/snippet}
+              </ListRow>
+              <Button variant="link" size="touch" icon="camera" onclick={() => captureDevice(device, customer.id)}>{s.faultPhoto}</Button>
+            {:else}
+              <ListRow title={id} meta={s.deviceUnavailable} />
+            {/if}
+          {:else}
+            <p class="empty">{s.noDevices}</p>
+          {/each}
+        </Card>
+        {#if captureError}<Banner kind="attention" title={s.openFailed} />{/if}
+        <Text as="h2" variant="caption" tone="muted">{s.jobs}</Text>
+        <Card padding="none">
+          {#each list.jobs as job (job.id)}
+            <ListRow title={job.device} meta={[job.scheduledAt?.replace('T', ' '), job.fault].filter(Boolean).join(' · ')}
+              onclick={() => { selection.job = job.id; location.hash = '#/tech/job'; }}>
+              {#snippet trailing()}<Badge tone={job.payment.status === 'paid' ? 'success' : job.closedAt ? 'danger' : 'neutral'} text={job.closedAt || job.payment.status === 'paid' ? paymentText(job) : s.open} />{/snippet}
             </ListRow>
           {:else}
-            <ListRow title={id} meta="Device details unavailable on this device" />
-          {/if}
-        {:else}
-          <p class="empty">{s.noDevices}</p>
-        {/each}
-      </Card>
-      <Text as="h2" variant="caption" tone="muted">{s.jobs}</Text>
-      <Card padding="none">
-        {#each list.jobs as job (job.id)}
-          <ListRow title={job.device} meta={[job.scheduledAt?.replace('T', ' '), job.fault].filter(Boolean).join(' · ')}
-            onclick={() => { selection.job = job.id; location.hash = '#/tech/job'; }}>
-            {#snippet trailing()}<Badge tone={job.payment.status === 'paid' ? 'success' : job.closedAt ? 'danger' : 'neutral'} text={job.closedAt || job.payment.status === 'paid' ? paymentText(job) : s.open} />{/snippet}
-          </ListRow>
-        {:else}
-          <p class="empty">{s.noJobs}</p>
-        {/each}
-      </Card>
-      <Button size="touch" onclick={() => newJob(customer.id)}>{s.newJob}</Button>
-      <Text as="h2" variant="caption" tone="muted">{s.visitHistory}</Text>
-      <Card padding="none">
-        {#each customer.history as visit (visit.visitId)}
-          <ListRow title={visit.summary} meta={visit.date} />
-        {:else}
-          <p class="empty">{s.noVisits}</p>
-        {/each}
-      </Card>
+            <p class="empty">{s.noJobs}</p>
+          {/each}
+        </Card>
+        <Button size="touch" onclick={() => newJob(customer.id)}>{s.newJob}</Button>
+        <Text as="h2" variant="caption" tone="muted">{s.visitHistory}</Text>
+        <Card padding="none">
+          {#each customer.history as visit (visit.visitId)}
+            <ListRow title={visit.summary} meta={visit.date} />
+          {:else}
+            <p class="empty">{s.noVisits}</p>
+          {/each}
+        </Card>
+      {/if}
     {:else if !list.empty}
       {@render addition()}
       <Field label={s.search} placeholder={s.search} type="search" search bind:value={list.query} />
@@ -119,7 +144,7 @@
       {@render addition()}
       <EmptyState title={s.noFiles} />
     {/if}
-    <Button variant="primary" size="touch" block onclick={newCase}>{s.newCase}</Button>
+    {#if !customer && !adding}<Button variant="primary" size="touch" block onclick={newCase}>{s.newCase}</Button>{/if}
   {:catch}
     <Banner kind="stop" title={s.openFailed} />
     <Button size="touch" block onclick={() => screen.retry()}>{s.tryAgain}</Button>

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { localCustomerNames } from '../customers/directory';
+  import { privacyStrings } from '../../../lib/privacy/strings';
+  import { contactKinds } from '../../../lib/privacy/payload';
   import { useApp } from '../../../app/context.svelte';
   import { askManual, createAskModel, loadPageTexts, type AskManualResult } from '../../../ai/ask-manual/answer';
   import { askExcerpt, createExcerptModel, SHORT_QUESTION } from '../../../ai/ask-manual/excerpt';
@@ -18,9 +21,12 @@
   let question = $state('');
   let docId = $state('');
   let asking = $state(false);
-  let askError = $state(false);
+  let askError = $state<'directory' | 'model' | null>(null);
   let result = $state.raw<AskManualResult | null>(null);
 
+  let directoryNames = $state.raw<string[]>([]);
+  const customerNames = $derived([...directoryNames, ...(current?.contactNames ?? [])]);
+  const questionBlocked = $derived(contactKinds(question, customerNames).length > 0);
   const selected = $derived(current?.library.find((d) => d.id === docId) ?? current?.library[0] ?? null);
   const kindLabel = (d: DocLibraryEntry) => s[`kind_${d.kind}`];
   const docMeta = (d: DocLibraryEntry) => [kindLabel(d), d.language.toUpperCase(), d.pages ? s.pages(d.pages) : null].filter(Boolean).join(' · ');
@@ -34,8 +40,15 @@
     loading = true;
     failed = false;
     current = null;
+    question = '';
+    docId = '';
+    askError = null;
     community = null;
     result = null;
+    directoryNames = [];
+    localCustomerNames(app).then(names => {
+      if (!stopped) directoryNames = names;
+    }, () => { if (!stopped) askError = 'directory'; });
     readCaseDocs(app).then((value) => {
       if (stopped) return;
       current = value;
@@ -51,23 +64,33 @@
 
   async function ask(wholePdf: boolean) {
     const entry = selected;
-    const target = current?.target;
+    const context = current;
+    const target = context?.target;
     const q = question.trim();
-    if (!entry || !target || !q || asking) return;
+    if (!entry || !target || !q || asking || questionBlocked || context.repairBlocked) return;
+    const stillCurrent = () => current === context && selected?.id === entry.id && question.trim() === q;
     asking = true;
-    askError = false;
+    askError = null;
     result = null;
     try {
+      const local = await Promise.all([localCustomerNames(app), app.drafts.load(app.activeCaseId)]).catch(() => null);
+      if (!stillCurrent()) return;
+      if (!local) { askError = 'directory'; return; }
+      const [freshNames, draft] = local;
+      directoryNames = [...freshNames, draft?.site?.contactName ?? ''];
+      const names = [...directoryNames, ...context.contactNames];
+      if (contactKinds(q, names).length) return;
       if (wholePdf || q.length > SHORT_QUESTION) {
         // The cloud model reads the hosted copy; the citation keeps the local document link.
         const hosted = { ...entry, url: hostedUrl(entry.url) };
-        const answer = await askManual({ question: q, entry: hosted, target }, await createAskModel(), () => loadPageTexts(entry));
-        result = { ...answer, docAnswer: { ...answer.docAnswer, citations: answer.docAnswer.citations.map((c) => ({ ...c, url: entry.url })) } };
+        const answer = await askManual({ question: q, customerNames: names, entry: hosted, target }, await createAskModel(), () => loadPageTexts(entry));
+        if (stillCurrent()) result = { ...answer, docAnswer: { ...answer.docAnswer, citations: answer.docAnswer.citations.map((c) => ({ ...c, url: entry.url })) } };
       } else {
-        result = await askExcerpt({ question: q, entry, target, pages: await loadPageTexts(entry) }, await createExcerptModel());
+        const answer = await askExcerpt({ question: q, customerNames: names, entry, target, pages: await loadPageTexts(entry) }, await createExcerptModel());
+        if (stillCurrent()) result = answer;
       }
     } catch {
-      askError = true;
+      if (stillCurrent()) askError = 'model';
     } finally {
       asking = false;
     }
@@ -87,13 +110,15 @@
     <div class="controls"><Button variant="primary" size="touch" href="#/tech/today">{s.backToToday}</Button></div>
   {:else}
     <header class="head">
-      <Button variant="link" size="touch" href="#/tech/case" icon="back">{s.backToCase}</Button>
+      <Button variant="link" size="touch" href={current.visit ? "#/tech/case" : "#/tech/check"} icon="back">{current.visit ? s.backToCase : s.backToCheck}</Button>
       <Text as="h1" variant="title">{s.title}</Text>
-      <Text as="p" variant="bodyStrong">{current.target ? `${current.target.manufacturer} ${current.target.model}` : current.visit.device.model}</Text>
+      <Text as="p" variant="bodyStrong">{current.target ? `${current.target.manufacturer} ${current.target.model}` : current.model}</Text>
       <Text as="p" variant="caption" tone="muted">{s.reportedFault}: {current.symptom}</Text>
     </header>
 
-    {#if !current.library.length}
+    {#if current.conflictingModels.length}
+      <Banner kind="stop" title={s.modelConflict(current.conflictingModels.join(' / '))} />
+    {:else if !current.library.length}
       <Banner kind="attention" title={s.noPack} />
     {:else if !current.repairBlocked}
       <section class="block" aria-labelledby="ask-title">
@@ -104,18 +129,20 @@
               <SegmentedControl label={s.document} options={current.library.map((d) => ({ value: d.id, label: kindLabel(d) }))}
                 value={selected?.id ?? ''} onchange={(v) => { docId = v; result = null; }} />
             {/if}
-            <Field label={s.question} bind:value={question} multiline hint={s.questionHint} />
+            <Field label={s.question} bind:value={question} multiline hint={s.questionHint} error={questionBlocked ? privacyStrings.privateQuestion : undefined} />
             <div class="controls">
-              <Button variant="primary" size="touch" disabled={asking || !question.trim()} onclick={() => ask(false)}>{asking ? s.asking : s.ask}</Button>
-              <Button variant="link" size="touch" disabled={asking || !question.trim()} onclick={() => ask(true)}>{s.askWholePdf}</Button>
+              <Button variant="primary" size="touch" disabled={asking || !question.trim() || questionBlocked} onclick={() => ask(false)}>{asking ? s.asking : s.ask}</Button>
+              <Button variant="link" size="touch" disabled={asking || !question.trim() || questionBlocked} onclick={() => ask(true)}>{s.askWholePdf}</Button>
             </div>
           </div>
         </Card>
-        {#if askError}<Banner kind="stop" title={s.askFailed} />{/if}
+        {#if askError}<Banner kind="stop" title={askError === 'directory' ? privacyStrings.directoryUnavailable : s.askFailed} />{/if}
         {#if result}
           {@const answer = result.docAnswer}
           <div class="answer" aria-live="polite">
-            <Badge origin={answer.origin} detail={answer.ms ? `${answer.ms} ms` : undefined} />
+            {#if answer.origin === 'in_cloud' || answer.origin === 'on_device'}
+              <Badge origin={answer.origin} detail={answer.ms ? `${answer.ms} ms` : undefined} />
+            {/if}
             {#if answer.citations.length}
               {#each answer.citations as c (c.quote)}
                 <CitationCard title={titleOf(c.docId)} page={c.pdfPage ?? '—'} quote={c.quote} href={pageHref(c.url, c.pdfPage)} />
@@ -136,7 +163,7 @@
             <Text as="h3" variant="bodyStrong">{hit.title}</Text>
             <Text as="p" variant="body">{hit.message}</Text>
             {#if hit.citation}
-              <CitationCard title={titleOf(hit.citation.docId)} page={hit.citation.pdfPage} quote={hit.citation.quote}
+              <CitationCard title={hit.citation.title} page={hit.citation.pdfPage} quote={hit.citation.quote}
                 href={pageHref(hit.citation.url, hit.citation.pdfPage)} />
             {/if}
           </div>
@@ -151,8 +178,8 @@
           </div>
         </Card>
       {/each}
-      {#if current.repairBlocked && !current.stops.length}<Banner kind="stop" title={s.reviewRules} />
-      {:else if !current.stops.length}<Text as="p" variant="body" tone="muted">{s.noStops}</Text>{/if}
+      {#if current.repairBlocked && !current.stops.length && !current.conflictingModels.length}<Banner kind="stop" title={s.reviewRules} />
+      {:else if !current.repairBlocked && !current.stops.length}<Text as="p" variant="body" tone="muted">{s.noStops}</Text>{/if}
     </section>
 
     {#if !current.repairBlocked}
@@ -163,7 +190,7 @@
             <div class="stack">
               <div class="row">
                 <Text as="h3" variant="bodyStrong">{action.displayCode ? `${action.displayCode} · ` : ''}{action.title}</Text>
-                {#if action.id === current.visit.shared?.decision?.fieldActionId}<Badge tone="success" text={s.chosen} />{/if}
+                {#if action.id === current.visit?.shared?.decision?.fieldActionId}<Badge tone="success" text={s.chosen} />{/if}
               </div>
               <CitationCard title={titleOf(action.source.docId)} page={action.source.pdfPage ?? '—'} quote={action.source.quote}
                 href={pageHref(action.source.url, action.source.pdfPage)} />

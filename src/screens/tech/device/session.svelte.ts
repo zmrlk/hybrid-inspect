@@ -34,6 +34,7 @@ class Station {
   card = $state.raw<DiagnosticCard | null>(null);
   approved = $state(false);
   /** Cloud diagnosis of the approved card; null while the pack has no page text to verify quotes. */
+  diagnosisCaseId = $state<string | null>(null);
   diagnosis = $state.raw<LiveDiagnosis | null>(null);
   /** Action whose physical work the technician confirmed on the simulator. */
   serviced = $state<string | null>(null);
@@ -118,10 +119,12 @@ export function diagnoseLive(repo: Repository, record: SharedCase, fixture: bool
     if (!card || !station.approved || fixture) return;
     const input = await decisionInput(repo, record, null);
     if (!input.documents.some((d) => d.pdf && d.pages?.length)) return;
+    station.diagnosisCaseId = null;
     station.diagnosis = await runCloud(async () => {
       if (navigator.onLine) await ensureSignedIn();
       return diagnose(card, input);
     });
+    station.diagnosisCaseId = record.id;
   });
 }
 

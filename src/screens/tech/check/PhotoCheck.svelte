@@ -1,6 +1,9 @@
 <script lang="ts">
+  import PhotoUploadCount from '../../../ui/PhotoUploadCount.svelte';
   import { formatDuration } from '../../../lib/components/aiSource';
   import { onMount } from 'svelte';
+  import { useApp } from '../../../app/context.svelte';
+  import { readCaseDocs, type CaseDocs } from '../docs/docs';
   import type { ActiveCaseDraft, DevicePack, FieldAction } from '../../../domain';
   import { matchPack } from '../../../domain/packs/match';
   import type { Repository } from '../../../data/repository';
@@ -17,6 +20,8 @@
   import { strings as s } from './strings';
 
   let { repository, store, caseId }: { repository: Repository; store: DraftStore; caseId: string | null } = $props();
+  const app = useApp();
+  let catalogue = $state.raw<CaseDocs | null | undefined>(undefined);
   let mounted = false;
   let draft = $state.raw<ActiveCaseDraft | null>(null);
   let packs = $state.raw<DevicePack[]>([]);
@@ -54,7 +59,7 @@
     : packHint[match.reason]);
   const corrected = $derived(Boolean(draft && (!draft.review
     || draft.card.equipment !== draft.review.card.equipment || draft.card.serialNumber !== draft.review.card.serialNumber)));
-  const manualCard = $derived(editedByHand || (corrected && Boolean(draft?.card.equipment || draft?.card.serialNumber)));
+  const manualCard = $derived(editedByHand || draft?.review?.source === 'code_only' || (corrected && Boolean(draft?.card.equipment || draft?.card.serialNumber)));
   const plateMeta = $derived.by(() => {
     // A matched read says enough with its badge; the pack is named once it changes or is uncertain.
     const pack = match.status === 'matched' && !corrected ? '' : packText;
@@ -65,6 +70,17 @@
   $effect(() => {
     const current = draft;
     if (current) void caseHeader(repository, current, 'Check').then(value => { if (mounted) header = value; });
+  });
+
+  $effect(() => {
+    const approved = actions;
+    catalogue = undefined;
+    if (!draft?.card.equipment || !packs.length) return;
+    let stale = false;
+    readCaseDocs(app, undefined, approved).then(value => {
+      if (!stale) catalogue = value;
+    }, () => { if (!stale) catalogue = null; });
+    return () => { stale = true; };
   });
 
   onMount(() => {
@@ -142,7 +158,7 @@
       if (!mounted) return;
       await persist(previous, { review: result.review, card: result.card });
       origin = result.origin;
-      runDetail = formatDuration(result.ms) + ' · ' + result.bytesSent + ' B';
+      runDetail = formatDuration(result.ms);
       plateCell = result.plateCell;
       nameplateNote = result.nameplateNote;
       errorCode = result.errorCode;
@@ -190,6 +206,10 @@
     <Button variant="link" size="touch" icon="back" href="#/tech/capture">{s.backToCapture}</Button>
     {#if origin}
       <Badge {origin} detail={runDetail} />
+    {:else if draft?.review?.source === 'on_device'}
+      <Badge origin={draft.review.source} />
+    {:else if draft?.review?.source === 'code_only' && !manualCard}
+      <Badge origin="manual" />
     {:else if draft?.review}
       <Badge tone="neutral">{s.savedReview}</Badge>
     {/if}
@@ -222,6 +242,7 @@
       <div class="side">
         {#if retake}
           <Banner kind="stop" title={quality ? qualityLabel[quality] : s.photoUnchecked}>{s.exportBlocked}</Banner>
+          <Button variant="primary" size="touch" block href="#/tech/capture">{s.retakePhoto}</Button>
         {:else if !photoUrl}
           <Banner kind="attention" title={s.noPhoto} />
         {:else if !draft.review && model === 'unavailable'}
@@ -254,25 +275,29 @@
               {:else}<Badge tone={match.status === 'matched' ? 'success' : 'attention'}>{match.status === 'matched' ? s.read : s.checkSerial}</Badge>{/if}
             {/snippet}
           </ListRow>
-          {#if rawSize}
+          {#if draft.rawPhoto}
+            {@const photo = draft.rawPhoto}
             <ListRow compact title={s.rawPhoto(rawSize)}>
+              {#snippet below()}<PhotoUploadCount {photo} />{/snippet}
               {#snippet trailing()}<Badge tone="solid">{s.onPhone}</Badge>{/snippet}
             </ListRow>
           {/if}
         </Card>
         {#if !retake && photoUrl && (draft.review || model === 'unavailable')}
-          <Identify card={draft.card} {packs} {actions} photo={draft.rawPhoto} {errorCode} {model} busy={!!busy}
+          <Identify card={draft.card} {packs} {catalogue} photo={draft.rawPhoto} {errorCode} {model} busy={!!busy}
             onsave={(card, read) => saveCard(card, false, read)} onedit={edit} />
         {/if}
         {#if saved}<Banner kind="info" title={saved} />{/if}
-        {#if retake || !photoUrl}
-          <Button variant="primary" size="touch" block href="#/tech/capture">{retake ? s.retakePhoto : s.addPhoto}</Button>
-        {:else if draft.review}
+        {#if !retake}
+        {#if !photoUrl}
+          <Button variant="primary" size="touch" block href="#/tech/capture">{s.addPhoto}</Button>
+        {:else if draft.review && draft.card.equipment?.trim() && draft.card.symptom?.trim()}
           <Button variant="primary" size="touch" block disabled={!!busy} href="#/tech/mask">{s.reviewLeaves}</Button>
-        {:else if model === 'unavailable'}
+        {:else if draft.review || model === 'unavailable'}
           <Button variant="primary" size="touch" block disabled={!!busy} onclick={edit}>{s.fillManually}</Button>
         {:else}
           <Button variant="primary" size="touch" block disabled={!!busy} onclick={runCheck}>{s.checkPhoto}</Button>
+        {/if}
         {/if}
         <div class="links">
           {#if photoUrl && !retake}<Button variant="link" size="touch" href="#/tech/capture">{s.retakePhoto}</Button>{/if}

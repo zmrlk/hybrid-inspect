@@ -5,6 +5,7 @@ import type { CollectionName, DocOf } from '../../../../../src/data/repository';
 import type { ServiceDecision } from '../../../../../src/domain';
 
 interface Example {
+  WorkOrder: DocOf<'workOrders'>[];
   SharedCase: DocOf<'cases'>[];
   Technician: DocOf<'technicians'>[];
   Visit: DocOf<'visits'>[];
@@ -88,6 +89,14 @@ test('reveals only the approved procedure and closes it when its source or autho
   await expect(approve(page)).toBeEnabled();
 });
 
+test('a new hazard on the work order closes an already revealed procedure', async ({ page }) => {
+  await confirmSafety(page);
+  await put(page, 'workOrders', { ...example.WorkOrder[0], id: heat.workOrderId!, reportedSymptom: 'Safety switch bypass' });
+  await expect(page.getByRole('alert').getByText('Stop work on site')).toBeVisible();
+  await expect(steps(page)).toHaveCount(0);
+  await expect(page.getByText('Manual', { exact: true }).first()).toBeVisible();
+});
+
 test('rebuilds legacy STOP citations from the matched rule on screen', async ({ page }) => {
   const record = stopped.SharedCase[0];
   const old = record.decision!;
@@ -127,8 +136,10 @@ for (const [family, data] of [
       const record = data.SharedCase[0];
       const expectedIds = sample.expectedDecision?.stopRuleIds ?? sample.expected.stopRuleIds ?? [];
       const old = { ...record.decision!, kind: 'stop' as const, stopRuleIds: ['obsolete'], summary: 'Obsolete instruction' };
+      const card = sample.expectedCard ?? sample.expected.card!;
+      await put(page, 'workOrders', { ...data.WorkOrder[0], reportedSymptom: card.symptom ?? 'Routine inspection' });
       await put(page, 'cases', { ...record, id: heat.id, technicianId: heat.technicianId, decision: old,
-        payload: { ...record.payload, card: sample.expectedCard ?? sample.expected.card! } });
+        payload: { ...record.payload, card } });
       if (expectedIds.length) {
         const rule = data.StopRule.find(rule => rule.id === expectedIds[0]);
         const packs = JSON.parse(readFileSync('src/rules/stop-rules.json', 'utf8')) as { packs: { rules: Example['StopRule'] }[] };
@@ -230,6 +241,7 @@ test('shows the five decisions and sends the STOP reason with the request', asyn
     const checked = other.kind === 'collect_evidence' ? {
       ...other, warranty: { ...other.warranty, quote }, docAnswer: { ...other.docAnswer, citations: other.docAnswer.citations.map(c => ({ ...c, quote })) },
     } : other;
+    await put(page, 'workOrders', { ...stopped.WorkOrder[0], reportedSymptom: other.docAnswer.question });
     await put(page, 'cases', {
       ...stopped.SharedCase[0], id: heat.id, technicianId: heat.technicianId,
       payload: { ...stopped.SharedCase[0].payload, card: { ...stopped.SharedCase[0].payload.card,

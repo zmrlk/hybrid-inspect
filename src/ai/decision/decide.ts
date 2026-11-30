@@ -19,12 +19,14 @@ import {
   type ApprovedPayloadRecord, type DecisionKind, type DevicePack, type DocCitation, type DocLibraryEntry, type EvidenceKind,
   type FieldAction, type FieldActionThreshold, type PartStock, type ServiceDecision, type Technician,
 } from '../../domain';
-import { checkActionSource, docsForModel, type DocTarget } from '../../domain/docs/library';
-import { graphemeCount, hasForbiddenText, isBlank, normalizeText, pageSpans, sameIdentifier, sameManufacturer, validIdentifier } from '../../domain/text';
+import { docsForModel, type DocTarget } from '../../domain/docs/library';
+import { graphemeCount, hasForbiddenText, isBlank, normalizeText, pageSpans, validIdentifier } from '../../domain/text';
 import { type StopRulePack } from '../../rules/stop';
 
+import { caseGate } from './caseGate';
+import { cardStopInput } from '../../rules/cardStop';
 import { parseProposal } from './parseProposal';
-import { OFFLINE_NOTICE, reviewView, stopDocuments, stopView } from './stopView';
+import { OFFLINE_NOTICE, reviewView, stopDocuments, verdictView } from './stopView';
 export { OFFLINE_NOTICE } from './stopView';
 /** Opens the warranty reason when the model took a warranty position that no checked clause supports. */
 export const NO_CITATION = 'No citation';
@@ -39,6 +41,10 @@ export interface DecisionInput {
   /** The approved, masked image, or null when the technician shared none. */
   image: Blob | null;
   pack: DevicePack;
+  localStopIds?: string[];
+  caseModels?: string[];
+  caseObservations?: import('../../rules/stop').StopInput[];
+  storedStop?: boolean;
   actions: readonly FieldAction[];
   library: readonly DocLibraryEntry[];
   documents: readonly PackDocument[];
@@ -173,18 +179,11 @@ function targetOf(payload: ApprovedPayloadRecord, input: DecisionInput): DocTarg
   return { networkId: input.technician.networkId, manufacturer: input.pack.manufacturer, model: fits };
 }
 
-/** An approved action must belong to this device even when its technician services other brands. */
-function approvedForDevice(action: FieldAction, input: DecisionInput, target: DocTarget): boolean {
-  if (action.packId !== input.pack.id || action.status !== 'approved' || !action.approvedBy
-    || !sameManufacturer(action.filterBy.manufacturer, target.manufacturer) || !sameIdentifier(action.filterBy.family, input.pack.family)
-    || !input.pack.docIds.includes(action.source.docId ?? '')) return false;
-  if (!validIdentifier(action.id) || action.parts.some(part => !validIdentifier(part.partNumber))) return false;
-  try {
-    checkActionSource(action, docsForModel(input.library, target), target);
-    return true;
-  } catch {
-    return false;
-  }
+function assess(input: DecisionInput, target: DocTarget) {
+  const card = cardStopInput(input.pack, input.payload.card);
+  const observation = { ...card, errorCodes: [...card.errorCodes, ...(input.errorCodes ?? [])] };
+  return caseGate({ observations: [observation, ...(input.caseObservations ?? [])], models: input.caseModels ?? [target.model],
+    retained: input.localStopIds, stopped: input.storedStop, rules: input.stopRulePacks, catalogue: input, target });
 }
 
 function packDocs(input: DecisionInput, target: DocTarget): PackDocument[] {
@@ -242,20 +241,11 @@ function pageQuote(pages: readonly string[], text: string, stated: unknown, acce
 function checkedCitation(
   c: { docId: unknown; pdfPage: unknown; quote: unknown },
   docs: readonly PackDocument[],
-  verified: readonly DocCitation[],
 ): DocCitation | null {
   const doc = docs.find(d => d.entry.id === c.docId);
   if (!doc || hasForbiddenText(c.quote) || !nonblank(c.quote)) return null;
   const base = { docId: doc.entry.id, url: doc.entry.url, source: 'library' as const };
-  if (!doc.pages) {
-    const normalized = normalizeText(c.quote);
-    const matches = verified.filter(v => v.docId === doc.entry.id && !hasForbiddenText(v.quote) && normalizeText(v.quote) === normalized);
-    const stated = matches.filter(v => v.pdfPage === c.pdfPage);
-    const candidates = stated.length ? stated : matches;
-    const known = candidates[0];
-    if (candidates.some(v => v.pdfPage !== known.pdfPage || v.quote !== known.quote)) return null;
-    return known ? { ...base, pdfPage: known.pdfPage, quote: known.quote } : null;
-  }
+  if (!doc.pages) return null;
   const found = pageQuote(doc.pages, c.quote, c.pdfPage);
   return found ? { ...base, ...found } : null;
 }
@@ -333,7 +323,7 @@ ${cardText(payload, input.errorCodes ?? [])}${correction ? `\n${correction}` : '
       const text = Array.isArray(calls) && calls.length === 0 ? candidateText(response) : '';
       return {
         text,
-        checkedParts, origin: 'in_cloud', ms: Math.round(performance.now() - started), bytesSent,
+        checkedParts, origin: response.inferenceSource, ms: Math.round(performance.now() - started), bytesSent,
       };
     }
     const replies: Part[] = calls.map((call) => {
@@ -353,10 +343,10 @@ ${RULES}
 Catalogue: ${JSON.stringify(catalogue.map(catalogueLine))}
 ${cardText(payload, input.errorCodes ?? [])}
 ${correction}`;
-  const { text, ms } = await generateOnDevice(model, [{ type: 'text', text: prompt }], candidateText);
+  const { text, ms, origin } = await generateOnDevice(model, [{ type: 'text', text: prompt }], candidateText);
   return {
     text, checkedParts: [],
-    origin: 'on_device', ms, bytesSent: 0,
+    origin, ms, bytesSent: 0,
   };
 }
 
@@ -367,7 +357,7 @@ function isOffline(e: unknown): boolean {
 
 function build(
   proposal: Accepted, provenance: Pick<ServiceDecision, 'origin' | 'ms' | 'bytesSent'>,
-  checkedParts: readonly string[], input: DecisionInput, docs: readonly PackDocument[], verified: readonly DocCitation[], offline: boolean,
+  checkedParts: readonly string[], input: DecisionInput, docs: readonly PackDocument[], offline: boolean,
 ): ServiceDecision {
   const { kind, action, warranty, missingEvidence } = proposal;
   const prefix = offline ? OFFLINE_NOTICE + '. ' : '';
@@ -381,11 +371,11 @@ function build(
   };
   // The action source goes through the same check, so its page comes from the page text and a quote
   // that is no longer in the document is not shown.
-  const actionCitation = action ? checkedCitation(action.source, docs, verified) : null;
+  const actionCitation = action ? checkedCitation(action.source, docs) : null;
   add(actionCitation);
   // A threshold is compared only when its quote is confirmed in the manual; it never blocks the decision.
   const findings = (action ? checkThresholds(action, input.readings ?? []) : []).filter(({ threshold }) => {
-    const cited = checkedCitation({ docId: action!.source.docId, pdfPage: threshold.source.pdfPage, quote: threshold.source.quote }, docs, verified);
+    const cited = checkedCitation({ docId: action!.source.docId, pdfPage: threshold.source.pdfPage, quote: threshold.source.quote }, docs);
     if (cited?.pdfPage !== threshold.source.pdfPage) return false;
     add(cited);
     return true;
@@ -427,20 +417,8 @@ const WARRANTY_WORD = /(?<![\p{L}\p{M}\p{N}])(?:warranty|warranties|guarantee|gu
 const NO_CLAUSE_NOTE = 'No warranty clause confirms this case, so no warranty claim is filed. Ask the network to review it.';
 const CITATION_CORRECTION = `Check the catalogue action and supporting citations. For fix_on_site choose an approved catalogue action, otherwise escalate. Answer again: copy every quote verbatim from the page you cite, give docId, pdfPage and the quote of the clause for any warranty status other than NEEDS_REVIEW, or use NEEDS_REVIEW.`;
 
-/** Threshold quotes are part of approved actions, so they count as verified like the action source. */
-function verifiedQuotes(catalogue: readonly FieldAction[]): DocCitation[] {
-  return catalogue.flatMap((a) => [a.source, ...(a.thresholds ?? []).map((t) => ({ ...a.source, ...t.source }))]);
-}
-
-/**
- * The clause behind a warranty position: a quote of at least {@link MIN_CLAUSE_GRAPHEMES} source graphemes copied
- * verbatim from the page text of a pack document, on a page that names warranty or coverage: the stated
- * page, or else the page where it is. The technician judges what it says. Any document kind counts, because
- * some manuals carry the warranty terms as a section. A document without page text never counts, not even
- * with a quote the network verified.
- */
-function warrantyClause(w: { docId: unknown; quote: unknown; pdfPage: unknown }, docs: readonly PackDocument[]): { pdfPage: number; quote: string } | null {
-  const doc = docs.find((d) => d.entry.id === w.docId);
+function warrantyClause(w: { docId: unknown; quote: unknown; pdfPage: unknown }, docs: readonly PackDocument[]) {
+  const doc = docs.find(d => d.entry.id === w.docId);
   if (!doc?.pages || hasForbiddenText(w.quote) || typeof w.quote !== 'string') return null;
   if (isBlank(w.quote)) return null;
   const match = pageQuote(doc.pages, w.quote, w.pdfPage, (page) => !hasForbiddenText(page) && WARRANTY_WORD.test(normalizeText(page)));
@@ -451,7 +429,7 @@ interface AcceptanceContext {
   input: DecisionInput;
   target: DocTarget;
   docs: readonly PackDocument[];
-  verified: readonly DocCitation[];
+  catalogue: readonly FieldAction[];
   offline: boolean;
 }
 
@@ -471,9 +449,10 @@ export function acceptProposal(raw: unknown, ctx: AcceptanceContext): { ok: true
   if (!object(raw) || !member(DECISION_KINDS, raw.kind) || !nonblank(raw.summary)) return invalid('Invalid decision or summary.');
   const { kind, fieldActionId } = raw;
   if (kind === 'stop') return invalid('No approved stop rule matched.');
-  const action = ctx.input.actions.find(item => item.id === fieldActionId) ?? null;
+  const action = ctx.catalogue.find(item => item.id === fieldActionId) ?? null;
   if (kind === 'fix_on_site') {
-    if (!action || !approvedForDevice(action, ctx.input, ctx.target)) return invalid('Unknown repair action.');
+    if (!action) return invalid('Unknown repair action.');
+    if (!checkedCitation(action.source, ctx.docs)) return invalid('Missing action citation.');
     const gaps = eligibilityGaps(ctx.input.technician, action, ctx.input.now.slice(0, 10));
     if (gaps.length) return { ok: false, reasons: gaps };
   } else if (fieldActionId !== null) return invalid('Unexpected repair action.');
@@ -491,7 +470,7 @@ export function acceptProposal(raw: unknown, ctx: AcceptanceContext): { ok: true
     for (const c of raw.citations) {
       if (!object(c) || !validIdentifier(c.docId) || !nonblank(c.quote)
         || !validPage(c.pdfPage, ctx.docs.find(doc => doc.entry.id === c.docId))) return invalid('Invalid citation fields.');
-      const citation = checkedCitation({ docId: c.docId, pdfPage: c.pdfPage, quote: c.quote }, ctx.docs, ctx.verified);
+      const citation = checkedCitation({ docId: c.docId, pdfPage: c.pdfPage, quote: c.quote }, ctx.docs);
       if (!citation) return invalid('the model quoted text that is not in the pack documentation.');
       citations.push(citation);
     }
@@ -524,9 +503,9 @@ function decisionSummary(
 /** Rebuild display fields from the current approved catalogue and independently checked pages. */
 export function restoreDecision(stored: ServiceDecision, input: DecisionInput): ServiceDecision | null {
   const target = targetOf(input.payload, input);
-  const catalogue = input.actions.filter(action => approvedForDevice(action, input, target));
+  const gate = assess(input, target);
+  const catalogue = gate.actions;
   const docs = packDocs(input, target);
-  const verified = verifiedQuotes(catalogue);
   const offline = stored.origin === 'on_device';
   const w = stored.warranty;
   const matching = w.quote === null ? [] : docs.filter(doc => warrantyClause({ ...w, docId: doc.entry.id }, [doc]));
@@ -536,13 +515,13 @@ export function restoreDecision(stored: ServiceDecision, input: DecisionInput): 
     warranty: { status: w.status, reason: 'Review', pdfPage: w.pdfPage, quote: w.quote,
       docId: matching.length === 1 ? matching[0].entry.id : null },
   };
-  const result = acceptProposal(raw, { input, target, docs, verified, offline });
+  const result = acceptProposal(raw, { input, catalogue, target, docs, offline });
   if (!result.ok) return null;
   if (stored.partsAvailability.some(part => !validIdentifier(part.partNumber))) return null;
   const parts = stored.partsAvailability.map(part => part.partNumber)
     .flatMap(number => stockNumber(input, number) ?? []);
   return build(result.proposal, { origin: stored.origin, ms: stored.ms, bytesSent: stored.bytesSent },
-    parts, { ...input, now: stored.decidedAt }, docs, verified, offline);
+    parts, { ...input, now: stored.decidedAt }, docs, offline);
 }
 
 // ---- Entry point.
@@ -560,17 +539,14 @@ export async function decideOnSite(input: DecisionInput, deps: DecisionDeps = de
   const target = targetOf(payload, input);
   const docs = packDocs(input, target);
   const online = deps.online();
-  const stopped = stopView(
-    { origin: 'manual', ms: 0, bytesSent: 0, decidedAt: input.now, offline: !online },
-    { packId: input.pack.id, packVersion: input.pack.version, symptom: payload.card.symptom, severity: payload.card.severity, errorCodes: input.errorCodes ?? [] },
-    stopDocuments(input.pack.docIds, input.library, target, docs), input.stopRulePacks,
-  );
-  if (stopped) {
-    return { decision: parse(ServiceDecisionSpec, stopped, '$decision'), offline: !online, notice: online ? null : OFFLINE_NOTICE };
+  const gate = assess(input, target);
+  if (gate.repairBlocked) {
+    const context = { origin: 'manual' as const, ms: 0, bytesSent: 0, decidedAt: input.now, offline: !online };
+    const decision = verdictView(context, payload.card.symptom, gate.verdict, stopDocuments(input.pack.docIds, input.library, target, docs))
+      ?? reviewView(context, payload.card.symptom, 'Ask the network to review this case.', input.storedStop ? 'stop' : 'escalate', input.localStopIds);
+    return { decision, offline: !online, notice: online ? null : OFFLINE_NOTICE };
   }
-
-  const catalogue = input.actions.filter(action => approvedForDevice(action, input, target));
-  const verified = verifiedQuotes(catalogue);
+  const catalogue = gate.actions;
 
   let offline = !online;
   let ms = 0;
@@ -596,11 +572,11 @@ export async function decideOnSite(input: DecisionInput, deps: DecisionDeps = de
     ms += attempt.ms;
     bytesSent += attempt.bytesSent;
     const raw = parseProposal(attempt.text);
-    const accepted = acceptProposal(raw, { input, target, docs, verified, offline });
+    const accepted = acceptProposal(raw, { input, catalogue, target, docs, offline });
     const provenance = { origin: attempt.origin, ms, bytesSent };
     if (!accepted.ok && index === 0) continue;
     const decision = accepted.ok
-      ? build(accepted.proposal, provenance, attempt.checkedParts, input, docs, verified, offline)
+      ? build(accepted.proposal, provenance, attempt.checkedParts, input, docs, offline)
       : reviewView({ ...provenance, offline, decidedAt: input.now }, payload.card.symptom, NO_CITATION + ': ' + accepted.reasons.join(', '));
     return { decision, offline, notice: offline ? OFFLINE_NOTICE : null };
   }

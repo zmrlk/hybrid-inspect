@@ -19,11 +19,12 @@ function linked(record: Pick<ActiveCaseDraft, 'visitId' | 'workOrderId' | 'devic
 }
 
 /** Today uses the visit id until there is a case. Every link must resolve within the technician's assignment. */
-export async function readVisitCase(app: AppContext): Promise<VisitCase | null> {
+export async function readVisitCase(app: AppContext, loadedDraft?: ActiveCaseDraft | null): Promise<VisitCase | null> {
   const { repo, activeCaseId: id, technicianId } = app;
   if (!technicianId) return null;
   const [shared = null] = await repo.list('cases', { technicianId, id });
-  const draft = shared ? null : await app.drafts.load(id);
+  if (shared && !shared.visitId) return null;
+  const draft = loadedDraft === undefined ? (shared ? null : await app.drafts.load(id)) : loadedDraft;
   const visitId = shared?.visitId ?? draft?.visitId ?? id;
   const [visit] = await repo.list('visits', { technicianId, id: visitId });
   if (!visit) return null;

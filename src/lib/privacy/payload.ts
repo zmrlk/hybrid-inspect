@@ -1,10 +1,13 @@
 import { SEVERITIES, type ApprovedPayload, type MaskBox, type PrivacyCheck, type ServiceCard } from '../contracts';
+import demoCustomerNames from '../../data/demo-session/customerNames.json';
+import { normalizeText } from '../../domain/text';
+import { privacyStrings } from './strings';
 import { applyMasks } from '../redaction/mask';
 
 /** The only card fields that may leave the device; anything else blocks approval. */
 export const PAYLOAD_CARD_FIELDS = ['equipment', 'serialNumber', 'symptom', 'workDone', 'nextStep', 'severity'] as const;
 
-export type ContactKind = 'phone' | 'email' | 'address';
+export type ContactKind = 'name' | 'phone' | 'email' | 'address';
 export interface ContactFinding { field: keyof ServiceCard; kind: ContactKind }
 
 export type RejectionReason = 'unmasked_image' | 'unknown_field' | 'invalid_card' | 'contact_data' | 'changed_after_approval';
@@ -53,8 +56,7 @@ export function maskCount(image: Blob): number {
   return masked.get(image) ?? 0;
 }
 
-// ponytail: pattern heuristics for common phone, e-mail and street formats; the local model's
-// privacy check covers the rest, and a missed format needs one more pattern here.
+// These patterns also apply when no local model is available.
 const CONTACT_PATTERNS: [ContactKind, RegExp][] = [
   ['email', /[^\s@]+@[^\s@]+\.[a-z]{2,}/i],
   ['phone', /(?<![\p{L}\d-])\+?\d(?:[\s().-]?\d){8,14}(?![\p{L}\d])/u],
@@ -64,17 +66,42 @@ const CONTACT_PATTERNS: [ContactKind, RegExp][] = [
   ['address', /\b\d{2}-\d{3}\s+\p{Lu}\p{Ll}+/u],
 ];
 
+const words = (value: string) => normalizeText(value).match(/[\p{L}\p{M}\p{N}]+/gu)?.join(' ') ?? '';
+const bundledNames = Object.values(demoCustomerNames);
+
+/** Local contact-data check shared by card approval and questions that may reach the cloud. */
+export function contactKinds(text: string, customerNames: readonly string[] = []): ContactKind[] {
+  const kinds = new Set(CONTACT_PATTERNS.filter(([, pattern]) => pattern.test(text)).map(([kind]) => kind));
+  const content = ' ' + words(text) + ' ';
+  for (const name of [...bundledNames, ...customerNames]) {
+    // Directory labels may include a separate contact in parentheses.
+    const aliases = name.split(/[()]/);
+    if (aliases.some(alias => {
+      const key = words(alias);
+      return key && content.includes(' ' + key + ' ');
+    })) {
+      kinds.add('name');
+      break;
+    }
+  }
+  return [...kinds];
+}
+
 /** Deterministic contact-data check over the card's text fields, run next to the model's own review. */
-export function findContactData(card: ServiceCard): ContactFinding[] {
+export function findContactData(card: ServiceCard, customerNames?: readonly string[]): ContactFinding[] {
   const findings: ContactFinding[] = [];
   for (const field of PAYLOAD_CARD_FIELDS) {
     const value = card[field];
     if (field === 'severity' || typeof value !== 'string') continue;
-    for (const [kind, pattern] of CONTACT_PATTERNS) {
-      if (pattern.test(value) && !findings.some((f) => f.field === field && f.kind === kind)) findings.push({ field, kind });
-    }
+    for (const kind of contactKinds(value, customerNames)) findings.push({ field, kind });
   }
   return findings;
+}
+
+/** Throws with field names and finding kinds only; the matched customer data stays on the device. */
+export function assertCardPrivacy(card: ServiceCard, customerNames?: readonly string[]): void {
+  const findings = findContactData(card, customerNames);
+  if (findings.length) throw new PayloadRejectedError('contact_data', privacyStrings.privateCard, findings);
 }
 
 function toCard(input: unknown): ServiceCard {
@@ -116,15 +143,13 @@ export async function buildApprovedPayload(
   maskedImage: Blob,
   now: Date = new Date(),
   privacyCheck: PrivacyCheck = 'model_clean',
+  customerNames?: readonly string[],
 ): Promise<ApprovedPayload> {
   if (!isMaskedExport(maskedImage)) {
     throw new PayloadRejectedError('unmasked_image', 'Only the masked export can be sent to the cloud.');
   }
   const clean = toCard(card);
-  const findings = findContactData(clean);
-  if (findings.length > 0) {
-    throw new PayloadRejectedError('contact_data', 'Remove phone numbers, e-mail addresses and street addresses from the card.', findings);
-  }
+  assertCardPrivacy(clean, customerNames);
   const imageSha256 = await sha256Hex(await maskedImage.arrayBuffer());
   return Object.freeze({
     version: await versionOf(imageSha256, clean),

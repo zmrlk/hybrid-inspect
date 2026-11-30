@@ -7,7 +7,7 @@ import priceList from './price-list.json';
 /*
  * The technician's back office, run by Gemini Nano on this device only (ONLY_ON_DEVICE through
  * `src/lib/ai/onDevice.ts`). Prompts carry the device, the fault and the technician's own notes,
- * never the customer's name, phone or address. The model proposes text, catalog ids and a date;
+ * including private contact and payment details only for the visit split. The model proposes text, catalog ids and a date;
  * prices, totals, payment and dates are decided in code and confirmed by the technician.
  * Without the local model every task returns a manual result computed by code.
  */
@@ -35,13 +35,13 @@ async function prepareIfNeeded() {
   if (status === 'downloadable' || status === 'downloading') await prepareLocalModel(() => {});
 }
 
-async function run<T>(schema: object, prompt: string, parse: (value: unknown) => T, fallback: () => T, deps: BackofficeDeps): Promise<BackofficeRun<T>> {
+export async function runBackoffice<T>(schema: object, prompt: string, parse: (value: unknown) => T, fallback: () => T, deps: BackofficeDeps): Promise<BackofficeRun<T>> {
   const started = performance.now();
   try {
     await (deps.prepare ?? prepareIfNeeded)();
     const model = (deps.model ?? onDeviceModel)(schema) as GenerativeModel;
     const answer = await generateOnDevice(model, [{ type: 'text', text: prompt }]);
-    return { data: parse(JSON.parse(answer.text)), origin: 'on_device', ms: answer.ms, error: null };
+    return { data: parse(JSON.parse(answer.text)), origin: answer.origin, ms: answer.ms, error: null };
   } catch (e) {
     return { data: fallback(), origin: 'manual', ms: Math.round(performance.now() - started), error: e instanceof Error ? e.message : String(e) };
   }
@@ -105,7 +105,7 @@ export function draftNote(input: NoteInput, deps: BackofficeDeps = {}): Promise<
     `FACTS: """${facts}"""`,
     'Answer in JSON: {"note": "..."}',
   ].join('\n');
-  return run(NOTE_SCHEMA, prompt, (value) => {
+  return runBackoffice(NOTE_SCHEMA, prompt, (value) => {
     const note = text(field(value, '$').note, '$.note', NOTE_MAX);
     if (!note) throw new Error('$.note: empty');
     assertNumbersFrom(note, facts);
@@ -155,7 +155,7 @@ export function quoteFromCatalog(input: QuoteInput, deps: BackofficeDeps = {}, c
     `VISIT: """${[input.device, input.fault, input.note].filter(Boolean).join('\n')}"""`,
     'Answer in JSON: {"lines": [{"id": "...", "qty": 1}]}',
   ].join('\n');
-  return run(schema, prompt, (value) => {
+  return runBackoffice(schema, prompt, (value) => {
     const lines = field(value, '$').lines;
     if (!Array.isArray(lines)) throw new Error('$.lines: expected array');
     return priceLines(lines.map((l) => {
@@ -216,7 +216,7 @@ export function suggestFollowUp(note: string, today: string, deps: BackofficeDep
     DATA_ONLY,
     `NOTE: """${note}"""`,
   ].join('\n');
-  return run(FOLLOW_UP_SCHEMA, prompt, (value) => {
+  return runBackoffice(FOLLOW_UP_SCHEMA, prompt, (value) => {
     const answer = field(value, '$');
     if (answer.needed !== true) return null;
     const weekday = typeof answer.weekday === 'string' ? answer.weekday : null;
@@ -242,7 +242,7 @@ export function summarizeDay(facts: string[], deps: BackofficeDeps = {}): Promis
     `FACTS: """${source}"""`,
     'Answer in JSON: {"summary": "..."}',
   ].join('\n');
-  return run(SUMMARY_SCHEMA, prompt, (value) => {
+  return runBackoffice(SUMMARY_SCHEMA, prompt, (value) => {
     const summary = text(field(value, '$').summary, '$.summary', SUMMARY_MAX);
     if (!summary) throw new Error('$.summary: empty');
     assertNumbersFrom(summary, source);

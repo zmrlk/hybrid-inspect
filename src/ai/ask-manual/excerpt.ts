@@ -1,8 +1,8 @@
 import { GoogleAIBackend, InferenceMode, getAI, getGenerativeModel, type GenerativeModel } from 'firebase/ai';
-import { sourceRejection, type DocTarget } from '../../domain/docs/library';
-import type { DocAnswer, DocLibraryEntry } from '../../domain/records';
+import { sourceRejection } from '../../domain/docs/library';
+import type { DocAnswer } from '../../domain/records';
 import { CREATE_OPTIONS } from '../../lib/ai/onDevice';
-import { citedPassage, NOT_FOUND, type AskManualResult } from './answer';
+import { checkedQuestion, citedPassage, NOT_FOUND, type AskManualInput, type AskManualResult } from './answer';
 
 export const DEFAULT_EXCERPT_CLOUD_MODEL = 'gemini-3.5-flash-lite';
 /** Longer questions go to the cloud with the whole PDF; Gemini Nano gets short questions over a few pages. */
@@ -68,10 +68,7 @@ export async function createExcerptModel(modelName = DEFAULT_EXCERPT_CLOUD_MODEL
   });
 }
 
-export interface ExcerptInput {
-  question: string;
-  entry: DocLibraryEntry;
-  target: DocTarget;
+export interface ExcerptInput extends AskManualInput {
   /** Page texts of `entry`, page 1 first. */
   pages: readonly string[];
 }
@@ -82,11 +79,10 @@ export interface ExcerptInput {
  * the result carries `NOT_FOUND`. No page in common means no model call.
  */
 export async function askExcerpt(
-  { question, entry, target, pages }: ExcerptInput,
+  { question, customerNames, entry, target, pages }: ExcerptInput,
   model: Pick<GenerativeModel, 'generateContent'>,
 ): Promise<AskManualResult> {
-  const q = question.trim();
-  if (!q) throw new Error('question is empty');
+  const q = checkedQuestion(question, customerNames);
   const base: DocAnswer = {
     question: q, answer: NOT_FOUND, citations: [], outsideLibrary: false, searchEntryPoint: null,
     webSearchQueries: [], urlsRead: [], origin: 'manual', ms: 0, bytesSent: 0,

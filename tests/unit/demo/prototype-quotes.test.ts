@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { DevicePack, DocLibraryEntry } from '../../../src/domain';
 import { sourceRejection } from '../../../src/domain/docs/library';
-import { citationRejection } from '../../../src/ai/ask-manual/answer';
+import { packEvidence } from '../../../src/ai/decision/evidence';
 import { splitPages } from '../../../src/lib/cloud/warranty';
 
 // Citations shown by the accepted prototype (design/gemini, MOJE-230) on screens T05, T06, N02 and L03.
@@ -27,13 +27,14 @@ describe('prototype citations', () => {
     expect(prototype).toContain(quote);
   });
 
-  it.each(QUOTES)('$screens: "$quote" passes the citation gate on page $page of the $pack library document', ({ pack, page, quote }) => {
+  it.each(QUOTES)('$screens: "$quote" passes the citation gate on page $page of the $pack library document', async ({ pack, page, quote }) => {
     const { DocLibraryEntry: docs, DevicePack: [devicePack] } = readJson(`public/demo/${pack}/pack.json`);
     const target = { networkId: docs[0].networkId, manufacturer: devicePack.manufacturer, model: devicePack.models[0] };
     const entry = docs.find((d) => pagesOf(d)[page - 1]?.includes(quote))!;
     expect(entry, `no library page text holds the quote on page ${page}`).toBeDefined();
     expect(sourceRejection(entry, target)).toBeNull();
-    expect(citationRejection({ found: true, answer: quote, pdfPage: page, quote }, pagesOf(entry))).toBeNull();
+    const evidence = await packEvidence([entry], async document => pagesOf(document));
+    expect(evidence.citation({ pdfPage: page, quote })).toMatchObject({ docId: entry.id, pdfPage: page, quote });
   });
 
   it('keeps the Halvorn warranty copy used by the cloud warranty check in step with the pack', () => {

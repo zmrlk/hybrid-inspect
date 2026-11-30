@@ -143,3 +143,24 @@ test('the Polish case links retain their language and device context', async ({ 
   await page.getByRole('link', { name: 'Nowe zlecenie' }).click();
   await expect(page.getByRole('dialog', { name: 'Nowe zlecenie' })).toBeVisible();
 });
+
+test('two dispatch tabs assigning the same order show one visit in both queues', async ({ page, context }) => {
+  await open(page, '/network/dispatch?new');
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('radio').first().check();
+  await sheet.getByRole('textbox', { name: 'Street and number' }).fill('8 Sample Street');
+  await sheet.getByRole('textbox', { name: 'Postal code' }).fill('00-009');
+  await sheet.getByRole('textbox', { name: 'City' }).fill('Sampleton');
+  await sheet.getByRole('textbox', { name: 'Symptom' }).fill('Concurrent local assignment');
+  await sheet.getByRole('radio', { name: /Leave unassigned/ }).check();
+  await sheet.getByRole('button', { name: 'Create work order' }).click();
+  const peer = await context.newPage();
+  await open(peer, '/network/dispatch');
+  const rows = [page, peer].map(p => p.getByRole('listitem').filter({ hasText: 'Concurrent local assignment' }));
+  for (const row of rows) await row.getByRole('button', { name: 'Assign' }).click();
+  const forms = [page, peer].map(p => p.getByRole('dialog'));
+  await Promise.all(forms.map(form => form.getByRole('button', { name: 'Plan visit' }).click()));
+  await expect.poll(async () => (await Promise.all(forms.map(form => form.getByRole('alert').count())))
+    .reduce((total, count) => total + count, 0)).toBe(1);
+  for (const row of rows) await expect(row).toContainText('Visit 1 · Planned');
+});

@@ -54,7 +54,7 @@ export const pl: Translation<typeof en> = {
   'role.switcher': 'Rola w demo',
 
   'ai.source.on_device': 'Na urządzeniu',
-  'ai.source.in_cloud': 'Chmura',
+  'ai.source.in_cloud': 'W chmurze',
   'ai.source.manual': 'Ręcznie',
   'ai.source.demo_fixture': 'Dane demo',
   'ai.bytesSent': (amount) => `wysłano ${amount}`,
@@ -70,6 +70,7 @@ export const pl: Translation<typeof en> = {
   'ui.activeCase.active': (caseId, model) => `W toku · ${caseId} · ${model}`,
   'ui.activeCase.resume': 'Wróć do sprawy →',
   'ui.bottomBar.unread': (label, n) => `${label}, nieprzeczytane: ${n}`,
+  'ui.citation.page': (page) => `s. ${page}`,
   'ui.caseCard.label': (caseId) => `Bieżąca sprawa ${caseId}`,
   'ui.caseCard.open': (caseId, model) => `Otwórz ${caseId} · ${model}`,
   'ui.caseCard.stop': 'STOP:',

@@ -65,7 +65,7 @@ export type CheckStep = 'review' | 'privacy' | 'nameplate';
  */
 export async function checkOriginal(draft: ActiveCaseDraft, image: Blob, onStep?: (step: CheckStep, done: boolean) => void) {
   const started = performance.now();
-  const { data, origin, bytesSent } = await reviewLocally(image, draft.note, {
+  const { data, origin } = await reviewLocally(image, draft.note, {
     onCall: (call, done) => { if (call !== 'presence') onStep?.(call, done); },
   });
   let nameplateNote: string;
@@ -91,5 +91,5 @@ export async function checkOriginal(draft: ActiveCaseDraft, image: Blob, onStep?
     nameplateNote = s.nameplateFailed;
   }
   const card = withDisplayCode(mergeCard(draft.card, draft.review, review.card), errorCode);
-  return { review: { ...review, source: 'on_device' as const }, origin, ms: Math.round(performance.now() - started), bytesSent: bytesSent ?? 0, nameplateNote, plateCell, errorCode, card };
+  return { review: { ...review, source: origin === 'on_device' ? origin : undefined }, origin, ms: Math.round(performance.now() - started), nameplateNote, plateCell, errorCode, card };
 }

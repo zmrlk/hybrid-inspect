@@ -1,3 +1,6 @@
+import { packEvidence } from '../../../ai/decision/evidence';
+import { loadPageTexts } from '../../../ai/ask-manual/answer';
+import { cataloguePageExists } from '../../../ai/decision/catalogue';
 import { strings as s } from './strings';
 import { writable } from 'svelte/store';
 import type { AppContext } from '../../../app/context.svelte';
@@ -32,11 +35,15 @@ export const packModels = (a: FieldAction, packs: readonly DevicePack[]) =>
  * Why the draft cannot be released to the field catalogue, or null when it can: it must be a draft,
  * quote the manual and cite a verified library document of a model in its pack.
  */
-export function approvalBlock(action: FieldAction, docs: readonly DocLibraryEntry[], packs: readonly DevicePack[], networkId: string): string | null {
+function metadataBlock(action: FieldAction, docs: readonly DocLibraryEntry[], packs: readonly DevicePack[], networkId: string): string | null {
   if (action.status !== 'ai_draft') return s.notDraft(actionCode(action), action.status === 'approved');
   if (!action.source.quote.trim()) return s.noQuote(actionCode(action));
   const pack = packs.find((p) => p.id === action.packId);
   if (!pack) return s.noPack(actionCode(action));
+  const entry = docs.find(d => d.id === action.source.docId);
+  if (!entry) return s.missingDoc;
+  if (entry.source !== 'library' || entry.status !== 'verified') return s.unverified(entry.title);
+  if (!cataloguePageExists(action, pack.docIds, entry)) return s.pageOutsidePack;
   for (const model of pack.models) {
     try {
       checkActionSource(action, docs, { networkId, manufacturer: pack.manufacturer, model });
@@ -45,10 +52,16 @@ export function approvalBlock(action: FieldAction, docs: readonly DocLibraryEntr
       // Another model of the pack may still be covered by the cited document.
     }
   }
-  const cited = docs.find((d) => d.id === action.source.docId);
-  if (!cited) return s.missingDoc;
-  if (cited.source !== 'library' || cited.status !== 'verified') return s.unverified(cited.title);
-  return s.outside(cited.title, pack.models.join(', '));
+  return s.outside(entry.title, pack.models.join(', '));
+}
+
+export async function approvalBlock(action: FieldAction, docs: readonly DocLibraryEntry[], packs: readonly DevicePack[], networkId: string) {
+  const reason = metadataBlock(action, docs, packs, networkId);
+  if (reason) return reason;
+  const evidence = await packEvidence(docs.filter(doc => doc.id === action.source.docId), loadPageTexts);
+  const [checked] = evidence.verifyAction(action);
+  if (!checked || checked.thresholds?.length !== action.thresholds?.length) return s.noQuote(actionCode(action));
+  return null;
 }
 
 /** The knowledge engineer's library: live documents, field actions and packs of the member's network. */
@@ -98,7 +111,7 @@ export function openLibrary(app: Scope) {
       await repo.put('docLibrary', verifyDoc(doc, session.uid, permissions(), now()));
     },
     async approve(action: FieldAction, view: LibraryView) {
-      const reason = approvalBlock(action, view.docs, view.packs, networkId);
+      const reason = await approvalBlock(action, view.docs, view.packs, networkId);
       if (reason) throw new Error(reason);
       await move(action, 'approved', { approvedBy: { engineerId: session.uid, at: now() } });
     },

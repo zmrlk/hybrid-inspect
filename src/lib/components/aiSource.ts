@@ -1,5 +1,15 @@
 import type { AiOrigin } from '../contracts';
-import { locale, t } from '../i18n/index.svelte';
+import { defineStrings, locale, t } from '../i18n/index.svelte';
+
+const upload = defineStrings({
+  en: { uploaded: (amount: string) => amount + ' uploaded', unknown: 'Upload size unavailable' },
+  pl: { uploaded: (amount: string) => 'Przesłano ' + amount, unknown: 'Rozmiar wysyłki niedostępny' },
+});
+
+/** Exact request-body bytes for comparison with the browser network log. */
+export function photoUploadLabel(bytes: number | null): string {
+  return bytes === null ? upload.unknown : upload.uploaded(t('ai.bytes', bytes));
+}
 
 /** The only way the UI names an AI source: derived from `AiRun.origin`, never set by a screen. */
 export function sourceLabel(origin: AiOrigin): string {
