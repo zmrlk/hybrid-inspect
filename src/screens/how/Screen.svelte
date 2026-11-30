@@ -7,10 +7,10 @@
 
   const app = useApp();
   const sections = [
-    { title: 'local', rows: [['review', 'reviewText', 'check'], ['job', 'jobText', 'job'], ['log', 'logText', 'device/sanitize']] },
+    { title: 'local', rows: [['nameplate', 'nameplateText', 'customers'], ['review', 'reviewText', 'check'], ['job', 'jobText', 'job'], ['log', 'logText', 'device/sanitize']] },
     { title: 'privacy', rows: [['approve', 'approveText', 'approve'], ['location', 'locationText', 'customers']] },
-    { title: 'cloud', rows: [['decision', 'decisionText', 'decision'], ['manual', 'manualText', 'docs']] },
-    { title: 'rules', rows: [['stop', 'stopText', 'decision']] },
+    { title: 'cloud', rows: [['manual', 'manualText', 'docs'], ['decision', 'decisionText', 'decision']] },
+    { title: 'rules', rows: [['stop', 'stopText', 'decision'], ['badge', 'badgeText', 'check']] },
   ] as const;
 
   function openExample(event: MouseEvent) {

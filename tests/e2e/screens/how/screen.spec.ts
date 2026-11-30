@@ -13,6 +13,8 @@ for (const width of [390, 1440]) {
     await expect(title).toBeVisible();
     await expect(page.getByRole('heading', { level: 2 })).toHaveCount(4);
     await expect(page.getByRole('link', { name: /Look up an address/ })).toContainText('Nominatim');
+    await expect(page.getByRole('link', { name: /^Read the nameplate/ })).toContainText('serial number');
+    await expect(page.getByRole('link', { name: /^Read the source badge/ })).toContainText('Manual');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     if (process.env.HOW_SCREENSHOTS) {
       await page.screenshot({ path: join(process.env.HOW_SCREENSHOTS, `how-${width}.png`), fullPage: true });
