@@ -24,18 +24,19 @@ export type Urgency = (typeof URGENCIES)[number];
  * - `empty`: the approved card has nothing to summarize, so no model was called.
  * - `triaged`: a model answered; `origin` is the SDK `inferenceSource` of that answer.
  * - `failed`: both the preferred and the cloud model failed; the case stays in the queue unsummarized.
+ * - `manual`: no on-device model, so urgency comes from the pack stop rules at once, without a model call.
  *
  * `urgencyFrom: 'stop_rule'` means a pack stop rule fired, which always makes the case urgent,
  * whatever the model said.
  */
 export interface QueueTriage {
   caseId: string;
-  state: 'empty' | 'triaged' | 'failed';
+  state: 'empty' | 'triaged' | 'failed' | 'manual';
   urgency: Urgency | null;
-  urgencyFrom: 'stop_rule' | 'model' | null;
+  urgencyFrom: 'stop_rule' | 'model' | 'rules' | null;
   reason: string | null;
   summary: string | null;
-  origin: 'on_device' | 'in_cloud' | null;
+  origin: 'on_device' | 'in_cloud' | 'manual' | null;
   ms: number;
   /** UTF-8 size of request bodies that reached the cloud; 0 when the answer came from the device. */
   bytesSent: number;
@@ -193,6 +194,10 @@ export async function triageCase(
   };
   if (stops.length) Object.assign(base, { urgency: 'urgent', urgencyFrom: 'stop_rule', reason: `Stop rule: ${stops.join(', ')}` });
   if (isEmptyCase(c)) return base;
+  if (localModel !== 'available') {
+    return { ...base, state: 'manual', urgency: base.urgency ?? 'normal', urgencyFrom: base.urgencyFrom ?? 'rules',
+      reason: base.reason ?? 'No stop rule matched the approved card.', origin: 'manual' };
+  }
 
   const prompt = triagePrompt(c);
   const errors: string[] = [];

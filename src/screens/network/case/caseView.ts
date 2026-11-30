@@ -1,3 +1,4 @@
+import { PAYLOAD_CARD_FIELDS } from '../../../lib/privacy/payload';
 import { strings as s } from './strings';
 import type { SharedCase } from '../../../domain';
 import { sourceLabel } from '../../../lib/components/aiSource';
@@ -41,7 +42,7 @@ export function received(c: SharedCase): string {
     .filter(Boolean).join(', ');
   return [
     c.payload.imageStored ? s.jpeg(c.payload.maskCount) : null,
-    s.fields(fields),
+    s.fields(fields, PAYLOAD_CARD_FIELDS.length),
     siteFields ? s.siteFields(siteFields) : null,
   ].filter(Boolean).join(' + ');
 }

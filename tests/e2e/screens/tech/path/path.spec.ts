@@ -127,6 +127,8 @@ for (const width of [390, 1440]) {
 
     await gotoHash('/');
     await link('Service Network · 1440').click();
+    await expect(page.locator('main')).not.toContainText('Checking priority…');
+    await expect(page.getByRole('link', { name: /^Open case C-\d+ →$/ })).toHaveAttribute('href', new RegExp(caseId));
     const row = page.locator(`a[aria-label^="Open "][href*="${caseId}"]`).first();
     await row.scrollIntoViewIfNeeded();
     await shot('network-queue');
@@ -147,6 +149,12 @@ for (const width of [390, 1440]) {
     await expect(page.locator('.thread')).toContainText(answer);
     await expect(page.locator('.thread')).toContainText('Velqorvex WV-7 service manual');
     await shot('messages-reply');
+    const last = page.locator('.thread li').last();
+    await last.evaluate(el => el.scrollIntoView({ block: 'end' }));
+    const [box, nav] = await Promise.all([last.boundingBox(), page.getByRole('navigation', { name: 'Technician' }).boundingBox()]);
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(nav!.y);
+    await shot('messages-reply-end');
     await gotoHash('/tech/job');
     await expect(page.locator('main')).toContainText(answer);
     await shot('job-reply');
