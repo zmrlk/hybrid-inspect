@@ -74,7 +74,7 @@ export function deviceChronology(source: DeviceHistorySource, viewer: HistoryVie
     });
   }
   for (const c of source.cases) {
-    if (!c.decision || c.deviceId !== device.id || !orders.has(c.workOrderId) || !sequenceOf.has(c.visitId)) continue;
+    if (!c.visitId || !c.workOrderId || !c.decision || c.deviceId !== device.id || !orders.has(c.workOrderId) || !sequenceOf.has(c.visitId)) continue;
     const work = c.payload.card.workDone ? ` Work done: ${c.payload.card.workDone}.` : '';
     events.push({
       at: c.decision.decidedAt, kind: 'decision', text: `Decision ${c.decision.kind}: ${c.decision.summary}.${work}`,

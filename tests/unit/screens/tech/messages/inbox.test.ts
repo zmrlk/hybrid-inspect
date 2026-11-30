@@ -56,7 +56,7 @@ it.each(['tech@example.invalid', '+1 555 010 1234', '10 Example Street', ' ', 'x
 
 it('blocks the work order contact when the technician sends a message', async () => {
   const record = (await repo.get('cases', caseId))!;
-  const order = (await repo.get('workOrders', record.workOrderId))!;
+  const order = (await repo.get('workOrders', record.workOrderId!))!;
   await repo.put('workOrders', { ...order, site: { addressLine: '20 Example Lane', postalCode: '00-001', city: 'Sampleton', contactPhone: null, accessNotes: null, contactName: 'Example Training Contact' } });
   const draft = composer();
   draft.edit('Update for Example Training Contact.');

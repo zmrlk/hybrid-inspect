@@ -23,6 +23,7 @@ export async function readVisitCase(app: AppContext, loadedDraft?: ActiveCaseDra
   const { repo, activeCaseId: id, technicianId } = app;
   if (!technicianId) return null;
   const [shared = null] = await repo.list('cases', { technicianId, id });
+  if (shared && !shared.visitId) return null;
   const draft = loadedDraft === undefined ? (shared ? null : await app.drafts.load(id)) : loadedDraft;
   const visitId = shared?.visitId ?? draft?.visitId ?? id;
   const [visit] = await repo.list('visits', { technicianId, id: visitId });

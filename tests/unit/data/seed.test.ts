@@ -209,7 +209,7 @@ describe('demo seed', () => {
     for (const c of s.cases!) {
       for (const k of ['visits', 'workOrders', 'devices', 'technicians'] as const) {
         const ref = { visits: c.visitId, workOrders: c.workOrderId, devices: c.deviceId, technicians: c.technicianId }[k];
-        expect(has(k, ref), `${c.id} ${k}`).toBe(true);
+        expect(ref !== null && has(k, ref), `${c.id} ${k}`).toBe(true);
       }
       c.decision?.partsAvailability.forEach((p) => expect(partNumbers.has(p.partNumber), p.partNumber).toBe(true));
     }

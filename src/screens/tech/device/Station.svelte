@@ -8,7 +8,7 @@
   import { strings as s } from './strings';
   import { formatDuration } from '../../../lib/components/aiSource';
   import type { ScreenRoute } from '../../../app/router';
-  import type { SharedCase } from '../../../domain';
+  import type { ServiceDecision, SharedCase } from '../../../domain';
   import { caseCode } from '../../../lib/format/caseCode';
   import { t } from '../../../lib/i18n/index.svelte';
   import {
@@ -17,7 +17,7 @@
   import { useAssignedCase } from '../decision/case.svelte';
   import { refusalReasons } from '../../../rules/qualifications/eligible';
   import { watchRecord } from '../decision/record.svelte';
-  import { workOrderSafety } from '../approve/decision';
+  import { readStoredView } from '../approve/decision';
   import { watchDecisionDay } from '../decision/day.svelte';
   import { approve, connect, DEMO_EXPORT, diagnoseLive, prepareWrite, sanitize, service, station, write } from './session.svelte';
   import {
@@ -57,10 +57,20 @@
   const identify = $derived(station.imported?.identify);
   const plate = $derived(record?.payload.device.serialNumber ?? null);
   const code = $derived(record ? caseCode(record as SharedCase) : '');
-  // A live cloud diagnosis of the approved card replaces the decision stored on the case, badge included.
-  const decision = $derived(station.diagnosis
-    ? { ...station.diagnosis, kind: station.diagnosis.nextStep }
-    : record?.decision ?? null);
+  let stored = $state.raw<ServiceDecision | null>(null);
+  $effect(() => {
+    stored = null;
+    const shared = record;
+    const currentOrder = order.current;
+    let active = true;
+    if (shared?.decision && currentOrder) void readStoredView(app.repo, shared, shared.decision, currentOrder).then(view => {
+      if (active) stored = view.decision;
+    }).catch(() => {});
+    return () => { active = false; };
+  });
+  const live = $derived(station.diagnosisCaseId === record?.id ? station.diagnosis : null);
+  const decision = $derived(stored && stored.kind !== 'stop' && !stored.stopRuleIds.length && live
+    ? { ...live, kind: live.nextStep } : stored);
   const action = watchRecord(repo, 'fieldActions', () => decision?.fieldActionId ?? null);
   const manual = watchRecord(repo, 'docLibrary', () => action.current?.source.docId ?? station.diagnosis?.citation?.docId ?? null);
   const profile = $derived(station.profile);
@@ -69,7 +79,9 @@
   const order = watchRecord(repo, 'workOrders', () => record?.workOrderId ?? null);
   const day = watchDecisionDay();
   const repairAllowed = $derived(decision?.kind === 'fix_on_site' && !decision.stopRuleIds.length
-    && order.current && pack.current && !workOrderSafety(pack.current, order.current.reportedSymptom).kind && action.current && tech.current
+    && action.current?.status === 'approved' && !!action.current.approvedBy
+    && decision.steps.length === action.current.steps.length && decision.steps.every((step, i) => step === action.current?.steps[i])
+    && order.current && pack.current && action.current && tech.current
     && !refusalReasons(tech.current, action.current, day.current).length);
   const dtLimit = $derived(action.current?.thresholds?.find(t => t.reading === 'sensor.evaporator_delta_k'));
   const resetLimit = $derived(profile?.settings.find(s => s.key === 'fault.reset')?.conditions.find(c => c.reading === 'sensor.hp_bar'));
@@ -95,7 +107,7 @@
     const [label, tone] = removalLabel((station.clean?.removals ?? []).filter(r => r.line === e.line).map(r => r.reason));
     return { line: e.line, key: `${e.section}.${e.key}`, width: Math.min(160, 8 * e.value.length), label, tone };
   }));
-  const onDevice = $derived(!!station.clean?.notes.some(n => n.origin === 'on_device'));
+  const noteOrigin = $derived(station.clean?.notes.find(note => note.origin)?.origin);
   const outgoing = $derived(station.card ? JSON.stringify({
     model: station.card.model, serial: station.card.serial,
     ...Object.fromEntries(station.card.readings.map(r => [r.key, r.value])),
@@ -106,8 +118,9 @@
   const work = $derived(station.effects.find(e => e.actionId === action.current?.id) ?? null);
   const serviced = $derived(!!work && station.serviced === work.actionId);
   const steps = $derived(action.current ? actionSteps(action.current, serviced, !!station.after) : []);
-  const qualification = $derived(action.current && tech.current
-    ? qualificationBadge(action.current.requiredQualifications, tech.current.certifications, day.current) : null);
+  const qualificationAction = watchRecord(repo, 'fieldActions', () => decision?.fieldActionId ?? record?.decision?.fieldActionId ?? null);
+  const qualification = $derived(qualificationAction.current && tech.current
+    ? qualificationBadge(qualificationAction.current.requiredQualifications, tech.current.certifications, day.current) : null);
   const glyph = { done: '✓', current: '→', todo: '○' } as const;
 
   const checks = $derived(profile && station.proposals[0] && station.current
@@ -165,7 +178,7 @@
         {#if identify}<Badge tone="neutral">{identify.model} · {identify.serial}</Badge>{/if}
         {#if step === '/tech/device'}<Badge tone="neutral">{s.readOnly}</Badge>
         {:else if step === '/tech/device/sanitize'}
-          {#if onDevice}<Badge origin="on_device" detail={s.bytesSent} />{:else}<Badge tone="neutral">{s.rulesOnly}</Badge>{/if}
+          {#if noteOrigin}<Badge origin={noteOrigin} detail={s.bytesSent} />{:else}<Badge tone="neutral">{s.rulesOnly}</Badge>{/if}
         {:else if step === '/tech/device/diagnose' && decision}
           <Badge origin={decision.origin} detail={decision.origin === 'in_cloud' ? formatDuration(decision.ms) : undefined} />
         {:else if step === '/tech/device/write'}<Badge tone="neutral">{s.simulatorBadge}</Badge>
@@ -241,9 +254,9 @@
       {:else if step === '/tech/device/diagnose' && decision}
         <Card label={s.diagnosis}>
           <div class="stack">
-            <VerdictCard tone={decision.kind === 'fix_on_site' ? 'success' : 'stop'}
-              label={[KIND_LABELS[decision.kind], action.current?.displayCode, warrantyLabel(decision.warranty.status)].filter(Boolean).join(' · ')}
-              title={action.current?.title ?? decision.summary} detail={reason ?? (action.current ? decision.summary : undefined)} />
+            <VerdictCard tone={repairAllowed ? 'success' : 'stop'}
+              label={[KIND_LABELS[decision.kind === 'fix_on_site' && !repairAllowed ? 'escalate' : decision.kind], action.current?.displayCode, warrantyLabel(decision.warranty.status)].filter(Boolean).join(' · ')}
+              title={decision.kind === 'fix_on_site' && !repairAllowed ? s.stationStopped : action.current?.title ?? decision.summary} detail={reason ?? (action.current ? decision.summary : undefined)} />
             {#if action.current}
               <CitationCard title={manual.current?.title ?? s.manual} page={action.current.source.pdfPage ?? '—'}
                 quote={action.current.source.quote} href={action.current.source.pdfPage ? `${action.current.source.url}#page=${action.current.source.pdfPage}` : undefined} />

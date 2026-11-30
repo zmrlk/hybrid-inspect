@@ -1,7 +1,10 @@
 <script lang="ts">
   import { s as deviceStrings } from '../customers/strings';
   import { startDeviceCapture } from '../capture/draft';
+  import { technicianCases, caseMessages } from '../messages/inbox';
+  import { strings as inbox } from '../messages/strings';
   import { untrack } from 'svelte';
+  import SplitNote from '../../../ai/backoffice/SplitNote.svelte';
   import { useApp } from '../../../app/context.svelte';
   import { CATALOG, draftNote, priceLines, quoteFromCatalog, suggestFollowUp, validFollowUpDate } from '../../../ai/backoffice/backoffice';
   import type { AiOrigin } from '../../../lib/contracts';
@@ -15,6 +18,10 @@
   let { store, job }: { store: JobStore; job: Job } = $props();
   const app = useApp();
 
+  const cases = $derived(technicianCases(app.repo, app.technicianId));
+  const submitted = $derived($cases?.find(record => record.id === job.caseId));
+  const conversation = $derived(caseMessages(app.repo, submitted?.id));
+  const replies = $derived(($conversation ?? []).filter(m => m.from.role.startsWith('net_')));
   const customer = $derived(store.customer(job.customerId));
   const draft = $derived(app.drafts.load(job.caseId).catch(() => null));
   // The view is keyed by job id; edits start from the stored values and are saved back explicitly.
@@ -103,6 +110,14 @@
 
 <section>
   <Text as="h2" variant="caption" tone="muted">{s.photo}</Text>
+  {#if submitted}
+    <Card label={s.networkCase}>
+      <Text as="h3" variant="bodyStrong">{s.networkCase}</Text>
+      <ListRow title={submitted.payload.device.model ?? job.device} meta={submitted.payload.card.symptom ?? undefined} />
+      {#each replies as reply (reply.id)}<Text as="p" variant="body">{reply.text}</Text>{:else}<Text as="p" variant="caption">{s.awaitingNetwork}</Text>{/each}
+      <Button variant="link" onclick={() => { app.openCase(job.caseId); location.hash = '#/tech/messages'; }}>{inbox.title}</Button>
+    </Card>
+  {:else}
   {#await draft then current}
     <Card padding="none">
       {#if current?.card.equipment || current?.card.symptom}
@@ -116,11 +131,13 @@
       <Button size="touch" icon="camera" onclick={() => openCase('/tech/capture')}>{current?.rawPhoto ? s.openCheck : s.takePhoto}</Button>
     </div>
   {/await}
+  {/if}
 </section>
 
 <section>
   <div class="label"><Text as="h2" variant="caption" tone="muted">{s.note}</Text>{#if job.noteOrigin}<Badge origin={job.noteOrigin} />{/if}</div>
   <Field label={s.noteText} bind:value={note} multiline oninput={typeNote} />
+  <SplitNote {job} {note} {store} />
   <div class="row"><Button size="touch" icon="chip" disabled={!!busy} onclick={runNote}>{s.draftNote}</Button></div>
   {#if busy === 'note'}<p role="status">{s.working}</p>{:else if manual.note}<Banner kind="no-model" title={s.manual(manual.note)} />{/if}
 </section>

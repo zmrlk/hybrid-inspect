@@ -2,6 +2,10 @@ import { defineStrings } from '../../../lib/i18n/index.svelte';
 
 export const strings = defineStrings({
   en: {
+    repairAction: (title: string) => "On-site repair · " + title,
+    requiresAuthorization: "Requires an authorized technician.",
+    requestNameplate: "Please confirm the model and serial number on the nameplate.",
+    requestWarranty: "Submit the case for warranty review.",
     draftUnavailable: "Draft unavailable. Write your reply below.",
     replySent: "Reply sent.",
     sendFailed: "Could not send the reply. Try again.",
@@ -79,6 +83,10 @@ export const strings = defineStrings({
     noEarlier: 'No other work orders at this address.',
   },
   pl: {
+    repairAction: (title: string) => "Naprawa na miejscu · " + title,
+    requiresAuthorization: "Wymaga uprawnionego serwisanta.",
+    requestNameplate: "Potwierdź model i numer seryjny z tabliczki znamionowej.",
+    requestWarranty: "Przekaż sprawę do rozpatrzenia gwarancji.",
     draftUnavailable: "Szkic niedostępny. Wpisz odpowiedź poniżej.",
     replySent: "Wysłano odpowiedź.",
     sendFailed: "Nie udało się wysłać odpowiedzi. Spróbuj ponownie.",

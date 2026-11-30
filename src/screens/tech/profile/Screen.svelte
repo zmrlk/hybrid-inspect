@@ -9,7 +9,7 @@
   import { ActiveCaseBar, Avatar, Badge, Banner, Button, Card, EmptyState, ListRow, SegmentedControl, Sheet, Text } from '../../../ui';
   import { caseHref, visitView } from '../today/presentation';
   import { readSchedule } from '../today/schedule';
-  import { roleLabel } from '../../../lib/i18n/index.svelte';
+  import { roleLabel, t } from '../../../lib/i18n/index.svelte';
   import { strings as s } from './strings';
   import { authorizationLabel, certificateLabel, initials, localDay, modelState, validity } from './presentation';
 
@@ -164,6 +164,7 @@
       <Button variant="primary" size="touch" block onclick={pair}>{pairing.code ? s.pairLaptopCode(pairing.code) : s.pairLaptop}</Button>
     {/if}
   {/if}
+  <ListRow href="#/how" title={t('route./how')} />
   <LanguageSwitch />
 </div>
 

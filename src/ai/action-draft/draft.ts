@@ -130,7 +130,7 @@ export function draftId(docId: string, at: string, n: number): string {
 }
 
 /** Turns a checked proposal into a contract-valid `FieldAction` in `ai_draft`. */
-function toDraft(raw: RawAction, doc: DraftDocument, pack: DevicePack, n: number, at: string): ActionDraft {
+function toDraft(raw: RawAction, doc: DraftDocument, pack: DevicePack, n: number, at: string, origin: 'in_cloud'): ActionDraft {
   const { entry } = doc;
   const action = parse(FieldActionSpec, {
     id: draftId(entry.id, at, n),
@@ -139,7 +139,7 @@ function toDraft(raw: RawAction, doc: DraftDocument, pack: DevicePack, n: number
     voidsWarranty: raw.voidsWarranty, parts: raw.parts,
     source: { docId: entry.id, url: entry.url, source: entry.source, pdfPage: raw.pdfPage, quote: raw.quote },
     filterBy: { manufacturer: pack.manufacturer, family: pack.family },
-    status: 'ai_draft', draftedBy: { origin: 'in_cloud', at }, approvedBy: null, withdrawnReason: null,
+    status: 'ai_draft', draftedBy: { origin, at }, approvedBy: null, withdrawnReason: null,
   });
   return { action, model: raw.model, errorCode: raw.errorCode, doc: { id: entry.id, version: entry.version, url: entry.url } };
 }
@@ -206,14 +206,14 @@ export async function draftActions(
     let reason = draftRejection(raw, doc, pack, existing);
     if (reason === null) {
       try {
-        drafts.push(toDraft(raw, doc, pack, drafts.length + 1, at));
+        drafts.push(toDraft(raw, doc, pack, drafts.length + 1, at, response.inferenceSource));
       } catch (e) {
         reason = (e as Error).message;
       }
     }
     if (reason !== null) rejected.push({ title: String(raw?.title ?? ''), reason });
   }
-  return { drafts, rejected, blocked: null, origin: 'in_cloud', ms, bytesSent };
+  return { drafts, rejected, blocked: null, origin: response.inferenceSource, ms, bytesSent };
 }
 
 /**
