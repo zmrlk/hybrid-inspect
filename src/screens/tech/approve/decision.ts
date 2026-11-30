@@ -1,4 +1,4 @@
-import { evaluateStopRules } from '../../../rules/stop';
+import { caseGate } from '../../../ai/decision/caseGate';
 import { cardStopInput } from '../../../rules/cardStop';
 import { strings as s } from './strings';
 import { hasForbiddenText } from '../../../domain/text';
@@ -43,7 +43,7 @@ export function withUnattachedManuals(
 }
 
 export function workOrderSafety(pack: DecisionInput['pack'], reportedSymptom: string) {
-  return evaluateStopRules(cardStopInput(pack, { symptom: reportedSymptom, severity: null }));
+  return caseGate({ observations: [cardStopInput(pack, { symptom: reportedSymptom, severity: null })] }).verdict;
 }
 
 async function orderStops(repo: Repository, record: SharedCase, pack: DecisionInput['pack'], observed?: WorkOrder | null) {
@@ -68,7 +68,7 @@ export async function decisionInput(repo: Repository, record: SharedCase, image:
   const entries = library.filter(entry => pack.docIds.includes(entry.id));
   const documents = loadDocuments ? await Promise.all(entries.map(packDocument)) : entries.map(entry => ({ entry, pdf: null, pages: null }));
   const { errorCodes } = cardStopInput(pack, record.payload.card);
-  return { localStopIds: await orderStops(repo, record, pack), payload: record.payload, errorCodes, image, pack, actions, library, documents, technician, stock, now: new Date().toISOString() };
+  return { localStopIds: [...(record.decision?.stopRuleIds ?? []), ...await orderStops(repo, record, pack), ...caseGate({ observations: [cardStopInput(pack, record.payload.card)] }).verdict.stopRuleIds], payload: record.payload, errorCodes, image, pack, actions, library, documents, technician, stock, now: new Date().toISOString() };
 }
 
 export interface StoredView {
@@ -105,13 +105,8 @@ export async function readStoredView(repo: Repository, record: SharedCase, decis
     }
     try {
       const stored = parse(ServiceDecisionSpec, { ...decision, stopRuleIds: [] }, '$decision');
-      const fixture = stored.origin === 'demo_fixture';
-      const data = await decisionInput(repo, record, null, !fixture);
-      let rebuilt = restoreDecision(stored, data);
-      if (!rebuilt && fixture && (stored.warranty.quote !== null || stored.docAnswer.citations.length)) {
-        const documents = await Promise.all(data.documents.map(doc => packDocument(doc.entry)));
-        rebuilt = restoreDecision(stored, { ...data, documents });
-      }
+      const data = await decisionInput(repo, record, null);
+      const rebuilt = restoreDecision(stored, data);
       if (rebuilt) return { decision: stored.origin === 'demo_fixture' ? rebuilt : withUnattachedManuals(rebuilt, data) };
     } catch {
       // Missing source records and malformed legacy decisions both require review.
@@ -173,8 +168,8 @@ export async function requestDecision(repo: Repository, record: SharedCase, imag
     if (!view.citations) return view.decision;
     return { ...view.decision, docAnswer: { ...view.decision.docAnswer, citations: await view.citations } };
   }
-  // The fixture never reads documents: it cites only sources the network already verified, and stays offline.
-  const input = await decisionInput(repo, shared, image, !fixture);
+  // The fixture validates the bundled manual through the same path as a live decision.
+  const input = await decisionInput(repo, shared, image, true);
   const decision = fixture
     ? asFixture((await decideOnSite(input, fixtureDeps(input))).decision)
     : withUnattachedManuals((await runCloud(() => decideOnSite(input, {

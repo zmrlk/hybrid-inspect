@@ -8,6 +8,8 @@ import type { AppContext } from '../../../app/context.svelte';
 import type { Repository } from '../../../data/repository';
 import { assertCardPrivacy } from '../../../lib/privacy/payload';
 import { localCustomerNames } from '../customers/directory';
+import { readCaseDocs } from '../docs/docs';
+import { reviewView } from '../../../ai/decision/stopView';
 import { requestDecision } from './decision';
 
 export interface ApprovalSession {
@@ -40,6 +42,15 @@ export function openApprovalSession(app: AppContext): ApprovalSession {
         actor: { uid: member.uid, roleIds: member.roleIds, technicianId }, at: sharedCase.payload.approvedAt,
       }, 'payload.approved', { kind: 'case', id: sharedCase.id }, null, sharedCase.payload.version);
       audit.id = sharedCase.id + '__approved';
+      // The private note never leaves the device, so a STOP or review it triggered is saved as the case decision.
+      const gate = await readCaseDocs(app);
+      if (gate?.repairBlocked) {
+        const stop = gate.stops.find(hit => hit.decision === 'stop') ?? gate.stops[0];
+        sharedCase = { ...sharedCase, decision: reviewView({
+          origin: 'manual', ms: 0, bytesSent: 0, decidedAt: sharedCase.payload.approvedAt,
+        }, sharedCase.payload.card.symptom, stop?.message ?? 'Ask the network to review this case.',
+        stop?.decision ?? 'escalate', gate.stops.map(hit => hit.ruleId)) };
+      }
       const created = await repo.approveCase({ sharedCase, audit, image });
       if (!created) {
         const saved = await repo.get('cases', sharedCase.id);

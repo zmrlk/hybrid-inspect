@@ -1,3 +1,4 @@
+import { stopView } from '../decision/stopView';
 import {
   FunctionCallingMode, getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, InferenceSource,
   ObjectSchema, Schema, type Content, type GenerateContentRequest, type GenerativeModel,
@@ -120,6 +121,14 @@ export async function diagnose(card: DiagnosticCard, context: Context, cloudMode
     device: { model: card.model, serialNumber: card.serial },
   };
 
+  const retained = stopView({ origin: 'manual', ms: 0, bytesSent: 0, decidedAt: context.now,
+    stopRuleIds: context.localStopIds }, { packId: pack.id, packVersion: pack.version, symptom,
+    severity: null, errorCodes: [fault.value] }, documents);
+  if (retained && context.localStopIds?.length) return {
+    kind: 'stop' as const, nextStep: retained.kind, fieldActionId: null, summary: retained.summary,
+    steps: [], safetyFirst: [], reading: null, citation: retained.docAnswer.citations[0] ?? null,
+    warranty: retained.warranty, stopRuleIds: retained.stopRuleIds, origin: retained.origin, ms: 0, bytesSent: 0,
+  };
   const started = performance.now();
   const model = await cloudModel();
   let bytesSent = 0;
