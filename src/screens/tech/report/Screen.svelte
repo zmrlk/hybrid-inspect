@@ -22,6 +22,10 @@
   });
 
   const job = $derived(store.job);
+  // The card of the case on this device names the fault when neither the job nor a shared case does.
+  const draftSymptom = $derived(job ? app.drafts.load(job.caseId).then(draft => draft?.card.symptom ?? '', () => '') : Promise.resolve(''));
+  let localSymptom = $state('');
+  $effect(() => { const pending = draftSymptom; pending.then(symptom => { if (pending === draftSymptom) localSymptom = symptom; }); });
   const customer = $derived(job && store.customer(job.customerId));
   const device = $derived(job && store.directory?.devices.find(row => row.id === job.deviceId));
   const cases = $derived(technicianCases(app.repo, app.technicianId));
@@ -31,7 +35,7 @@
   const facts = $derived<ReportFacts | null>(job ? {
     device: device ? `${device.manufacturer ?? ''} ${device.model}`.trim() : job.device,
     serial: device?.serialNumber || submitted?.payload.card.serialNumber || null,
-    fault: submitted?.payload.card.symptom || job.fault,
+    fault: submitted?.payload.card.symptom || job.fault || localSymptom,
     outcome: reply ? replyOutcome(reply.text) : submitted?.payload.card.nextStep ?? '',
     payment: paymentText(job),
   } : null);
