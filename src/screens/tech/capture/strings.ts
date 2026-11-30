@@ -48,6 +48,8 @@ export const strings = defineStrings({
     missingModel: 'Model missing',
     missingSerial: 'S/N missing',
     quotedNote: (note: string) => `“${note}”`,
+    demoPhotos: 'Demo photos of this fictional device',
+    demoUnavailable: 'The demo photo could not be opened.',
   },
   pl: {
     plateMode: 'Tabliczka znamionowa',
@@ -96,5 +98,7 @@ export const strings = defineStrings({
     missingModel: 'Brak modelu',
     missingSerial: 'Brak numeru seryjnego',
     quotedNote: (note) => `„${note}”`,
+    demoPhotos: 'Zdjęcia demo tego fikcyjnego urządzenia',
+    demoUnavailable: 'Nie udało się otworzyć zdjęcia demo.',
   },
 });

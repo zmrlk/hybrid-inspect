@@ -5,7 +5,9 @@
   import { canonicalModel, matchPack } from '../../../domain/packs/match';
   import { cleanSerial } from '../../../ai/identify/serial';
   import { readNameplate } from '../../../lib/ai/prompts/nameplate';
-  import { Badge, Banner, Button, Card, Field, FilePicker, Text } from '../../../ui';
+  import { localStatus } from '../../../lib/ai/local';
+  import { Badge, Banner, Button, Card, Field, FilePicker, OptionList, Text } from '../../../ui';
+  import { demoFile, demoPhotos, type DemoPhoto } from './demoPhotos';
   import { updateDirectory } from './directory';
   import { saveDevice, type LocalDevice } from './devices';
   import { s } from './strings';
@@ -30,7 +32,7 @@
   const serialMatch = $derived(selected && serial.trim() ? matchPack([selected.pack], { model, serialNumber: serial.trim() }) : null);
   const serialError = $derived(serialMatch?.status === 'needs_input' ? s.checkPlateSerial : undefined);
 
-  async function read(photo: File) {
+  async function read(photo: File, demo?: DemoPhoto) {
     reading = true;
     message = '';
     try {
@@ -44,8 +46,23 @@
         origin = result.origin;
       } else message = s.pickModel;
       serial = cleanSerial(result.data.serialNumber) ?? serial;
-    } catch { message = s.pickModel; }
-    finally { reading = false; }
+    } catch {
+      // Without a local model only a bundled demo photo can fill the form, from its fixture.
+      const row = demo && models.find(({ pack, model }) => pack.id === demo.packId && demo.equipment.includes(model));
+      if (row) {
+        model = row.model;
+        serial = demo.serialNumber ?? serial;
+        origin = 'demo_fixture';
+      } else message = (await localStatus()) === 'unavailable' ? s.plateNeedsModel : s.pickModel;
+    } finally { reading = false; }
+  }
+
+  async function readDemo() {
+    try {
+      const demo = (await demoPhotos()).find(photo => photo.serialNumber && photo.photoCheck === 'OK');
+      if (!demo) throw new Error();
+      await read(await demoFile(demo), demo);
+    } catch { message = s.demoUnavailable; }
   }
 
   async function save() {
@@ -68,15 +85,13 @@
   <Text as="p" variant="caption" tone="muted">{customerName}</Text>
   <Text as="h2" variant="title">{device ? s.editDevice : s.addDevice}</Text>
 </header>
-<Card padding="none"><div class="photo"><FilePicker accept="image/*" label={s.platePhoto} disabled={busy || !models.length} onpick={read} /></div></Card>
+<Card padding="none"><div class="photo"><FilePicker accept="image/*" label={s.platePhoto} disabled={busy || !models.length} onpick={file => read(file)} /></div></Card>
+<div><Button size="touch" variant="link" disabled={busy || !models.length} onclick={readDemo}>{s.demoPlate}</Button></div>
 {#if reading}<p role="status">{s.readingPlate}</p>{/if}
 {#if catalogFailed}<Banner kind="attention" title={s.openFailed} />{:else}
-  <label>{s.pickModel}
-    <select bind:value={model} disabled={busy} onchange={() => { origin = 'manual'; message = ''; }}>
-      <option value="">{s.pickModel}</option>
-      {#each models as row}<option value={row.model}>{row.pack.manufacturer} · {row.model}</option>{/each}
-    </select>
-  </label>
+  <OptionList label={s.pickModel} value={model}
+    options={models.map(row => ({ value: row.model, title: row.model, detail: row.pack.manufacturer }))}
+    onchange={value => { if (busy) return; model = value; origin = 'manual'; message = ''; }} />
 {/if}
 {#if model}<div><Badge {origin} /></div>{/if}
 <Field label={s.serial} bind:value={serial} error={serialError} disabled={busy} />
@@ -85,8 +100,5 @@
 <Button size="touch" variant="link" disabled={busy} onclick={oncancel}>{s.cancel}</Button>
 
 <style>
-  label { display: grid; gap: var(--rb-s-2); }
   .photo { display: grid; }
-  select { min-height: var(--rb-hit); width: 100%; padding: var(--rb-s-2) var(--rb-s-3);
-    font: var(--rb-t-lead); }
 </style>
