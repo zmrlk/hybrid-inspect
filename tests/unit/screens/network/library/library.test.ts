@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { webcrypto } from 'node:crypto';
 import { get } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -22,6 +23,7 @@ afterEach(() => {
 });
 
 async function setup(roleId: RoleId = 'net_knowledge', extra: FieldAction[] = [draft]) {
+  vi.stubGlobal('fetch', async (url: string) => new Response(readFileSync('public' + url)));
   vi.stubGlobal('crypto', webcrypto);
   const repo = createMemoryRepository(crypto.randomUUID(), { ...seed, fieldActions: [...seed.fieldActions!, ...extra] });
   cleanups.push(repo.close);
@@ -44,13 +46,20 @@ describe('network library', () => {
     expect((await repo.get('auditEvents', `${draft.id}__approved`))?.action).toBe('fieldaction.approved');
   });
 
+  it('rejects a real passage attributed to the wrong numbered page before recording approval', async () => {
+    const { repo, library } = await setup();
+    await expect(library.approve({ ...draft, source: { ...draft.source, pdfPage: 1 } }, get(library))).rejects.toThrow();
+    expect((await repo.get('fieldActions', draft.id))?.status).toBe('ai_draft');
+    expect(await repo.get('auditEvents', draft.id + '__approved')).toBeNull();
+  });
+
   it('keeps a draft without a quote or with an unverified source out of the catalogue', async () => {
     const { library } = await setup();
     const view = get(library);
     const noQuote = { ...draft, source: { ...draft.source, quote: ' ' } };
     const outside = { ...draft, source: { ...draft.source, docId: proposed.id, url: proposed.url } };
-    expect(approvalBlock(noQuote, view.docs, view.packs, 'net_aurel')).toMatch(/quotes no manual page/);
-    expect(approvalBlock(outside, view.docs, view.packs, 'net_aurel')).toMatch(/is not a verified library document/);
+    expect(await approvalBlock(noQuote, view.docs, view.packs, 'net_aurel')).toMatch(/quotes no manual page/);
+    expect(await approvalBlock(outside, view.docs, view.packs, 'net_aurel')).toMatch(/is not a verified library document/);
     await expect(library.approve(noQuote, view)).rejects.toThrow();
   });
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CatalogReply from './CatalogReply.svelte';
   import { useApp } from '../../../app/context.svelte';
   import { caseCode } from '../../../lib/format/caseCode';
   import { DEFAULT_ROLES } from '../../../domain';
@@ -84,8 +85,9 @@
       <Text as="h1" variant="title">{code} · {model}</Text>
       {#if serial}<Badge tone="neutral" mono>{serial}</Badge>{/if}
       {#if result}<Badge tone={result.tone}>{result.label}</Badge>{/if}
+      {#if shared.decision}<Badge origin={shared.decision.origin} />{/if}
     </div>
-    {#if canSend}
+    {#if canSend && shared.visitId}
       <Button variant="primary" disabled={$review.reply !== 'editing' || !$review.text.trim()} onclick={() => review?.approve()}>{s.sendReply}</Button>
     {/if}
   </header>
@@ -169,7 +171,7 @@
         {:else}
           <ol class="stack" aria-label={s.conversation}>
             {#each $review.messages as message (message.id)}
-              <li><Card tone="inset"><Text as="p" variant="body">{message.from.id === shared.technicianId ? (tech ?? s.technicianTitle) : s.network} ({clock(message.at)}): <NumberSafeText text={message.text} /></Text></Card></li>
+              <li><Card tone="inset"><Text as="p" variant="body">{message.from.id === shared.technicianId ? (tech ?? s.technicianTitle) : s.network} ({clock(message.at)}): <NumberSafeText text={message.text} /> {#if message.draftOrigin}<Badge origin={message.draftOrigin} />{/if}</Text></Card></li>
             {/each}
           </ol>
         {/if}
@@ -181,7 +183,9 @@
             </div>
           </Card>
         {/each}
-        {#if canSend}
+        {#if canSend && !shared.visitId}
+          {#key shared.id}<CatalogReply {shared} />{/key}
+        {:else if canSend}
           <div class="composer">
             <div class="grow"><Field multiline label="{s.replyTo} {tech ?? s.technician} ({code})" value={$review.text}
               disabled={sending || $review.reply === 'generating'} oninput={type}

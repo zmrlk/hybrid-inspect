@@ -75,6 +75,19 @@ afterAll(async () => {
   await deleteApp(app);
 });
 
+it('approves and reads its own case without a network work order or visit', async () => {
+  const id = 'own_case';
+  const record = { ...shared, id, deviceId: 'local_device_fixture', visitId: null, workOrderId: null, payload: { ...shared.payload, site: null } };
+  const audit: AuditEvent = {
+    id: id + '__approved', networkId: 'net_aurel', action: 'payload.approved', at: record.payload.approvedAt,
+    actor: { uid: UID, roleIds: ['technician'], technicianId: record.technicianId },
+    target: { kind: 'case', id }, summary: 'Approved shared case.', before: null, after: record.payload.version,
+  };
+  const image = { jpeg: new Uint8Array([0xff, 0xd8, 1, 2, 3, 0xff, 0xd9]), width: 1280, height: 960, sha256: record.payload.imageSha256 };
+  expect(await repo.approveCase({ sharedCase: record, audit, image })).toBe(true);
+  expect(await repo.get('cases', id)).toEqual(record);
+});
+
 it('a technician gets and stores the decision within the Firestore rules', async () => {
   // The app modules read the page address when they load; App Check needs a browser and is not part of this check.
   vi.stubGlobal('location', { hostname: 'emulator', search: '', hash: '' });

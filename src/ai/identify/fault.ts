@@ -102,9 +102,9 @@ export function parseFault(raw: string, actions: readonly FieldAction[]): FaultP
  */
 export async function pickFault(image: Blob, symptom: string, actions: readonly FieldAction[]): Promise<AiRun<FaultPick>> {
   const started = performance.now();
-  if (actions.length === 0) return { data: { actionId: null, confidence: 'POSSIBLE' }, origin: 'on_device', ms: 0 };
+  if (actions.length === 0) return { data: { actionId: null, confidence: 'POSSIBLE' }, origin: 'manual', ms: 0 };
   const model = onDeviceModel(faultSchema(actions));
   const part = await blobToPart(await downscale(image));
-  const { text } = await generateOnDevice(model, [part, { type: 'text', text: faultPrompt(actions, symptom) }]);
-  return { data: parseFault(text, actions), origin: 'on_device', ms: Math.round(performance.now() - started) };
+  const { text, origin } = await generateOnDevice(model, [part, { type: 'text', text: faultPrompt(actions, symptom) }]);
+  return { data: parseFault(text, actions), origin, ms: Math.round(performance.now() - started) };
 }

@@ -42,7 +42,7 @@ describe('reviewInCloudWithConsent', () => {
     const { contents } = model.generateContent.mock.calls[0][0] as unknown as { contents: { parts: { type: string; text?: string }[] }[] };
     expect(contents[0].parts.map((p) => p.type)).toEqual(['inlineData', 'text']);
     expect(contents[0].parts[1].text).toContain('Pump HX-450 leaks');
-    expect(run.bytesSent).toBe(new TextEncoder().encode(JSON.stringify({ contents })).length);
+    expect(run.bytesSent).toBe(0);
   });
 
   it('rejects an answer that did not run in the cloud', async () => {

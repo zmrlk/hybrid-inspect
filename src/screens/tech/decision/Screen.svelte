@@ -18,13 +18,13 @@
   <p role="status">{s.loadingCases}</p>
 {:else if state.current?.decision}
   {#key state.app.repo}
-    {#key JSON.stringify([state.current.id, state.current.decision.decidedAt, state.current.decision.kind])}
+    {#key JSON.stringify([state.current.id, state.current.decision.decidedAt, state.current.decision.kind, state.connected])}
       {#await result}
         <p role="status">{s.checkingCaseRules}</p>
       {:then view}
         {#if view}
           <Decision repository={state.app.repo} record={{ ...state.current, decision: view.decision }} decision={view.decision} ruleCitations={view.citations}
-            session={state.app.session} connected={state.connected} />
+            session={state.app.session} connected={state.connected} storedReason={state.current.decision.warranty?.reason} />
         {/if}
       {:catch}
         <p role="alert">{s.caseRulesUnavailable}</p>

@@ -1,4 +1,4 @@
-import type { ServiceCard } from '../../lib/contracts';
+import type { AiOrigin, ServiceCard } from '../../lib/contracts';
 import { readNameplate, type NameplateRead } from '../../lib/ai/prompts/nameplate';
 
 // Gemini Nano copies the printed label with the value ("S/N AW9-25-1182").
@@ -23,6 +23,8 @@ export function applyNameplate(card: ServiceCard, read: Pick<NameplateRead, 'mod
  * Reads a second photo of the nameplate on the device and returns the updated card, or null when the
  * serial cannot be read. The photo is only read, never stored or sent.
  */
-export async function serialFromNameplate(card: ServiceCard, photo: Blob): Promise<ServiceCard | null> {
-  return applyNameplate(card, (await readNameplate(photo)).data);
+export async function serialFromNameplate(card: ServiceCard, photo: Blob, onRead?: (origin: AiOrigin) => void): Promise<ServiceCard | null> {
+  const run = await readNameplate(photo);
+  onRead?.(run.origin);
+  return applyNameplate(card, run.data);
 }

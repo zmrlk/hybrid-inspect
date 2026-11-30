@@ -38,7 +38,7 @@
     return cases.map(c => {
       const technician = technicians.get(c.technicianId);
       return presentCase(c, c.claimId ? byId.get(c.claimId) : linked.get(c.id), answers.get(c.id),
-        technician, technician && companies.get(technician.companyId), visits.get(c.visitId));
+        technician, technician && companies.get(technician.companyId), c.visitId ? visits.get(c.visitId) : undefined);
     })
       .sort((a, b) => Number(b.stop) - Number(a.stop) || Number(b.urgent) - Number(a.urgent)
         || Date.parse(b.c.createdAt) - Date.parse(a.c.createdAt) || a.c.id.localeCompare(b.c.id));

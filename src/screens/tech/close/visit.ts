@@ -13,7 +13,7 @@ export const outcomeLabels: Record<VisitOutcome, string> = {
 /** Resolve the approved case and only records belonging to its technician and work order. */
 export async function loadVisit(repo: Repository, caseId: string, technicianId: string | null, networkId: string) {
   const shared = await repo.get('cases', caseId);
-  if (!shared || !technicianId || shared.technicianId !== technicianId) return null;
+  if (!shared?.visitId || !shared.workOrderId || !technicianId || shared.technicianId !== technicianId) return null;
   const [visit, order, device, van, deliveries] = await Promise.all([
     repo.get('visits', shared.visitId), repo.get('workOrders', shared.workOrderId), repo.get('devices', shared.deviceId),
     repo.list('partStock', { ownerId: technicianId, location: 'van', networkId }),

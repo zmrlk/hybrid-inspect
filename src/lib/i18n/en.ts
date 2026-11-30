@@ -51,7 +51,7 @@ export const en = {
   'role.switcher': 'Demo role',
 
   'ai.source.on_device': 'On device',
-  'ai.source.in_cloud': 'Cloud',
+  'ai.source.in_cloud': 'In the cloud',
   'ai.source.manual': 'Manual',
   'ai.source.demo_fixture': 'Demo fixture',
   'ai.bytesSent': (amount: string) => `${amount} sent`,
@@ -67,6 +67,7 @@ export const en = {
   'ui.activeCase.active': (caseId: string, model: string) => `Active · ${caseId} · ${model}`,
   'ui.activeCase.resume': 'Resume →',
   'ui.bottomBar.unread': (label: string, n: number) => `${label} ${n} unread`,
+  'ui.citation.page': (page: number | string) => `p. ${page}`,
   'ui.caseCard.label': (caseId: string) => `Current case ${caseId}`,
   'ui.caseCard.open': (caseId: string, model: string) => `Open ${caseId} · ${model}`,
   'ui.caseCard.stop': 'STOP:',

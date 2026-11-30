@@ -79,7 +79,7 @@ export function replyPrompt({ sharedCase, messages }: ReplyDraftInput): string {
     },
   };
   const conversation = messages.map((m) => ({ from: m.from.role, kind: m.kind, text: m.text }));
-  return `${INSTRUCTIONS}\n\nCase:\n${JSON.stringify(caseData)}\n\nConversation:\n${JSON.stringify(conversation)}`;
+  return `${INSTRUCTIONS} Copy the complete verified steps verbatim, separated by newlines.\n\nCase:\n${JSON.stringify(caseData)}\n\nConversation:\n${JSON.stringify(conversation)}`;
 }
 
 /** @throws InvalidModelOutputError when the answer is not `{reply}` with usable text. */
@@ -102,7 +102,7 @@ export function replyContacts(shared: SharedCase, orderSite: { contactName: stri
 /** These names stay on-device and are used only for contact detection. */
 export async function caseContactNames(repo: Repository, shared: SharedCase | null): Promise<string[]> {
   if (!shared) throw new Error('The case is unavailable.');
-  const order = await repo.get('workOrders', shared.workOrderId);
+  const order = shared.workOrderId ? await repo.get('workOrders', shared.workOrderId) : null;
   return replyContacts(shared, order?.site ?? null);
 }
 
@@ -156,7 +156,12 @@ export async function draftReply(
     if (source !== 'on_device' && source !== 'in_cloud') {
       throw new InvalidModelOutputError(`unknown inference source ${String(source)}`, source);
     }
-    return { caseId, text: parseReply(response.text()), draftOrigin: source, ms, bytesSent: source === 'on_device' ? 0 : bytesSent, failure: null };
+    const text = parseReply(response.text());
+    const decision = input.sharedCase.decision;
+    const allowed = decision?.kind === 'fix_on_site' && decision.fieldActionId && decision.docAnswer.citations.length
+      ? decision.steps.join('\n') : '';
+    if (!allowed || text !== allowed) return manualDraft(caseId, 'The suggested reply must reproduce the verified procedure in full.');
+    return { caseId, text, draftOrigin: source, ms, bytesSent: source === 'on_device' ? 0 : bytesSent, failure: null };
   } catch (error) {
     return manualDraft(caseId, error instanceof Error ? error.message : String(error));
   }

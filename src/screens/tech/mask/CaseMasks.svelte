@@ -155,7 +155,7 @@
         {#if busy}<span role="status">{busy === 'saving' ? s.saving : withoutModel ? s.preparing : s.reviewing}</span>{/if}
       </div></Card></aside>
     </div>
-    <div class="action">
+    <div>
       {#if ready}
         <Button variant="primary" size="touch" block href="#/tech/approve">{s.continueApproval}</Button>
       {:else}
@@ -171,7 +171,6 @@
   .screen { display: grid; gap: var(--rb-s-4); max-width: 72rem; margin: 0 auto; padding-block: var(--rb-s-4); overflow-wrap: anywhere; }
   .top { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); }
   /* The bottom navigation is fixed, so the single action stays reachable above it on long screens. */
-  .action { position: sticky; z-index: 1; bottom: calc(var(--rb-nav-h) + var(--rb-s-2)); }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   ul { margin: 0; }
   .workspace { display: grid; width: 100%; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--rb-s-6); }

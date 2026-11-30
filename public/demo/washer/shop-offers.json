@@ -1,0 +1,41 @@
+{
+  "packId": "pack_velq_wv",
+  "shops": [
+    {
+      "shop": "Qevrulnax · demo",
+      "km": 1.4,
+      "stock": [
+        {"code": "WV7-DP-01", "pln": 137.0, "available": false},
+        {"code": "WV7-CB-01", "pln": 67.0, "available": false},
+        {"code": "WV7-BT-01", "pln": 52.6, "available": false},
+        {"code": "WV7-DS-01", "pln": 193.0, "available": false},
+        {"code": "WV7-DL-01", "pln": 111.0, "available": false},
+        {"code": "WV7-FL-01", "pln": 25.8, "available": false}
+      ]
+    },
+    {
+      "shop": "Zolqemvix · demo",
+      "km": 3.2,
+      "stock": [
+        {"code": "WV7-DP-01", "pln": 140.0, "available": true},
+        {"code": "WV7-CB-01", "pln": 70.0, "available": true},
+        {"code": "WV7-BT-01", "pln": 55.6, "available": true},
+        {"code": "WV7-DS-01", "pln": 196.0, "available": true},
+        {"code": "WV7-DL-01", "pln": 114.0, "available": true},
+        {"code": "WV7-FL-01", "pln": 28.8, "available": true}
+      ]
+    },
+    {
+      "shop": "Vuqenloryx · demo",
+      "km": 6.8,
+      "stock": [
+        {"code": "WV7-DP-01", "pln": 136.0, "available": true},
+        {"code": "WV7-CB-01", "pln": 66.0, "available": true},
+        {"code": "WV7-BT-01", "pln": 51.6, "available": true},
+        {"code": "WV7-DS-01", "pln": 192.0, "available": true},
+        {"code": "WV7-DL-01", "pln": 110.0, "available": true},
+        {"code": "WV7-FL-01", "pln": 24.8, "available": true}
+      ]
+    }
+  ]
+}
