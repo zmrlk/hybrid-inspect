@@ -1,6 +1,6 @@
 import { t } from '../../../lib/i18n/index.svelte';
 import { s } from './strings';
-import { VISIT_OUTCOMES, type EvidenceKind, type VisitOutcome } from '../../../domain';
+import { VISIT_OUTCOMES, type EvidenceKind, type ServiceDecision, type VisitOutcome } from '../../../domain';
 import type { StepState } from '../../../ui';
 
 export function progress(): { label: string; state: StepState; href?: string }[] {
@@ -40,4 +40,9 @@ const evidenceKeys = {
 
 export function evidenceLabel(kind: EvidenceKind) {
   return s[evidenceKeys[kind]];
+}
+
+/** Localized warranty status of a decision. */
+export function warrantyLabel(status: ServiceDecision['warranty']['status']): string {
+  return { COVERED: s.warrantyCovered, NOT_COVERED: s.warrantyNotCovered, NEEDS_REVIEW: s.warrantyNeedsReview, INSUFFICIENT_EVIDENCE: s.warrantyInsufficient }[status];
 }

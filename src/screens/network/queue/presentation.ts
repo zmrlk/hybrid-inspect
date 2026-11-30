@@ -4,6 +4,7 @@ import type { Company, SharedCase, Technician, Visit, WarrantyClaim } from '../.
 import type { QueueTriage } from '../../../ai/queue-triage/triage';
 import { prototypeQueueEntry } from '../../../data/memory/seed/prototype';
 import { sourceLabel } from '../../../lib/components/aiSource';
+import { locale, t } from '../../../lib/i18n/index.svelte';
 import { queueRow, type QueueFilter } from './queue';
 
 export const savedViews = ['Needs decision', 'STOP', 'Missing evidence', 'Fixed', 'All'] as const;
@@ -57,10 +58,10 @@ export function presentCase(
 export type PresentedCase = ReturnType<typeof presentCase>;
 
 const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
-const magnitude = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
 
 function size(bytes: number): string {
   if (bytes < 1000) return `${bytes} B`;
+  const magnitude = new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 });
   if (bytes < 1_000_000) return `${magnitude.format(bytes / 1000)} KB`;
   return `${magnitude.format(bytes / 1_000_000)} MB`;
 }
@@ -80,7 +81,7 @@ export function caseEvents(row: PresentedCase) {
       INSUFFICIENT_EVIDENCE: s.missingEvidence }[decision.warranty.status];
     events.push({
       id: 'decision', initials: decision.origin === 'on_device' || decision.origin === 'in_cloud' ? 'AI' : 'D',
-      title: [row.initialEvidence && s.evidence(row.initialEvidence), verdict, page && `p. ${page}`].filter(Boolean).join(' · '),
+      title: [row.initialEvidence && s.evidence(row.initialEvidence), verdict, page && t('ui.citation.page', page)].filter(Boolean).join(' · '),
       detail: sourceLabel(decision.origin), time: decision.decidedAt, emphasis: true,
     });
   }

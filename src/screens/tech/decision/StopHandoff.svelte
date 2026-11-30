@@ -1,5 +1,6 @@
 <script lang="ts">
   import { s } from './strings';
+  import { warrantyLabel } from './presentation';
   import type { Repository } from '../../../data/repository';
   import type { SharedCase } from '../../../domain';
   import { SharedCase as pumpCases } from '../../../../contracts/examples/case-3-industrial-pump-stop.json';
@@ -43,7 +44,7 @@
       if (url) URL.revokeObjectURL(url);
     };
   });
-  const status = $derived(record.decision?.warranty.status.replaceAll('_', ' ').toLowerCase());
+  const status = $derived(record.decision ? warrantyLabel(record.decision.warranty.status) : undefined);
   const preview = $derived(thumbnail || (demoPreview ? '/demo/images/case-10.png' : ''));
   const caption = $derived([
     thumbnail ? (record.payload.maskCount ? s.maskedImage : s.approvedImage) : demoPreview ? s.approvedExport : '',
@@ -55,7 +56,7 @@
 <Card label={s.approvedExport}>
   <div class="recipient"><strong>{s.recipient(recipient)}</strong>
     {#if !connected}<Badge tone="attention">{s.offline}</Badge>
-    {:else if status}<Badge>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge>{/if}
+    {:else if status}<Badge>{status}</Badge>{/if}
   </div>
   {#if caption}
     <div class="export">
