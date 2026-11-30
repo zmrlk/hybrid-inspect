@@ -67,6 +67,7 @@ export const en = {
   'ui.activeCase.active': (caseId: string, model: string) => `Active · ${caseId} · ${model}`,
   'ui.activeCase.resume': 'Resume →',
   'ui.bottomBar.unread': (label: string, n: number) => `${label} ${n} unread`,
+  'ui.citation.page': (page: number | string) => `p. ${page}`,
   'ui.caseCard.label': (caseId: string) => `Current case ${caseId}`,
   'ui.caseCard.open': (caseId: string, model: string) => `Open ${caseId} · ${model}`,
   'ui.caseCard.stop': 'STOP:',
