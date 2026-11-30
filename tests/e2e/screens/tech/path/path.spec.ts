@@ -193,6 +193,23 @@ for (const width of [390, 1440]) {
     await expectClearOfNavigation(page);
     if (shots) await page.screenshot({ path: `${shots}/en-${width}-repair-19-visit-history.png` });
     await shot('customer-history');
+
+    await gotoHash('/tech/payment');
+    await button('Visit report').click();
+    const report = page.getByRole('article', { name: 'Visit report' });
+    for (const text of ['Velqorvex WV-7', 'WV7-25-04417', 'Empty the drum and clean the drain filter', 'p. 14', 'Paid · Card · €45.00']) {
+      await expect(report).toContainText(text);
+    }
+    await expect(report.getByText('Manual', { exact: true })).toBeVisible();
+    await shot('visit-report');
+    await page.emulateMedia({ media: 'print' });
+    await expect(button('Print or save as PDF')).toBeHidden();
+    if (shots) await page.screenshot({ path: `${shots}/en-${width}-repair-22-visit-report-print.png`, fullPage: true });
+    await page.emulateMedia({ media: 'screen' });
+    await page.evaluate(() => localStorage.setItem('redactbay.locale', 'pl'));
+    await page.reload();
+    await expect(page.getByRole('article', { name: 'Protokół wizyty' })).toContainText('Podpis klienta');
+    await shot('visit-report-pl');
   });
 
   test(`the decision screen ends above the navigation at ${width}px`, async ({ page }) => {
