@@ -1,7 +1,8 @@
 <!--
   @component
-  One row of a list: optional leading slot (time, thumbnail, avatar), title, meta line,
-  optional trailing slot. With `href` or `onclick` the whole row is the target and shows a
+  One row of a list: optional leading slot (time, thumbnail, avatar), a quiet meta label shown
+  above the title, optional trailing slot. The DOM keeps the title first, so the accessible name
+  does not change. With `href` or `onclick` the whole row is the target and shows a
   chevron. Long titles wrap; they are never cut.
 -->
 <script lang="ts">
@@ -65,7 +66,7 @@
   .lead { flex: none; display: flex; align-items: center; }
   .text { flex: 1; min-width: 0; display: grid; gap: var(--rb-s-1); }
   .title { font: var(--rb-t-body-strong); overflow-wrap: break-word; }
-  .meta { font: var(--rb-t-caption); color: var(--rb-ink-muted); overflow-wrap: break-word; }
+  .meta { order: -1; font: var(--rb-t-caption); color: var(--rb-ink-muted); overflow-wrap: break-word; }
   .preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .below { display: flex; flex-wrap: wrap; gap: var(--rb-s-2); margin-top: var(--rb-s-1); }
   .trail { flex: none; font: var(--rb-t-caption); color: var(--rb-ink-muted); font-variant-numeric: tabular-nums; }

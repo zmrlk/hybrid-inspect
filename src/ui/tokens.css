@@ -1,6 +1,6 @@
 /*
  * RedactBay design tokens. Components read only these variables; raw colors and sizes stay in this file.
- * Black and white; color carries meaning only for case state (stop, attention, ok).
+ * Black and white on a grey page with white cards; color carries meaning only for case state (stop, attention, ok).
  * Type ladder 12/15/17/22/30/44, spacing 4/8/12/16/24/32/48/64, touch target 56 px on phones.
  */
 
@@ -15,8 +15,9 @@
 :root {
   color-scheme: light dark;
 
-  --rb-bg: #ffffff;
-  --rb-surface: #f2f2f2;
+  /* Grey page, white cards (pattern MOJE-569). */
+  --rb-bg: #f2f2f2;
+  --rb-surface: #ffffff;
   --rb-surface-strong: #e5e5e5;
   --rb-ink: #0a0a0a;
   --rb-ink-muted: #5c5c5c;
@@ -24,9 +25,9 @@
   --rb-line-subtle: #efefef;
   --rb-action: #0a0a0a;
   --rb-on-action: #ffffff;
-  --rb-action-soft: #e5e5e5;
+  --rb-action-soft: #ffffff;
   --rb-focus: var(--rb-ink);
-  --rb-disabled: #ececec;
+  --rb-disabled: #e5e5e5;
   --rb-on-disabled: #8a8a8a;
   --rb-backdrop: #00000066;
 
