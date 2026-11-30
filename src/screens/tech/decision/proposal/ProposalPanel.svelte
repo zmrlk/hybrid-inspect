@@ -41,7 +41,7 @@
         <Text as="p" variant="body">{copy.action} · {actionName}</Text>
       {/if}
       {#if !stopped && decision.warranty.quote && decision.warranty.status !== 'NEEDS_REVIEW'}
-        <Text as="p" variant="body">{copy.position} · {decision.warranty.status}</Text>
+        <Text as="p" variant="body">{copy.position} · {copy.status(decision.warranty.status)}</Text>
       {/if}
       {#if !stopped && reason}<Text as="p" variant="body">{copy.rejected} · {rejectionCause(reason)}</Text>{/if}
     </div>
@@ -51,7 +51,7 @@
       {#if stopped}
         {#each ruleNames as name}<Text as="p" variant="body">{copy.rule} · {name}</Text>{/each}
       {:else}
-        <Text as="p" variant="body">{copy.warranty} · {decision.warranty.status}</Text>
+        <Text as="p" variant="body">{copy.warranty} · {copy.status(decision.warranty.status)}</Text>
         {#if decision.warranty.quote && decision.warranty.pdfPage}
           <Text as="p" variant="body">{copy.clause} · {copy.page(decision.warranty.pdfPage)}</Text>
         {/if}

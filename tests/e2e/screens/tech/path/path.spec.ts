@@ -193,3 +193,35 @@ test('the same path reads in Polish', async ({ page }) => {
   await expect(page.getByText('s. 6', { exact: true })).toBeVisible();
   await shot('decision-stop');
 });
+
+test('the network side and a decision read in Polish at 1440px', async ({ page }) => {
+  const shot = await walk(page, 1440, 'pl');
+  await page.route(/^https:\/\/(?!nominatim)/, route => route.abort());
+  await page.goto('/?demo=fixture&model=unavailable');
+  await page.getByRole('link', { name: /^Sieć serwisowa/ }).click();
+  const queue = page.getByRole('main');
+  await expect(queue.getByText(/s\. 3: “Scorch marks/)).toBeVisible();
+  await expect(queue).not.toContainText(/\bp\. \d/);
+  await expect(queue).not.toContainText(/\d\.\d+ KB/);
+  await shot('network-queue');
+
+  await page.getByRole('link', { name: /Otwórz sprawę/ }).first().click();
+  await expect(page.getByText(/Diagnoza · Reguła SR-04/)).toBeVisible();
+  await expect(page.getByText(/Cytowane strony: s\. 3/)).toBeVisible();
+  await expect(page.getByLabel(/^Odpowiedź do: /)).toBeVisible();
+  await expect(page.getByRole('main')).not.toContainText(/Rule SR-04|\bp\. \d/);
+  await shot('network-case');
+
+  await page.getByRole('link', { name: /^Biblioteka/ }).first().click();
+  await expect(page.getByText(/32 s\./).first()).toBeVisible();
+  await shot('network-library');
+
+  await page.getByRole('link', { name: /^Wizyty i serwisanci/ }).first().click();
+  await expect(page.getByText(/w zakładce Dziś serwisanta/)).toBeVisible();
+  await shot('network-dispatch');
+
+  await page.goto('/?demo=fixture&case=C-2284#/tech/decision');
+  await expect(page.getByRole('region', { name: 'NAPRAWA NA MIEJSCU · OBJĘTE GWARANCJĄ' })).toBeVisible();
+  await expect(page.getByText('Sprawdzony status gwarancji · Objęte gwarancją')).toBeVisible();
+  await shot('tech-decision');
+});

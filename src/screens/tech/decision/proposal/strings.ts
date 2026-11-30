@@ -2,7 +2,8 @@ import { defineStrings } from '../../../../lib/i18n/index.svelte';
 
 export const strings = defineStrings({
   en: {
-    rule: 'Rule', title: 'Decision details', manualDoc: 'Manufacturer document',
+    rule: 'Rule', title: 'Decision details',
+    status: (status: string) => ({ COVERED: 'Covered', NOT_COVERED: 'Not covered', NEEDS_REVIEW: 'Needs review', INSUFFICIENT_EVIDENCE: 'Insufficient evidence' })[status] ?? status, manualDoc: 'Manufacturer document',
     fix_on_site: 'Catalogue action accepted',
     stop: 'STOP · Work halted',
     file_warranty_claim: 'Warranty claim accepted',
@@ -21,7 +22,8 @@ export const strings = defineStrings({
     unexpectedAction: 'The decision does not allow a repair action.', credentials: 'The required authorization or qualification was missing.',
   },
   pl: {
-    rule: 'Reguła', title: 'Szczegóły decyzji', manualDoc: 'Dokument producenta',
+    rule: 'Reguła', title: 'Szczegóły decyzji',
+    status: (status: string) => ({ COVERED: 'Objęte gwarancją', NOT_COVERED: 'Poza gwarancją', NEEDS_REVIEW: 'Do sprawdzenia', INSUFFICIENT_EVIDENCE: 'Za mało dowodów' })[status] ?? status, manualDoc: 'Dokument producenta',
     fix_on_site: 'Zaakceptowano czynność z katalogu',
     stop: 'STOP · Prace wstrzymane',
     file_warranty_claim: 'Zaakceptowano zgłoszenie gwarancyjne',

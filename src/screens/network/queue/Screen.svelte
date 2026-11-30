@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../../../lib/i18n/index.svelte';
   import type { Company, SharedCase, Technician, Visit, WarrantyClaim } from '../../../domain';
   import type { QueueTriage } from '../../../ai/queue-triage/triage';
   import type { FirestoreRepository } from '../../../data/firestore/repository';
@@ -226,7 +227,7 @@
             </div>
             <VerdictCard tone={selected.stop ? 'stop' : selected.fixed ? 'success' : 'attention'}
               label={viewLabel(selected.badge)} title={selected.model} code={selected.serial}
-              detail={citation ? `${citation.pdfPage ? `p. ${citation.pdfPage}: ` : ''}“${citation.quote}”` : selected.summary} />
+              detail={citation ? `${citation.pdfPage ? `${t('ui.citation.page', citation.pdfPage)}: ` : ''}“${citation.quote}”` : selected.summary} />
             <Card tone="inset">
               <div class="timeline">
                 <Text as="h2" variant="eyebrow">{s.timeline}</Text>

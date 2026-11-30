@@ -31,7 +31,7 @@
   const stopLabel = $derived(['STOP', ...model.stopRules.map(rule =>
     rule.displayCode?.trim() ? s.ruleCode(rule.displayCode.trim()) : rule.title)].join(' · '));
   const label = $derived(model.halted ? stopLabel.toUpperCase()
-    : showAction ? s.repairLabel(warranty.status.replaceAll('_', ' ').toUpperCase()) : model.title);
+    : showAction ? s.repairLabel(s.warrantyStatus(warranty.status).toUpperCase()) : model.title);
   const title = $derived(model.halted ? s.stopHeading
     : showAction && model.action ? model.action.title : model.repair ? model.reason ?? s.checkingConditions : decision.summary);
   const detail = $derived(decision.origin === 'in_cloud' || decision.origin === 'on_device'

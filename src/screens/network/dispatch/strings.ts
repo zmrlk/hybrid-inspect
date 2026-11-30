@@ -67,7 +67,7 @@ export const strings = defineStrings({
   },
   pl: {
     title: 'Wizyty i serwisanci',
-    lead: 'Zlecenia sieci: wizytę planujesz tutaj, a ona pojawia się w Today serwisanta.',
+    lead: 'Zlecenia sieci: wizytę planujesz tutaj, a ona pojawia się w zakładce Dziś serwisanta.',
     loading: 'Otwieram wizyty…',
     newOrder: 'Nowe zlecenie',
     orders: (n) => `Zlecenia (${n})`,
@@ -108,7 +108,7 @@ export const strings = defineStrings({
     plan: 'Zaplanuj wizytę',
     saving: 'Zapisuję…',
     saved: 'Zlecenie zapisane.',
-    planned: 'Wizyta zaplanowana. Jest w Today serwisanta.',
+    planned: 'Wizyta zaplanowana. Jest w zakładce Dziś serwisanta.',
     failed: 'Nie udało się zapisać. Sprawdź połączenie i spróbuj ponownie.',
     readOnly: 'Twoja rola widzi wizyty, ale nie może ich planować.',
     order_open: 'Otwarte',

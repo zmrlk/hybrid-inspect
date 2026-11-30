@@ -141,7 +141,7 @@
           {#if photo}<Photo src={photo} alt={s.maskedCaseEvidence} width={260} />{/if}
           <div class="facts">
             {#if !photo}<Text as="p" variant="body" tone="muted">{s.noPhotoShared}</Text>{/if}
-            <Text as="p" variant="body"><strong>{model}</strong>{#if serial} · <Text mono variant="body"><NumberSafeText text={serial} /></Text>{/if}
+            <Text as="p" variant="body"><strong>{model}</strong>{#if serial}{' · '}<Text mono variant="body"><NumberSafeText text={serial} /></Text>{/if}
               <Button variant="link" href="#/network/devices?from=case">{s.deviceHistory} →</Button></Text>
             {#each facts as [label, value] (label)}
               <Text as="p" variant="body"><Text variant="body" tone="muted">{label}</Text> {value}</Text>
