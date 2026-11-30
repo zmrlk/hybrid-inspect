@@ -84,7 +84,7 @@ The phone number is painted out into a new image, and checked again on the devic
 
 22
 00:01:53,416 --> 00:01:59,158
-What leaves: six card fields and the masked photo.
+What leaves: the card fields and the masked photo.
 
 23
 00:01:59,158 --> 00:02:03,751
