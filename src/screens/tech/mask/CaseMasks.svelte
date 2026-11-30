@@ -137,6 +137,7 @@
         <div class="line"><Text as="h2" variant="lead">{previousFindings ? s.exportFindings : s.originalFindings}</Text><Text variant="caption">{findings.length}</Text></div>
         {#if findings.length}
           <ul>{#each findings as finding}<li><Text as="strong" variant="bodyStrong">{findingLabel(finding.kind)} · {finding.cell ? cellLabel(finding.cell) : s.noteLocation}</Text><Text as="p" variant="body" tone="muted">{finding.description}</Text></li>{/each}</ul>
+        {:else if draft.review.source === 'code_only' || (result?.ok && result.run.origin === 'manual')}<Text as="p" variant="body">{s.notChecked}</Text>
         {:else}<Text as="p" variant="body" tone="muted">{previousFindings ? s.noExportFindings : s.noOriginalFindings}</Text>{/if}
         {#if result?.ok}
           <div><Badge origin={result.run.origin} /></div>

@@ -91,6 +91,20 @@ for (const width of [390, 1440]) {
     await expectClearOfNavigation(page);
     await shot('decision-quote');
 
+    await page.getByRole('link', { name: /Review what leaves/ }).click();
+    await expect(page.getByText(/Not checked on this device: no on-device model/)).toBeVisible();
+    await page.getByText('Choose grid area').click();
+    await button('left').click();
+    await expect(page.getByText('1 mask', { exact: true })).toBeVisible();
+    await shot('leaves-masks');
+    await button('Check masked export').click();
+    await expect(page.getByRole('link', { name: 'Continue to approval' })).toBeVisible({ timeout: 20_000 });
+    await shot('leaves-checked');
+    await page.getByRole('link', { name: 'Continue to approval' }).click();
+    await page.waitForTimeout(1500);
+    await shot('leaves-approval');
+    await page.evaluate(() => { location.hash = '#/tech/check'; });
+
     await page.getByText(/WV-7 · WV7-25-04417/).first().click();
     await page.getByLabel('Symptom').fill('Leak under the machine near the socket, tingle from the cabinet, E51');
     await button('Save card on this device').click();

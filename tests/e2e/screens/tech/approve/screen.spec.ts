@@ -286,7 +286,7 @@ test('manual mask confirmation cannot share a customer name copied into the symp
     if (request.postData()?.includes(fixture.expected.noteFindings[0].text)) sent.push(request.url());
   });
   await seed(page, { manual: true, symptom: fixture.note, note: fixture.note });
-  await page.getByRole('checkbox', { name: 'I checked the masked photo: the masks cover all personal data' }).check();
+  await page.getByRole('checkbox', { name: 'I checked the masked photo: the masks cover all personal data' }).click();
   await expect(page.getByRole('alert')).toContainText('Remove customer names and contact details from the service card');
   await expect(approve(page)).toHaveCount(0);
   expect(await record(page)).toBeNull();
@@ -296,6 +296,7 @@ test('manual mask confirmation cannot share a customer name copied into the symp
   await expect(approve(page)).toBeEnabled();
   await page.route(/googleapis\.com/, route => route.abort());
   await approve(page).click();
+  await page.getByRole('button', { name: 'Send export' }).click();
   await expect.poll(() => record(page, caseId + '_clean')).toMatchObject({
     payload: { privacyCheck: 'technician_confirmed', card: { symptom: fixture.expected.card.symptom } },
   });
@@ -315,8 +316,9 @@ test('checks a newly saved directory name again before storing the approved prev
       ({ ...directory, customers: [...directory.customers, { ...directory.customers[0], id: 'new_customer', name: customer }] }));
   }, { contextModule, directoryModule, customer });
   await approve(page).click();
+  await page.getByRole('button', { name: 'Send export' }).click();
   await expect(page.getByRole('alert')).toContainText('Remove customer names');
-  await expect(approve(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Send export' })).toHaveCount(0);
   expect(await record(page)).toBeNull();
 });
 

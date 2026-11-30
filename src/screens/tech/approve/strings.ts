@@ -26,7 +26,7 @@ export const strings = defineStrings({
     sharedSize: (value: string) => `Leaves to network · ${value}`,
     rawSize: (value: string) => `Raw ${value}`,
     useSerial: (value: string) => `Use ${value}`,
-    maskCount: (n: number) => `${n} mask(s)`,
+    maskCount: (n: number) => `${n} ${n === 1 ? 'mask' : 'masks'}`,
     equipment: "Model",
     serial: "Serial",
     symptom: "Symptom",
