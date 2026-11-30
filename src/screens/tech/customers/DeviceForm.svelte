@@ -6,7 +6,7 @@
   import { cleanSerial } from '../../../ai/identify/serial';
   import { readNameplate } from '../../../lib/ai/prompts/nameplate';
   import { localStatus } from '../../../lib/ai/local';
-  import { Badge, Banner, Button, Card, Field, FilePicker, OptionList, Text } from '../../../ui';
+  import { Badge, Banner, Button, Card, Field, FilePicker, ListRow, OptionList, Text } from '../../../ui';
   import { demoFile, demoPhotos, type DemoPhoto } from './demoPhotos';
   import { updateDirectory } from './directory';
   import { saveDevice, type LocalDevice } from './devices';
@@ -28,6 +28,7 @@
   let saving = $state(false);
   const busy = $derived(reading || saving);
   let message = $state('');
+  let changing = $state(false);
   const selected = $derived(models.find(row => row.model === model));
   const serialMatch = $derived(selected && serial.trim() ? matchPack([selected.pack], { model, serialNumber: serial.trim() }) : null);
   const serialError = $derived(serialMatch?.status === 'needs_input' ? s.checkPlateSerial : undefined);
@@ -84,15 +85,27 @@
   <Text as="p" variant="caption" tone="muted">{customerName}</Text>
   <Text as="h2" variant="title">{device ? s.editDevice : s.addDevice}</Text>
 </header>
-<Card padding="none"><div class="photo"><FilePicker accept="image/*" label={s.platePhoto} disabled={busy || !models.length} onpick={file => read(file)} /></div></Card>
-<div><Button size="touch" variant="link" disabled={busy || !models.length} onclick={readDemo}>{s.demoPlate}</Button></div>
+<Card padding="none">
+  <div class="photo">
+    <FilePicker accept="image/*" label={s.platePhoto} disabled={busy || !models.length} onpick={file => read(file)} />
+    <Button size="touch" variant="link" disabled={busy || !models.length} onclick={readDemo}>{s.demoPlate}</Button>
+  </div>
+</Card>
 {#if reading}<p role="status">{s.readingPlate}</p>{/if}
 {#if catalogFailed}<Banner kind="attention" title={s.openFailed} />{:else}
-  <OptionList label={s.pickModel} value={model}
-    options={models.map(row => ({ value: row.model, title: row.model, detail: row.pack.manufacturer }))}
-    onchange={value => { if (busy) return; model = value; origin = 'manual'; message = ''; }} />
+  {#if selected && !changing}
+    <Card padding="none" label={s.model}>
+      <ListRow title={selected.pack.manufacturer + ' ' + selected.model} meta={s.model}>
+        {#snippet trailing()}<Badge {origin} />{/snippet}
+      </ListRow>
+      <div class="photo"><Button size="touch" variant="link" disabled={busy} onclick={() => changing = true}>{s.changeModel}</Button></div>
+    </Card>
+  {:else}
+    <OptionList label={s.pickModel} value={model}
+      options={models.map(row => ({ value: row.model, title: row.model, detail: row.pack.manufacturer }))}
+      onchange={value => { if (busy) return; model = value; origin = 'manual'; message = ''; changing = false; }} />
+  {/if}
 {/if}
-{#if model}<div><Badge {origin} /></div>{/if}
 <Field label={s.serial} bind:value={serial} error={serialError} disabled={busy} />
 {#if message}<Banner kind="info" title={message} />{/if}
 <Button size="touch" variant="primary" disabled={busy || !model} onclick={save}>{s.saveDevice}</Button>
