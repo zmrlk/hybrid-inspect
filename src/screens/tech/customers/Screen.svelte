@@ -1,5 +1,7 @@
 <script lang="ts">
   import { paymentText } from '../job/strings';
+  import { technicianCases } from '../messages/inbox';
+  import { visitLine } from './visitHistory';
   import { useApp } from '../../../app/context.svelte';
   import { caseCode } from '../../../lib/format/caseCode';
   import { ActiveCaseBar, Badge, Banner, Button, Card, EmptyState, Field, Icon, ListRow, Text } from '../../../ui';
@@ -15,6 +17,7 @@
   import type { LocalDevice } from './devices';
   let editing = $state<LocalDevice | 'new' | null>(null);
   const app = useApp();
+  const cases = technicianCases(app.repo, app.technicianId);
   const opened = selection.customer;
   selection.customer = null;
   const screen = createCustomerScreen(undefined, undefined, opened);
@@ -122,7 +125,8 @@
         <Text as="h2" variant="caption" tone="muted">{s.visitHistory}</Text>
         <Card padding="none">
           {#each customer.history as visit (visit.visitId)}
-            <ListRow title={visit.summary} meta={visit.date} />
+            {@const job = list.jobs.find(row => row.id === visit.visitId)}
+            <ListRow title={visitLine(visit, job, $cases?.find(record => record.id === job?.caseId))} meta={visit.date} />
           {:else}
             <p class="empty">{s.noVisits}</p>
           {/each}
