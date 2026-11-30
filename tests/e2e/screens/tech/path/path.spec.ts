@@ -391,9 +391,15 @@ test('an appliance outside the demo packs reaches the network without a guessed 
   await button('Use demo address').click();
   await button('Save customer').click();
   await button('Add device').click();
-  await expect(page.getByText(/^Not listed\? The demo has packs for the fictional brands above\./)).toBeVisible();
+  await expect(page.getByText(/^Not listed\? Choose Other model and type the brand and model\./)).toBeVisible();
   await expect(button('Save device')).toBeDisabled();
-  await button('Cancel').click();
+  await page.getByRole('radio', { name: /Other model/ }).click({ force: true });
+  await page.getByLabel('Manufacturer', { exact: true }).fill('Nordwash');
+  await page.getByLabel('Model', { exact: true }).fill('NW-500');
+  await page.getByLabel('Serial number (optional)').fill('NW5-24-0091');
+  await button('Save device').click();
+  await expect(page.getByText('Nordwash · NW5-24-0091')).toBeVisible();
+  if (shots) await page.screenshot({ path: `${shots}/own-appliance-390-device.png`, fullPage: true });
 
   await button('New job for this customer').click();
   await page.getByRole('textbox', { name: 'Device' }).fill('Nordwash NW-500 washing machine');
@@ -428,4 +434,31 @@ test('an appliance outside the demo packs reaches the network without a guessed 
   await expect(page.getByRole('link', { name: 'Open Documentation' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open Messages' })).toBeVisible();
   if (shots) await page.screenshot({ path: `${shots}/own-appliance-390-decision.png`, fullPage: true });
+});
+
+test('a device saved as Other model opens the fault photo and Check names the missing pack at 390px', async ({ page }) => {
+  test.setTimeout(60_000);
+  await walk(page, 390, 'en');
+  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
+  await page.goto('/#/tech/customers');
+  await button('Add customer').click();
+  await page.getByLabel('Customer name').fill('Juror Sample');
+  await button('Use demo address').click();
+  await button('Save customer').click();
+  await button('Add device').click();
+  await page.getByRole('radio', { name: /Other model/ }).click({ force: true });
+  await page.getByLabel('Manufacturer', { exact: true }).fill('Nordwash');
+  await page.getByLabel('Model', { exact: true }).fill('NW-500');
+  await button('Save device').click();
+  await button('Photograph fault').click();
+  await expect(page).toHaveURL(/#\/tech\/capture/);
+  await page.locator('input[type=file]').first().setInputFiles('public/demo/washer/images/wv-01.png');
+  await page.getByRole('link', { name: 'Fill card manually' }).click();
+  await button('Fill card manually').click();
+  await expect(page.getByLabel('Model', { exact: true })).toHaveValue(/NW-500/);
+  await page.getByLabel('Symptom', { exact: true }).fill('F05 on the display');
+  await button('Save card on this device').click();
+  await expect(page.getByText(/^No manufacturer pack for this model yet, so there is no catalogue repair\./)).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Empty the drum/ })).toHaveCount(0);
+  if (shots) await page.screenshot({ path: `${shots}/own-appliance-390-device-check.png`, fullPage: true });
 });
