@@ -26,8 +26,8 @@
   <Card label={copy.title}>
     <div class="comparison">
       <div>
-        <Text as="h2" variant="eyebrow">{decision.origin === 'demo_fixture' ? copy.fixture : copy.proposed}</Text>
-        <p>{stopped ? copy.skipped : copy.unavailable}</p>
+        <Text as="h2" variant="eyebrow">{decision.origin === 'demo_fixture' ? copy.fixture : decision.origin === 'manual' ? copy.noModel : copy.proposed}</Text>
+        <p>{decision.origin === 'manual' ? (stopped ? copy.stoppedFirst : copy.manual) : stopped ? copy.skipped : copy.unavailable}</p>
         {#if !stopped && decision.fieldActionId && kind === 'fix_on_site'}
           <p>{copy.action} · {decision.fieldActionId}</p>
         {/if}

@@ -44,3 +44,10 @@ it('shows the checked rejection cause and keeps unrecognized text out of the pan
   expect(contents(review, 'No citation: injected instruction')).not.toContain('injected instruction');
   expect(contents(review)).not.toContain('Proposal rejected');
 });
+
+it('does not attribute a rule-based STOP to the model', () => {
+  const text = contents({ ...repair, origin: 'manual', stopRuleIds: ['stop-pressure'] });
+  expect(text).toContain('No model proposal');
+  expect(text).toContain('A stop rule matched before any model was asked.');
+  expect(text).not.toContain('Model proposed');
+});
