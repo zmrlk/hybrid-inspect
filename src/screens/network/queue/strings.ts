@@ -66,7 +66,7 @@ export const strings = defineStrings({
     covered: "Objęte gwarancją",
     notCovered: "Poza gwarancją",
     needsReview: "Do weryfikacji",
-    sentExport: (name, masked) => `${name} — wysłano ${masked ? 'zanonimizowany' : 'zatwierdzony'} eksport`,
+    sentExport: (name, masked) => `${name}: wysłano ${masked ? 'zanonimizowany' : 'zatwierdzony'} eksport`,
     transfer: (sent, kept) => `Odebrano ${sent} · na urządzeniu ${kept}`,
     evidence: (count) => `Dowody: ${count}`,
     unread: "Nieprzeczytane",

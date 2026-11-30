@@ -430,7 +430,7 @@ test('an appliance outside the demo packs reaches the network without a guessed 
   await button('Approve & send to network').click();
   await expect(page).toHaveURL(/#\/tech\/messages/);
   await page.evaluate(() => { location.hash = '#/tech/decision'; });
-  await expect(page.getByText(/^No manufacturer pack for this model yet — the network will review the case\./)).toBeVisible();
+  await expect(page.getByText(/^No manufacturer pack for this model yet\. The network will review the case\./)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open Documentation' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open Messages' })).toBeVisible();
   if (shots) await page.screenshot({ path: `${shots}/own-appliance-390-decision.png`, fullPage: true });
