@@ -67,6 +67,7 @@
   }
 
   async function save() {
+    if (busy || !selected || serialError) return;
     saving = true;
     try {
       if (!selected) throw new Error();
@@ -108,7 +109,7 @@
 {/if}
 <Field label={s.serial} bind:value={serial} error={serialError} disabled={busy} />
 {#if message}<Banner kind="info" title={message} />{/if}
-<Button size="touch" variant="primary" disabled={busy || !model} onclick={save}>{s.saveDevice}</Button>
+<Button size="touch" variant="primary" disabled={busy || !selected || !!serialError} onclick={save}>{s.saveDevice}</Button>
 <Button size="touch" variant="link" disabled={busy} onclick={oncancel}>{s.cancel}</Button>
 
 <style>

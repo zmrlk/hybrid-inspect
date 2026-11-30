@@ -34,7 +34,19 @@
   const pickedId = $derived(selectedId || firstPick);
   const doc = $derived(shown.docs.find(d => d.id === pickedId));
   const action = $derived(shown.actions.find(a => a.id === pickedId));
-  const blocked = $derived(view && action?.status === 'ai_draft' ? approvalBlock(action, view.docs, view.packs, app.session.membership.networkId) : null);
+  let blocked = $state<string | null>(null);
+  let checking = $state(false);
+  $effect(() => {
+    let active = true;
+    blocked = null;
+    checking = !!view && action?.status === 'ai_draft';
+    if (view && action?.status === 'ai_draft') {
+      void approvalBlock(action, view.docs, view.packs, app.session.membership.networkId).then(reason => {
+        if (active) { blocked = reason; checking = false; }
+      });
+    }
+    return () => { active = false; };
+  });
 
   const docTone = (d: DocLibraryEntry) => (d.status === 'verified' ? 'success' : 'attention');
   const actionTone = (a: FieldAction) => (a.status === 'approved' ? 'success' : a.status === 'withdrawn' ? 'neutral' : 'attention');
@@ -65,7 +77,7 @@
       {#if action && canApprove && action.status !== 'withdrawn'}
         <Button variant="link" disabled={busy} onclick={() => run(() => library!.withdraw(action))}>{s.withdraw} {actionCode(action)}</Button>
       {/if}
-      {#if action?.status === 'ai_draft' && canApprove && !blocked}
+      {#if action?.status === 'ai_draft' && canApprove && !checking && !blocked}
         <Button variant="primary" disabled={busy} onclick={() => run(() => library!.approve(action, view))}>{s.approve} {actionCode(action)}</Button>
       {:else if doc?.status === 'proposed' && canVerify}
         <Button variant="primary" disabled={busy} onclick={() => run(() => library!.verify(doc))}>{s.verify} {doc.title}</Button>

@@ -158,8 +158,10 @@ test('attaches a standalone capture to an assigned visit before sharing', async 
   await page.getByRole('button', { name: /wo_0010/ }).click();
   await approve(page).click();
   await page.getByRole('button', { name: 'Send export' }).click();
-  await expect(page.getByText('Export approved', { exact: true })).toBeVisible();
-  expect(await record(page)).toMatchObject({ deviceId: 'dev_0010', visitId: 'visit_0010', workOrderId: 'wo_0010' });
+  // The card names an AW-9 while this visit's device is an HX-1200 Mk II, so repair waits for the network.
+  await expect(page.getByRole('region', { name: 'Escalate to the service network' })).toBeVisible();
+  expect(await record(page)).toMatchObject({ deviceId: 'dev_0010', visitId: 'visit_0010', workOrderId: 'wo_0010',
+    decision: { kind: 'escalate', fieldActionId: null, steps: [] } });
 });
 
 for (const change of ['card', 'mask', 'bytes', 'site'] as const) {
@@ -382,3 +384,4 @@ for (const width of [390, 1440]) {
     await screenshot(page, info, 'demo-C-2284-' + width, false);
   });
 }
+

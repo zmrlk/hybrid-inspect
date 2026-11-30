@@ -1,3 +1,4 @@
+import { readStoredView } from '../../tech/approve/decision';
 import { strings as s } from './strings';
 import { get, writable } from 'svelte/store';
 import {
@@ -149,7 +150,8 @@ export function openNetworkCase(app: Scope, generate = runReplyDraft) {
     if (suggest) {
       try {
         const contactNames = await caseContactNames(repo, shared);
-        result = await generate({ sharedCase: shared, messages, contactNames });
+        const decision = shared.decision && (await readStoredView(repo, shared, shared.decision)).decision;
+        result = await generate({ sharedCase: { ...shared, decision }, messages, contactNames });
       } catch {
         result = manualDraft(caseId, 'The case contacts could not be checked.');
       }
