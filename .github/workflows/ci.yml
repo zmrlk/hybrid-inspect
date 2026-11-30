@@ -2,12 +2,23 @@ name: CI
 
 on:
   pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
   push:
     branches: [main]
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    if: >-
+      github.event_name != 'pull_request' ||
+      (!github.event.pull_request.draft &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       (github.event.action != 'edited' || github.event.changes.base))
+    # Only eligible checks participate, so a title edit cannot cancel a running check.
+    concurrency:
+      group: ci-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    runs-on: [self-hosted, openbot-kpl]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
