@@ -143,6 +143,12 @@ for (const width of [390, 1440]) {
     await expect(page).toHaveURL(/#\/tech\/messages$/);
     const caseId = new URL(page.url()).searchParams.get('case')!;
     await shot('sent');
+    const plan = page.getByRole('list', { name: 'Own jobs today' });
+    await gotoHash('/tech/today');
+    await expect(plan.getByRole('listitem').filter({ hasText: 'WV-7' })).toContainText('Waiting for network');
+    await expect(plan).toContainText('Network reply pending');
+    await plan.scrollIntoViewIfNeeded();
+    await shot('today-waiting');
 
     await gotoHash('/');
     await link('Service Network · 1440').click();
@@ -193,6 +199,16 @@ for (const width of [390, 1440]) {
     await expectClearOfNavigation(page);
     if (shots) await page.screenshot({ path: `${shots}/en-${width}-repair-19-visit-history.png` });
     await shot('customer-history');
+    await gotoHash('/tech/today');
+    await expect(plan.getByRole('listitem').filter({ hasText: 'WV-7' })).toContainText('Paid');
+    await plan.scrollIntoViewIfNeeded();
+    await shot('today-paid');
+    await gotoHash('/tech/profile');
+    await page.getByRole('group', { name: 'Language' }).getByRole('radio', { name: 'PL' }).check({ force: true });
+    await gotoHash('/tech/today');
+    await expect(page.getByRole('list', { name: 'Moje zlecenia na dziś' })).toContainText('Opłacone');
+    await page.getByRole('list', { name: 'Moje zlecenia na dziś' }).scrollIntoViewIfNeeded();
+    await shot('today-paid-pl');
   });
 
   test(`the decision screen ends above the navigation at ${width}px`, async ({ page }) => {
