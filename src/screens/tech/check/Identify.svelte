@@ -8,24 +8,28 @@
   import { serialFromNameplate } from '../../../ai/identify/serial';
   import { Badge, Banner, Button, Card, CitationCard, FilePicker, ListRow, OptionList } from '../../../ui';
   import { strings as s } from './strings';
+  import { strings as docsStrings } from '../docs/strings';
+  import { pageHref, type CaseDocs } from '../docs/docs';
 
-  let { card, packs, actions, photo, errorCode, model, busy, onsave, onedit }: {
-    card: ServiceCard; packs: DevicePack[]; actions: FieldAction[]; photo: Blob | null; errorCode: string | null;
+  let { card, packs, catalogue, photo, errorCode, model, busy, onsave, onedit }: {
+    card: ServiceCard; packs: DevicePack[]; catalogue: CaseDocs | null | undefined; photo: Blob | null; errorCode: string | null;
     model: LocalModelStatus; busy: boolean;
     onsave: (card: ServiceCard, readOnDevice?: boolean) => Promise<void>; onedit: () => void;
   } = $props();
 
   const pack = $derived(packForCard(matchPack(packs, { model: card.equipment, serialNumber: card.serialNumber })));
   const stopMessage = $derived.by(() => {
+    if (catalogue?.conflictingModels.length) return docsStrings.modelConflict(catalogue.conflictingModels.join(' / '));
     if (!pack) return null;
     try {
-      return evaluateStopRules(cardStopInput(pack, card, errorCode)).nextStep;
+      return evaluateStopRules(cardStopInput(pack, card, errorCode)).nextStep
+        ?? (catalogue === null || catalogue?.repairBlocked ? catalogue?.stops[0]?.message ?? s.unknownRules : null);
     } catch (error) {
       if (error instanceof UnknownPackVersionError) return s.unknownRules;
       throw error;
     }
   });
-  const list = $derived(packActions(actions, stopMessage ? null : pack));
+  const list = $derived(packActions(catalogue?.actions ?? [], stopMessage ? null : pack));
   const chosen = $derived(list.find(a => a.title === card.nextStep) ?? null);
   const byCode = $derived(faultFromCode(list, errorCode, card.symptom));
   let picked = $state<{ packId: string; actionId: string | null; confidence: FaultConfidence } | null>(null);
@@ -46,7 +50,7 @@
   // One on-device question per pack; a code match or a chosen fault needs none.
   $effect(() => {
     const target = pack;
-    if (stopMessage || !target || !photo || model !== 'available' || chosen || byCode || asking || picked?.packId === target.id) return;
+    if (!list.length || stopMessage || !target || !photo || model !== 'available' || chosen || byCode || asking || picked?.packId === target.id) return;
     asking = true;
     const symptom = card.symptom ?? '';
     pickFault(photo, symptom, list)
@@ -56,7 +60,7 @@
   });
 
   async function useFault(action: FieldAction) {
-    if (stopMessage) return;
+    if (!list.some(item => item.id === action.id)) return;
     choosing = false;
     await onsave({ ...card, nextStep: action.title });
   }
@@ -103,10 +107,12 @@
 {/if}
 
 <Card padding="md" label={s.faultLabel}>
-  {#if !pack}
-    <ListRow compact title={s.noPack} />
-  {:else if stopMessage}
+  {#if stopMessage}
     <Banner kind="stop" title={stopMessage} />
+  {:else if !pack}
+    <ListRow compact title={s.noPack} />
+  {:else if catalogue === undefined}
+    <ListRow compact title={docsStrings.loading} />
   {:else if shown && !choosing}
     <ListRow compact title={shown.title} meta={suggestion?.source === 'fault_code' && !chosen ? s.fromCode(actionCode(shown) ?? '') : undefined}>
       {#snippet trailing()}
@@ -116,12 +122,13 @@
       {/snippet}
     </ListRow>
     <CitationCard title={s.manual(pack.manufacturer, card.equipment ?? '')} page={shown.source.pdfPage ?? '–'} quote={shown.source.quote}
-      href={shown.source.url + (shown.source.pdfPage ? '#page=' + shown.source.pdfPage : '')} />
+      href={pageHref(shown.source.url, shown.source.pdfPage)} />
     <div class="links">
       {#if !chosen}<Button variant="secondary" size="touch" disabled={busy} onclick={() => useFault(shown)}>{s.confirmFault}</Button>{/if}
-      <Button variant="link" size="touch" href="#/tech/docs">{s.whatToCheck}</Button>
       <Button variant="link" size="touch" disabled={busy} onclick={() => { choosing = true; choice = shown.id; }}>{s.otherFault}</Button>
     </div>
+  {:else if !list.length}
+    <ListRow compact title={docsStrings.noActions} />
   {:else if asking}
     <Banner kind="info" title={s.suggesting} />
   {:else}
@@ -129,6 +136,9 @@
     <OptionList label={s.pickFault} bind:value={choice}
       options={list.map(a => ({ value: a.id, title: a.title, detail: s.page(a.source.pdfPage) + ' · ' + a.source.quote }))}
       onchange={value => { const action = list.find(a => a.id === value); if (action) void useFault(action); }} />
+  {/if}
+  {#if pack}
+    <div class="links"><Button variant="link" size="touch" href="#/tech/docs">{s.whatToCheck}</Button></div>
   {/if}
 </Card>
 

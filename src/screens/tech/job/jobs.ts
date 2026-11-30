@@ -25,18 +25,24 @@ export function addCustomer(directory: CustomerDirectory, input: NewCustomer, id
   return { ...directory, customers: [...directory.customers, customer] };
 }
 
-export interface NewJob { customerId: string; kind: JobKind; device: string; fault: string; scheduledAt: string }
+export interface NewJob { customerId: string; kind: JobKind; deviceId?: string; device: string; fault: string; scheduledAt: string }
 
 const WALL_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
 export function createJob(directory: CustomerDirectory, input: NewJob, ids: { job: string; case: string }, now: Date): CustomerDirectory {
-  if (!directory.customers.some((c) => c.id === input.customerId)) throw new Error('Choose or add the customer first.');
-  const device = input.device.trim();
+  const customer = directory.customers.find(row => row.id === input.customerId);
+  if (!customer) throw new Error('Choose or add the customer first.');
+  const selected = directory.devices.find(row => row.id === input.deviceId);
+  if (input.deviceId && (!selected || !customer.deviceIds.includes(input.deviceId))) {
+    throw new Error('Choose a device belonging to this customer.');
+  }
+  const device = selected?.model ?? input.device.trim();
   if (!device) throw new Error('Enter the device.');
   const when = input.scheduledAt.trim();
   if (when && !WALL_TIME.test(when)) throw new Error('Use the time as YYYY-MM-DD HH:MM.');
   const job: Job = {
     id: ids.job, customerId: input.customerId, kind: input.kind, device, fault: input.fault.trim(),
+    ...(selected && { deviceId: selected.id }),
     scheduledAt: when || null, caseId: ids.case, createdAt: now.toISOString(),
     note: '', noteOrigin: null, quote: [], quoteOrigin: null, followUp: null,
     payment: { status: 'unpaid' }, closedAt: null,
