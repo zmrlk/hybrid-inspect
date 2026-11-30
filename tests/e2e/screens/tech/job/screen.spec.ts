@@ -186,5 +186,12 @@ test('new back-office features read in Polish and stay on the phone at 390px', a
   await expect(page.getByText(/Opłacone dziś: 1, otrzymano 45,00\s€\./)).toBeVisible();
   await expect(page.locator('main')).not.toContainText(/Paid today|Unpaid jobs|Follow-ups due|€\d/);
   await shot('04-today');
+  await page.getByRole('button', { name: /^Velqorvex WV-7 .*Opłacone$/ }).click();
+  await button('Protokół wizyty').click();
+  await expect(page.getByRole('heading', { name: 'Protokół wizyty' }).first()).toBeVisible();
+  await expect(page.locator('main')).toContainText(/Razem\s*45,00\s€/);
+  await expect(page.locator('main')).toContainText(/Opłacone · Gotówka · 45,00\s€/);
+  await expect(page.locator('main')).not.toContainText(/€\d/);
+  await shot('05-report');
   expect(sent).toEqual([]);
 });
