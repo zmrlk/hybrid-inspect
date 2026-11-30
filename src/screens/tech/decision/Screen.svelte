@@ -5,7 +5,6 @@
   import { readStoredView } from '../approve/decision';
   import { s } from './strings';
   import Decision from './Decision.svelte';
-  import ProposalPanel from './proposal/ProposalPanel.svelte';
 
   const state = useAssignedCase();
   const order = watchRecord(() => state.app.repo, 'workOrders', () => state.current?.workOrderId ?? null);
@@ -25,8 +24,7 @@
       {:then view}
         {#if view}
           <Decision repository={state.app.repo} record={{ ...state.current, decision: view.decision }} decision={view.decision} ruleCitations={view.citations}
-            session={state.app.session} connected={state.connected} />
-          <ProposalPanel decision={view.decision} storedReason={state.current.decision.warranty?.reason} />
+            session={state.app.session} connected={state.connected} storedReason={state.current.decision.warranty?.reason} />
         {/if}
       {:catch}
         <p role="alert">{s.caseRulesUnavailable}</p>

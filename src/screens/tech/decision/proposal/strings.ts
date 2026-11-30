@@ -2,7 +2,7 @@ import { defineStrings } from '../../../../lib/i18n/index.svelte';
 
 export const strings = defineStrings({
   en: {
-    rule: 'Rule', title: 'Decision details',
+    rule: 'Rule', title: 'Decision details', manualDoc: 'Manufacturer document',
     fix_on_site: 'Catalogue action accepted',
     stop: 'STOP · Work halted',
     file_warranty_claim: 'Warranty claim accepted',
@@ -21,7 +21,7 @@ export const strings = defineStrings({
     unexpectedAction: 'The decision does not allow a repair action.', credentials: 'The required authorization or qualification was missing.',
   },
   pl: {
-    rule: 'Reguła', title: 'Szczegóły decyzji',
+    rule: 'Reguła', title: 'Szczegóły decyzji', manualDoc: 'Dokument producenta',
     fix_on_site: 'Zaakceptowano czynność z katalogu',
     stop: 'STOP · Prace wstrzymane',
     file_warranty_claim: 'Zaakceptowano zgłoszenie gwarancyjne',
