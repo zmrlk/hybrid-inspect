@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button } from '../../../ui';
+  import { Banner, Button } from '../../../ui';
   import { watchRecord } from './record.svelte';
   import { useAssignedCase } from './case.svelte';
   import { readStoredView } from '../approve/decision';
@@ -42,9 +42,11 @@
 {:else if state.current}
   {#await unknownModel then unknown}
     {#if unknown}
-      <p>{s.pendingNetwork}</p>
-      <Button variant="link" size="touch" href="#/tech/docs">{s.openDocs}</Button>
-      <Button variant="link" size="touch" href="#/tech/messages">{s.openMessages}</Button>
+      <section class="pending">
+        <Banner kind="info" title={s.pendingNetwork} />
+        <Button variant="primary" size="touch" block href="#/tech/messages">{s.openMessages}</Button>
+        <div><Button variant="link" size="touch" href="#/tech/docs">{s.openDocs}</Button></div>
+      </section>
     {:else}
       <p>{s.decisionPending}</p>
       <Button variant="link" size="touch" href={state.current.visitId ? '#/tech/case' : '#/tech/messages'}>{state.current.visitId ? s.backToCase : s.openMessages}</Button>
@@ -56,5 +58,7 @@
 {/if}
 
 <style>
+  h1, .pending { max-width: 40rem; margin: var(--rb-s-4) auto; }
+  .pending { display: grid; gap: var(--rb-s-4); }
   .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>
