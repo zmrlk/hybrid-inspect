@@ -1,3 +1,4 @@
+import { PAYLOAD_CARD_FIELDS } from '../../lib/privacy/payload';
 import { defineStrings } from '../../lib/i18n/index.svelte';
 
 const en = {
@@ -21,7 +22,7 @@ const en = {
   maskHint: "The raw photo and note stay here. Cover personal data such as a phone number on a sticker; Gemini Nano in Chrome flags it when available.",
   exportStep: "2 · What leaves",
   approveExport: "Approve export",
-  exportHint: "Check exactly what leaves: the masked JPEG and the 6-field service card.",
+  exportHint: `Check exactly what leaves: the masked JPEG and up to ${PAYLOAD_CARD_FIELDS.length} service card fields.`,
   cloudStep: "3 · Cloud decision",
   decisionTitle: "Cited fix or STOP",
   decisionHint: "A fix from the approved catalogue with the manual page it cites, or STOP when a safety rule applies. The case then goes to the service network.",
@@ -56,7 +57,7 @@ const pl = {
   maskHint: "Surowe zdjęcie i notatka zostają tutaj. Zakryj dane osobowe, np. numer telefonu na karteczce; Gemini Nano w Chrome wskazuje je, gdy jest dostępny.",
   exportStep: "2 · Dane do wysłania",
   approveExport: "Zatwierdź wysyłkę",
-  exportHint: "Sprawdź, co dokładnie wychodzi: zdjęcie JPEG po maskowaniu i karta serwisowa z 6 polami.",
+  exportHint: `Sprawdź, co dokładnie wychodzi: zdjęcie JPEG po maskowaniu i karta serwisowa z najwyżej ${PAYLOAD_CARD_FIELDS.length} polami.`,
   cloudStep: "3 · Decyzja w chmurze",
   decisionTitle: "Naprawa według instrukcji lub STOP",
   decisionHint: "Naprawa z zatwierdzonego katalogu z cytowaną stroną instrukcji albo STOP, gdy obowiązuje reguła bezpieczeństwa. Potem zgłoszenie trafia do sieci serwisowej.",

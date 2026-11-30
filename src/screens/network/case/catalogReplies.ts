@@ -10,6 +10,7 @@ import { caseGate } from '../../../ai/decision/caseGate';
 import { documentEvidence } from '../../../ai/decision/evidence';
 import { loadPageTexts } from '../../../ai/ask-manual/answer';
 import { strings as s } from './strings';
+import { citationLine } from './replyText';
 
 function documentTitle(manufacturer: string, title: string) {
   return title.toLowerCase().includes(manufacturer.toLowerCase()) ? title : manufacturer + ' ' + title;
@@ -47,7 +48,7 @@ export async function catalogReplies(repo: Repository, record: SharedCase) {
   if (verdict.hits.length) {
     const citations = verdict.hits.flatMap(hit => {
       const cite = sources.citation(hit.source);
-      return cite ? [documentTitle(pack.manufacturer, cite.title) + ' · p. ' + cite.pdfPage + ' — ' + cite.quote] : [];
+      return cite ? [citationLine(documentTitle(pack.manufacturer, cite.title), cite.pdfPage, cite.quote)] : [];
     });
     return [{ id: 'stop', title: 'STOP', text: ['STOP', verdict.nextStep, ...citations].join('\n') }];
   }
@@ -64,13 +65,13 @@ export async function catalogReplies(repo: Repository, record: SharedCase) {
     const title = s.repairAction(action.title);
     const source = sources.citation(action.source, action.source.docId);
     if (!source) return [];
-    return [{ id: action.id, title, text: [title, ...(refer ? [s.requiresAuthorization] : []), documentTitle(pack.manufacturer, source.title)].join('\n') + ' · p. ' + source.pdfPage + ' — ' + source.quote }];
+    return [{ id: action.id, title, text: [title, ...(refer ? [s.requiresAuthorization] : []), citationLine(documentTitle(pack.manufacturer, source.title), source.pdfPage, source.quote)].join('\n') }];
   });
   const first = relevant[0]?.source;
   const reference = first && sources.citation(first, first.docId);
   const routing = [{ id: 'warranty', title: s.claim, text: s.requestWarranty }, escalate, evidence];
   if (!reference) return [...choices, ...routing];
   return [...choices, ...routing.map(choice => ({ ...choice,
-    text: choice.text + '\n' + documentTitle(pack.manufacturer, reference.title) + ' · p. ' + reference.pdfPage + ' — ' + reference.quote,
+    text: choice.text + '\n' + citationLine(documentTitle(pack.manufacturer, reference.title), reference.pdfPage, reference.quote),
   }))];
 }

@@ -128,7 +128,7 @@ export const strings = defineStrings({
     confirmFault: 'Przyjmij tę usterkę',
     otherFault: 'Wybierz inną usterkę',
     whatToCheck: 'Co sprawdzić →',
-    page: (page) => (page ? `str. ${page}` : 'strona nie podana'),
+    page: (page) => (page ? `s. ${page}` : 'strona nie podana'),
     serialToAdd: 'Numer seryjny · do uzupełnienia',
     toAdd: 'Do uzupełnienia',
     manual: (manufacturer, model) => `Instrukcja serwisowa ${manufacturer} ${model}`,

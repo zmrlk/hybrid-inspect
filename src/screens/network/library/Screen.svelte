@@ -106,7 +106,7 @@
               <ListRow title={d.title} onclick={() => (selectedId = d.id)}>
                 {#snippet below()}
                   {#if d.status === 'verified'}
-                    <Text variant="caption" tone="muted" mono><NumberSafeText text="{fileName(d.url)}{d.pages ? ` · ${d.pages}\u00a0p.` : ''}" /></Text>
+                    <Text variant="caption" tone="muted" mono><NumberSafeText text="{fileName(d.url)}{d.pages ? ` · ${s.pages(d.pages)}` : ''}" /></Text>
                   {:else}
                     <Text variant="caption" tone="muted">{s.proposedBy} {view.proposers.get(d.proposedBy.id) ?? s.technician}</Text>
                   {/if}
@@ -131,9 +131,9 @@
               <ListRow title="{actionCode(a)} · {a.title}" onclick={() => (selectedId = a.id)}>
                 {#snippet below()}
                   {#if a.status === 'ai_draft'}
-                    <Text variant="caption"><NumberSafeText text="{models} p.&nbsp;{a.source.pdfPage}: “{a.source.quote}”{quals ? ` ${s.requires} ${quals}.` : ''}" /></Text>
+                    <Text variant="caption"><NumberSafeText text="{models} {s.page(a.source.pdfPage)}: “{a.source.quote}”{quals ? ` ${s.requires} ${quals}.` : ''}" /></Text>
                   {:else}
-                    <Text variant="caption" tone="muted"><NumberSafeText text="{models} p.&nbsp;{a.source.pdfPage}{quals ? ` · ${quals}` : ''} · {a.voidsWarranty ? s.voidsWarranty : s.keepsWarranty}" /></Text>
+                    <Text variant="caption" tone="muted"><NumberSafeText text="{models} {s.page(a.source.pdfPage)}{quals ? ` · ${quals}` : ''} · {a.voidsWarranty ? s.voidsWarranty : s.keepsWarranty}" /></Text>
                   {/if}
                 {/snippet}
                 {#snippet trailing()}<Badge tone={actionTone(a)}>{actionLabel(a)}</Badge>{/snippet}

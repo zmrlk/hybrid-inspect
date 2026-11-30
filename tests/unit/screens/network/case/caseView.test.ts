@@ -12,14 +12,14 @@ describe('network case view', () => {
     c.payload.site = null;
     c.privacyStats.findingsByKind = { face: 1, phone_number: 2, email: 0 };
     c.privacyStats.bytesKeptOnDevice = 2048;
-    expect(received(c)).toMatch(/^Masked JPEG \(2 masks\) \+ \d-field card$/);
+    expect(received(c)).toMatch(/^Masked JPEG \(2 masks\) \+ \d of 6 card fields$/);
     expect(keptOnPhone(c)).toBe('Raw photo with face, phone number');
     c.payload.site = { addressLine: '12 Example Lane', postalCode: '00-001', city: 'Sampleton', contactName: null, contactPhone: '555-0100', accessNotes: null };
     expect(received(c)).toMatch(/ \+ site address, phone$/);
     c.payload.site = null;
     expect(received(c)).not.toMatch(/site/);
     c.payload.imageStored = false;
-    expect(received(c)).toMatch(/^\d-field card$/);
+    expect(received(c)).toMatch(/^\d of 6 card fields$/);
     c.privacyStats = { ...c.privacyStats, bytesKeptOnDevice: 0, findingsByKind: {} };
     expect(keptOnPhone(c)).toBe('Nothing');
   });
