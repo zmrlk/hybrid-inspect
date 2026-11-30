@@ -106,7 +106,7 @@ export const strings = defineStrings({
     selectedCase: "Wybrana sprawa",
     showMoreCases: "Pokaż więcej spraw",
     caseQueue: "Kolejka spraw",
-    searchSerialOrPartner: "Szukaj numeru seryjnego lub partnera",
+    searchSerialOrPartner: "Numer lub partner",
     moreFilters: "Więcej filtrów",
     filterCases: "Filtruj sprawy",
     loadingCases: "Wczytywanie spraw…",
