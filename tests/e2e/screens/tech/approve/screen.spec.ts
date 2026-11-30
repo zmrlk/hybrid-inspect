@@ -156,11 +156,11 @@ test('attaches a standalone capture to an assigned visit before sharing', async 
 });
 
 for (const change of ['card', 'mask', 'bytes', 'site'] as const) {
-  test('rejects old approval after changing ' + change, async ({ page }) => {
+  test('withdraws the open preview after changing ' + change, async ({ page }) => {
     await seed(page);
     await expect(approve(page)).toBeEnabled();
     await changeDraft(page, change);
-    await approve(page).click();
+    // The open preview notices the stored change before anything is clicked.
     await expect(page.getByText('The draft changed.', { exact: false })).toBeVisible();
     expect(await record(page)).toBeNull();
     if (change === 'card' || change === 'site') {
