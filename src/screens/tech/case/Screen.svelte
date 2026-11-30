@@ -1,6 +1,6 @@
 <script lang="ts">
   import { strings as s } from './strings';
-  import { locale, t } from '../../../lib/i18n/index.svelte';
+  import { formatDate, t } from '../../../lib/i18n/index.svelte';
   import { onDestroy } from 'svelte';
   import { DraftStoreError } from '../../../lib/drafts/activeCaseDraft';
   import { caseCode } from '../../../lib/format/caseCode';
@@ -10,7 +10,6 @@
   import { continueVisit, nextAction, readVisitCase, stages, type VisitCase } from './visit';
 
   const app = useApp();
-  const date = $derived(new Intl.DateTimeFormat(locale() === 'pl' ? 'pl-PL' : 'en-GB', { dateStyle: 'medium', timeZone: 'UTC' }));
   const kinds = $derived({ commissioning: s.commissioned, service: s.service, repair: s.repair });
   let current = $state.raw<VisitCase | null>(null);
   let loading = $state(true);
@@ -31,10 +30,10 @@
     if (!current) return [];
     const { device } = current;
     const events = [...device.serviceHistory].sort((a, b) => b.date.localeCompare(a.date))
-      .map((event) => ({ key: event.date + event.kind + (event.visitId ?? ''), title: date.format(new Date(event.date)) + ' · ' + kinds[event.kind] }));
+      .map((event) => ({ key: event.date + event.kind + (event.visitId ?? ''), title: formatDate(event.date) + ' · ' + kinds[event.kind] }));
     if (!device.serviceHistory.some((event) => event.kind === 'commissioning')) events.push({
       key: 'commissioning',
-      title: device.commissionedAt ? date.format(new Date(device.commissionedAt)) + ' · ' + s.commissioned : s.commissionDateMissing,
+      title: device.commissionedAt ? formatDate(device.commissionedAt) + ' · ' + s.commissioned : s.commissionDateMissing,
     });
     return events;
   });

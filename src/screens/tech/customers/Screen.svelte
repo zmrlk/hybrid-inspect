@@ -2,10 +2,11 @@
   import { paymentText } from '../job/strings';
   import { technicianCases } from '../messages/inbox';
   import { visitLine } from './visitHistory';
+  import { formatDate } from '../../../lib/i18n/index.svelte';
   import { useApp } from '../../../app/context.svelte';
   import { caseCode } from '../../../lib/format/caseCode';
   import { ActiveCaseBar, Badge, Banner, Button, Card, EmptyState, Field, Icon, ListRow, Text } from '../../../ui';
-  import { addCustomer, createJob } from '../job/jobs';
+  import { addCustomer, createJob, scheduleText } from '../job/jobs';
   import { selection } from '../job/selection';
   import AddCustomer from './AddCustomer.svelte';
   import { createCustomerScreen } from './customerScreen.svelte';
@@ -114,7 +115,7 @@
         <Text as="h2" variant="caption" tone="muted">{s.jobs}</Text>
         <Card padding="none">
           {#each list.jobs as job (job.id)}
-            <ListRow title={job.device} meta={[job.scheduledAt?.replace('T', ' '), job.fault].filter(Boolean).join(' · ')}
+            <ListRow title={job.device} meta={[scheduleText(job.scheduledAt), job.fault].filter(Boolean).join(' · ')}
               onclick={() => { selection.job = job.id; location.hash = '#/tech/job'; }}>
               {#snippet trailing()}<Badge tone={job.payment.status === 'paid' ? 'success' : job.closedAt ? 'danger' : 'neutral'} text={job.closedAt || job.payment.status === 'paid' ? paymentText(job) : s.open} />{/snippet}
             </ListRow>
@@ -127,7 +128,7 @@
         <Card padding="none">
           {#each customer.history as visit (visit.visitId)}
             {@const job = list.jobs.find(row => row.id === visit.visitId)}
-            <ListRow title={visitLine(visit, job, $cases?.find(record => record.id === job?.caseId))} meta={visit.date} />
+            <ListRow title={visitLine(visit, job, $cases?.find(record => record.id === job?.caseId))} meta={formatDate(visit.date)} />
           {:else}
             <p class="empty">{s.noVisits}</p>
           {/each}

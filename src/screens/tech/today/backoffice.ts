@@ -9,8 +9,8 @@ export type Reminder =
 
 export interface PlanRow {
   job: Job;
-  /** `HH:MM` for today, `YYYY-MM-DD` for another day, null when no time was agreed. */
-  time: string | null;
+  /** `HH:MM` for today, `YYYY-MM-DD` for another day; without an agreed time, when the job was created. */
+  time: string;
   /** First line of the customer's address; shown on this device only. */
   place: string | null;
   address: string | null;
@@ -46,7 +46,8 @@ export function dayPlan(directory: CustomerDirectory, today: string, network: Ne
     if (!paid && (job.closedAt || total > 0)) reminders.push({ kind: 'unpaid', amount: money(total) });
     if (follow) reminders.push({ kind: 'next', date: follow.date, reason: follow.reason, tomorrow: follow.date === tomorrow });
     const address = directory.customers.find((c) => c.id === job.customerId)?.address ?? null;
-    const time = job.scheduledAt ? (job.scheduledAt.startsWith(today) ? job.scheduledAt.slice(11, 16) : job.scheduledAt.slice(0, 10)) : null;
+    const when = job.scheduledAt ?? wallTime(new Date(job.createdAt));
+    const time = when.startsWith(today) ? when.slice(11, 16) : when.slice(0, 10);
     return [{ job, time, place: address?.split(',')[0] ?? null, address, state, reminders }];
   });
   const key = (row: PlanRow) => row.job.scheduledAt ?? wallTime(new Date(row.job.createdAt));

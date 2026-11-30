@@ -2,7 +2,9 @@
   import { onMount } from 'svelte';
   import { useApp } from '../../../app/context.svelte';
   import { summarizeDay, type BackofficeRun } from '../../../ai/backoffice/backoffice';
-  import { Badge, Banner, Button, Card, ListRow, ShortcutTiles, Text } from '../../../ui';
+  import { Badge, Banner, Button, Card, CaseCard, ListRow, ShortcutTiles, Text } from '../../../ui';
+  import { caseCode } from '../../../lib/format/caseCode';
+  import { formatDate, t } from '../../../lib/i18n/index.svelte';
   import { loadDirectory, updateDirectory, type CustomerDirectory } from '../customers/directory';
   import { loadDemoVisit, localDate, openJobs, unpaidJobs } from '../job/jobs';
   import { selection } from '../job/selection';
@@ -10,7 +12,7 @@
   import { dayFacts, dayPlan, type PlanRow, type Reminder } from './backoffice';
   import { s } from './strings';
 
-  let { networkVisits, onmaps }: { networkVisits: number; onmaps: (address: string) => void } = $props();
+  let { networkVisits, onmaps, hasPlan = $bindable(false) }: { networkVisits: number; onmaps: (address: string) => void; hasPlan?: boolean } = $props();
   const app = useApp();
   let directory = $state.raw<CustomerDirectory | null>(null);
   let failed = $state(false);
@@ -38,6 +40,15 @@
     return () => stops.forEach((stop) => stop());
   });
   const plan = $derived(directory ? dayPlan(directory, today, { sent, replied }) : []);
+  $effect(() => { hasPlan = plan.length > 0; });
+  const first = $derived(plan[0]);
+  // The first own job leads the day; its card shows how far the case got.
+  const reached = { todo: 1, waiting: 4, replied: 5, unpaid: 5, paid: 6 } as const;
+  const stepKeys = ['case.step.arrive', 'case.step.capture', 'case.step.check', 'case.step.leaves', 'case.step.decision', 'case.step.close'] as const;
+  const steps = (state: PlanRow['state']) => stepKeys.map((key, i) => ({
+    label: t(key), state: i < reached[state] ? 'done' as const : i === reached[state] ? 'current' as const : 'todo' as const,
+  }));
+  const when = (time: string) => time.includes('-') ? formatDate(time) : time;
   const tones = { todo: 'neutral', waiting: 'attention', replied: 'success', unpaid: 'danger', paid: 'success' } as const;
   const label = (state: PlanRow['state']) => ({ todo: s.todo, waiting: s.waitingNetwork, replied: s.replied, unpaid: s.toPay, paid: s.paid })[state];
   const remind = (r: Reminder) => r.kind === 'network' ? s.remindNetwork
@@ -78,18 +89,28 @@
     { label: s.loadDemo, icon: 'bolt', onclick: demo },
   ]} />
   {#if failed}<Banner kind="attention" title={s.loadFailed} />{/if}
+  {#if first}
+    <div onclickcapture={() => { selection.job = first.job.id; }}>
+      <CaseCard caseId={caseCode({ id: first.job.caseId })} time={when(first.time)} model={first.job.device}
+        serial={name(first.job.customerId) ?? ''} steps={steps(first.state)} href={first.state === 'unpaid' ? '#/tech/payment' : '#/tech/job'}
+        next={first.state === 'paid' ? s.donePaid : label(first.state)} />
+    </div>
+  {/if}
   {#if plan.length}
     <Card padding="none">
       <ol class="plan" aria-label={s.dayPlan}>
         {#each plan as row (row.job.id)}
           <li>
-            <ListRow title={row.job.device} meta={[row.time ?? s.anyTime, name(row.job.customerId)].filter(Boolean).join(' · ')}
+            <ListRow title={row.job.device} meta={[when(row.time), name(row.job.customerId)].filter(Boolean).join(' · ')}
               onclick={() => openRow(row)}>
               {#snippet below()}{#each row.reminders as r, i (i)}<Badge tone={r.kind === 'unpaid' ? 'danger' : 'attention'} text={remind(r)} />{/each}{/snippet}
               {#snippet trailing()}<Badge tone={tones[row.state]} text={label(row.state)} />{/snippet}
             </ListRow>
             {#if row.address && row.place}
-              <div class="place"><Button variant="link" size="touch" onclick={() => onmaps(row.address!)} aria-label={s.openPlace(row.place)}>{row.place}</Button></div>
+              <div class="place">
+                <Text variant="caption" tone="muted">{row.address}</Text>
+                <Button variant="link" size="touch" icon="pin" onclick={() => onmaps(row.address!)} aria-label={s.openPlace(row.place)}>{s.map}</Button>
+              </div>
             {/if}
           </li>
         {/each}
@@ -110,5 +131,5 @@
   .row { display: flex; flex-wrap: wrap; gap: var(--rb-s-2); }
   .plan { list-style: none; margin: 0; padding: 0; }
   .plan > li + li { border-top: 1px solid var(--rb-line); }
-  .place { padding: 0 var(--rb-s-4) var(--rb-s-1); overflow-wrap: anywhere; }
+  .place { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rb-s-2); padding: 0 var(--rb-s-4) var(--rb-s-1); overflow-wrap: anywhere; }
 </style>

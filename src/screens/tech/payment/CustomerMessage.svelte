@@ -2,7 +2,7 @@
   import { draftCustomerMessage } from '../../../ai/backoffice/backoffice';
   import type { Customer } from '../../../domain';
   import type { AiOrigin } from '../../../lib/contracts';
-  import { locale } from '../../../lib/i18n/index.svelte';
+  import { formatDate, locale } from '../../../lib/i18n/index.svelte';
   import { Badge, Banner, Button, Card, Field, Text } from '../../../ui';
   import type { Job } from '../customers/directory';
   import { money } from '../job/jobs';
@@ -23,7 +23,7 @@
       customer ? s.msgGreeting(customer.name) : s.msgGreetingPlain,
       s.msgDone(job.device, work),
       job.payment.status === 'paid' ? s.msgPaid(money(job.payment.amountEur)) : '',
-      job.followUp ? s.msgNext(job.followUp.date, job.followUp.reason) : s.msgNoNext,
+      job.followUp ? s.msgNext(formatDate(job.followUp.date), job.followUp.reason) : s.msgNoNext,
       s.msgThanks,
     ].filter(Boolean);
   }

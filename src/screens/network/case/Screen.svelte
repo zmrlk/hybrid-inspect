@@ -4,7 +4,7 @@
   import { useApp } from '../../../app/context.svelte';
   import { caseCode } from '../../../lib/format/caseCode';
   import { DEFAULT_ROLES } from '../../../domain';
-  import { locale, roleLabel } from '../../../lib/i18n/index.svelte';
+  import { formatDate, locale, roleLabel } from '../../../lib/i18n/index.svelte';
   import { Badge, Button, Card, Field, ListRow, NumberSafeText, Photo, Sheet, ShortcutTiles, Text, Timeline } from '../../../ui';
   import { label as orderLabel } from '../dispatch/strings';
   import { loadCaseContext, manualLink, type CaseContext } from './context';
@@ -78,7 +78,7 @@
     [s.site, site && [site.addressLine, [site.postalCode, site.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')],
     [s.contactSharedByTechnician, site && [site.contactName, site.contactPhone].filter(Boolean).join(' · ')],
     [s.access, site?.accessNotes],
-    [s.warranty, $review.warrantyUntil && s.validUntil + ' ' + new Date($review.warrantyUntil).toLocaleDateString(locale() === 'pl' ? 'pl-PL' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })],
+    [s.warranty, $review.warrantyUntil && s.validUntil + ' ' + formatDate($review.warrantyUntil)],
   ].filter(([, value]) => value)}
   <header class="top">
     <div class="title">

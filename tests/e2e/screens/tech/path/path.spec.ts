@@ -200,6 +200,7 @@ for (const width of [390, 1440]) {
     await visit.scrollIntoViewIfNeeded();
     await expect(visit).toBeInViewport();
     await expectClearOfNavigation(page);
+    await expect(page.getByText(/^\d{1,2} [A-Z][a-z]{2} \d{4}$/).first()).toBeVisible();
     if (shots) await page.screenshot({ path: `${shots}/en-${width}-repair-19-visit-history.png` });
     await shot('customer-history');
 
@@ -217,7 +218,11 @@ for (const width of [390, 1440]) {
     await page.emulateMedia({ media: 'screen' });
     await gotoHash('/tech/today');
     await expect(plan.getByRole('listitem').filter({ hasText: 'WV-7' })).toContainText('Paid');
-    await plan.scrollIntoViewIfNeeded();
+    await expect(page.getByText('Done · Paid')).toBeInViewport();
+    if (shots) await page.screenshot({ path: `${shots}/en-${width}-repair-22-today-top.png` });
+    await plan.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    const bar = await page.getByRole('navigation', { name: 'Technician' }).boundingBox();
+    expect(Math.round(bar!.y + bar!.height)).toBe(page.viewportSize()!.height);
     await shot('today-paid');
     await gotoHash('/tech/profile');
     await page.getByRole('group', { name: 'Language' }).getByRole('radio', { name: 'PL' }).check({ force: true });
