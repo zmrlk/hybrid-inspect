@@ -88,8 +88,6 @@ export interface DraftStore {
   save(draft: ActiveCaseDraft): Promise<SaveResult>;
   /** With a receipt, rejects if the stored material changed since the preview was prepared. */
   approve(id: string, receipt?: { draft: ActiveCaseDraft; id: string }): Promise<void>;
-  /** A receipt scopes withdrawal to its own preview. Job-note edits withdraw any receipt for the case. */
-  withdraw(id: string, approvalId?: string): Promise<void>;
   isApproved(id: string, approvalId?: string): Promise<boolean>;
   remove(id: string): Promise<void>;
   /**
@@ -195,10 +193,6 @@ export async function openDraftStore(factory: IDBFactory = indexedDB, name = DB_
         if (!stored || (expected && stored.material !== expected)) throw new DraftStoreError('The draft changed before approval.');
         return { ...stored, approvedMaterial: stored.material, approvalId: receipt?.id };
       }, 'The approval could not be saved on this device.');
-    }),
-    withdraw: (id, approvalId) => serial(async () => {
-      await update(id, stored => stored?.approvedMaterial && (!approvalId || stored.approvalId === approvalId)
-        ? { ...stored, approvedMaterial: null, approvalId: undefined } : 'keep', 'The approval could not be withdrawn.');
     }),
     async isApproved(id, approvalId) {
       const stored = await read(id);
