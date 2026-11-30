@@ -180,7 +180,6 @@ for (const width of [1440, 390]) {
     await expect(page.getByText('On-device check failed')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Continue to approval' })).toHaveCount(0);
     const action = page.getByRole('button', { name: 'Recheck export' });
-    await page.evaluate(() => window.scrollTo(0, 0));
     await expect(action).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await info.attach('mask-error-' + width, { body: await page.screenshot({

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { strings as s, cellLabel, findingLabel } from './strings';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import type { ActiveCaseDraft } from '../../../domain';
   import type { FindingKind, MaskBox, PhotoCheck, PrivacyFinding } from '../../../lib/contracts';
   import type { DraftStore } from '../../../lib/drafts/activeCaseDraft';
@@ -23,6 +23,12 @@
   let busy = $state<'saving' | 'checking' | null>(null);
   let result = $state.raw<Recheck | null>(null);
   let error = $state('');
+  let action = $state<HTMLDivElement>();
+  let reveal = false;
+  // The result banner and the masked preview arrive after a check and can push the next action below the fold.
+  function revealAction() {
+    if (reveal && active) action?.scrollIntoView({ block: 'nearest' });
+  }
   let unreadable = $state(false);
   let conflict = $state(false);
   let preview = $state('');
@@ -67,6 +73,7 @@
 
   async function edit(masks: MaskBox[]) {
     if (!draft || busy || conflict) return;
+    reveal = false;
     busy = 'saving';
     error = '';
     try {
@@ -81,6 +88,7 @@
     busy = 'checking';
     error = '';
     result = null;
+    reveal = false;
     try {
       // A retry must revoke any previous export before the potentially slow local review.
       if (draft.maskedExport && !(await save(draft, draft.masks, null))) return;
@@ -94,6 +102,9 @@
     } catch {
       error = s.exportFailed;
     } finally { busy = null; }
+    reveal = true;
+    await tick();
+    revealAction();
   }
 </script>
 
@@ -120,7 +131,7 @@
       <div class="editor">
         {#if result}
           <Text as="h2" variant="lead">{s.exportTitle}</Text>
-          {#if preview}<Photo fit="contain" src={preview} alt={s.exportAlt} />{/if}
+          {#if preview}<Photo fit="contain" src={preview} alt={s.exportAlt} onload={revealAction} />{/if}
           <Button size="touch" disabled={!!busy || conflict} onclick={() => edit(draft!.masks)}>{s.editMasks}</Button>
         {:else}
           <Text as="h2" variant="lead">{s.editorTitle}</Text>
@@ -156,7 +167,7 @@
         {#if busy}<span role="status">{busy === 'saving' ? s.saving : withoutModel ? s.preparing : s.reviewing}</span>{/if}
       </div></Card></aside>
     </div>
-    <div>
+    <div bind:this={action}>
       {#if ready}
         <Button variant="primary" size="touch" block href="#/tech/approve">{s.continueApproval}</Button>
       {:else}
@@ -171,7 +182,6 @@
 <style>
   .screen { display: grid; gap: var(--rb-s-4); max-width: 72rem; margin: 0 auto; padding-block: var(--rb-s-4); overflow-wrap: anywhere; }
   .top { display: flex; align-items: center; justify-content: space-between; gap: var(--rb-s-3); }
-  /* The bottom navigation is fixed, so the single action stays reachable above it on long screens. */
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   ul { margin: 0; }
   .workspace { display: grid; width: 100%; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--rb-s-6); }
