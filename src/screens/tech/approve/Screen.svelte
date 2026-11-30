@@ -144,7 +144,7 @@
       edits = {};
       site = draft.site ? { ...draft.site } : emptySite();
       session = openApprovalSession(app);
-      const own = await ownCaseContext(app, draft);
+      let own = await ownCaseContext(app, draft);
       if (own) {
         visits = [];
         visit = null;
@@ -175,7 +175,10 @@
         device = record;
       }
       withoutModel = !session.review && (await localStatus()) === 'unavailable';
+      const before = draft.updatedAt;
       draft = await ensureMaskedExport(draft);
+      // The decision carries the draft's save time; the send compares it with the stored draft.
+      if (own && draft.updatedAt !== before) own = await ownCaseContext(app, draft);
       if (confirmed && (!draft.maskedExport || await exportDigest(draft.maskedExport) !== confirmedExport)) confirmed = false;
       if (withoutModel && !confirmed) return;
       const names = [...await localCustomerNames(app), orderContact, ...(own?.contacts ?? [])];
