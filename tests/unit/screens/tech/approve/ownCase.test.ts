@@ -47,3 +47,13 @@ it('retains a stop from the private job report and offers only its verified manu
   expect(choices).toHaveLength(1);
   expect(choices[0]).toMatchObject({ id: 'stop', text: expect.stringMatching(/STOP[\s\S]*p\. \d+/) });
 });
+
+it('opens the job for a device case with the fault from the approved card', async () => {
+  const app = createAppContext(localSandbox());
+  app.session.setRole('tech_owner');
+  await updateDirectory(app, () => ({ customers: [customer], devices: [device], jobs: [] }));
+  await ownCaseContext(app, draft);
+  const { loadDirectory } = await import('../../../../../src/screens/tech/customers/directory');
+  const jobs = (await loadDirectory(app)).jobs ?? [];
+  expect(jobs).toEqual([expect.objectContaining({ caseId: draft.id, deviceId: device.id, fault: 'E21' })]);
+});

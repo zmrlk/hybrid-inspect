@@ -144,7 +144,7 @@ test('denied location makes no lookup and the demo visit opens in one click with
   expect(privateLeaks(sent)).toEqual([]);
 });
 
-test('the customer message reads in Polish and stays on the phone at 390px', async ({ page, context }) => {
+test('new back-office features read in Polish and stay on the phone at 390px', async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     delete (globalThis as { LanguageModel?: unknown }).LanguageModel;
@@ -157,8 +157,14 @@ test('the customer message reads in Polish and stays on the phone at 390px', asy
   await page.getByLabel('Nazwa klienta').fill('Ana Sample');
   await button('Użyj adresu demo').click();
   await button('Zapisz klienta').click();
+  const shot = async (name: string) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/pl-390-${name}.png`, fullPage: true }); };
+  await button('Dodaj urządzenie').click();
+  await page.getByRole('radio', { name: /WV-7/ }).click({ force: true });
+  await button('Zapisz urządzenie').click();
+  await expect(button('Dodaj numer ze zdjęcia')).toBeVisible();
+  await shot('01-serial-from-photo');
   await button('Nowe zlecenie dla tego klienta').click();
-  await page.getByLabel('Urządzenie').fill('Velqorvex WV-7');
+  await page.getByRole('textbox', { name: 'Urządzenie' }).fill('Velqorvex WV-7');
   await page.getByLabel('Zgłoszona usterka').fill('E21, woda w bębnie.');
   await button('Zapisz zlecenie').click();
   await button('Dodaj pozycję').click();
@@ -166,8 +172,26 @@ test('the customer message reads in Polish and stays on the phone at 390px', asy
   await button('Przyjmij płatność').click();
   await button('Oznacz jako opłacone').click();
   await button('Szkic wiadomości do klienta').click();
-  await expect(page.getByLabel('Treść wiadomości')).toHaveValue(/^Dzień dobry, Ana Sample, dziś wykonaliśmy serwis urządzenia Velqorvex WV-7: E21, woda w bębnie\. Otrzymana płatność: €45\.00\. Kolejna wizyta nie jest potrzebna\./);
+  await expect(page.getByText(/^Opłacone · Gotówka · 45,00\s€$/).first()).toBeVisible();
+  await expect(page.getByLabel('Treść wiadomości')).toHaveValue(/^Dzień dobry, Ana Sample, dziś wykonaliśmy serwis urządzenia Velqorvex WV-7: E21, woda w bębnie\. Otrzymana płatność: 45,00\s€\. Kolejna wizyta nie jest potrzebna\./);
   await expect(page.getByText('Brak modelu na urządzeniu: wiadomość złożona z danych zlecenia.')).toBeVisible();
+  await shot('02-customer-message');
+  await button('Historia klienta').click();
+  await expect(page.getByText(/Velqorvex WV-7 · E21, woda w bębnie\. · Opłacone · Gotówka · 45,00\s€/)).toBeVisible();
+  await shot('03-history');
+  await page.getByRole('link', { name: /^Dziś/ }).click();
+  await expect(page.getByRole('heading', { name: 'Moje zlecenia' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Velqorvex WV-7 .*Opłacone$/ })).toBeVisible();
+  await button('Podsumuj mój dzień na urządzeniu').click();
+  await expect(page.getByText(/Opłacone dziś: 1, otrzymano 45,00\s€\./)).toBeVisible();
+  await expect(page.locator('main')).not.toContainText(/Paid today|Unpaid jobs|Follow-ups due|€\d/);
+  await shot('04-today');
+  await page.getByRole('button', { name: /^Velqorvex WV-7 .*Opłacone$/ }).click();
+  await button('Protokół wizyty').click();
+  await expect(page.getByRole('heading', { name: 'Protokół wizyty' }).first()).toBeVisible();
+  await expect(page.locator('main')).toContainText(/Razem\s*45,00\s€/);
+  await expect(page.locator('main')).toContainText(/Opłacone · Gotówka · 45,00\s€/);
+  await expect(page.locator('main')).not.toContainText(/€\d|\.\./);
+  await shot('05-report');
   expect(sent).toEqual([]);
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/customer-message-pl-390.png`, fullPage: true });
 });
