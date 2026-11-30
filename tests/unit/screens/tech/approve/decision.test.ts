@@ -31,6 +31,25 @@ describe('decision after approval', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('stops a WV-7 on E51 alone on approval and when reopening an older repair', async () => {
+    const record = (await repo.get('cases', CASE_ID))!;
+    const technician = (await repo.get('technicians', record.technicianId))!;
+    technician.authorizations.push({ ...technician.authorizations[0], family: 'washing_machine', manufacturer: 'Velqorvex' });
+    await repo.put('technicians', technician);
+    const device = (await repo.get('devices', record.deviceId))!;
+    Object.assign(device, { family: 'washing_machine', model: 'WV-7', packId: 'pack_velq_wv', serialNumber: 'WV7-23-01862' });
+    await repo.put('devices', device);
+    Object.assign(record.payload.card, { equipment: device.model, symptom: 'E51', serialNumber: device.serialNumber, workDone: null, nextStep: null });
+    Object.assign(record.payload.device, { model: device.model, serialNumber: device.serialNumber });
+    await repo.put('cases', record);
+    const decision = await requestDecision(repo, record, null, true);
+    expect(decision).toMatchObject({ kind: 'stop', fieldActionId: null, steps: [] });
+    const legacy = { ...decision, kind: 'fix_on_site' as const, stopRuleIds: [], steps: ['Old repair'] };
+    const view = await readStoredView(repo, record, legacy);
+    expect(view.decision).toMatchObject({ kind: 'stop', steps: [], stopRuleIds: decision.stopRuleIds });
+    await view.citations;
+  });
+
   it('returns the stored decision for the same version without asking again', async () => {
     const record = (await repo.get('cases', CASE_ID))!;
     const first = await requestDecision(repo, record, null, true);

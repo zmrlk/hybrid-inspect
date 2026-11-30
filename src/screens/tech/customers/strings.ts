@@ -1,6 +1,17 @@
 import { defineStrings, tPlural } from '../../../lib/i18n/index.svelte';
 
 const en = {
+  addDevice: 'Add device',
+  editDevice: 'Edit device',
+  chooseDevice: 'Choose customer device',
+  faultPhoto: 'Photograph fault',
+  checkPlateSerial: 'This number does not match the model. Check the plate or leave the serial blank.',
+  readingPlate: 'Reading the nameplate on this device…',
+  platePhoto: 'Add nameplate photo',
+  pickModel: 'Choose the device model',
+  serial: 'Serial number (optional)',
+  saveDevice: 'Save device',
+  deviceSaveFailed: 'Device could not be saved.',
   addCustomer: 'Add customer',
   name: 'Customer name',
   street: 'Street address',
@@ -46,6 +57,17 @@ const en = {
 };
 
 const pl: Parameters<typeof defineStrings<typeof en>>[0]['pl'] = {
+  addDevice: 'Dodaj urządzenie',
+  editDevice: 'Edytuj urządzenie',
+  chooseDevice: 'Wybierz urządzenie klienta',
+  faultPhoto: 'Zrób zdjęcie awarii',
+  checkPlateSerial: 'Numer nie pasuje do modelu. Sprawdź tabliczkę lub zostaw numer pusty.',
+  readingPlate: 'Odczytywanie tabliczki na tym urządzeniu…',
+  platePhoto: 'Dodaj zdjęcie tabliczki',
+  pickModel: 'Wybierz model urządzenia',
+  serial: 'Numer seryjny (opcjonalnie)',
+  saveDevice: 'Zapisz urządzenie',
+  deviceSaveFailed: 'Nie udało się zapisać urządzenia.',
   addCustomer: 'Dodaj klienta',
   name: 'Nazwa klienta',
   street: 'Adres',

@@ -9,7 +9,8 @@
   import { localStatus } from '../../../lib/ai/local';
   import { Badge, Banner, Button, Card, CaseCard, Field, Icon, ListRow, SegmentedControl } from '../../../ui';
   import { caseHeader, type CaseHeader } from './caseHeader';
-  import { openCaptureDraft, type MaterialEdit } from './draft';
+  import ChooseDevice from './ChooseDevice.svelte';
+  import { openCaptureDraft, startDeviceCapture, type MaterialEdit } from './draft';
   import Photo, { type CaptureMode } from './Photo.svelte';
   import VoiceNote from './VoiceNote.svelte';
 
@@ -34,6 +35,7 @@
       editor = await openCaptureDraft(caseId, store);
       if (!active) return;
       draft = editor.draft;
+      if (draft.deviceId && !draft.workOrderId && !draft.visitId) mode = 'damage';
       status = draft.rawPhoto || draft.note ? 'saved' : 'empty';
       header = await caseHeader(repo, draft, 'Capture');
     } catch { if (active) status = 'error'; }
@@ -74,6 +76,9 @@
     {/if}
   </div>
   {#if header}<CaseCard {...header} />{/if}
+  {#if draft && !draft.deviceId && !draft.workOrderId && !draft.visitId && !draft.rawPhoto}
+    <ChooseDevice onchoose={async device => { await startDeviceCapture(caseId, store, device); await open(); }} />
+  {/if}
   {#if offline}<Banner kind="offline" title={s.offlineHint} />{/if}
   <Photo photo={draft?.rawPhoto ?? null} disabled={!draft} {mode} {plate}
     onphoto={(rawPhoto) => { if (draft) void save({ rawPhoto }); }} />

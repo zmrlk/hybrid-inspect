@@ -16,7 +16,7 @@ function caseInput(example: typeof heatPump | typeof espresso): DecisionInput {
     payload, image: null, pack: parse(DevicePackSpec, example.DevicePack[0]),
     actions: example.FieldAction.map((action) => parse(FieldActionSpec, action)),
     library: [entry], documents: [{ entry, pdf: null, pages: null }],
-    technician: parse(TechnicianSpec, example.Technician[0]), stock: [], now: payload.approvedAt,
+    technician: parse(TechnicianSpec, example.Technician[0]), stock: 'PartStock' in example ? example.PartStock as import('../../../src/domain').PartStock[] : [], now: payload.approvedAt,
   };
 }
 

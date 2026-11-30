@@ -1,6 +1,9 @@
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
+// Route interceptions must see requests that the offline worker would otherwise serve from its cache.
+test.use({ serviceWorkers: 'block' });
+
 const docsUrl = (id: string) => '/?case=' + id + '#/tech/docs';
 const QUOTE = 'E-HP: check the outdoor heat exchanger for dirt and the fan for free rotation.';
 
@@ -51,21 +54,70 @@ test('lists the pack documents and the cited catalog action of the open case', a
 test('a stop rule matching the fault comes first with its page', async ({ page }) => {
   await page.goto(docsUrl('C-2291'));
   await expect(page.getByRole('heading', { name: 'Documentation', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Scorch marks and dry running' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What to do' })).toHaveCount(0);
   await evidence(page, 'docs-stop');
 });
 
 test('answers a short question with a verified quote and the real source badge', async ({ page }) => {
-  const sent = await fakeCloud(page, { found: true, answer: 'Check the exchanger and the fan.', pdfPage: 14, quote: QUOTE });
+  const sent = await fakeCloud(page, { found: true, answer: 'Replace the entire controller.', pdfPage: 14, quote: QUOTE });
   await page.goto(docsUrl('C-2284'));
   await page.getByLabel('Your question').fill('What should I check for E-HP high pressure?');
   await page.getByRole('button', { name: 'Ask', exact: true }).click();
-  await expect(page.getByText('Check the exchanger and the fan.')).toBeVisible();
+  await expect(page.locator('[aria-live=polite]').getByText(QUOTE, { exact: false })).toBeVisible();
+  await expect(page.getByText('Replace the entire controller.')).toHaveCount(0);
   await expect(page.getByText('Cloud', { exact: false }).first()).toBeVisible();
   await expect(page.getByRole('link', { name: /AW-9 service manual.*p\. 14/ }).first()).toHaveAttribute('href', /#page=14$/);
   expect(sent).toHaveLength(1);
   expect(sent[0]).toContain('=== Page 14 ===');
   expect(sent[0]).not.toMatch(/C-2284|serialNumber|data:image/);
   await evidence(page, 'docs-answer');
+});
+
+test('blocks a contact detail locally on both search buttons and sends the corrected question', async ({ page }) => {
+  const sent = await fakeCloud(page, { found: true, pdfPage: 14, quote: QUOTE });
+  await page.goto(docsUrl('C-2284'));
+  const input = page.getByLabel('Your question');
+  for (const contact of ['tech@example.invalid', 'Mira Kestrel', 'Mira Halden']) {
+    await input.fill('Check E-HP for ' + contact);
+    await expect(page.getByRole('alert')).toContainText('Question not sent');
+    await expect(page.getByRole('button', { name: 'Ask', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Search the whole PDF in the cloud' })).toBeDisabled();
+  }
+  expect(sent).toEqual([]);
+  await evidence(page, 'docs-private-question');
+  await input.fill('What should I check for E-HP?');
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  await expect(page.locator('.answer blockquote')).toContainText(QUOTE);
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).not.toMatch(/tech@example\.invalid|Mira Kestrel|Mira Halden/);
+});
+
+test('a missing PDF page text shows no inference badge and makes no SDK request', async ({ page }) => {
+  const sent = await fakeCloud(page, null);
+  let missingPageReads = 0;
+  await page.route('**/aw9-service-manual.txt', route => {
+    missingPageReads++;
+    return route.fulfill({ status: 404, body: '' });
+  });
+  await page.goto(docsUrl('C-2284'));
+  await page.getByLabel('Your question').fill('Check E-HP');
+  await page.getByRole('button', { name: 'Search the whole PDF in the cloud' }).click();
+  await expect(page.locator('.answer')).toContainText('Not found in the documentation');
+  expect(missingPageReads).toBeGreaterThan(0);
+  await expect(page.locator('.answer')).not.toContainText(/Cloud|On device|Manual result/);
+  expect(sent).toEqual([]);
+});
+
+test('the local demo job supplies its own device and fault before a network visit exists', async ({ page }) => {
+  await page.goto('/#/tech/today');
+  await page.getByRole('button', { name: 'Load demo visit' }).click();
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  await expect(page).toHaveURL(/#\/tech\/capture/);
+  await page.evaluate(() => { location.hash = '/tech/docs'; });
+  await expect(page.getByText('Tavmelby AW-9', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Reported fault: No hot water since yesterday/)).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Documents' })).toContainText('AW-9 service manual');
 });
 
 test('shows Not found when the quote is not on the cited page', async ({ page }) => {
@@ -91,7 +143,7 @@ test('a failed model call keeps the question and the documents', async ({ page }
 
 test('without an open visit the screen offers the way back', async ({ page }) => {
   await page.goto(docsUrl('visit_unknown'));
-  await expect(page.getByText('Open a visit first to see the documents of its device.')).toBeVisible();
+  await expect(page.getByText('Open a visit or identify the device in a local job to see its documents.')).toBeVisible();
   await expect(page.getByRole('list', { name: 'Documents' })).toHaveCount(0);
 });
 
