@@ -127,6 +127,8 @@ for (const width of [390, 1440]) {
 
     await gotoHash('/');
     await link('Service Network · 1440').click();
+    await expect(page.locator('main')).not.toContainText('Checking priority…');
+    await expect(page.getByRole('link', { name: /^Open case C-\d+ →$/ })).toHaveAttribute('href', new RegExp(caseId));
     const row = page.locator(`a[aria-label^="Open "][href*="${caseId}"]`).first();
     await row.scrollIntoViewIfNeeded();
     await shot('network-queue');

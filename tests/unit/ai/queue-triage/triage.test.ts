@@ -51,8 +51,8 @@ describe('triageCase', () => {
   });
 
   it('records a cloud answer to the preferred call as in_cloud with its request size', async () => {
-    const t = await triageCase(fixCase, models({ preferred: answer(ok, 'in_cloud'), status: 'unavailable' }));
-    expect(t).toMatchObject({ origin: 'in_cloud', localModel: 'unavailable' });
+    const t = await triageCase(fixCase, models({ preferred: answer(ok, 'in_cloud') }));
+    expect(t).toMatchObject({ origin: 'in_cloud', localModel: 'available' });
     expect(t.bytesSent).toBeGreaterThan(0);
   });
 
