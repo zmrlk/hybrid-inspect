@@ -101,7 +101,7 @@ for (const width of [390, 1440]) {
     const before = sent.length;
     await page.getByRole('button', { name: 'Draft message to customer' }).click();
     const message = page.getByLabel('Message text');
-    await expect(message).toHaveValue(/Hello Ana Sample, .*Payment received: €99\.00\. Next visit: \d{4}-\d{2}-\d{2} \(Check pressure after the sensor swap\)\./);
+    await expect(message).toHaveValue(/Hello Ana Sample, .*Payment received: €99\.00\. Next visit: \d{1,2} [A-Z][a-z]{2} \d{4} \(Check pressure after the sensor swap\)\./);
     await expect(page.getByText('No on-device model: the message is assembled from this job.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open SMS' })).toHaveAttribute('href', /^sms:%2B00%20555%200199\?body=Hello%20Ana%20Sample/);
     expect(sent.slice(before)).toEqual([]);
